@@ -2,10 +2,12 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { SchoolStoreProvider } from "@/components/admin/school-store";
+import { OfflineQueue } from "@/components/roll-call/offline-queue";
 import { logout } from "@/lib/auth/actions";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
+import { offlineEnabled } from "@/lib/roll-call/flags";
 import { can } from "@/lib/school/permissions";
 import { requireRole } from "@/lib/session";
 import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
@@ -38,8 +40,11 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
     { href: "/teacher", label: t("nav.attendance") },
     ...(can(me.permissions, "students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
   ];
+  const owner = await sessionOwner(me.id);
   return (
-    <AppShell role="teacher" school={school} admin={me.username} menu={menu} signOutAction={logout} owner={await sessionOwner(me.id)}>
+    <AppShell role="teacher" school={school} admin={me.username} menu={menu} signOutAction={logout} owner={owner}>
+      {/* Offline attendance queue (flag attendance_offline): banner + sender on every teacher screen. */}
+      {offlineEnabled(school) ? <OfflineQueue owner={owner} /> : null}
       {children}
     </AppShell>
   );

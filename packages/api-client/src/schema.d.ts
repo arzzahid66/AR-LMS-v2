@@ -2329,6 +2329,19 @@ export interface components {
             /** Role Key */
             role_key: string;
         };
+        /**
+         * BaseRecord
+         * @description What the sheet showed when an offline save was queued; None = not marked then.
+         */
+        BaseRecord: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /** Status */
+            status: ("P" | "A" | "L" | "LV" | "HD") | null;
+        };
         /** BatchChild */
         BatchChild: {
             /** Admission No */
@@ -5023,6 +5036,8 @@ export interface components {
         };
         /** SheetSave */
         SheetSave: {
+            /** Base Records */
+            base_records?: components["schemas"]["BaseRecord"][] | null;
             /**
              * Date
              * Format: date
@@ -6388,7 +6403,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Permission denied, module off, or past day */
+            /** @description Permission denied, module or feature off, or past day */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6406,7 +6421,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description No current academic session, or (save) a student was already marked that day in their previous section */
+            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6457,7 +6472,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Permission denied, module off, or past day */
+            /** @description Permission denied, module or feature off, or past day */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6475,7 +6490,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description No current academic session, or (save) a student was already marked that day in their previous section */
+            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6528,7 +6543,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Permission denied, module off, or past day */
+            /** @description Permission denied, module or feature off, or past day */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6546,7 +6561,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description No current academic session, or (save) a student was already marked that day in their previous section */
+            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6597,7 +6612,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Permission denied, module off, or past day */
+            /** @description Permission denied, module or feature off, or past day */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6615,7 +6630,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description No current academic session, or (save) a student was already marked that day in their previous section */
+            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked */
             409: {
                 headers: {
                     [name: string]: unknown;

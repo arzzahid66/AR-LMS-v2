@@ -4,11 +4,13 @@ import { startTransition, useRef, type FormEvent, type ReactNode } from "react";
 import { clearAllAttempts, hasAttempt } from "@/lib/fee-desk/attempt";
 import { getT } from "@/lib/i18n";
 import { endPhone, markSigningOut, pushSupported } from "@/lib/parent/push";
+import { clearOwnQueueEntries, hasQueueEntries } from "@/lib/roll-call/offline";
 
 /**
  * A sign-out button's form: forgets what this tab kept for the signed-in user. `owner` (school and user, API
- * mode) asks first when a payment of theirs still has no answer. Parent alerts on this phone end here too
- * (M3): the browser drops them first, so it works when the server is down or the session has expired.
+ * mode) asks first when a payment of theirs still has no answer, or attendance is still queued on this phone
+ * (M3 offline queue). Parent alerts on this phone end here too: the browser drops them first, so it works
+ * when the server is down or the session has expired.
  */
 export function SignOutForm({ action, owner, children }: { action: (formData: FormData) => Promise<void>; owner?: string; children: ReactNode }) {
   const leaving = useRef(false);
@@ -21,7 +23,9 @@ export function SignOutForm({ action, owner, children }: { action: (formData: Fo
       return window.alert(getT()("shell.signOutOffline"));
     }
     if (owner && hasAttempt(owner) && !window.confirm(getT()("fd.pending.signOutConfirm"))) return event.preventDefault();
+    if (owner && hasQueueEntries(owner) && !window.confirm(getT()("rc.offline.signOutConfirm"))) return event.preventDefault();
     clearAllAttempts();
+    if (owner) clearOwnQueueEntries(owner);
     if (!pushSupported()) return;
     event.preventDefault();
     if (leaving.current) return;

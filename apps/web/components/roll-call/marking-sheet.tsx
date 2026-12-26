@@ -1,20 +1,44 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import type { components } from "@fss/api-client";
 import { STATUS_TONE, StatusChips } from "@/components/roll-call/bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
+import { newKey } from "@/lib/fee-desk/attempt";
 import { getT } from "@/lib/i18n";
 import { saveSheet } from "@/lib/roll-call/actions";
-import { STATUSES, hasEdits, records, statusFor, tally, unsavedCount, type Leave, type Picks, type Status } from "@/lib/roll-call/sheet";
+import {
+  clearQueueEntry,
+  parseQueueEntry,
+  queueMatchesRoster,
+  readQueueRaw,
+  subscribeQueue,
+  writeQueueEntry,
+} from "@/lib/roll-call/offline";
+import {
+  STATUSES,
+  baseRecords,
+  hasEdits,
+  records,
+  statusFor,
+  tally,
+  unsavedCount,
+  type Leave,
+  type Picks,
+  type Status,
+} from "@/lib/roll-call/sheet";
 import { cn } from "@/lib/utils";
 
 type Sheet = components["schemas"]["Sheet"];
 
-/** Everyone starts Present (only on screen) until saved. Read-only when the API says not editable. */
-export function MarkingSheet({ sheet }: { sheet: Sheet }) {
+/**
+ * Everyone starts Present (only on screen) until saved. Read-only when the API says not editable.
+ * With `offline` and `owner` (flag attendance_offline, teacher's own sheet for today), Save first keeps the
+ * sheet in the phone's queue, then sends it; no connection leaves it queued to send itself later.
+ */
+export function MarkingSheet({ sheet, owner, offline }: { sheet: Sheet; owner?: string; offline?: boolean }) {
   const t = getT();
   const [picks, setPicks] = useState<Picks>({});
   const [error, setError] = useState("");
@@ -22,7 +46,38 @@ export function MarkingSheet({ sheet }: { sheet: Sheet }) {
   const [saving, startSaving] = useTransition();
   const { students, editable, marked } = sheet;
   const unsaved = unsavedCount(students, picks);
-  const edited = editable && hasEdits(students, picks);
+  const queueOwner = offline && owner ? owner : null;
+
+  const rawEntry = useSyncExternalStore(
+    subscribeQueue,
+    () => (queueOwner ? readQueueRaw(queueOwner, sheet.section_id, sheet.date) : null),
+    () => null,
+  );
+  const entry = useMemo(() => {
+    const parsed = parseQueueEntry(rawEntry);
+    return parsed && parsed.section_id === sheet.section_id && parsed.date === sheet.date ? parsed : null;
+  }, [rawEntry, sheet.section_id, sheet.date]);
+
+  // A sheet queued earlier (app closed, connection lost) comes back as the teacher left it, once, and
+  // never over taps made on this screen. (Adjusting state during render, per React docs.)
+  const [touched, setTouched] = useState(false);
+  const [restoredId, setRestoredId] = useState<string | null>(null);
+  if (
+    !touched &&
+    entry?.state === "waiting" &&
+    entry.queue_id !== restoredId &&
+    queueMatchesRoster(entry, students.map((s) => s.enrollment_id))
+  ) {
+    setRestoredId(entry.queue_id);
+    setPicks(Object.fromEntries(entry.records.map((r) => [r.enrollment_id, r.status])));
+  }
+
+  /** The marks on screen are exactly the queued ones: leaving loses nothing, the queue will send them. */
+  const queuedCurrent =
+    entry?.state === "waiting" &&
+    queueMatchesRoster(entry, students.map((s) => s.enrollment_id)) &&
+    entry.records.every((r) => statusFor(students.find((s) => s.enrollment_id === r.enrollment_id)!, picks) === r.status);
+  const edited = editable && hasEdits(students, picks) && !queuedCurrent;
 
   useEffect(() => {
     if (!edited) return;
@@ -54,13 +109,50 @@ export function MarkingSheet({ sheet }: { sheet: Sheet }) {
     setError("");
     setJustSaved(false);
     startSaving(async () => {
+      const toSend = records(students, picks);
+      // Offline queue: keep the sheet on the phone before sending, with what the loaded sheet showed as
+      // base_records, so a change made since then is refused instead of overwritten.
+      let queueId: string | null = null;
+      let base: ReturnType<typeof baseRecords> | undefined;
+      if (queueOwner) {
+        base = baseRecords(students);
+        queueId = newKey();
+        writeQueueEntry(queueOwner, {
+          v: 1,
+          queue_id: queueId,
+          section_id: sheet.section_id,
+          section_label: `${sheet.class_name} - ${sheet.section_name}`,
+          date: sheet.date,
+          records: toSend,
+          base_records: base,
+          queued_at: new Date().toISOString(),
+          attempts: 0,
+          state: "waiting",
+        });
+      }
+      const dropQueued = () => {
+        if (queueOwner && queueId) clearQueueEntry(queueOwner, sheet.section_id, sheet.date, queueId);
+      };
       try {
-        const result = await saveSheet({ section_id: sheet.section_id, date: sheet.date, records: records(students, picks) });
-        if (result.ok) setJustSaved(true);
-        else setError(result.error);
+        const result = await saveSheet({
+          section_id: sheet.section_id,
+          date: sheet.date,
+          records: toSend,
+          ...(base ? { base_records: base } : {}),
+        });
+        if (result.ok) {
+          dropQueued();
+          setJustSaved(true);
+        } else if (result.kind === "refused") {
+          dropQueued(); // the server said no: nothing to retry, the taps stay on screen
+          setError(result.error);
+        } else if (!queueOwner) {
+          setError(result.error);
+        }
+        // No answer with the queue on: the entry stays and the queued message shows. Never say "saved".
       } catch (e) {
-        unstable_rethrow(e); // redirect to login
-        setError(t("rc.err.offline")); // no connection: keep the taps on screen
+        unstable_rethrow(e); // redirect to login (the queued sheet, if any, stays for after sign-in)
+        if (!queueOwner) setError(t("rc.err.offline")); // no connection: keep the taps on screen
       }
     });
   };
@@ -116,6 +208,7 @@ export function MarkingSheet({ sheet }: { sheet: Sheet }) {
                     aria-pressed={current === status}
                     aria-label={`${t(`rc.status.${status}`)}: ${s.name}`}
                     onClick={() => {
+                      setTouched(true);
                       setPicks((p) => ({ ...p, [s.enrollment_id]: status }));
                       setJustSaved(false);
                     }}
@@ -146,15 +239,20 @@ export function MarkingSheet({ sheet }: { sheet: Sheet }) {
         </div>
         <p
           role="status"
-          className={cn("rounded-md px-3 py-1 text-sm font-medium", unsaved > 0 ? "bg-warning text-warning-foreground" : "bg-success text-success-foreground")}
+          className={cn(
+            "rounded-md px-3 py-1 text-sm font-medium",
+            queuedCurrent || unsaved > 0 ? "bg-warning text-warning-foreground" : "bg-success text-success-foreground",
+          )}
         >
-          {!marked
-            ? t(students.some((s) => !s.status && s.leave === "approved") ? "rc.state.notSavedLeave" : "rc.state.notSaved")
-            : unsaved > 0
-              ? t("rc.state.unsaved", { count: String(unsaved) })
-              : justSaved
-                ? t("att.saved")
-                : t("rc.state.saved")}
+          {queuedCurrent
+            ? t("rc.offline.queuedOnPhone")
+            : !marked
+              ? t(students.some((s) => !s.status && s.leave === "approved") ? "rc.state.notSavedLeave" : "rc.state.notSaved")
+              : unsaved > 0
+                ? t("rc.state.unsaved", { count: String(unsaved) })
+                : justSaved
+                  ? t("att.saved")
+                  : t("rc.state.saved")}
         </p>
         <Button className="w-full" onClick={save} disabled={saving || unsaved === 0}>
           {saving
