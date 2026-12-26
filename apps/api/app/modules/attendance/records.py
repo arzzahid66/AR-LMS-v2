@@ -33,6 +33,7 @@ VIEW = "attendance.view"
 MANAGE = "attendance.manage"
 OFFICE = "academics.manage"
 LEAVE_FLAG = "leave_requests"
+STAFF_LEAVE_FLAG = "staff_leave"
 OFFLINE_FLAG = "attendance_offline"
 
 router = APIRouter(

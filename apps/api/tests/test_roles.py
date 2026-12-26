@@ -63,7 +63,12 @@ def test_every_user_route_requires_a_permission() -> None:
             d = stack.pop()
             if isinstance(getattr(d.call, "auth", None), Auth):
                 modes.add(d.call.auth)
-            perms = perms or hasattr(d.call, "permission") or hasattr(d.call, "parent_only")
+            perms = (
+                perms
+                or hasattr(d.call, "permission")
+                or hasattr(d.call, "parent_only")
+                or hasattr(d.call, "staff_only")  # own-record routes, e.g. my leave
+            )
             stack.extend(d.dependencies)
         if Auth.USER in modes and not perms:
             missing.append(path)

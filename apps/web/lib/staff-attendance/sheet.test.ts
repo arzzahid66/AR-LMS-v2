@@ -2,7 +2,20 @@ import { describe, expect, it } from "vitest";
 import { getT } from "@/lib/i18n";
 import { shiftSchema } from "@/lib/students/schemas";
 import { duration } from "@/lib/staff-attendance/format";
-import { allPresent, change, isConflict, isDirty, problem, records, saveSchema, staffErrorKey, suggestedLate, valueFor, type StaffRow } from "@/lib/staff-attendance/sheet";
+import {
+  allPresent,
+  change,
+  isConflict,
+  isDirty,
+  preselectedLeave,
+  problem,
+  records,
+  saveSchema,
+  staffErrorKey,
+  suggestedLate,
+  valueFor,
+  type StaffRow,
+} from "@/lib/staff-attendance/sheet";
 
 const id = (n: number) => `00000000-0000-7000-8000-00000000000${n}`;
 const row = (n: number, over: Partial<StaffRow> = {}): StaffRow => ({
@@ -75,6 +88,25 @@ describe("staff sheet", () => {
     expect(staffErrorKey("only today's attendance can be changed")).toBe("rc.err.pastDay");
     expect(staffErrorKey("date is before the current session")).toBe("sta.err.beforeSession");
     expect(staffErrorKey("something else")).toBeNull();
+  });
+  it("preselects LV for approved leave, unsaved until Save; pending and flag-off change nothing", () => {
+    const onLeave = row(4, { leave: "approved" });
+    const asked = row(5, { leave: "pending" });
+    const savedDiffering = row(6, { leave: "approved", status: "A", version: 2 });
+    expect(preselectedLeave(onLeave)).toBe(true);
+    expect(valueFor(onLeave, {}).status).toBe("LV");
+    expect(isDirty(onLeave, {})).toBe(true); // Save writes it; nothing is saved by showing it
+    expect(isConflict(onLeave, {})).toBe(false); // untouched preselect has no edit entry; must not crash the sheet
+    expect(records([onLeave], {})).toEqual([
+      { staff_id: id(4), status: "LV", check_in: null, check_out: null, note: null, version: null },
+    ]);
+    // The office may choose otherwise, and All present keeps the preselected LV.
+    expect(valueFor(onLeave, change(onLeave, {}, { status: "P" })).status).toBe("P");
+    expect(valueFor(onLeave, allPresent([onLeave, row(7)], {})).status).toBe("LV");
+    // A waiting ask is a hint only; a saved mark is never preselected over.
+    expect([valueFor(asked, {}).status, isDirty(asked, {}), records([asked], {})]).toEqual([null, false, []]);
+    expect([preselectedLeave(savedDiffering), valueFor(savedDiffering, {}).status, isDirty(savedDiffering, {})]).toEqual([false, "A", false]);
+    expect(isDirty(row(8, { leave: null }), {})).toBe(false); // flag off: exactly as before
   });
   it("checks shift times and words durations", () => {
     const shift = shiftSchema(getT());

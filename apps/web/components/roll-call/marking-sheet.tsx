@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } fro
 import { unstable_rethrow } from "next/navigation";
 import type { components } from "@fss/api-client";
 import { STATUS_TONE, StatusChips } from "@/components/roll-call/bits";
+import { LeaveHint } from "@/components/roll-call/leave-bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { newKey } from "@/lib/fee-desk/attempt";
@@ -25,9 +26,7 @@ import {
   statusFor,
   tally,
   unsavedCount,
-  type Leave,
   type Picks,
-  type Status,
 } from "@/lib/roll-call/sheet";
 import { cn } from "@/lib/utils";
 
@@ -268,16 +267,3 @@ export function MarkingSheet({ sheet, owner, offline }: { sheet: Sheet; owner?: 
   );
 }
 
-function LeaveHint({ leave, saved, current }: { leave: Leave; saved: Status | null; current: Status | null }) {
-  const t = getT();
-  if (leave === "pending") return <p className="text-xs font-medium text-muted-foreground">{t("lv.sheet.asked")}</p>;
-  if (leave !== "approved") return null;
-  if (saved && saved !== "LV" && current !== "LV") {
-    return (
-      <p className="rounded-md bg-warning px-2 py-1 text-xs font-medium text-warning-foreground">
-        {t("lv.sheet.differs", { status: t(`rc.status.${saved}`) })}
-      </p>
-    );
-  }
-  return <span className="inline-block rounded-full border border-current px-2 py-0.5 text-xs font-medium">{t("lv.sheet.approved")}</span>;
-}

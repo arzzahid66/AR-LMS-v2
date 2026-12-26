@@ -13,7 +13,7 @@ start. `version` stops two people saving one sheet from silently overwriting eac
 """
 
 from datetime import date, datetime, time, timedelta
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -21,10 +21,11 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import text
 
 from app.core.csvfile import NO_STORE, Cell, CsvResponse, csv_response
+from app.core.flags import is_enabled
 from app.core.rbac import Access, branch_in_scope, guard, not_found
 from app.core.schemas import ApiError, LocalTime
 from app.core.tenancy import CurrentTenantDB, set_audit_reason
-from app.modules.attendance.records import OFFICE, Counts, Status
+from app.modules.attendance.records import OFFICE, STAFF_LEAVE_FLAG, Counts, Status
 
 VIEW = "staff.view"
 MANAGE = "staff.manage"
@@ -59,6 +60,9 @@ class StaffRow(BaseModel):
     shift_start: time | None  # the record's shift; the current one while unmarked
     shift_end: time | None
     status: Status | None  # None = not marked
+    # A leave request covering this day, to pre-select or hint; it never sets `status`.
+    # Always null while the `staff_leave` flag is off.
+    leave: Literal["approved", "pending"] | None = None
     check_in: time | None
     check_out: time | None
     note: str | None
@@ -196,7 +200,7 @@ async def _rows(db: CurrentTenantDB, access: Access, branch_id: UUID, day: date)
     active staff who had joined and have no record anywhere for it."""
     rows = await db.session.execute(
         text(
-            "SELECT s.id AS staff_id, s.employee_no, s.name, s.designation,"
+            "SELECT s.id AS staff_id, s.employee_no, s.name, s.designation, s.branch_id,"
             " s.status = 'active' AS active, coalesce(s.user_id = :uid, false) AS is_self,"
             " CASE WHEN a.id IS NULL THEN s.shift_start ELSE a.shift_start END AS shift_start,"
             " CASE WHEN a.id IS NULL THEN s.shift_end ELSE a.shift_end END AS shift_end,"
@@ -211,7 +215,45 @@ async def _rows(db: CurrentTenantDB, access: Access, branch_id: UUID, day: date)
         ),
         {"b": branch_id, "d": day, "uid": access.user_id},
     )
-    return [StaffRow(**r._asdict(), worked_minutes=_worked(r.check_in, r.check_out)) for r in rows]
+    found = rows.all()
+    leave = await _leave(db, [r.staff_id for r in found], day)
+    out = []
+    for r in found:
+        values = r._asdict()
+        person_branch = values.pop("branch_id")
+        # A waiting request is a hint only to who may see it now: the person's current
+        # branch decides (they may have moved after being marked here).
+        hint = leave.get(r.staff_id)
+        if hint == "pending" and not branch_in_scope(access, VIEW, person_branch):
+            hint = None
+        out.append(
+            StaffRow(
+                **values,
+                leave=hint,
+                worked_minutes=_worked(r.check_in, r.check_out),
+            )
+        )
+    return out
+
+
+async def _leave(
+    db: CurrentTenantDB, staff_ids: list[UUID], day: date
+) -> dict[UUID, Literal["approved", "pending"]]:
+    """Live leave requests covering `day`, by person. Empty while the flag is off, so the
+    sheet is exactly as before. Requests that ended before `day` are outside the index
+    range, however many there are."""
+    if not staff_ids or not await is_enabled(db.session, STAFF_LEAVE_FLAG):
+        return {}
+    rows = await db.session.execute(
+        text(
+            "SELECT staff_id, status FROM staff_leave_requests"
+            " WHERE staff_id = ANY(:ids) AND status IN ('pending', 'approved')"
+            " AND to_date >= :d AND from_date <= :d"
+        ),
+        {"ids": staff_ids, "d": day},
+    )
+    # One live request per person per day (exclusion constraint), so no clash to resolve.
+    return {r.staff_id: r.status for r in rows}
 
 
 async def _session_start(db: CurrentTenantDB) -> date | None:

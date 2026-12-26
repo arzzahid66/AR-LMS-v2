@@ -2,6 +2,7 @@ import { AttendanceProblem } from "@/components/roll-call/bits";
 import { NoAccess } from "@/components/school/bits";
 import { BranchField, NoBranch, StaffHeader } from "@/components/staff-attendance/header";
 import { StaffSheetForm } from "@/components/staff-attendance/sheet-form";
+import { StaffLeaveCount } from "@/components/staff-leave/links";
 import { StaffViewTabs } from "@/components/staff-attendance/tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
@@ -11,6 +12,8 @@ import { isoDate } from "@/lib/roll-call/sheet";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import { pickBranch, staffAccess, staffBranches } from "@/lib/staff-attendance/access";
+import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
+import { getCurrentTenant } from "@/lib/tenant";
 
 export type SheetParams = { branch_id?: string; date?: string };
 
@@ -47,6 +50,7 @@ export async function StaffSheetPage({ params }: { params: SheetParams }) {
     <div className="flex max-w-3xl flex-col gap-3">
       {header}
       <StaffViewTabs active="sheet" branchId={branch.id} month={data.date.slice(0, 7)} />
+      {staffLeaveEnabled(await getCurrentTenant()) ? <StaffLeaveCount /> : null}
       {/* key: the inputs show this view's values after navigating */}
       <form key={`${branch.id}-${data.date}`} action="/admin/attendance/staff" className="flex flex-col gap-2">
         <BranchField branches={branches} value={branch.id} />
