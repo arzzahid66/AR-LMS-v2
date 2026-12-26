@@ -782,6 +782,8 @@ export const en = {
   "acd.new.familyUse": "Use this family",
   "acd.new.familyNone": "No family found.",
   "acd.new.guardiansOptional": "The family's guardians are kept. You can add another guardian below.",
+  "acd.new.wizardDesc": "Student details, guardian and class in four small steps.",
+  "acd.new.autoAdmission": "Automatic (next number)",
   "acd.new.submit": "Add student",
   "acd.new.submitting": "Adding…",
   "acd.rel.father": "Father",

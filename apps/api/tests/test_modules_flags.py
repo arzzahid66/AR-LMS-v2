@@ -352,3 +352,57 @@ async def test_app_cannot_read_flag_tables(
             await set_context(conn, tid)
             keys = set((await conn.execute(text("SELECT enabled_feature_flags()"))).scalars())
         assert (key in keys) is expected, tid
+
+
+async def test_registration_wizard_flag_row_and_stages(
+    client: httpx.AsyncClient,
+    owner_engine: AsyncEngine,
+    two_schools: tuple[School, School],
+) -> None:
+    """Migration 0026 seeds `registration_wizard`; off hides it, pilot shows it to one school.
+
+    The stage is saved and restored (like `_flags_on` in the attendance tests) so this
+    still passes after the owner starts the pilot rollout in a shared database.
+    """
+    a, b = two_schools
+    key = "registration_wizard"
+    async with owner_engine.begin() as conn:
+        await set_context(conn, None, TEST_USER_ID)
+        before = (
+            await conn.execute(text("SELECT stage FROM feature_flags WHERE key = :k"), {"k": key})
+        ).scalar_one()  # the row comes from migration 0026
+        await conn.execute(
+            text("UPDATE feature_flags SET stage = 'off' WHERE key = :k"), {"k": key}
+        )
+    try:
+        assert key not in await _flags(client, a)
+        assert key not in await _flags(client, b)
+
+        async with owner_engine.begin() as conn:
+            await set_context(conn, None, TEST_USER_ID)
+            await conn.execute(
+                text("UPDATE feature_flags SET stage = 'pilot' WHERE key = :k"), {"k": key}
+            )
+        async with owner_engine.begin() as conn:
+            await set_context(conn, a.id, TEST_USER_ID)
+            await conn.execute(
+                text(
+                    "INSERT INTO feature_flag_tenants (tenant_id, flag_key)"
+                    " VALUES (:t, :k) ON CONFLICT DO NOTHING"
+                ),
+                {"t": a.id, "k": key},
+            )
+        assert key in await _flags(client, a)
+        assert key not in await _flags(client, b)
+    finally:
+        async with owner_engine.begin() as conn:
+            await set_context(conn, a.id, TEST_USER_ID)
+            await conn.execute(
+                text("DELETE FROM feature_flag_tenants WHERE flag_key = :k"), {"k": key}
+            )
+        async with owner_engine.begin() as conn:
+            await set_context(conn, None, TEST_USER_ID)
+            await conn.execute(
+                text("UPDATE feature_flags SET stage = :s WHERE key = :k"),
+                {"s": before, "k": key},
+            )

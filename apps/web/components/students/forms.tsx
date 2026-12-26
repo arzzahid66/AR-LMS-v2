@@ -25,7 +25,7 @@ import { RELATIONS, classSchema, enrollSchema, sectionSchema, shiftSchema, staff
 
 export type Option = { id: string; name: string };
 
-function Select({ id, name, label, options, value, error, blank, hint }: { id: string; name: string; label: string; options: Option[]; value?: string; error?: string; blank?: string; hint?: string }) {
+export function Select({ id, name, label, options, value, error, blank, hint }: { id: string; name: string; label: string; options: Option[]; value?: string; error?: string; blank?: string; hint?: string }) {
   return (
     <FormField id={id} label={label} error={error} hint={hint}>
       {/* React resets a form after its action, and a select then falls back to its first default. The key gives it the saved value as the new default. */}
@@ -161,7 +161,7 @@ export function ClassTeacherForm({ sectionId, teachers, current }: { sectionId: 
 
 // ---- students ---------------------------------------------------------------------------------
 
-function GuardianFields({ n, title, values, errors, required }: { n: "g1" | "g2"; title: string; values: Record<string, string>; errors: Record<string, string>; required?: boolean }) {
+export function GuardianFields({ n, title, values, errors, required }: { n: "g1" | "g2"; title: string; values: Record<string, string>; errors: Record<string, string>; required?: boolean }) {
   const t = getT();
   return (
     <Card className="flex flex-col gap-3">
