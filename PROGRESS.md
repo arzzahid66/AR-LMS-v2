@@ -54,6 +54,13 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-27: Phase 2 timetable merged + deployed (`develop`)
+- QA READY head `803a7f6` fast-forward merged into `develop` and snapshot-pushed to GitHub `arzzahid66/AR-LMS-v2` `develop` (`b8af28e`, 53 files; untracked `apps/web/AGENTS.md` and PNG screenshots excluded) for the Vercel redeploy. `main`/source repo untouched.
+- Neon migration 0035 applied BEFORE the code deploy (offline-generated SQL over HTTPS, one transaction, guarded on 0034) and verified: `alembic_version` 0034 → 0035, `timetable_entries` RLS enabled+forced with `tenant_isolation` policy, audit triggers, section/teacher exclusion constraints, `fss_app` SELECT/INSERT/column-UPDATE/DELETE, role backfill correct on both live schools (admin/principal view+manage, teacher view), 0 entries.
+- Flag/module stay OFF: `timetable` stage `off`, 0 pilots, no `timetable` tenant_modules row anywhere. No pilot enabled; owner testing undisturbed.
+- Live verified after redeploy: API `/`, `/health`, `/health/db` 200 ok; `GET /api/v1/timetable` unauthenticated 401 (route deployed, was 404 before push); school login (`ar-lms-web.vercel.app/login?school=test-school`) 200 with no Timetable link, Super Admin login (`ar-lms-admin.vercel.app/platform/login`) 200, unauthenticated timetable web routes redirect to login.
+- Screenshots: `~/workspace/AR-LMS-v2-screenshots/phase2-timetable/` 01-15. Next: owner pilot decision (enable module + flag for one school when ready; security low: teacher view sees whole branch timetable).
+
 ### 2026-12-27: Phase 2 timetable QA (`feature/phase2-timetable`)
 - QA **READY FOR OWNER** on head 275a4e2: API relevant 65 passed, full API suite 496 passed (one clean run, local portable Postgres only, Neon untouched); web vitest 55 files / 403 passed, tsc/eslint/api-client clean, ruff clean (mypy only 4 pre-existing untouched-file errors); new e2e-api spec 50: 8 passed (production build, 360px, flag off -> pilot al-noor -> office build/edit/break/delete + Sunday chips -> section/teacher/period clashes in plain words -> teacher today/week -> parent per-child isolation, no staff id -> view-only cannot write, print 1 page A4 landscape -> 7-tab parent bottom bar whole -> flag off). No QA bugs in the app (2 spec-side fixes; print at period 19 paginated to 2 pages in a probe, verified 1 page at periods 1-9).
 - Flag/module restored exactly (timetable/diary/announcements/parent_pwa off, 0 pilots, al-noor modules attendance/fees/students), QA data cleaned, 42 demo periods intact. Not pushed/merged/deployed. Handoff: `docs/handoffs/phase2-timetable.md`.

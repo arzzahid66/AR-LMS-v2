@@ -182,3 +182,18 @@
 - Not tested: real phone/PWA install, real printer, production deploy.
 - Next: owner (merge/pilot decisions his; security low — teacher view sees
   whole branch timetable — and the "Present" short label noted above).
+
+## Release (2026-12-27, develop)
+- QA READY `803a7f6` fast-forward merged into `develop`; snapshot-pushed to
+  GitHub AR-LMS-v2 `develop` `b8af28e` (53 files, excl. untracked
+  `apps/web/AGENTS.md` + PNG screenshots). `main`/source untouched.
+- Neon 0035 applied before deploy (offline-generated SQL over HTTPS, guarded
+  0034 → 0035, one transaction): `timetable_entries` RLS forced +
+  tenant_isolation, audit triggers, section/teacher exclusion constraints,
+  fss_app SELECT/INSERT/column-UPDATE/DELETE, role backfill verified both
+  live schools, `timetable` off, 0 pilots, no module row anywhere, 0 entries.
+- Live: API `/` `/health` `/health/db` 200; `/api/v1/timetable` unauth 401
+  (was 404); school login (test-school) + Super Admin login 200, no
+  Timetable link on the school login page.
+- Next: owner pilot decision only (security low above). Screenshots
+  `~/workspace/AR-LMS-v2-screenshots/phase2-timetable/` 01-15.
