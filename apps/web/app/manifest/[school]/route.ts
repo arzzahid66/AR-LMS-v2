@@ -17,6 +17,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sch
     start_url: `/?school=${tenant.slug}`,
     scope: "/",
     display: "standalone",
+    lang: "en",
+    dir: "ltr",
     background_color: "#ffffff",
     theme_color: branding.primary_color,
     icons: [

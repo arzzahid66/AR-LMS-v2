@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { endPhone, keyBytes, markSigningOut, needsHomeScreen, ownerOf, phoneState, sameKey, syncPhone, turnOn, workerUrl, type Worker } from "@/lib/parent/push";
+import { endPhone, keyBytes, markSigningOut, mergedWorker, needsHomeScreen, ownerOf, phoneState, sameKey, syncPhone, turnOn, workerUrl, type Worker } from "@/lib/parent/push";
 
 const KEY = "BEl62iUYgUivxIkv69yViEuiBIa40HI80Y_X_4PLbXqDQ5Mxv9-hGGaBGgj3q5rN4FxYmk4cVd0wAq1y8oIOzCE";
 const A: Worker = { owner: "al-noor:a", name: "Al Noor", body: "Open the app" };
 const B: Worker = { ...A, owner: "al-noor:b" };
 
 /** A browser with one service worker registration and a fake push manager: no push service is called. */
-function browser({ owner, permission = "granted" as NotificationPermission, key = KEY, subscribed = true } = {} as { owner?: string; permission?: NotificationPermission; key?: string; subscribed?: boolean }) {
+function browser({ owner, permission = "granted" as NotificationPermission, key = KEY, subscribed = true, pwa = false } = {} as { owner?: string; permission?: NotificationPermission; key?: string; subscribed?: boolean; pwa?: boolean }) {
   const log: string[] = [];
-  let scriptURL = owner ? `https://school.test${workerUrl({ ...A, owner })}` : "";
+  let scriptURL = owner ? `https://school.test${workerUrl({ ...A, owner, slug: "al-noor", pwa })}` : "";
   let sub: ReturnType<typeof make> | null = null;
   const make = (serverKey: Uint8Array) => ({
     endpoint: "https://fcm.googleapis.com/fcm/send/one",
@@ -54,7 +54,7 @@ function browser({ owner, permission = "granted" as NotificationPermission, key 
   vi.stubGlobal("Notification", notification);
   vi.stubGlobal("document", { cookie: "" });
   vi.stubGlobal("window", { PushManager: {}, Notification: notification, matchMedia: () => ({ matches: false }) });
-  return { log, registration, sub: () => sub };
+  return { log, registration, sub: () => sub, scriptURL: () => scriptURL };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -184,5 +184,59 @@ describe("alerts already on the screen", () => {
     const other = browser({ owner: A.owner });
     await syncPhone(B, KEY, async () => {});
     expect(other.log).toEqual(["closeShown", "unsubscribe"]);
+  });
+});
+
+describe("unified worker address (alerts + PWA shell)", () => {
+  it("carries owner and shell together; pwa false is push-only", () => {
+    const both = new URL(workerUrl({ ...A, slug: "al-noor", pwa: true }), "https://school.test");
+    expect(both.searchParams.get("o")).toBe("al-noor:a");
+    expect(both.searchParams.get("s")).toBe("al-noor");
+    expect(both.searchParams.get("pwa")).toBe("1");
+    const pushOnly = new URL(workerUrl({ ...A, slug: "al-noor", pwa: false }), "https://school.test");
+    expect(pushOnly.searchParams.has("pwa")).toBe(false);
+    expect(pushOnly.searchParams.has("s")).toBe(false);
+    expect(workerUrl({ slug: "al-noor", pwa: true })).toBe("/sw.js?s=al-noor&pwa=1");
+  });
+
+  it("merging keeps the half the caller does not own, both ways", () => {
+    const onPhone = `https://school.test${workerUrl({ ...A, slug: "al-noor", pwa: true })}`;
+    // PWA registration must not drop the alerts owner.
+    expect(mergedWorker({ slug: "al-noor", pwa: true }, onPhone)).toMatchObject({ owner: "al-noor:a", name: "Al Noor", pwa: true });
+    // Alerts registration (pwa unsaid) must not drop the shell.
+    expect(mergedWorker({ ...B }, onPhone)).toMatchObject({ owner: "al-noor:b", slug: "al-noor", pwa: true });
+    // Explicit pwa false (flag off) is the one deliberate drop.
+    expect(mergedWorker({ ...B, slug: "al-noor", pwa: false }, onPhone).pwa).toBe(false);
+    expect(workerUrl(mergedWorker({ ...B, pwa: false }, onPhone))).not.toContain("pwa=1");
+  });
+
+  it("turning alerts on keeps pwa=1 when the school has the shell on", async () => {
+    const b = browser({ owner: "al-noor:a", pwa: true });
+    await turnOn({ ...A, slug: "al-noor", pwa: true }, KEY);
+    expect(b.scriptURL()).toContain("pwa=1");
+    expect(b.scriptURL()).toContain("o=al-noor%3Aa");
+  });
+
+  it("sync with the flag off re-registers push-only, keeping the owner", async () => {
+    const b = browser({ owner: "al-noor:a", pwa: true });
+    await syncPhone({ ...A, slug: "al-noor", pwa: false }, KEY, async () => "ok");
+    expect(b.scriptURL()).not.toContain("pwa=1");
+    expect(b.scriptURL()).toContain("o=al-noor%3Aa");
+  });
+
+  it("sign-out keeps a PWA worker when unsubscribing works", async () => {
+    const { log } = browser({ owner: "al-noor:a", pwa: true });
+    expect(await endPhone()).not.toBeNull();
+    expect(log).toContain("unsubscribe");
+    expect(log).not.toContain("unregister");
+  });
+
+  it("sign-out unregisters even a PWA worker when unsubscribing fails (no live alerts left)", async () => {
+    const { sub, log } = browser({ owner: "al-noor:a", pwa: true });
+    sub()!.unsubscribe = async () => {
+      throw new Error("no");
+    };
+    expect(await endPhone()).not.toBeNull();
+    expect(log).toContain("unregister");
   });
 });

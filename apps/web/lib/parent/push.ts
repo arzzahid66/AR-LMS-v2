@@ -4,8 +4,11 @@
 
 export type PhoneKeys = { endpoint: string; p256dh: string; auth: string };
 
-/** `owner` is "<school>:<user id>"; name and body are what a push that cannot be read shows. */
-export type Worker = { owner: string; name: string; body: string };
+/** `owner` is "<school>:<user id>"; name and body are what a push that cannot be read shows.
+ *  `pwa` (M5): true registers the offline shell too (`s=<slug>&pwa=1`), false is push-only
+ *  and must drop any shell a phone already has. Undefined (older callers) keeps whatever
+ *  the phone already runs, so neither side can silently switch the other off. */
+export type Worker = { owner: string; name: string; body: string; slug?: string; pwa?: boolean };
 
 /**
  * Set for a moment when a sign-out starts, so that nothing turns the phone on again: not another tab, and
@@ -21,13 +24,60 @@ const signingOut = () => document.cookie.split("; ").includes(`${LEAVING_COOKIE}
 
 export type PhoneState = "unsupported" | "ios" | "blocked" | "on" | "off";
 
-export function workerUrl({ owner, name, body }: Worker): string {
-  return `/sw.js?${new URLSearchParams({ o: owner, n: name, b: body })}`;
+/** The one worker address builder: alerts (`o/n/b`) and the PWA shell (`s/pwa`) share a
+ *  single registration, so every registration carries both halves it knows about. */
+export function workerUrl(worker: Partial<Worker>): string {
+  const params = new URLSearchParams();
+  if (worker.owner) params.set("o", worker.owner);
+  if (worker.name) params.set("n", worker.name);
+  if (worker.body) params.set("b", worker.body);
+  if (worker.pwa) {
+    if (worker.slug) params.set("s", worker.slug);
+    params.set("pwa", "1");
+  }
+  const query = params.toString();
+  return query ? `/sw.js?${query}` : "/sw.js";
+}
+
+/** Fill what `desired` does not say from the worker already on the phone: a PWA registration
+ *  keeps the alerts owner, an alerts registration keeps `pwa=1` — unless `pwa` is explicitly
+ *  false (flag off), which is the one deliberate way the shell is dropped. */
+export function mergedWorker(desired: Partial<Worker>, scriptURL: string | null | undefined): Partial<Worker> {
+  if (!scriptURL) return desired;
+  let params: URLSearchParams;
+  try {
+    params = new URL(scriptURL).searchParams;
+  } catch {
+    return desired;
+  }
+  const merged: Partial<Worker> = { ...desired };
+  if (!merged.owner && params.get("o")) merged.owner = params.get("o")!;
+  if (!merged.name && params.get("n")) merged.name = params.get("n")!;
+  if (!merged.body && params.get("b")) merged.body = params.get("b")!;
+  if (merged.pwa === undefined && params.get("pwa") === "1") {
+    merged.pwa = true;
+    if (!merged.slug && params.get("s")) merged.slug = params.get("s")!;
+  }
+  return merged;
+}
+
+export function scriptUrlOf(registration: ServiceWorkerRegistration | undefined): string | null {
+  const worker = registration?.installing ?? registration?.waiting ?? registration?.active;
+  return worker?.scriptURL ?? null;
+}
+
+/** Register the unified worker, preserving the half this caller does not own. */
+export async function registerWorker(desired: Partial<Worker>): Promise<ServiceWorkerRegistration> {
+  const existing = await navigator.serviceWorker.getRegistration("/");
+  return navigator.serviceWorker.register(workerUrl(mergedWorker(desired, scriptUrlOf(existing))), {
+    scope: "/",
+    updateViaCache: "none",
+  });
 }
 
 export function ownerOf(registration: ServiceWorkerRegistration): string | null {
-  const worker = registration.installing ?? registration.waiting ?? registration.active;
-  return worker ? new URL(worker.scriptURL).searchParams.get("o") : null;
+  const scriptURL = scriptUrlOf(registration);
+  return scriptURL ? new URL(scriptURL).searchParams.get("o") : null;
 }
 
 export function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
@@ -73,7 +123,7 @@ export async function phoneState(owner: string): Promise<PhoneState> {
 }
 
 async function subscribe(worker: Worker, publicKey: string): Promise<PushSubscription> {
-  await navigator.serviceWorker.register(workerUrl(worker), { scope: "/", updateViaCache: "none" });
+  await registerWorker(worker);
   const registration = await navigator.serviceWorker.ready;
   return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
 }
@@ -115,7 +165,7 @@ export async function syncPhone(worker: Worker, publicKey: string, save: (phone:
     await sub.unsubscribe();
     live = await subscribe(worker, publicKey);
   } else {
-    await navigator.serviceWorker.register(workerUrl(worker), { scope: "/", updateViaCache: "none" });
+    await registerWorker(worker);
   }
   const phone = phoneKeys(live);
   // A sign-out or "turn off" may have happened meanwhile: never turn that phone on again.
@@ -155,6 +205,10 @@ export async function endPhone(): Promise<string | null> {
     await within(1000, clearShown(found?.registration));
     if (!found?.sub) return null;
     const { endpoint } = found.sub;
+    // Unsubscribe only, so a PWA worker keeps serving the installed app's offline shell.
+    // But if unsubscribing fails, unregister even a PWA worker: a live subscription would
+    // keep showing this login's child alerts on a possibly shared phone, and the shell
+    // re-registers on the next parent visit. Privacy beats the offline page.
     try {
       if ((await within(3000, found.sub.unsubscribe())) !== true) await within(2000, found.registration!.unregister());
     } catch {

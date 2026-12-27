@@ -1,4 +1,5 @@
 import { ParentAlerts } from "@/components/parent/api-alerts";
+import { ParentInstallCard } from "@/components/parent/pwa";
 import { SignOutForm } from "@/components/sign-out-form";
 import { PageHeader } from "@/components/school/bits";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -7,13 +8,17 @@ import { logout } from "@/lib/auth/actions";
 import { sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
 import { parentUser } from "@/lib/parent/data";
+import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
+import { getCurrentTenant } from "@/lib/tenant";
 
 export async function ApiParentMorePage() {
   const t = getT();
   const me = await parentUser("/parent/more");
+  const school = await getCurrentTenant();
   return (
     <div className="flex max-w-md flex-col gap-4">
       <PageHeader title={t("pp.more")} />
+      {parentPwaEnabled(school) ? <ParentInstallCard slug={school.tenant.slug} schoolName={school.tenant.name} /> : null}
       <ParentAlerts />
       <Card className="flex flex-col gap-3">
         <p className="break-all text-sm">{t("auth.home.signedInAs", { username: me.username })}</p>
