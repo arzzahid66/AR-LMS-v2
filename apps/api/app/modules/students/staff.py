@@ -65,10 +65,21 @@ class ClassTeacherOf(BaseModel):
     class_name: str
 
 
+class TeachingOf(BaseModel):
+    assignment_id: UUID
+    section_id: UUID
+    section_name: str
+    class_id: UUID
+    class_name: str
+    subject_id: UUID
+    subject_name: str
+
+
 class StaffProfile(StaffOut):
     branch_name: str
     username: str | None  # linked login; null for view-only callers (often the phone)
     class_teacher_of: list[ClassTeacherOf]
+    teaching: list[TeachingOf]  # subject assignments; the flag gates the UI only
 
 
 class StaffPage(BaseModel):
@@ -228,9 +239,26 @@ async def _profile(db: CurrentTenantDB, staff_id: UUID, can_manage: bool) -> Sta
             {"id": staff_id},
         )
     ).all()
+    teaching = (
+        await db.session.execute(
+            text(
+                "SELECT ta.id AS assignment_id, ta.section_id, sec.name AS section_name,"
+                " c.id AS class_id, c.name AS class_name,"
+                " ta.subject_id, sub.name AS subject_name"
+                " FROM teaching_assignments ta"
+                " JOIN sections sec ON sec.id = ta.section_id"
+                " JOIN classes c ON c.id = sec.class_id"
+                " JOIN subjects sub ON sub.id = ta.subject_id"
+                " WHERE ta.staff_id = :id"
+                " ORDER BY c.level_order, c.name, sec.name, sub.name, ta.id"
+            ),
+            {"id": staff_id},
+        )
+    ).all()
     return StaffProfile(
         **_masked(row._asdict(), can_manage),
         class_teacher_of=[ClassTeacherOf(**s._asdict()) for s in sections],
+        teaching=[TeachingOf(**t._asdict()) for t in teaching],
     )
 
 

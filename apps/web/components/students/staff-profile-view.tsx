@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { hhmm } from "@/lib/staff-attendance/sheet";
 import { classTeacherLabel, isMaskedProfile } from "@/lib/students/staff-profile";
+import { teachesLabel } from "@/lib/students/teaching";
 import { cn } from "@/lib/utils";
 
 export type StaffProfile = components["schemas"]["StaffProfile"];
@@ -49,7 +50,7 @@ function Group({ title, children, className }: { title: string; children: ReactN
  * Read-only by itself — editing is layered on by the office page for staff.manage only,
  * and a masked (view-only) profile never gets edit controls. School branding tokens only.
  */
-export function StaffProfileView({ profile, showShift, self = false }: { profile: StaffProfile; showShift: boolean; self?: boolean }) {
+export function StaffProfileView({ profile, showShift, showTeaching = false, self = false }: { profile: StaffProfile; showShift: boolean; showTeaching?: boolean; self?: boolean }) {
   const t = getT();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -128,6 +129,26 @@ export function StaffProfileView({ profile, showShift, self = false }: { profile
               )}
             </dd>
           </div>
+          {showTeaching ? (
+            <div className="flex min-w-0 flex-col gap-1.5 pt-2.5">
+              <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("acd.teach.teaches")}</dt>
+              <dd>
+                {profile.teaching.length === 0 ? (
+                  <span className="text-[15px] text-muted-foreground">{t("acd.teach.notTeaching")}</span>
+                ) : (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {profile.teaching.map((row) => (
+                      <li key={row.assignment_id}>
+                        <Pill>
+                          <bdi>{teachesLabel(row)}</bdi>
+                        </Pill>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </dd>
+            </div>
+          ) : null}
         </Group>
       </div>
     </div>

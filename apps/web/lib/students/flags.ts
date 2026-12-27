@@ -10,3 +10,9 @@ export function registrationWizardEnabled(school: ShellTenant): boolean {
 export function staffProfileEnabled(school: ShellTenant): boolean {
   return school.feature_flags.includes("staff_profile") && enabledModules(school).includes("students");
 }
+
+/** Subject-teacher assignments exist only with the flag and the students module (M2).
+ *  Flag off = today's academics/staff/teacher screens exactly, no My classes page or links. */
+export function teachingAssignmentsEnabled(school: ShellTenant): boolean {
+  return school.feature_flags.includes("teaching_assignments") && enabledModules(school).includes("students");
+}

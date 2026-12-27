@@ -131,6 +131,47 @@ export async function setClassTeacher(_prev: AuthFormState, fd: FormData): Promi
   return r.kind === "ok" ? done() : failure(r, { staff_id: raw });
 }
 
+// ---- subject teachers (flag teaching_assignments; the API checks manage + branch) ------------
+
+export async function assignSubjectTeacher(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const section_id = asId(field(fd, "section_id"));
+  const subject_id = asId(field(fd, "subject_id"));
+  const raw = field(fd, "staff_id");
+  const staff_id = asId(raw);
+  if (!section_id || !subject_id || !staff_id) return { error: getT()("acd.teach.pick"), values: { staff_id: raw } };
+  const r = await scall((c) =>
+    c.POST("/api/v1/students/teaching-assignments", { body: { staff_id, section_id, subject_id }, signal: writeSignal() }),
+  );
+  return r.kind === "ok" ? done() : failure(r, { staff_id: raw });
+}
+
+export async function replaceSubjectTeacher(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const id = asId(field(fd, "assignment_id"));
+  const raw = field(fd, "staff_id");
+  const staff_id = asId(raw);
+  if (!id || !staff_id) return { error: getT()("acd.teach.pick"), values: { staff_id: raw } };
+  const r = await scall((c) =>
+    c.PUT("/api/v1/students/teaching-assignments/{assignment_id}", {
+      params: { path: { assignment_id: id } },
+      body: { staff_id },
+      signal: writeSignal(),
+    }),
+  );
+  return r.kind === "ok" ? done() : failure(r, { staff_id: raw });
+}
+
+export async function removeSubjectTeacher(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const id = asId(field(fd, "assignment_id"));
+  if (!id) return generic();
+  const r = await scall((c) =>
+    c.DELETE("/api/v1/students/teaching-assignments/{assignment_id}", { params: { path: { assignment_id: id } }, signal: writeSignal() }),
+  );
+  return r.kind === "ok" ? done() : failure(r);
+}
+
 export async function createSubject(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const raw = names(fd, ["name", "code"]);

@@ -267,6 +267,32 @@ async def set_class_subjects(
     )
     if len(known) != len(wanted):
         raise HTTPException(status_code=422, detail="unknown subject")
+    # Removing a subject must not silently orphan its subject teachers: the office
+    # unassigns them first (teaching assignments, M2).
+    blocked = (
+        (
+            await db.session.execute(
+                text(
+                    "SELECT DISTINCT sub.name FROM teaching_assignments ta"
+                    " JOIN sections sec ON sec.id = ta.section_id"
+                    " JOIN subjects sub ON sub.id = ta.subject_id"
+                    " WHERE sec.class_id = :c AND NOT (ta.subject_id = ANY(:keep))"
+                    " ORDER BY sub.name"
+                ),
+                {"c": class_id, "keep": wanted},
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if blocked:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"teachers are assigned to {', '.join(blocked)} in this class;"
+                " remove the assignments first"
+            ),
+        )
     await db.session.execute(
         text("DELETE FROM class_subjects WHERE class_id = :c AND NOT (subject_id = ANY(:keep))"),
         {"c": class_id, "keep": wanted},
@@ -372,7 +398,10 @@ async def delete_section(
     section_id: UUID, db: CurrentTenantDB, access: Annotated[Access, guard(MANAGE)]
 ) -> Response:
     await _section_class(db, access, section_id, MANAGE)
-    with conflicts({}, "section has enrolled students"):
+    with conflicts(
+        {"teaching_assignments_section_id_fkey": "section has subject teachers assigned"},
+        "section has enrolled students",
+    ):
         await db.session.execute(text("DELETE FROM sections WHERE id = :id"), {"id": section_id})
     return Response(status_code=204)
 
@@ -473,6 +502,9 @@ async def delete_subject(
     ).first()
     if exists is None:
         raise not_found("subject")
-    with conflicts({}, "subject is assigned to a class"):
+    with conflicts(
+        {"teaching_assignments_subject_id_fkey": "subject has teachers assigned"},
+        "subject is assigned to a class",
+    ):
         await db.session.execute(text("DELETE FROM subjects WHERE id = :id"), {"id": subject_id})
     return Response(status_code=204)

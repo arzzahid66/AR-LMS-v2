@@ -19,8 +19,19 @@ const KNOWN: Record<string, MessageKey> = {
   "only active students can be enrolled": "acd.err.inactive",
   "class teacher must be active staff of the class's branch": "acd.err.teacher",
   "this login is already linked to another staff member": "acd.err.exists",
+  "teacher must belong to the section's branch": "acd.err.teachBranch",
+  "teacher must be active staff": "acd.err.teachActive",
+  "subject is not taught in this class": "acd.err.teachSubject",
+  "this subject already has a teacher in this section": "acd.err.teachDuplicate",
+  "section has subject teachers assigned": "acd.err.teachInUse",
+  "subject has teachers assigned": "acd.err.teachInUse",
 };
 
 export function studentsErrorKey(detail: string): MessageKey | null {
-  return KNOWN[detail.trim().toLowerCase()] ?? null;
+  const d = detail.trim().toLowerCase();
+  // "<name> already teaches this subject in this section" — the name is the API's to
+  // give (view-gated there); the friendly text stays generic either way.
+  if (d.endsWith("already teaches this subject in this section")) return "acd.err.teachDuplicate";
+  if (d.startsWith("teachers are assigned to ")) return "acd.err.teachInUse";
+  return KNOWN[d] ?? null;
 }

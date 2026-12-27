@@ -24,11 +24,13 @@ export function StaffProfileEditor({
   branches,
   users,
   showShift,
+  showTeaching = false,
 }: {
   profile: StaffProfile;
   branches: Option[];
   users: Option[];
   showShift: boolean;
+  showTeaching?: boolean;
 }) {
   const t = getT();
   const [editing, setEditing] = useState(false);
@@ -69,7 +71,7 @@ export function StaffProfileEditor({
   if (!editing) {
     return (
       <div className="flex flex-col gap-4">
-        <StaffProfileView profile={profile} showShift={showShift} />
+        <StaffProfileView profile={profile} showShift={showShift} showTeaching={showTeaching} />
         <SavedNote done={state.done} />
         <Button type="button" className="min-h-11 w-full sm:w-auto sm:self-start sm:px-6" onClick={() => setEditing(true)}>
           {t("acd.staff.editProfile")}

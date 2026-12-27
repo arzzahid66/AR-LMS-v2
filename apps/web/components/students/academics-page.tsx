@@ -1,12 +1,16 @@
 import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
 import { ActionButton } from "@/components/school/action-button";
 import { ClassForm, ClassSubjectsForm, ClassTeacherForm, SectionForm, SubjectForm } from "@/components/students/forms";
+import { SubjectTeachers } from "@/components/students/subject-teachers";
 import { Card, CardTitle } from "@/components/ui/card";
 import { getT } from "@/lib/i18n";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { branchChoices, can } from "@/lib/school/permissions";
 import { deleteClass, deleteSection, deleteSubject } from "@/lib/students/actions";
+import { teachingAssignmentsEnabled } from "@/lib/students/flags";
+import { sectionSubjectRows } from "@/lib/students/teaching";
+import { getCurrentTenant } from "@/lib/tenant";
 
 /** Classes with their sections, class teachers and subjects (API mode). */
 export async function ApiAcademicsPage() {
@@ -14,17 +18,41 @@ export async function ApiAcademicsPage() {
   const me = await settingsUser("/admin/academics");
   if (!can(me.permissions, "academics.view")) return <NoAccess />;
   const manage = can(me.permissions, "academics.manage");
-  const [classes, subjects, staff, branches] = await Promise.all([
+  const teaching = teachingAssignmentsEnabled(await getCurrentTenant());
+  const [classes, subjects, staff, branches, assignments] = await Promise.all([
     scall((c) => c.GET("/api/v1/students/classes", { cache: "no-store", signal: signal() })),
     scall((c) => c.GET("/api/v1/students/subjects", { cache: "no-store", signal: signal() })),
     manage && can(me.permissions, "staff.view")
       ? scall((c) => c.GET("/api/v1/students/staff", { params: { query: { status: "active", page_size: 200 } }, cache: "no-store", signal: signal() }))
       : null,
     manage && can(me.permissions, "branches.view") ? scall((c) => c.GET("/api/v1/branches", { cache: "no-store", signal: signal() })) : null,
+    teaching ? scall((c) => c.GET("/api/v1/students/teaching-assignments", { cache: "no-store", signal: signal() })) : null,
   ]);
   if (classes.kind !== "ok") return <LoadProblem result={classes} />;
   if (subjects.kind !== "ok") return <LoadProblem result={subjects} />;
+  if (assignments && assignments.kind !== "ok") return <LoadProblem result={assignments} />;
   const staffList = staff?.kind === "ok" ? staff.data.items : [];
+  // Subject-teacher picker: active staff of the section's own branch only, fetched per
+  // branch so a big school never truncates one branch behind another's 200 rows.
+  const pickerByBranch = new Map<string, { id: string; name: string }[]>();
+  if (teaching && manage && can(me.permissions, "staff.view")) {
+    const branchIds = [...new Set(classes.data.map((c) => c.branch_id))];
+    const lists = await Promise.all(
+      branchIds.map((branch_id) =>
+        scall((c) =>
+          c.GET("/api/v1/students/staff", { params: { query: { branch_id, status: "active", page_size: 200 } }, cache: "no-store", signal: signal() }),
+        ),
+      ),
+    );
+    branchIds.forEach((branchId, i) => {
+      const list = lists[i];
+      pickerByBranch.set(
+        branchId,
+        list.kind === "ok" ? list.data.items.map((x) => ({ id: x.id, name: x.designation ? `${x.name} · ${x.designation}` : x.name })) : [],
+      );
+    });
+  }
+  const subjectName = new Map(subjects.data.map((s) => [s.id, s.name]));
   const branchList = branches?.kind === "ok" ? branchChoices(me.allowed_branch_ids, branches.data.filter((b) => b.is_active)).map((b) => ({ id: b.id, name: b.name })) : [];
   const branchName = new Map(branches?.kind === "ok" ? branches.data.map((b) => [b.id, b.name]) : []);
   const subjectOptions = subjects.data.map((s) => ({ id: s.id, name: s.name }));
@@ -61,6 +89,18 @@ export async function ApiAcademicsPage() {
                     {t("acd.setup.classTeacher")}: {s.class_teacher_name ?? t("acd.setup.noTeacher")}
                   </p>
                 )}
+                {teaching ? (
+                  <SubjectTeachers
+                    sectionId={s.id}
+                    rows={sectionSubjectRows(
+                      c.subject_ids.flatMap((id) => (subjectName.has(id) ? [{ id, name: subjectName.get(id)! }] : [])),
+                      (assignments?.kind === "ok" ? assignments.data : []).filter((a) => a.section_id === s.id),
+                    )}
+                    teachers={pickerByBranch.get(c.branch_id) ?? []}
+                    manage={manage}
+                    pickerUnavailable={manage && !can(me.permissions, "staff.view")}
+                  />
+                ) : null}
                 {manage && s.student_count === 0 ? (
                   <ActionButton action={deleteSection} fields={{ section_id: s.id }} label={t("acd.setup.deleteSection")} variant="ghost" confirm />
                 ) : null}

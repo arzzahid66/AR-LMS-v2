@@ -10,7 +10,8 @@ import { getT } from "@/lib/i18n";
 import { leaveEnabled } from "@/lib/leave/flags";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
 import { MyProfileLink } from "@/components/students/staff-profile-page";
-import { staffProfileEnabled } from "@/lib/students/flags";
+import { MyClassesLink } from "@/components/students/my-classes-page";
+import { staffProfileEnabled, teachingAssignmentsEnabled } from "@/lib/students/flags";
 import { scall, signal } from "@/lib/school/api";
 import { getCurrentTenant } from "@/lib/tenant";
 
@@ -34,6 +35,11 @@ export async function ApiTeacherDay() {
       {staffLeaveEnabled(await getCurrentTenant()) ? (
         <Suspense fallback={null}>
           <MyLeaveLink href="/teacher/my-leave" />
+        </Suspense>
+      ) : null}
+      {teachingAssignmentsEnabled(await getCurrentTenant()) ? (
+        <Suspense fallback={null}>
+          <MyClassesLink href="/teacher/my-classes" />
         </Suspense>
       ) : null}
       {staffProfileEnabled(await getCurrentTenant()) ? (

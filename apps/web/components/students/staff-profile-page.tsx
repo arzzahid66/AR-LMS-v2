@@ -9,6 +9,7 @@ import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { branchChoices, can } from "@/lib/school/permissions";
 import { setStaffStatus } from "@/lib/students/actions";
+import { teachingAssignmentsEnabled } from "@/lib/students/flags";
 import { isMaskedProfile } from "@/lib/students/staff-profile";
 import { enabledModules, getCurrentTenant } from "@/lib/tenant";
 
@@ -24,7 +25,9 @@ export async function StaffProfilePage({ staffId }: { staffId: string }) {
   );
   if (r.kind !== "ok") return <LoadProblem result={r} />;
   const profile = r.data;
-  const showShift = enabledModules(await getCurrentTenant()).includes("attendance");
+  const school = await getCurrentTenant();
+  const showShift = enabledModules(school).includes("attendance");
+  const showTeaching = teachingAssignmentsEnabled(school);
   const canEdit = can(me.permissions, "staff.manage") && !isMaskedProfile(profile);
   const back = { href: "/admin/staff", label: t("acd.staff.title") };
 
@@ -32,7 +35,7 @@ export async function StaffProfilePage({ staffId }: { staffId: string }) {
     return (
       <div className="flex max-w-3xl flex-col gap-4">
         <PageHeader title={t("acd.staff.profile")} back={back} />
-        <StaffProfileView profile={profile} showShift={showShift} />
+        <StaffProfileView profile={profile} showShift={showShift} showTeaching={showTeaching} />
       </div>
     );
   }
@@ -55,7 +58,7 @@ export async function StaffProfilePage({ staffId }: { staffId: string }) {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <PageHeader title={t("acd.staff.profile")} back={back} />
-      <StaffProfileEditor profile={profile} branches={branchOptions} users={userList} showShift={showShift} />
+      <StaffProfileEditor profile={profile} branches={branchOptions} users={userList} showShift={showShift} showTeaching={showTeaching} />
       <Card className="flex flex-col gap-2">
         <p className="text-sm text-muted-foreground">{t("acd.staff.status")}: {t(`acd.status.${profile.status}`)}</p>
         <ActionButton
@@ -99,11 +102,12 @@ export async function MyStaffProfilePage({ base }: { base: "/admin/my-profile" |
       </div>
     );
   }
-  const showShift = enabledModules(await getCurrentTenant()).includes("attendance");
+  const school = await getCurrentTenant();
+  const showShift = enabledModules(school).includes("attendance");
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       {header}
-      <StaffProfileView profile={r.data} showShift={showShift} self />
+      <StaffProfileView profile={r.data} showShift={showShift} showTeaching={teachingAssignmentsEnabled(school)} self />
     </div>
   );
 }
