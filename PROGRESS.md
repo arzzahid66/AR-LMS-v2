@@ -54,6 +54,16 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-27: Vercel backend option (`feature/deploy-vercel-backend`, from `develop`)
+- Combined API also runs as one Vercel Python function: `apps/api/api/index.py` wraps `app.combined_main` in a FastAPI instance (both lifespans), `vercel.json` (60 s cap, tests/migrations excluded), pinned `requirements.txt` from `uv.lock` (~157 MB prod deps, under the 500 MB Python bundle limit), `.vercelignore`. Local TestClient: `/health` ok, `/platform/v1/*` routed, docs 404; entrypoint + internal-tenant tests pass.
+- Limits: migrations/Super Admin run separately (one-off Railway/Render deploy or owner's machine; never owner credentials on the function), Neon pooler URLs required, PDF challans 503 on Vercel (no Pango), worker still deferred. Steps in `docs/deploy-live-testing.md` §1B.
+- Next: owner creates the third Vercel project (Root Directory `apps/api`) if he wants this instead of Railway; merge decision his.
+
+### 2026-12-27: Vercel backend chosen, merged into `develop` (M6 live testing)
+- Owner chose the Vercel backend over Render/Railway (no card/verification). `feature/deploy-vercel-backend` fast-forward merged into `develop`; `docs/deploy-live-testing.md` rewritten with Vercel backend as the chosen path (three Vercel projects: backend `apps/api`, school portal + Super Admin `apps/web`), Render kept as fallback note only.
+- Entrypoint tests pass (3/3: health, platform routing, docs closed). Migrations + Super Admin creation run once from the owner's machine (§0 of the guide); PDF challans 503 on Vercel, worker deferred — testing only.
+- Next: owner runs §0 commands, creates the three Vercel projects with the guide's env vars, creates pilot school, enables modules/flags.
+
 ### 2026-12-27: Live-testing deploy prep (`chore/deploy-live-testing` merged into `develop`, AR-LMS-v2)
 - Trusted internal tenant-host forwarding (shared `INTERNAL_TENANT_SECRET`, constant-time compare; dev X-Tenant unchanged) so Vercel web can call a separately hosted API; fss-security review still owed before real school data.
 - Free testing shape: one Railway service (`app.combined_main`, both APIs one port, worker deferred) + two Vercel projects (school portal, Super Admin host) + Neon; `docs/deploy-live-testing.md` has the steps. Render `render.yaml` fallback.

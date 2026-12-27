@@ -1,0 +1,13 @@
+# Live-testing backend on Vercel (docs/deploy-live-testing.md). Root Directory: apps/api.
+# Keep the function bundle to runtime code only; tests/migrations run elsewhere.
+.venv
+.pytest_cache
+.mypy_cache
+.ruff_cache
+__pycache__
+tests
+migrations
+Dockerfile
+railway.toml
+.env
+.env.*
