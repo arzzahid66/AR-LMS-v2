@@ -9,5 +9,5 @@ export async function requireSection(section: string): Promise<void> {
   if (!role) notFound();
   const school = await getCurrentTenant();
   const enabled = role === "super_admin" ? [] : enabledModules(school);
-  if (!navFor(role, enabled).some((item) => item.section === section)) notFound();
+  if (!navFor(role, enabled, false, school.feature_flags).some((item) => item.section === section)) notFound();
 }

@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app import api_v1, auth, health, iam
+from app import api_v1, auth, dashboard, health, iam
 from app.core.body import MAX_BODY_BYTES
 from app.core.config import get_settings
 from app.core.db import create_engine
@@ -19,7 +19,7 @@ from app.core.flags import require_flag
 from app.core.modules import mount_modules, require_module
 from app.core.parents import FLAG as PARENT_FLAG
 from app.core.schemas import TENANT_ERRORS, UNAUTHORIZED
-from app.modules import REGISTRY, attendance, fees, students
+from app.modules import REGISTRY, announcements, attendance, fees, students
 
 logger = logging.getLogger("app")
 
@@ -85,12 +85,14 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(api_v1.router)
 app.include_router(iam.router)
+app.include_router(dashboard.router)  # core aggregate; each block checks its own module
 mount_modules(app, REGISTRY)
 # Each module's parent routes, gated like the module itself plus the parent portal's flag.
 for module, parent_router in (
     (students.module, students.parent_router),
     (attendance.module, attendance.parent_router),
     (fees.module, fees.parent_router),
+    (announcements.module, announcements.parent_router),
 ):
     app.include_router(
         parent_router,

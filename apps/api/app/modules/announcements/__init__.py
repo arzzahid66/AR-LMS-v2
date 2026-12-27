@@ -1,19 +1,17 @@
-"""announcements module (real endpoints arrive in M5). Until then one placeholder endpoint shows
-that the module is mounted and guarded: 200 when on for the school, 403 when off."""
+"""announcements module: office notices targeted at all / a class / a section / a role,
+read by the parents and staff they target (M5). Gated by module `announcements` and
+feature flag `announcements` (both must be on); permissions announcements.view / .manage
+for the office, guardian links for parents, a linked staff record for the staff inbox.
 
-from typing import Annotated
-
-from fastapi import APIRouter
+It reads the core academic tables (branches, classes, sections, students, enrollments,
+guardians) with SQL and imports nothing from other modules.
+"""
 
 from app.core.modules import Module
-from app.core.rbac import Access, guard
+from app.modules.announcements import office, parent
 
-router = APIRouter(tags=["announcements"])
-
-
-@router.get("")
-async def module_info(_: Annotated[Access, guard("announcements.view")]) -> dict[str, str]:
-    return {"module": "announcements"}
-
+router = office.router
 
 module = Module(key="announcements", router=router)
+# The parent's own view of this module's data: mounted by app.main at /api/v1/parent.
+parent_router = parent.router

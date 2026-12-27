@@ -23,10 +23,12 @@ const STATE_TEXT: Record<PhoneState, MessageKey> = {
 
 /** On every app load: re-send this phone to the server, or drop another login's subscription. */
 export function PhoneAlertsSync({ worker, publicKey }: { worker: Worker; publicKey: string }) {
-  const { owner, name, body } = worker;
+  const { owner, name, body, slug, pwa } = worker;
   useEffect(() => {
-    void syncPhone({ owner, name, body }, publicKey, (phone) => savePhone(phone, owner)).catch(() => {}); // next load tries again
-  }, [owner, name, body, publicKey]);
+    // Explicit slug+pwa from the server: sync must neither drop the shell (flag on)
+    // nor resurrect it by merging a stale script URL (flag off).
+    void syncPhone({ owner, name, body, slug, pwa }, publicKey, (phone) => savePhone(phone, owner)).catch(() => {}); // next load tries again
+  }, [owner, name, body, slug, pwa, publicKey]);
   return null;
 }
 

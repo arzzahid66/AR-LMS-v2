@@ -12,7 +12,7 @@ export async function SectionPlaceholder({ section }: { section: string }) {
   if (!role) notFound();
   const school = await getCurrentTenant();
   const enabled = role === "super_admin" ? [] : enabledModules(school);
-  const item = navFor(role, enabled).find((i) => i.section === section);
+  const item = navFor(role, enabled, false, school.feature_flags).find((i) => i.section === section);
   if (!item) notFound();
   return (
     <Card>

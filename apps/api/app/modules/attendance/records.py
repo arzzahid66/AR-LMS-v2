@@ -21,7 +21,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from app.core.flags import enabled_flags
+from app.core.flags import enabled_flags, require_flag
 from app.core.locks import SHORT_LOCK_WAIT
 from app.core.parents import FLAG as PARENT_FLAG
 from app.core.rbac import Access, branch_in_scope, guard, not_found
@@ -33,16 +33,22 @@ VIEW = "attendance.view"
 MANAGE = "attendance.manage"
 OFFICE = "academics.manage"
 LEAVE_FLAG = "leave_requests"
+STAFF_LEAVE_FLAG = "staff_leave"
+OFFLINE_FLAG = "attendance_offline"
 
 router = APIRouter(
     tags=["attendance"],
     responses={
-        403: {"model": ApiError, "description": "Permission denied, module off, or past day"},
+        403: {
+            "model": ApiError,
+            "description": "Permission denied, module or feature off, or past day",
+        },
         404: {"model": ApiError, "description": "Section not found (or not one you may use)"},
         409: {
             "model": ApiError,
             "description": "No current academic session, or (save) a student was already"
-            " marked that day in their previous section",
+            " marked that day in their previous section, or (offline save) the sheet"
+            " changed since it was marked",
         },
     },
 )
@@ -105,9 +111,19 @@ class Record(BaseModel):
     status: Status
 
 
+class BaseRecord(BaseModel):
+    """What the sheet showed when an offline save was queued; None = not marked then."""
+
+    enrollment_id: UUID
+    status: Status | None
+
+
 class SheetSave(BaseModel):
     date: Day
     records: list[Record] = Field(max_length=1000)
+    # Offline queue only (flag `attendance_offline`): the statuses the teacher saw when
+    # marking. Absent = a normal save, exactly as before.
+    base_records: list[BaseRecord] | None = Field(default=None, max_length=1000)
 
 
 class ReportStudent(BaseModel):
@@ -401,6 +417,13 @@ async def save_attendance_sheet(
     _check_date(term, body.date)
     if not section.editable(access, body.date, term.today):
         raise HTTPException(status_code=403, detail="only today's attendance can be changed")
+    if body.base_records is not None:  # an offline-queued sheet (flag-gated, R9)
+        await require_flag(OFFLINE_FLAG)(db)
+        base_ids = [r.enrollment_id for r in body.base_records]
+        if len(base_ids) != len(body.records) or set(base_ids) != {
+            r.enrollment_id for r in body.records
+        }:
+            raise HTTPException(status_code=422, detail="base_records must match records")
     # One save per section at a time, so two sheets never interleave.
     await db.session.execute(
         text("SELECT 1 FROM sections WHERE id = :id FOR NO KEY UPDATE"), {"id": section_id}
@@ -414,6 +437,25 @@ async def save_attendance_sheet(
         raise HTTPException(status_code=422, detail="a student is not in this section")
     if enrolled - set(ids):
         raise HTTPException(status_code=422, detail="every student needs a status")
+    if body.base_records is not None:
+        # Refuse the whole queued sheet if anyone's mark changed since it was queued,
+        # unless it already holds the queued status (a repeat sync is a no-op). Checked
+        # under the section lock, so no other save can slip between check and write.
+        base = {r.enrollment_id: r.status for r in body.base_records}
+        queued = {r.enrollment_id: r.status for r in body.records}
+        rows = await db.session.execute(
+            text(
+                "SELECT enrollment_id, status FROM student_attendance"
+                " WHERE date = :d AND enrollment_id = ANY(:ids)"
+            ),
+            {"d": body.date, "ids": ids},
+        )
+        current: dict[UUID, Status | None] = {r.enrollment_id: r.status for r in rows}
+        if any(current.get(e) != base[e] and current.get(e) != queued[e] for e in ids):
+            raise HTTPException(
+                status_code=409,
+                detail="the sheet changed since it was marked; reload the sheet",
+            )
     saved = await db.session.execute(
         text(
             "INSERT INTO student_attendance"

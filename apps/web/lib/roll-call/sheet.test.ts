@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { attendanceErrorKey } from "@/lib/roll-call/errors";
-import { hasEdits, isoDate, isoMonth, records, saveSchema, statusFor, tally, unsavedCount, type Status } from "@/lib/roll-call/sheet";
+import { baseRecords, hasEdits, isoDate, isoMonth, records, saveSchema, statusFor, tally, unsavedCount, type Status } from "@/lib/roll-call/sheet";
 
 const id = (n: number) => `00000000-0000-7000-8000-00000000000${n}`;
 const fresh = [1, 2, 3].map((n) => ({ enrollment_id: id(n), status: null as Status | null }));
@@ -40,10 +40,23 @@ describe("input checks", () => {
       expect(saveSchema.safeParse({ ...ok, ...bad }).success).toBe(false);
     }
   });
+  it("accepts base_records for the offline queue, nulls included, and rejects bad ones", () => {
+    const ok = { section_id: id(9), date: "2026-12-23", records: records(fresh, {}), base_records: baseRecords(saved) };
+    expect(baseRecords(saved)).toEqual([
+      { enrollment_id: id(1), status: "P" },
+      { enrollment_id: id(2), status: "A" },
+      { enrollment_id: id(3), status: null },
+    ]);
+    expect(saveSchema.safeParse(ok).success).toBe(true);
+    for (const bad of [[], [{ enrollment_id: id(1), status: "X" }], [{ enrollment_id: "x", status: null }]]) {
+      expect(saveSchema.safeParse({ ...ok, base_records: bad }).success).toBe(false);
+    }
+  });
   it("maps the API's refusals", () => {
     expect(attendanceErrorKey("No current academic session is set")).toBe("rc.err.noSession");
     expect(attendanceErrorKey("date is outside the current session")).toBe("rc.err.outside");
     expect(attendanceErrorKey("a student was already marked for this day in their previous section; reload the sheet")).toBe("rc.err.markedElsewhere");
+    expect(attendanceErrorKey("the sheet changed since it was marked; reload the sheet")).toBe("rc.err.changedSince");
     expect(attendanceErrorKey("something else")).toBeNull();
   });
 });

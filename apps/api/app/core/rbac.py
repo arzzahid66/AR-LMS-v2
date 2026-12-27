@@ -8,6 +8,7 @@ school-data route uses; `Access.allowed_branch_ids` is how branch-owned lists ar
 
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 from uuid import UUID
 
@@ -161,6 +162,49 @@ async def require_parent(db: CurrentTenantDB) -> Access:
 
 
 require_parent.parent_only = True  # type: ignore[attr-defined]  # route-coverage test
+
+
+@dataclass(frozen=True)
+class OwnStaff:
+    """The caller's own staff record (at most one per login: `staff_user_key`)."""
+
+    staff_id: UUID
+    branch_id: UUID
+    active: bool
+    joined_on: date | None
+
+
+async def load_own_staff(session: AsyncSession, user_id: UUID) -> OwnStaff | None:
+    row = (
+        await session.execute(
+            text(
+                "SELECT id, branch_id, status = 'active' AS active, joined_on"
+                " FROM staff WHERE user_id = :uid"
+            ),
+            {"uid": user_id},
+        )
+    ).first()
+    if row is None:
+        return None
+    return OwnStaff(
+        staff_id=row.id, branch_id=row.branch_id, active=row.active, joined_on=row.joined_on
+    )
+
+
+async def require_staff(db: CurrentTenantDB) -> OwnStaff:
+    """Dependency of a staff member's own routes (e.g. my leave): 403 unless the login is
+    linked to a staff record in this school. Like `require_parent`, what they may use is
+    decided by that link, never by a permission: every staff login may ask for own leave,
+    whatever role it holds. An inactive record still passes; the route decides what it may do."""
+    if db.user_id is None:  # unreachable: CurrentTenantDB always authenticates
+        raise HTTPException(status_code=401, detail="not authenticated")
+    own = await load_own_staff(db.session, db.user_id)
+    if own is None:
+        raise HTTPException(status_code=403, detail=DENIED)
+    return own
+
+
+require_staff.staff_only = True  # type: ignore[attr-defined]  # route-coverage test
 
 
 def branch_in_scope(access: Access, key: str, branch_id: UUID) -> bool:

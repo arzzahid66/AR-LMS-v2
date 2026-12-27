@@ -1,6 +1,8 @@
 """M3: student attendance (teacher marking, office view, monthly report), plus the module gate."""
 
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
@@ -139,6 +141,50 @@ def _body(day: date, room: Room, *statuses: str) -> dict[str, object]:
             for e, s in zip(room.enrollments, statuses, strict=True)
         ],
     }
+
+
+def _queued(
+    day: date, room: Room, statuses: tuple[str, ...], base: tuple[str | None, ...]
+) -> dict[str, object]:
+    """A sheet saved from the offline queue: the marks, plus what the teacher saw."""
+    body = _body(day, room, *statuses)
+    body["base_records"] = [
+        {"enrollment_id": e, "status": s} for e, s in zip(room.enrollments, base, strict=True)
+    ]
+    return body
+
+
+@asynccontextmanager
+async def _flags_on(owner: AsyncEngine, school: School, *keys: str) -> AsyncIterator[None]:
+    """Pilot-stage flags on for this school only; stages restored afterwards."""
+    async with owner.begin() as conn:
+        await set_context(conn, None, TEST_USER_ID)
+        rows = await conn.execute(
+            text("SELECT key, stage FROM feature_flags WHERE key = ANY(:k)"), {"k": list(keys)}
+        )
+        before = {r.key: r.stage for r in rows}
+        assert set(before) == set(keys)  # the flag rows come from migrations
+        for key in keys:
+            await conn.execute(
+                text("UPDATE feature_flags SET stage = 'pilot' WHERE key = :k"), {"k": key}
+            )
+    async with owner.begin() as conn:
+        await set_context(conn, school.id, TEST_USER_ID)
+        for key in keys:
+            await conn.execute(
+                text("INSERT INTO feature_flag_tenants (tenant_id, flag_key) VALUES (:t, :k)"),
+                {"t": school.id, "k": key},
+            )
+    try:
+        yield
+    finally:
+        async with owner.begin() as conn:
+            await set_context(conn, None, TEST_USER_ID)
+            for key, stage in before.items():
+                await conn.execute(
+                    text("UPDATE feature_flags SET stage = :s WHERE key = :k"),
+                    {"s": stage, "k": key},
+                )
 
 
 async def _audit(owner: AsyncEngine, school: School) -> list[tuple[str, str | None, str, UUID]]:
@@ -543,3 +589,103 @@ async def test_transfer_during_a_save_is_refused_not_reported_as_saved(
     assert refused.status_code == 409, refused.text
     sheet = (await client.get(url, headers=office)).json()["students"]
     assert {x["status"] for x in sheet} == {None}  # nothing was saved
+
+
+async def test_offline_base_records_save_conflict_and_repeat(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    s = await _setup(owner_engine, two_schools[0])
+    url = f"{A}/sections/{s.mine.section}"
+    # a parent login for the three children, so saves queue alerts we can watch
+    async with owner_engine.begin() as conn:
+        await set_context(conn, s.school.id, TEST_USER_ID)
+        parent_id = await _user(conn, "parent")
+        guardian = await _one(
+            conn,
+            "INSERT INTO guardians (family_id, user_id, first_name, relation)"
+            " SELECT st.family_id, :u, 'Aslam', 'father' FROM enrollments e"
+            " JOIN students st ON st.id = e.student_id WHERE e.id = :e RETURNING id",
+            u=parent_id,
+            e=s.mine.enrollments[0],
+        )
+        for e in s.mine.enrollments:
+            await conn.execute(
+                text(
+                    "INSERT INTO student_guardians (student_id, guardian_id)"
+                    " SELECT student_id, :g FROM enrollments WHERE id = :e"
+                ),
+                {"g": guardian, "e": e},
+            )
+
+    async def alerts() -> list[tuple[str, str, str]]:
+        async with owner_engine.begin() as conn:
+            await set_context(conn, s.school.id)
+            rows = await conn.execute(
+                text(
+                    "SELECT student_id::text, status, state FROM attendance_alerts"
+                    " ORDER BY student_id"
+                )
+            )
+            return [(r[0], r[1], r[2]) for r in rows]
+
+    async def statuses() -> list[str | None]:
+        sheet = (await client.get(url, headers=s.teacher)).json()
+        return [x["status"] for x in sheet["students"]]
+
+    flags = ("attendance_offline", "attendance_alerts", "parent_portal")
+    async with _flags_on(owner_engine, s.school, *flags):
+        # base matches what is stored (unmarked): the queued sheet saves and queues alerts
+        body = _queued(s.today, s.mine, ("P", "A", "P"), (None, None, None))
+        saved = await client.put(url, headers=s.teacher, json=body)
+        assert saved.status_code == 200, saved.text
+        assert await statuses() == ["P", "A", "P"]
+        assert sorted(x[1] for x in await alerts()) == ["A", "P", "P"]
+
+        # the office then corrects one mark; a queued sheet based on the old one conflicts
+        fixed = await client.put(
+            url, headers=_h(s.school), json=_body(s.today, s.mine, "P", "L", "P")
+        )
+        assert fixed.status_code == 200, fixed.text
+        audit_before, alerts_before = await _audit(owner_engine, s.school), await alerts()
+        stale = _queued(s.today, s.mine, ("A", "A", "A"), ("P", "A", "P"))
+        refused = await client.put(url, headers=s.teacher, json=stale)
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["detail"] == "the sheet changed since it was marked; reload the sheet"
+        assert await statuses() == ["P", "L", "P"]  # nothing was written
+        assert await _audit(owner_engine, s.school) == audit_before
+        assert await alerts() == alerts_before  # and no alerts were queued
+
+        # a repeat sync whose marks already stand is a no-op, stale base or not
+        repeat = _queued(s.today, s.mine, ("P", "L", "P"), ("P", "A", "P"))
+        again = await client.put(url, headers=s.teacher, json=repeat)
+        assert again.status_code == 200, again.text
+        assert await _audit(owner_engine, s.school) == audit_before
+        assert await alerts() == alerts_before
+
+        # base ids must be exactly the records' ids
+        mismatch = _queued(s.today, s.mine, ("P", "L", "A"), ("P", "L", "P"))
+        mismatch["base_records"] = mismatch["base_records"][:2]  # type: ignore[index]
+        bad = await client.put(url, headers=s.teacher, json=mismatch)
+        assert bad.status_code == 422, bad.text
+        assert bad.json()["detail"] == "base_records must match records"
+        mismatch = _queued(s.today, s.mine, ("P", "L", "A"), ("P", "L", "P"))
+        mismatch["base_records"][2]["enrollment_id"] = str(uuid4())  # type: ignore[index]
+        bad = await client.put(url, headers=s.teacher, json=mismatch)
+        assert bad.status_code == 422, bad.text
+        assert await statuses() == ["P", "L", "P"]
+        assert await _audit(owner_engine, s.school) == audit_before
+
+
+async def test_offline_base_records_flag_off(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    s = await _setup(owner_engine, two_schools[0])
+    url = f"{A}/sections/{s.mine.section}"
+    body = _queued(s.today, s.mine, ("P", "P", "P"), (None, None, None))
+    refused = await client.put(url, headers=s.teacher, json=body)
+    assert refused.status_code == 403, refused.text
+    assert refused.json()["detail"] == "feature not enabled"
+    assert await _audit(owner_engine, s.school) == []  # nothing was written
+    # a normal save without base_records behaves exactly as before the flag existed
+    ok = await client.put(url, headers=s.teacher, json=_body(s.today, s.mine, "P", "P", "P"))
+    assert ok.status_code == 200, ok.text

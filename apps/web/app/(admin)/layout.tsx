@@ -6,6 +6,9 @@ import { logout } from "@/lib/auth/actions";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
+import { announcementsEnabled } from "@/lib/announcements/flags";
+import { adminDashboardEnabled } from "@/lib/dashboard/flags";
+import { canSeeDashboard } from "@/lib/dashboard/summary";
 import { attendanceHref, settingsItems } from "@/lib/school/permissions";
 import { requireRole } from "@/lib/session";
 import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
@@ -38,12 +41,18 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
   const staffDay = has("staff.view") && enabledModules(school).includes("attendance");
   const menu = [
     { href: "/home", label: t("nav.home") },
+    // The dashboard link exists only with its flag, for logins the summary API will answer.
+    ...(adminDashboardEnabled(school) && canSeeDashboard(me.permissions) ? [{ href: "/admin", label: t("nav.dashboard") }] : []),
     ...(has("students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
     ...(has("academics.view") ? [{ href: "/admin/academics", label: t("nav.academics") }] : []),
     ...(attendance ? [{ href: attendance, label: t("nav.attendance") }] : []),
     // The office reaches staff attendance through the Attendance page's tabs; anyone else gets its own entry.
     ...(staffDay && attendance !== "/admin/attendance" ? [{ href: "/admin/attendance/staff", label: t("nav.staffAttendance") }] : []),
     ...(has("fees.view") ? [{ href: "/admin/fees", label: t("nav.fees") }] : []),
+    // Announcements (flag + module): the office list with view, else one's own inbox.
+    ...(announcementsEnabled(school)
+      ? [{ href: has("announcements.view") ? "/admin/announcements" : "/admin/my-announcements", label: t("nav.announcements") }]
+      : []),
     ...(has("staff.view") ? [{ href: "/admin/staff", label: t("nav.staff") }] : []),
     ...(settingsItems(me.permissions).length > 0 ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),
   ];

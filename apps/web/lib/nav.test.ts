@@ -12,6 +12,14 @@ describe("navFor", () => {
     expect(hrefs).toEqual(["/admin", "/admin/fees", "/admin/students"]);
   });
 
+  it("announcements need the module and the flag", () => {
+    const all = ["students", "attendance", "fees", "announcements"] as const;
+    expect(navFor("admin", [...all]).map((i) => i.href)).not.toContain("/admin/announcements");
+    expect(navFor("admin", [...all], false, ["announcements"]).map((i) => i.href)).toContain("/admin/announcements");
+    expect(navFor("teacher", [...all], false, ["announcements"]).map((i) => i.href)).toContain("/teacher/announcements");
+    expect(navFor("parent", ["attendance"], false, ["announcements"]).map((i) => i.href)).not.toContain("/parent/announcements");
+  });
+
   it("platform menu does not depend on school modules", () => {
     expect(navFor("super_admin", []).map((i) => i.href)).toEqual([
       "/platform",

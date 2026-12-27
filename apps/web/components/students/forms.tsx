@@ -25,7 +25,7 @@ import { RELATIONS, classSchema, enrollSchema, sectionSchema, shiftSchema, staff
 
 export type Option = { id: string; name: string };
 
-function Select({ id, name, label, options, value, error, blank, hint }: { id: string; name: string; label: string; options: Option[]; value?: string; error?: string; blank?: string; hint?: string }) {
+export function Select({ id, name, label, options, value, error, blank, hint }: { id: string; name: string; label: string; options: Option[]; value?: string; error?: string; blank?: string; hint?: string }) {
   return (
     <FormField id={id} label={label} error={error} hint={hint}>
       {/* React resets a form after its action, and a select then falls back to its first default. The key gives it the saved value as the new default. */}
@@ -161,7 +161,7 @@ export function ClassTeacherForm({ sectionId, teachers, current }: { sectionId: 
 
 // ---- students ---------------------------------------------------------------------------------
 
-function GuardianFields({ n, title, values, errors, required }: { n: "g1" | "g2"; title: string; values: Record<string, string>; errors: Record<string, string>; required?: boolean }) {
+export function GuardianFields({ n, title, values, errors, required }: { n: "g1" | "g2"; title: string; values: Record<string, string>; errors: Record<string, string>; required?: boolean }) {
   const t = getT();
   return (
     <Card className="flex flex-col gap-3">
@@ -265,7 +265,7 @@ export function EnrollForm({ studentId, sections, current }: { studentId: string
 
 // ---- staff ------------------------------------------------------------------------------------
 
-export function NewStaffForm({ branches, users, showShift }: { branches: Option[]; users: Option[]; showShift?: boolean }) {
+export function NewStaffForm({ branches, users, showShift, showProfileFields }: { branches: Option[]; users: Option[]; showShift?: boolean; showProfileFields?: boolean }) {
   const t = getT();
   const schema = useMemo(() => staffSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createStaff, schema);
@@ -281,6 +281,14 @@ export function NewStaffForm({ branches, users, showShift }: { branches: Option[
           <AuthInput name="cnic" id="sf-cnic" inputMode="numeric" label={t("acd.staff.cnic")} defaultValue={v.cnic} error={errors.cnic} autoComplete="off" />
           <AuthInput name="joined_on" id="sf-joined" type="date" label={t("acd.staff.joined")} defaultValue={v.joined_on} error={errors.joined_on} />
         </div>
+        {showProfileFields ? (
+          <>
+            <AuthInput name="email" id="sf-email" type="email" inputMode="email" label={t("acd.staff.email")} defaultValue={v.email} error={errors.email} autoComplete="off" />
+            <FormField id="sf-address" label={t("acd.staff.address")} error={errors.address}>
+              <textarea name="address" rows={3} maxLength={500} defaultValue={v.address} className={`${fieldClass} py-2`} {...fieldAria("sf-address", errors.address)} />
+            </FormField>
+          </>
+        ) : null}
         {showShift ? <ShiftInputs prefix="sf" values={v} errors={errors} /> : null}
         <Select id="sf-branch" name="branch_id" label={t("acd.setup.branch")} options={branches} value={v.branch_id ?? branches[0]?.id} error={errors.branch_id} />
         <AuthInput name="employee_no" id="sf-emp" label={t("acd.staff.employeeNo")} defaultValue={v.employee_no} error={errors.employee_no} hint={t("acd.staff.employeeHint")} autoComplete="off" />

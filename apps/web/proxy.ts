@@ -24,7 +24,9 @@ export async function proxy(request: NextRequest) {
     if (onPlatform) return NextResponse.next();
   }
   // The service worker: the same file for everyone. A background update check must never rotate tokens.
-  if (request.nextUrl.pathname === "/sw.js") return NextResponse.next();
+  // The offline page carries ?school=<slug> for branding only (the worker precaches it):
+  // it must never switch school, sign anyone out, or rotate tokens either.
+  if (request.nextUrl.pathname === "/sw.js" || request.nextUrl.pathname === "/offline") return NextResponse.next();
   const slug = request.nextUrl.searchParams.get("school");
   if (isPrefetch(request)) return NextResponse.next();
   if (slug === null) return isApiMode() ? refreshIfNeeded(request) : NextResponse.next();

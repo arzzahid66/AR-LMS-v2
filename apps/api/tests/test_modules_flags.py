@@ -31,6 +31,9 @@ CORE_PREFIXES = (
     "/api/v1/academic-sessions",
     "/api/v1/roles",
     "/api/v1/users",
+    # the dashboard aggregates several modules; each block checks its own module inside.
+    # Trailing slash: a look-alike prefix (/api/v1/dashboard-admin) stays module-gated.
+    "/api/v1/dashboard/",
 )  # core: never module-gated  # login and account endpoints: core, never module-gated
 MODULES_DIR = Path(__file__).resolve().parents[1] / "app" / "modules"
 
@@ -136,6 +139,15 @@ def test_checker_catches_a_module_mounted_without_guard() -> None:
     mount_modules(test_app, [REGISTRY[0]])
     test_app.include_router(rogue, prefix="/api/v1/rogue")  # bypasses the registry
     assert unguarded_routes(test_app) == ["/api/v1/rogue"]
+    # The dashboard core exception must not stretch to a look-alike prefix.
+    lookalike = APIRouter()
+
+    @lookalike.get("/summary")
+    async def leak2() -> dict[str, str]:
+        return {}
+
+    test_app.include_router(lookalike, prefix="/api/v1/dashboard-admin")
+    assert unguarded_routes(test_app) == ["/api/v1/rogue", "/api/v1/dashboard-admin/summary"]
 
 
 def test_registry_mounts_every_module_once() -> None:
@@ -352,3 +364,57 @@ async def test_app_cannot_read_flag_tables(
             await set_context(conn, tid)
             keys = set((await conn.execute(text("SELECT enabled_feature_flags()"))).scalars())
         assert (key in keys) is expected, tid
+
+
+async def test_registration_wizard_flag_row_and_stages(
+    client: httpx.AsyncClient,
+    owner_engine: AsyncEngine,
+    two_schools: tuple[School, School],
+) -> None:
+    """Migration 0026 seeds `registration_wizard`; off hides it, pilot shows it to one school.
+
+    The stage is saved and restored (like `_flags_on` in the attendance tests) so this
+    still passes after the owner starts the pilot rollout in a shared database.
+    """
+    a, b = two_schools
+    key = "registration_wizard"
+    async with owner_engine.begin() as conn:
+        await set_context(conn, None, TEST_USER_ID)
+        before = (
+            await conn.execute(text("SELECT stage FROM feature_flags WHERE key = :k"), {"k": key})
+        ).scalar_one()  # the row comes from migration 0026
+        await conn.execute(
+            text("UPDATE feature_flags SET stage = 'off' WHERE key = :k"), {"k": key}
+        )
+    try:
+        assert key not in await _flags(client, a)
+        assert key not in await _flags(client, b)
+
+        async with owner_engine.begin() as conn:
+            await set_context(conn, None, TEST_USER_ID)
+            await conn.execute(
+                text("UPDATE feature_flags SET stage = 'pilot' WHERE key = :k"), {"k": key}
+            )
+        async with owner_engine.begin() as conn:
+            await set_context(conn, a.id, TEST_USER_ID)
+            await conn.execute(
+                text(
+                    "INSERT INTO feature_flag_tenants (tenant_id, flag_key)"
+                    " VALUES (:t, :k) ON CONFLICT DO NOTHING"
+                ),
+                {"t": a.id, "k": key},
+            )
+        assert key in await _flags(client, a)
+        assert key not in await _flags(client, b)
+    finally:
+        async with owner_engine.begin() as conn:
+            await set_context(conn, a.id, TEST_USER_ID)
+            await conn.execute(
+                text("DELETE FROM feature_flag_tenants WHERE flag_key = :k"), {"k": key}
+            )
+        async with owner_engine.begin() as conn:
+            await set_context(conn, None, TEST_USER_ID)
+            await conn.execute(
+                text("UPDATE feature_flags SET stage = :s WHERE key = :k"),
+                {"s": before, "k": key},
+            )

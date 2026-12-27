@@ -1,6 +1,9 @@
-// Parent attendance alerts (M3). Only push, notificationclick and pushsubscriptionchange.
-// No fetch handler and no caches: nothing about a child is ever kept on the phone.
-// Registered as /sw.js?o=<school>:<user>&n=<school name>&b=<fallback text> (lib/parent/push.ts).
+// Parent attendance alerts (M3) + parent PWA shell (M5). Push, notificationclick and
+// pushsubscriptionchange always; the fetch handler and caches exist ONLY when registered
+// with pwa=1 (flag parent_pwa on). Nothing about a child is ever kept on the phone: the
+// shell cache holds the branded offline page, the manifest/icons and hashed static files.
+// Registered as /sw.js?o=<school>:<user>&n=<school name>&b=<fallback text>[&s=<slug>&pwa=1]
+// (lib/parent/push.ts builds the one address for both halves).
 
 const params = new URL(self.location.href).searchParams;
 const owner = params.get("o") || "";
@@ -78,3 +81,79 @@ self.addEventListener("pushsubscriptionchange", (event) => {
     })(),
   );
 });
+
+// --- PWA shell (M5), only with pwa=1 and a well-formed school slug. Without it this
+// worker is exactly the M3 alerts worker: no fetch handler, no caches.
+const pwaSlug = params.get("pwa") === "1" ? params.get("s") || slug : "";
+if (/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(pwaSlug)) {
+  const SHELL_CACHE = `fss-shell-v1-${pwaSlug}`;
+  const OFFLINE_URL = `/offline?school=${pwaSlug}`;
+  const PRECACHE = [OFFLINE_URL, `/manifest/${pwaSlug}`, `/manifest/${pwaSlug}/icon/180`, `/manifest/${pwaSlug}/icon/192`, `/manifest/${pwaSlug}/icon/512`];
+
+  self.addEventListener("install", (event) => {
+    // Best effort per file: a missing icon must not block a push-worker update. A
+    // redirected answer (login/school-switch) is never stored as the shell.
+    event.waitUntil(
+      caches.open(SHELL_CACHE).then((cache) =>
+        Promise.allSettled(
+          PRECACHE.map(async (url) => {
+            const response = await fetch(url);
+            if (response.ok && response.status === 200 && !response.redirected) await cache.put(url, response);
+          }),
+        ),
+      ),
+    );
+  });
+
+  self.addEventListener("activate", (event) => {
+    // One school's shell at a time on this origin: another school's branded page is purged.
+    event.waitUntil(
+      caches
+        .keys()
+        .then((names) => Promise.all(names.filter((name) => name.startsWith("fss-shell-") && name !== SHELL_CACHE).map((name) => caches.delete(name))))
+        .then(() => self.clients.claim()),
+    );
+  });
+
+  const cacheFirst = async (request) => {
+    const cache = await caches.open(SHELL_CACHE);
+    const hit = await cache.match(request);
+    if (hit) return hit;
+    const response = await fetch(request);
+    // Cache only the asset itself: a redirect or an HTML answer (login page, SPA
+    // fallback) stored cache-first would poison the shell until a version bump.
+    const type = response.headers && response.headers.get ? response.headers.get("content-type") || "" : "";
+    if (response.ok && response.status === 200 && !response.redirected && !type.includes("text/html")) {
+      await cache.put(request, response.clone());
+    }
+    return response;
+  };
+
+  self.addEventListener("fetch", (event) => {
+    const { request } = event;
+    if (request.method !== "GET") return; // writes are never touched
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) return;
+    if (request.mode === "navigate") {
+      // Parent pages and the app start only: staff/platform navigations on the same
+      // phone stay network-only. Network-first; the branded offline page answers only
+      // a network failure, never an HTTP error (a real server answer is shown as-is).
+      const parentPage = url.pathname === "/" || url.pathname === "/parent" || url.pathname.startsWith("/parent/");
+      if (!parentPage) return;
+      event.respondWith(
+        fetch(request).catch(async () => {
+          const offline = await caches.match(OFFLINE_URL, { cacheName: SHELL_CACHE });
+          if (offline) return offline;
+          throw new TypeError("offline and no shell cached");
+        }),
+      );
+      return;
+    }
+    // Allowlist, cache-first: hashed immutable static files, this school's manifest and
+    // icons. Everything else (RSC payloads, /api/*, parent data, PDFs) is network-only:
+    // no respondWith, so the browser fetches it exactly as it would without a worker.
+    const shellAsset =
+      url.pathname.startsWith("/_next/static/") || url.pathname === `/manifest/${pwaSlug}` || url.pathname.startsWith(`/manifest/${pwaSlug}/icon/`);
+    if (shellAsset) event.respondWith(cacheFirst(request));
+  });
+}

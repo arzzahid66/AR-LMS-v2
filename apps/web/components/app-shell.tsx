@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { NavLinks } from "@/components/nav-links";
 import { PoweredBy } from "@/components/powered-by";
 import { SignOutForm } from "@/components/sign-out-form";
@@ -21,12 +22,15 @@ export function AppShell({
   owner,
   menu,
   keepParam,
+  bottomNav,
   children,
 }: {
   /** API-mode school area: a menu built from the user's permissions instead of the role menu. */
   menu?: { href: string; label: string }[];
   /** Carried from the address bar into every menu link (the parent's chosen child). */
   keepParam?: string;
+  /** Parent PWA (M5): bottom thumb bar on phones instead of the pill row. Default off = today. */
+  bottomNav?: boolean;
   role: Role;
   school: ShellTenant | null;
   /** API-mode platform console: the signed-in super admin's email (sign out uses the platform action). */
@@ -40,7 +44,7 @@ export function AppShell({
   const t = getT();
   const items =
     menu ??
-    navFor(role, school ? enabledModules(school) : [], isApiMode()).map((item) => ({
+    navFor(role, school ? enabledModules(school) : [], isApiMode(), school?.feature_flags ?? []).map((item) => ({
       href: item.href,
       label: t(item.labelKey),
     }));
@@ -64,7 +68,7 @@ export function AppShell({
         </SignOutForm>
       </header>
 
-      {items.length > 0 ? (
+      {items.length > 0 && !bottomNav ? (
         <div className="border-b md:hidden print:hidden">
           <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} />
         </div>
@@ -76,11 +80,18 @@ export function AppShell({
             <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} vertical />
           </aside>
         ) : null}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div
+          className={cn(
+            "flex min-w-0 flex-1 flex-col",
+            // Nothing hides behind the fixed bottom bar (incl. the home-indicator inset).
+            bottomNav && items.length > 0 && "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0 print:pb-0",
+          )}
+        >
           <main className="flex-1 p-4 md:p-6">{children}</main>
           {school?.branding.show_powered_by ? <PoweredBy /> : null}
         </div>
       </div>
+      {bottomNav && items.length > 0 ? <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} bottom /> : null}
     </div>
   );
 }

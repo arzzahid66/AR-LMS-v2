@@ -4,6 +4,8 @@ import { SignOutForm } from "@/components/sign-out-form";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PoweredBy } from "@/components/powered-by";
+import { MyAnnouncementsLink } from "@/components/announcements/inbox";
+import { MyLeaveLink } from "@/components/staff-leave/links";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
@@ -11,13 +13,21 @@ import { logout } from "@/lib/auth/actions";
 import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
 import { attendanceHref, settingsItems } from "@/lib/school/permissions";
+import { announcementsEnabled } from "@/lib/announcements/flags";
+import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
+import { MyProfileLink } from "@/components/students/staff-profile-page";
+import { MyClassesLink } from "@/components/students/my-classes-page";
+import { adminDashboardEnabled } from "@/lib/dashboard/flags";
+import { canSeeDashboard } from "@/lib/dashboard/summary";
+import { staffProfileEnabled, teachingAssignmentsEnabled } from "@/lib/students/flags";
 import { getCurrentTenant, isApiMode } from "@/lib/tenant";
 
 // API mode (M1 slice 1): the signed-in landing page, from GET /auth/me. Role areas come in slice 2.
 export default async function HomePage() {
   if (!isApiMode()) notFound();
   const t = getT();
-  const { tenant, branding } = await getCurrentTenant();
+  const school = await getCurrentTenant();
+  const { tenant, branding } = school;
   const me = await requireUser("/home");
   if (isParentOnly(me.roles)) redirect("/parent");
   const attendance = attendanceHref(me.permissions);
@@ -41,6 +51,11 @@ export default async function HomePage() {
         <Card>
           <CardTitle>{t("auth.home.signedInAs", { username: me.username })}</CardTitle>
           <CardDescription>{t("auth.home.menusSoon")}</CardDescription>
+          {adminDashboardEnabled(school) && canSeeDashboard(me.permissions) ? (
+            <Link href="/admin" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
+              {t("nav.dashboard")}
+            </Link>
+          ) : null}
           {attendance ? (
             <Link href={attendance} className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
               {t("nav.attendance")}
@@ -58,6 +73,44 @@ export default async function HomePage() {
             >
               {t("sch.home.settings")}
             </Link>
+          ) : null}
+          {announcementsEnabled(school) ? (
+            me.permissions.includes("announcements.view") ? (
+              <Link href="/admin/announcements" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
+                {t("nav.announcements")}
+              </Link>
+            ) : (
+              <Suspense fallback={null}>
+                <MyAnnouncementsLink
+                  href="/admin/my-announcements"
+                  className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                />
+              </Suspense>
+            )
+          ) : null}
+          {staffLeaveEnabled(school) ? (
+            <Suspense fallback={null}>
+              <MyLeaveLink
+                href="/admin/my-leave"
+                className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+              />
+            </Suspense>
+          ) : null}
+          {teachingAssignmentsEnabled(school) ? (
+            <Suspense fallback={null}>
+              <MyClassesLink
+                href="/admin/my-classes"
+                className="mt-4 flex min-h-11 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
+              />
+            </Suspense>
+          ) : null}
+          {staffProfileEnabled(school) ? (
+            <Suspense fallback={null}>
+              <MyProfileLink
+                href="/admin/my-profile"
+                className="mt-4 flex min-h-11 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
+              />
+            </Suspense>
           ) : null}
           <a
             href="/change-password"

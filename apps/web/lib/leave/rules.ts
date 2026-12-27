@@ -44,12 +44,12 @@ export function askSchema(t: Translate, window?: Window) {
     });
 }
 
-/** The note the parent reads when the school rejects. */
-export const noteSchema = (t: Translate) =>
+/** The note the asker reads when the school rejects. */
+export const noteSchema = (t: Translate, emptyKey: MessageKey = "lv.err.note") =>
   z
     .string()
     .trim()
-    .refine((v) => length(v) >= 1, t("lv.err.note"))
+    .refine((v) => length(v) >= 1, t(emptyKey))
     .refine((v) => length(v) <= TEXT_MAX, t("lv.err.tooLong"));
 
 /** A refused new request. */

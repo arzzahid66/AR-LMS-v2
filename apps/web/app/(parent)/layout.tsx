@@ -1,17 +1,31 @@
 import { Suspense, type ReactNode } from "react";
+import type { Viewport } from "next";
 import { AppShell } from "@/components/app-shell";
 import { ParentAlertsSync } from "@/components/parent/api-alerts";
+import { ParentPwa, ParentPwaCleanup } from "@/components/parent/pwa";
 import { SchoolStoreProvider } from "@/components/admin/school-store";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { announcementsEnabled } from "@/lib/announcements/flags";
 import { logout } from "@/lib/auth/actions";
 import { sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
 import { getChildren, parentUser } from "@/lib/parent/data";
+import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
 import { ChildProvider } from "@/components/parent/child-switcher";
 import { requireRole } from "@/lib/session";
 import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
 import { parentView } from "@/lib/views";
 import { getSchoolData } from "@/mocks/school-data";
+
+/** PWA only: fill the phone display so the bottom bar can pad for the home indicator.
+ *  Flag off keeps the root viewport exactly (fields merge, see generate-viewport docs). */
+export async function generateViewport(): Promise<Viewport> {
+  try {
+    return isApiMode() && parentPwaEnabled(await getCurrentTenant()) ? { viewportFit: "cover" } : {};
+  } catch {
+    return {};
+  }
+}
 
 export default async function ParentLayout({ children }: { children: ReactNode }) {
   if (isApiMode()) return <ApiParentLayout>{children}</ApiParentLayout>;
@@ -37,16 +51,22 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
   const off = (await getChildren()).kind === "forbidden";
   const modules = enabledModules(school);
   const noList = school.feature_flags.includes("parent_portal") && !modules.includes("students");
+  const pwa = parentPwaEnabled(school);
+  const owner = await sessionOwner(me.id);
   const menu = off
     ? []
     : [
         { href: "/parent", label: t("nav.home") },
         ...(modules.includes("attendance") ? [{ href: "/parent/attendance", label: t("nav.attendance") }] : []),
         ...(modules.includes("fees") ? [{ href: "/parent/fees", label: t("nav.fees") }] : []),
+        ...(announcementsEnabled(school) ? [{ href: "/parent/announcements", label: t("nav.announcements") }] : []),
         { href: "/parent/more", label: t("pp.more") },
       ];
   return (
-    <AppShell role="parent" school={school} menu={menu} keepParam="child" signOutAction={logout} owner={await sessionOwner(me.id)}>
+    <AppShell role="parent" school={school} menu={menu} keepParam="child" signOutAction={logout} owner={owner} bottomNav={pwa && !off}>
+      {/* Flag off must reach installed phones even when the parent app itself is off
+          (portal/module off): cleanup mounts on the off card too. */}
+      {!pwa ? <ParentPwaCleanup slug={school.tenant.slug} owner={owner} /> : null}
       {off ? (
         <Card role="alert" className="max-w-md">
           <CardTitle>{t(noList ? "pp.noList.title" : "pp.off.title")}</CardTitle>
@@ -58,6 +78,7 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
           <Suspense fallback={null}>
             <ParentAlertsSync />
           </Suspense>
+          {pwa ? <ParentPwa slug={school.tenant.slug} owner={owner} /> : null}
           {children}
         </>
       )}

@@ -151,10 +151,12 @@ test("two schools: same username/ids stay separate", async ({ request }) => {
   expect((await get(request, "city-grammar", c, `/roles/${rolesA[0].id}`)).status()).toBe(404);
   // A's token on C
   expect((await get(request, "city-grammar", a, "/users")).status()).toBe(401);
-  // modules per school: fees off in city-grammar, announcements off in al-noor
+  // modules per school: fees off in city-grammar, announcements off in al-noor.
+  // Announcements also need their feature flag (M5, pilot-first, off by default), so
+  // city-grammar gets 403 too even though its module is on.
   expect((await get(request, "city-grammar", c, "/fees")).status()).toBe(403); // module disabled
   expect((await get(request, S, a, "/announcements")).status()).toBe(403);
-  expect((await get(request, "city-grammar", c, "/announcements")).status()).toBe(200);
+  expect((await get(request, "city-grammar", c, "/announcements")).status()).toBe(403);
   const me = (await (await get(request, S, a, "/auth/me")).json()) as Json;
   expect(me.permissions).not.toContain("announcements.view"); // disabled module -> no permission
 });

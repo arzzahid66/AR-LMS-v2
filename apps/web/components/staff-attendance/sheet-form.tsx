@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import type { components } from "@fss/api-client";
 import { STATUS_TONE, StatusChips } from "@/components/roll-call/bits";
+import { LeaveHint } from "@/components/roll-call/leave-bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
@@ -46,7 +47,7 @@ function summary(t: Translate, v: Edit, late: number | null, worked: number | nu
     .join(" · ");
 }
 
-function Person({ row }: { row: StaffRow }) {
+function Person({ row, current }: { row: StaffRow; current: Edit["status"] }) {
   const t = getT();
   return (
     <div className="min-w-0">
@@ -55,13 +56,19 @@ function Person({ row }: { row: StaffRow }) {
         {row.is_self ? <span className="ms-1 text-xs font-normal text-muted-foreground">{t("sta.you")}</span> : null}
       </p>
       <p className="break-words text-xs text-muted-foreground">{[row.employee_no, row.designation, shiftText(t, row)].filter(Boolean).join(" · ")}</p>
+      {/* Approved leave preselects LV (only Save writes it); a waiting ask is a hint only. */}
+      {row.leave ? (
+        <div id={`leave-${row.staff_id}`} className="mt-1">
+          <LeaveHint leave={row.leave} saved={row.status} current={current} />
+        </div>
+      ) : null}
     </div>
   );
 }
 
 const markedBy = (t: Translate, row: StaffRow) => (row.marked_by_name ? t("sta.markedBy", { name: row.marked_by_name }) : null);
 
-/** Nothing is marked until the office taps. Only changed people are sent. */
+/** Nothing is marked until the office taps (approved leave preselects LV). Only changed people are sent. */
 export function StaffSheetForm({ sheet, canManage }: { sheet: Sheet; canManage: boolean }) {
   const t = getT();
   const [edits, setEdits] = useState<Edits>({});
@@ -125,7 +132,7 @@ export function StaffSheetForm({ sheet, canManage }: { sheet: Sheet; canManage: 
             return (
               <li key={r.staff_id} className="flex flex-col gap-1 px-3 py-2">
                 <div className="flex items-start justify-between gap-2">
-                  <Person row={r} />
+                  <Person row={r} current={r.status} />
                   <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium", r.status ? STATUS_TONE[r.status] : "text-muted-foreground")}>
                     {r.status ? t(`rc.status.${r.status}`) : t("rc.notMarked")}
                   </span>
@@ -236,10 +243,10 @@ export function StaffSheetForm({ sheet, canManage }: { sheet: Sheet; canManage: 
           return (
             <li key={r.staff_id} data-testid="staff-row" className="flex flex-col gap-2 px-3 py-3">
               <div className="flex items-start justify-between gap-2">
-                <Person row={r} />
+                <Person row={r} current={v.status} />
                 {changed ? <span className="shrink-0 rounded-full bg-warning px-2 py-0.5 text-xs font-medium text-warning-foreground">{t("sta.changed")}</span> : null}
               </div>
-              <div role="group" aria-label={r.name} className="grid grid-cols-5 gap-1.5 md:max-w-80">
+              <div role="group" aria-label={r.name} aria-describedby={r.leave ? `leave-${r.staff_id}` : undefined} className="grid grid-cols-5 gap-1.5 md:max-w-80">
                 {STATUSES.map((status) => (
                   <button
                     key={status}

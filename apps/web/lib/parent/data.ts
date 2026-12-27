@@ -43,6 +43,15 @@ export const getPayments = (child: string, page: number) =>
 export const getChallan = (child: string, challan_id: string) =>
   scall((c) => c.GET("/api/v1/parent/children/{student_id}/challans/{challan_id}", { ...init(), params: { path: { student_id: child, challan_id } } }));
 
+/** Announcements for one child (flag `announcements` + module; the API also needs `parent_portal`). */
+export const getChildAnnouncements = (child: string, page: number, page_size = 20) =>
+  scall((c) =>
+    c.GET("/api/v1/parent/children/{student_id}/announcements", {
+      ...init(),
+      params: { path: { student_id: child }, query: { page, page_size } },
+    }),
+  );
+
 /** "Page not found" for a part whose module is off for the school (the API refuses it too). */
 export async function requireModule(key: "attendance" | "fees"): Promise<void> {
   if (!enabledModules(await getCurrentTenant()).includes(key)) notFound();

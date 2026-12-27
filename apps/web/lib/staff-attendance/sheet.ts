@@ -1,5 +1,6 @@
 // Pure logic for the staff attendance sheet. Unlike the student sheet, nothing is preselected: a staff
-// member without a status is "not marked" until the office taps one (or "All present").
+// member without a status is "not marked" until the office taps one (or "All present"). The one
+// exception (flag staff_leave): approved leave preselects LV, unsaved until the office saves.
 import { z } from "zod";
 import type { components } from "@fss/api-client";
 import { attendanceErrorKey } from "@/lib/roll-call/errors";
@@ -25,7 +26,11 @@ export const savedEdit = (row: StaffRow): Edit => ({
   base: row.version,
 });
 
-export const valueFor = (row: StaffRow, edits: Edits): Edit => edits[row.staff_id] ?? savedEdit(row);
+/** Approved leave on an unmarked day starts as LV; the office still saves and may choose otherwise. */
+export const preselectedLeave = (row: StaffRow) => row.status === null && row.leave === "approved";
+
+export const valueFor = (row: StaffRow, edits: Edits): Edit =>
+  edits[row.staff_id] ?? (preselectedLeave(row) ? { ...savedEdit(row), status: "LV" } : savedEdit(row));
 
 /** An absent or on-leave person has no check-in or check-out. */
 export const hasTimes = (status: Status | null) => status !== "A" && status !== "LV";
@@ -37,14 +42,17 @@ function written(v: Edit) {
 }
 
 export function isDirty(row: StaffRow, edits: Edits): boolean {
-  if (!edits[row.staff_id]) return false;
-  const a = written(edits[row.staff_id]);
+  const a = written(valueFor(row, edits));
   const b = written(savedEdit(row));
   return a.status !== b.status || a.check_in !== b.check_in || a.check_out !== b.check_out || a.note !== b.note;
 }
 
 /** Someone else saved this person after the office started typing: it must choose before saving. */
-export const isConflict = (row: StaffRow, edits: Edits) => isDirty(row, edits) && edits[row.staff_id].base !== row.version;
+export const isConflict = (row: StaffRow, edits: Edits) => {
+  const edit = edits[row.staff_id];
+  // No typed edit (e.g. a preselected approved-leave LV) can never conflict.
+  return edit !== undefined && isDirty(row, edits) && edit.base !== row.version;
+};
 
 export function change(row: StaffRow, edits: Edits, patch: Partial<Edit>): Edits {
   return { ...edits, [row.staff_id]: { ...valueFor(row, edits), ...patch } };
@@ -70,19 +78,20 @@ export function problem(v: Edit): Problem | null {
   return null;
 }
 
-/** The changed people, as the API wants them. */
+/** The changed people, as the API wants them. A preselected LV nobody touched is sent too. */
 export function records(rows: StaffRow[], edits: Edits) {
   return rows
     .filter((row) => isDirty(row, edits))
     .map((row) => {
-      const v = written(edits[row.staff_id]);
+      const v = written(valueFor(row, edits));
       return {
         staff_id: row.staff_id,
         status: v.status as Status,
         check_in: v.check_in || null,
         check_out: v.check_out || null,
         note: v.note || null,
-        version: edits[row.staff_id].base,
+        // Untouched preselected LV: the row's own version. Typed rows keep the version typing started from.
+        version: edits[row.staff_id] ? edits[row.staff_id].base : row.version,
       };
     });
 }

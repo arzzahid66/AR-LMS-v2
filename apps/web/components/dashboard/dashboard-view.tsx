@@ -1,0 +1,289 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import {
+  attendanceSegments,
+  collectionShare,
+  hasVisibleBlock,
+  percentOf,
+  type AttendanceSegmentKey,
+  type DashboardAttendance,
+  type DashboardFees,
+  type DashboardSummary,
+} from "@/lib/dashboard/summary";
+import { formatCount, formatDate, formatLongDate, formatMonth } from "@/lib/format";
+import { getT, type Translate } from "@/lib/i18n";
+import { formatRupees } from "@/lib/money";
+import { cn } from "@/lib/utils";
+
+/** The real admin dashboard (M5): today's school at a glance. Only non-null blocks
+ *  render — a hidden block leaves no placeholder. Colours are branding/status tokens
+ *  only, so every school's dashboard wears its own colours. */
+export function DashboardView({ summary, canCollect }: { summary: DashboardSummary; canCollect: boolean }) {
+  const t = getT();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
+  const { people, attendance_today: attendance, fees } = summary;
+  const peopleCards = [
+    people?.students_active != null
+      ? { testId: "dash-students", href: "/admin/students", label: t("dash.students"), value: people.students_active }
+      : null,
+    people?.staff_active != null
+      ? { testId: "dash-staff", href: "/admin/staff", label: t("nav.staff"), value: people.staff_active }
+      : null,
+  ].filter((card) => card !== null);
+  const wideCards = [attendance !== null, fees !== null].filter(Boolean).length;
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4" data-testid="admin-dashboard">
+      <header className="rounded-2xl border bg-[linear-gradient(135deg,color-mix(in_srgb,var(--primary)_14%,var(--card)),var(--card)_65%)] p-4 md:p-6">
+        <h1 ref={heading} tabIndex={-1} className="break-words text-2xl font-bold leading-tight outline-none">
+          {t("nav.dashboard")}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">{formatLongDate(summary.today)}</p>
+        {summary.current_session ? (
+          <p className="mt-3 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border bg-background/70 px-3 py-2 text-sm sm:rounded-full sm:py-1.5">
+            <span className="min-w-0 break-words font-medium">
+              {t("dash.session")} <bdi>{summary.current_session.name}</bdi>
+            </span>
+            <span className="text-muted-foreground">
+              {formatDate(summary.current_session.starts_on)} – {formatDate(summary.current_session.ends_on)}
+            </span>
+          </p>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">{t("dash.noSession")}</p>
+        )}
+      </header>
+
+      {!hasVisibleBlock(summary) ? (
+        <Card>
+          <CardTitle className="text-base">{t("dash.emptyTitle")}</CardTitle>
+          <CardDescription>{t("dash.emptyBody")}</CardDescription>
+        </Card>
+      ) : (
+        <>
+          {peopleCards.length > 0 ? (
+            <div className={cn("grid gap-3", peopleCards.length > 1 ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-2")}>
+              {peopleCards.map((card) => (
+                <Link
+                  key={card.testId}
+                  href={card.href}
+                  data-testid={card.testId}
+                  className="group flex min-h-11 flex-col gap-1 rounded-2xl border bg-card p-4 text-card-foreground shadow-sm transition-colors hover:border-primary/50 hover:bg-muted/40 md:p-5"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.label}</span>
+                    <span aria-hidden="true" className="text-muted-foreground transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100">
+                      →
+                    </span>
+                  </span>
+                  <span className="min-w-0 break-words text-3xl font-bold tabular-nums leading-none md:text-4xl">{formatCount(card.value)}</span>
+                  <span className="text-sm text-muted-foreground">{t("dash.active")}</span>
+                </Link>
+              ))}
+            </div>
+          ) : null}
+
+          {wideCards > 0 ? (
+            <div className={cn("grid items-start gap-4", wideCards > 1 && "lg:grid-cols-2")}>
+              {attendance ? <AttendanceCard t={t} attendance={attendance} /> : null}
+              {fees ? <FeesCard t={t} fees={fees} canCollect={canCollect} /> : null}
+            </div>
+          ) : null}
+
+          <nav aria-label={t("dash.quickLinks")} className="flex flex-wrap gap-2">
+            {people?.students_active != null ? <QuickLink href="/admin/students" label={t("nav.students")} /> : null}
+            {people?.staff_active != null ? <QuickLink href="/admin/staff" label={t("nav.staff")} /> : null}
+            {attendance ? <QuickLink href="/admin/attendance" label={t("nav.attendance")} /> : null}
+            {fees ? <QuickLink href="/admin/fees" label={t("nav.fees")} /> : null}
+          </nav>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Error-state retry: re-asks the server for this page instead of reusing the failed render. */
+export function DashboardRetryButton() {
+  const t = getT();
+  const router = useRouter();
+  return (
+    <button type="button" onClick={() => router.refresh()} className={buttonVariants()}>
+      {t("app.retry")}
+    </button>
+  );
+}
+
+function QuickLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className={cn(buttonVariants({ variant: "outline" }), "min-h-11 rounded-full px-4")}>
+      {label}
+    </Link>
+  );
+}
+
+const SEGMENT_STYLE: Record<AttendanceSegmentKey, { className: string; style?: CSSProperties }> = {
+  present: { className: "bg-primary" },
+  late: { className: "bg-warning-foreground" },
+  half_day: { className: "bg-primary/45" },
+  leave: { className: "bg-muted-foreground/60" },
+  absent: { className: "bg-danger-foreground" },
+  // Hatched, so "not marked yet" can never be mistaken for a real status.
+  unmarked: {
+    className: "bg-muted",
+    style: { backgroundImage: "repeating-linear-gradient(45deg, var(--muted-foreground) 0 2px, transparent 2px 7px)" },
+  },
+};
+
+const SEGMENT_LABEL: Record<AttendanceSegmentKey, Parameters<Translate>[0]> = {
+  present: "dash.present",
+  late: "dash.late",
+  half_day: "dash.halfDay",
+  leave: "dash.leave",
+  absent: "dash.absent",
+  unmarked: "dash.unmarked",
+};
+
+function AttendanceCard({ t, attendance }: { t: Translate; attendance: DashboardAttendance }) {
+  const presentPercent = percentOf(attendance.present, attendance.enrolled);
+  return (
+    <Card className="flex min-w-0 flex-col gap-3 rounded-2xl" data-testid="dash-attendance">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <CardTitle className="text-base">{t("dash.attendanceToday")}</CardTitle>
+        <Link href="/admin/attendance" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
+          {t("dash.openAttendance")}
+        </Link>
+      </div>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        {presentPercent !== null ? <span className="text-4xl font-bold tabular-nums leading-none">{presentPercent}%</span> : null}
+        <span className="text-sm text-muted-foreground">
+          {t("dash.presentOf", { present: formatCount(attendance.present), total: formatCount(attendance.enrolled) })}
+          {" · "}
+          {t("dash.enrolled", { count: formatCount(attendance.enrolled) })}
+        </span>
+      </div>
+      <div
+        role="img"
+        aria-label={t("dash.attendanceBar", {
+          present: formatCount(attendance.present),
+          absent: formatCount(attendance.absent),
+          unmarked: formatCount(attendance.unmarked),
+          total: formatCount(attendance.enrolled),
+        })}
+        className="flex h-3.5 w-full overflow-hidden rounded-full bg-muted"
+      >
+        {attendanceSegments(attendance)
+          .filter((segment) => segment.share > 0)
+          .map((segment) => (
+            <span
+              key={segment.key}
+              className={SEGMENT_STYLE[segment.key].className}
+              style={{ ...SEGMENT_STYLE[segment.key].style, width: `${segment.share * 100}%` }}
+            />
+          ))}
+      </div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+        {attendanceSegments(attendance).map((segment) => (
+          <li key={segment.key} className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", SEGMENT_STYLE[segment.key].className)} style={SEGMENT_STYLE[segment.key].style} />
+            <span className="text-muted-foreground">{t(SEGMENT_LABEL[segment.key])}</span>
+            <span className="font-semibold tabular-nums">{formatCount(segment.count)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
+        <span className="text-muted-foreground">
+          {t("dash.sectionsMarked", { marked: formatCount(attendance.sections_marked), total: formatCount(attendance.sections_total) })}
+        </span>
+        {attendance.sections_unmarked > 0 ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-warning px-2.5 py-1 font-medium text-warning-foreground">
+            {t("dash.sectionsToMark")}: <span className="tabular-nums">{formatCount(attendance.sections_unmarked)}</span>
+          </span>
+        ) : attendance.sections_total > 0 ? (
+          <span className="inline-flex items-center rounded-full bg-success px-2.5 py-1 font-medium text-success-foreground">{t("dash.allSectionsMarked")}</span>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+function FeesCard({ t, fees, canCollect }: { t: Translate; fees: DashboardFees; canCollect: boolean }) {
+  const share = collectionShare(fees);
+  const collectedPercent = percentOf(fees.collected_minor, fees.billed_minor);
+  const overdue = fees.overdue_minor > 0 || fees.defaulters_count > 0;
+  return (
+    <Card className="flex min-w-0 flex-col gap-3 rounded-2xl" data-testid="dash-fees">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <CardTitle className="text-base">{t("dash.feesMonth", { month: formatMonth(fees.period) })}</CardTitle>
+        <Link href="/admin/fees/reports" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
+          {t("rep.title")}
+        </Link>
+      </div>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="min-w-0 break-words text-3xl font-bold tabular-nums leading-none md:text-4xl">{formatRupees(fees.collected_minor)}</span>
+        <span className="text-sm text-muted-foreground">
+          {t("dash.collected")} · {t("dash.collectedHint")}
+        </span>
+      </div>
+      {share !== null && collectedPercent !== null ? (
+        <div
+          role="progressbar"
+          aria-label={t("dash.collectionProgress", { percent: String(collectedPercent) })}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          // Over-collection can pass 100% (the label stays truthful); the bar value may not.
+          aria-valuenow={Math.min(100, Math.max(0, collectedPercent))}
+          className="h-3.5 w-full overflow-hidden rounded-full bg-muted"
+        >
+          <div className="h-full rounded-full bg-primary" style={{ width: `${share * 100}%` }} />
+        </div>
+      ) : null}
+      <p className="min-w-0 break-words text-sm text-muted-foreground">
+        {t("dash.billed")}: <span className="font-semibold tabular-nums text-foreground">{formatRupees(fees.billed_minor)}</span>
+        {collectedPercent !== null ? <> · {t("dash.collectionProgress", { percent: String(collectedPercent) })}</> : null}
+      </p>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="min-w-0 rounded-xl bg-muted/60 p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("dash.collectedToday")}</p>
+          <p className="mt-1 break-words text-lg font-bold tabular-nums leading-tight">{formatRupees(fees.collected_today_minor)}</p>
+          <p className="text-xs text-muted-foreground">{t("dash.collectedTodayHint")}</p>
+        </div>
+        <div className="min-w-0 rounded-xl bg-muted/60 p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("dash.outstanding")}</p>
+          <p className="mt-1 break-words text-lg font-bold tabular-nums leading-tight">{formatRupees(fees.outstanding_minor)}</p>
+        </div>
+      </div>
+      {overdue ? (
+        <Link
+          href="/admin/fees/defaulters"
+          className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-warning px-3 py-2 text-warning-foreground transition-opacity hover:opacity-90"
+        >
+          <span className="min-w-0 break-words text-sm font-medium">
+            {t("dash.overdueAmount")}: <span className="font-bold tabular-nums">{formatRupees(fees.overdue_minor)}</span>
+          </span>
+          <span className="min-w-0 break-words text-sm">
+            {t("dash.defaultersCount")}: <span className="font-bold tabular-nums">{formatCount(fees.defaulters_count)}</span>
+          </span>
+        </Link>
+      ) : (
+        <p className="rounded-xl bg-success px-3 py-2 text-sm font-medium text-success-foreground">{t("dash.noDefaulters")}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {canCollect ? (
+          <Link href="/admin/fees/collect" className={cn(buttonVariants(), "min-h-11 flex-1 px-4")}>
+            {t("fees.collect")}
+          </Link>
+        ) : null}
+        <Link href="/admin/fees/defaulters" className={cn(buttonVariants({ variant: "outline" }), "min-h-11 flex-1 px-4")}>
+          {t("fd.defaulters.title")}
+        </Link>
+      </div>
+    </Card>
+  );
+}

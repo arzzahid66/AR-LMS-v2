@@ -13,10 +13,10 @@ import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { fullName } from "@/lib/school";
 
-/** Parent home for the selected child: today's attendance, dues, latest announcements (each only if its module is on). */
+/** Parent home for the selected child: today's attendance and dues (each only if its module is on).
+ *  Announcements need their feature flag too, which the mock prototype never has, so no card here. */
 export function ParentHome() {
-  const t = getT();
-  const { data, modules } = useSchoolStore();
+  const { modules } = useSchoolStore();
   const child = useChild();
 
   return (
@@ -28,27 +28,6 @@ export function ParentHome() {
           {modules.includes("attendance") ? <TodayCard studentId={child.id} /> : null}
           {modules.includes("fees") ? <DuesCard studentId={child.id} /> : null}
         </>
-      ) : null}
-      {modules.includes("announcements") ? (
-        <Card>
-          <CardTitle>{t("nav.announcements")}</CardTitle>
-          {data.announcements.length === 0 ? (
-            <CardDescription>{t("parent.noAnnouncements")}</CardDescription>
-          ) : (
-            <ul className="mt-2 divide-y">
-              {[...data.announcements]
-                .sort((a, b) => b.publish_at.localeCompare(a.publish_at))
-                .slice(0, 3)
-                .map((a) => (
-                  <li key={a.id} className="py-2">
-                    <p className="font-medium">{a.title}</p>
-                    <p className="text-sm">{a.body}</p>
-                    <p className="text-xs text-muted-foreground">{formatDateTime(a.publish_at)}</p>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </Card>
       ) : null}
     </div>
   );

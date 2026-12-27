@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NoAccess, PageHeader } from "@/components/school/bits";
 import { NewStudentForm } from "@/components/students/forms";
+import { RegistrationWizard } from "@/components/students/registration-wizard";
 import { PlanNotice } from "@/components/students/plan-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -9,7 +10,9 @@ import { getT } from "@/lib/i18n";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
+import { registrationWizardEnabled } from "@/lib/students/flags";
 import { loadPlanUsage } from "@/lib/students/plan-usage";
+import { getCurrentTenant } from "@/lib/tenant";
 
 export async function ApiNewStudentPage({ params }: { params: { family?: string; fno?: string; fq?: string } }) {
   const t = getT();
@@ -26,6 +29,8 @@ export async function ApiNewStudentPage({ params }: { params: { family?: string;
       : null,
     loadPlanUsage(),
   ]);
+  // Flag on (and module students on): 4-step wizard. Flag off: today's single long form, unchanged.
+  const wizard = registrationWizardEnabled(await getCurrentTenant());
   const family = chosen?.kind === "ok" ? chosen.data.find((f) => f.id === familyId) : undefined;
   const chosenNo = family?.family_no ?? "";
   const sections = classes?.kind === "ok" ? classes.data.flatMap((c) => c.sections.map((s) => ({ id: s.id, name: `${c.name} - ${s.name}` }))) : [];
@@ -75,7 +80,7 @@ export async function ApiNewStudentPage({ params }: { params: { family?: string;
 
   return (
     <>
-      <PageHeader title={t("acd.new.title")} description={t("acd.new.desc")} back={{ href: "/admin/students", label: t("acd.students.back") }} />
+      <PageHeader title={t("acd.new.title")} description={wizard ? t("acd.new.wizardDesc") : t("acd.new.desc")} back={{ href: "/admin/students", label: t("acd.students.back") }} />
       {usage?.reached ? (
         <div className="mb-4 max-w-2xl">
           <PlanNotice usage={usage} />
@@ -87,7 +92,11 @@ export async function ApiNewStudentPage({ params }: { params: { family?: string;
           {t("pl.admission")}
         </p>
       ) : null}
-      <NewStudentForm sections={sections} family={familyId ? { id: familyId } : undefined} familyNote={<p className="text-sm text-muted-foreground">{familyId ? t("acd.new.guardiansOptional") : t("acd.new.familyNew")}</p>} />
+      {wizard ? (
+        <RegistrationWizard sections={sections} family={familyId ? { id: familyId } : undefined} familyNo={chosenNo} familyNote={<p className="text-sm text-muted-foreground">{familyId ? t("acd.new.guardiansOptional") : t("acd.new.familyNew")}</p>} />
+      ) : (
+        <NewStudentForm sections={sections} family={familyId ? { id: familyId } : undefined} familyNote={<p className="text-sm text-muted-foreground">{familyId ? t("acd.new.guardiansOptional") : t("acd.new.familyNew")}</p>} />
+      )}
     </>
   );
 }

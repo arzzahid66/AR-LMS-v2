@@ -9,18 +9,60 @@ const PAYLOAD = { v: 1, title: "Al Noor School", body: "Ali: present", icon: "/m
 
 type Open = { url: string; focus: () => Promise<unknown>; navigate: (url: string) => Promise<unknown> };
 
-function worker(windows: Open[] = []) {
+type FakeResponse = {
+  ok: boolean;
+  status: number;
+  body: string;
+  redirected?: boolean;
+  headers?: { get: (name: string) => string | null };
+  clone: () => FakeResponse;
+};
+const response = (body: string, status = 200, extra: Partial<FakeResponse> = {}): FakeResponse => ({
+  ok: status >= 200 && status < 300,
+  status,
+  body,
+  ...extra,
+  clone() {
+    return response(body, status, extra);
+  },
+});
+
+function worker(windows: Open[] = [], query = "o=al-noor%3Au1&n=Al%20Noor&b=Open%20the%20app") {
   const listeners: Record<string, (event: unknown) => void> = {};
   const showNotification = vi.fn(async () => {});
   const openWindow = vi.fn(async () => {});
+  // Fake CacheStorage: name -> url -> response.
+  const stores = new Map<string, Map<string, FakeResponse>>();
+  const keyOf = (req: string | { url: string }) => new URL(typeof req === "string" ? req : req.url, "https://school.test").href;
+  const caches = {
+    open: async (name: string) => {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const store = stores.get(name)!;
+      return {
+        add: async (url: string) => {
+          const res = await fetchFake(url);
+          if (!res.ok) throw new TypeError("bad precache");
+          store.set(keyOf(url), res);
+        },
+        match: async (req: string | { url: string }) => store.get(keyOf(req)),
+        put: async (req: string | { url: string }, res: FakeResponse) => void store.set(keyOf(req), res),
+      };
+    },
+    keys: async () => [...stores.keys()],
+    delete: async (name: string) => stores.delete(name),
+    match: async (req: string | { url: string }, opts?: { cacheName?: string }) =>
+      opts?.cacheName ? stores.get(opts.cacheName)?.get(keyOf(req)) : [...stores.values()].map((m) => m.get(keyOf(req))).find(Boolean),
+  };
+  const fetchFake = vi.fn(async (req: string | { url: string }): Promise<FakeResponse> => response(`net:${keyOf(req)}`));
+  const claim = vi.fn(async () => {});
   const self = {
-    location: new URL("https://school.test/sw.js?o=al-noor%3Au1&n=Al%20Noor&b=Open%20the%20app"),
+    location: new URL(`https://school.test/sw.js?${query}`),
     skipWaiting: vi.fn(),
     registration: { showNotification },
-    clients: { matchAll: async () => windows, openWindow },
+    clients: { matchAll: async () => windows, openWindow, claim },
     addEventListener: (type: string, run: (event: unknown) => void) => (listeners[type] = run),
   };
-  runInNewContext(CODE, { self, URL });
+  runInNewContext(CODE, { self, URL, caches, fetch: fetchFake });
   const fire = async (type: string, event: Record<string, unknown>) => {
     let done: Promise<unknown> = Promise.resolve();
     listeners[type]!({ waitUntil: (p: Promise<unknown>) => (done = p), ...event });
@@ -34,13 +76,33 @@ function worker(windows: Open[] = []) {
     await fire("notificationclick", { notification: { close: vi.fn(), data: { url } } });
     return openWindow.mock.lastCall as unknown as [string] | undefined;
   };
-  return { listeners, push, click, openWindow };
+  const fetchEvent = (url: string, init: { method?: string; mode?: string } = {}) => {
+    let handled: Promise<unknown> | undefined;
+    listeners["fetch"]?.({
+      request: { url: new URL(url, "https://school.test").href, method: init.method ?? "GET", mode: init.mode ?? "cors" },
+      respondWith: (p: Promise<unknown>) => (handled = p),
+      waitUntil: () => {},
+    });
+    return handled;
+  };
+  return { listeners, push, click, openWindow, fire, fetchEvent, stores, fetchFake, claim };
 }
 
+const PWA = "o=al-noor%3Au1&n=Al%20Noor&b=Open%20the%20app&s=al-noor&pwa=1";
+
 describe("service worker", () => {
-  it("listens for push only: no fetch handler and no cache", () => {
+  it("without pwa=1 listens for push only: no fetch handler, no install/activate", () => {
     expect(Object.keys(worker().listeners).sort()).toEqual(["notificationclick", "push", "pushsubscriptionchange"]);
-    expect(CODE).not.toMatch(/caches\.|indexedDB|addEventListener\("fetch"/);
+    expect(Object.keys(worker([], "s=al-noor").listeners).sort()).toEqual(["notificationclick", "push", "pushsubscriptionchange"]);
+    expect(CODE).not.toMatch(/indexedDB/);
+  });
+
+  it("with pwa=1 adds the shell listeners and push still works the same", async () => {
+    const w = worker([], PWA);
+    expect(Object.keys(w.listeners).sort()).toEqual(["activate", "fetch", "install", "notificationclick", "push", "pushsubscriptionchange"]);
+    const [title, options] = await w.push(PAYLOAD);
+    expect(title).toBe("Al Noor School");
+    expect(options).toMatchObject({ body: "Ali: present", data: { url: CHILD } });
   });
 
   it("shows the school's alert, replacing the day's earlier one", async () => {
@@ -92,5 +154,98 @@ describe("service worker", () => {
     const w = worker([{ url: `https://school.test${CHILD}`, focus: async () => {}, navigate: async () => Promise.reject(new TypeError()) }]);
     await w.click(CHILD);
     expect(w.openWindow).toHaveBeenCalledWith(`https://school.test${CHILD}`);
+  });
+});
+
+describe("service worker shell (pwa=1)", () => {
+  it("precaches only the offline page, manifest and icons for its school", async () => {
+    const w = worker([], PWA);
+    await w.fire("install", {});
+    expect([...w.stores.keys()]).toEqual(["fss-shell-v1-al-noor"]);
+    expect([...w.stores.get("fss-shell-v1-al-noor")!.keys()].sort()).toEqual([
+      "https://school.test/manifest/al-noor",
+      "https://school.test/manifest/al-noor/icon/180",
+      "https://school.test/manifest/al-noor/icon/192",
+      "https://school.test/manifest/al-noor/icon/512",
+      "https://school.test/offline?school=al-noor",
+    ]);
+  });
+
+  it("activate purges other schools' shells, keeps its own and non-shell caches", async () => {
+    const w = worker([], PWA);
+    await w.fire("install", {});
+    w.stores.set("fss-shell-v1-city-grammar", new Map());
+    w.stores.set("fss-shell-v0-al-noor", new Map());
+    w.stores.set("someone-elses", new Map());
+    await w.fire("activate", {});
+    expect([...w.stores.keys()].sort()).toEqual(["fss-shell-v1-al-noor", "someone-elses"]);
+    expect(w.claim).toHaveBeenCalled();
+  });
+
+  it("navigation offline shows the branded offline page; online and HTTP errors pass through", async () => {
+    const w = worker([], PWA);
+    await w.fire("install", {});
+    w.fetchFake.mockRejectedValue(new TypeError("offline"));
+    for (const path of ["/parent", "/parent/fees?child=x", "/"]) {
+      const res = (await w.fetchEvent(path, { mode: "navigate" })) as FakeResponse;
+      expect(res.body).toBe("net:https://school.test/offline?school=al-noor");
+    }
+    w.fetchFake.mockResolvedValue(response("server error", 500));
+    const res = (await w.fetchEvent("/parent", { mode: "navigate" })) as FakeResponse;
+    expect(res.status).toBe(500); // a real answer is never masked by the offline page
+  });
+
+  it("never touches staff navigations, RSC, API, PDFs, POSTs or other origins", async () => {
+    const w = worker([], PWA);
+    await w.fire("install", {});
+    const untouched: [string, { method?: string; mode?: string }][] = [
+      ["/admin", { mode: "navigate" }],
+      ["/teacher/attendance", { mode: "navigate" }],
+      ["/platform/schools", { mode: "navigate" }],
+      ["/login", { mode: "navigate" }],
+      ["/parent?_rsc=abc", {}],
+      ["/parent/fees?_rsc=abc", {}],
+      ["/api/v1/parent/children", {}],
+      ["/parent/fees/pdf?challan=1", {}],
+      ["/parent/attendance/leave", { method: "POST" }],
+      ["/_next/static/chunk.js", { method: "POST" }],
+      ["https://evil.example/_next/static/chunk.js", {}],
+      ["/manifest/city-grammar", {}],
+      ["/manifest/city-grammar/icon/192", {}],
+    ];
+    for (const [url, init] of untouched) expect(w.fetchEvent(url, init), url).toBeUndefined();
+  });
+
+  it("static files and this school's manifest/icons are cache-first, errors are not cached", async () => {
+    const w = worker([], PWA);
+    await w.fire("install", {});
+    const first = (await w.fetchEvent("/_next/static/chunks/app-abc.js")) as FakeResponse;
+    expect(first.body).toContain("app-abc.js");
+    w.fetchFake.mockClear();
+    const second = (await w.fetchEvent("/_next/static/chunks/app-abc.js")) as FakeResponse;
+    expect(second.body).toBe(first.body);
+    expect(w.fetchFake).not.toHaveBeenCalled();
+    const manifest = (await w.fetchEvent("/manifest/al-noor")) as FakeResponse;
+    expect(manifest.body).toContain("/manifest/al-noor");
+    expect(w.fetchFake).not.toHaveBeenCalled(); // precached
+    w.fetchFake.mockResolvedValue(response("nope", 404));
+    await w.fetchEvent("/_next/static/chunks/missing.js");
+    w.fetchFake.mockResolvedValue(response("now here"));
+    const retry = (await w.fetchEvent("/_next/static/chunks/missing.js")) as FakeResponse;
+    expect(retry.body).toBe("now here");
+  });
+
+  it("never caches a redirected or HTML answer as a shell asset or precache entry", async () => {
+    const w = worker([], PWA);
+    w.fetchFake.mockResolvedValue(response("login", 200, { redirected: true }));
+    await w.fire("install", {});
+    expect(w.stores.get("fss-shell-v1-al-noor")!.size).toBe(0);
+    const html = { headers: { get: () => "text/html; charset=utf-8" } };
+    w.fetchFake.mockResolvedValue(response("login page", 200, html));
+    await w.fetchEvent("/_next/static/chunks/app-abc.js");
+    await w.fetchEvent("/manifest/al-noor");
+    w.fetchFake.mockResolvedValue(response("real asset"));
+    const retry = (await w.fetchEvent("/_next/static/chunks/app-abc.js")) as FakeResponse;
+    expect(retry.body).toBe("real asset"); // the HTML answer was not served from cache
   });
 });

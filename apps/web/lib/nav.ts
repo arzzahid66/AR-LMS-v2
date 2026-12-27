@@ -2,9 +2,9 @@ import type { MessageKey } from "@/messages/en";
 import type { ModuleKey } from "@/mocks/tenants";
 import { ROLE_HOME, type Role } from "@/lib/roles";
 
-type NavEntry = { section: string | null; labelKey: MessageKey; module?: ModuleKey; apiOnly?: true };
+type NavEntry = { section: string | null; labelKey: MessageKey; module?: ModuleKey; flag?: string; apiOnly?: true };
 
-// section null = the area's home page. `module` = hidden when that module is off for the school.
+// section null = the area's home page. `module`/`flag` = hidden unless that module/flag is on for the school.
 const NAV: Record<Role, NavEntry[]> = {
   super_admin: [
     { section: null, labelKey: "nav.home" },
@@ -18,7 +18,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "students", labelKey: "nav.students", module: "students" },
     { section: "attendance", labelKey: "nav.attendance", module: "attendance" },
     { section: "fees", labelKey: "nav.fees", module: "fees" },
-    { section: "announcements", labelKey: "nav.announcements", module: "announcements" },
+    { section: "announcements", labelKey: "nav.announcements", module: "announcements", flag: "announcements" },
     { section: "settings", labelKey: "nav.settings" },
   ],
   accountant: [
@@ -29,23 +29,26 @@ const NAV: Record<Role, NavEntry[]> = {
   teacher: [
     { section: null, labelKey: "nav.home" },
     { section: "attendance", labelKey: "nav.attendance", module: "attendance" },
-    { section: "announcements", labelKey: "nav.announcements", module: "announcements" },
+    { section: "announcements", labelKey: "nav.announcements", module: "announcements", flag: "announcements" },
   ],
   parent: [
     { section: null, labelKey: "nav.home" },
     { section: "attendance", labelKey: "nav.attendance", module: "attendance" },
     { section: "fees", labelKey: "nav.fees", module: "fees" },
-    { section: "announcements", labelKey: "nav.announcements", module: "announcements" },
+    { section: "announcements", labelKey: "nav.announcements", module: "announcements", flag: "announcements" },
   ],
 };
 
 export type NavItem = { section: string | null; href: string; labelKey: MessageKey };
 
-/** Menu for a role, without modules that are off for the school. */
-export function navFor(role: Role, enabled: ModuleKey[], apiMode = false): NavItem[] {
+/** Menu for a role, without modules/flags that are off for the school. */
+export function navFor(role: Role, enabled: ModuleKey[], apiMode = false, flags: readonly string[] = []): NavItem[] {
   const home = ROLE_HOME[role];
   return NAV[role]
-    .filter((entry) => (!entry.module || enabled.includes(entry.module)) && (!entry.apiOnly || apiMode))
+    .filter(
+      (entry) =>
+        (!entry.module || enabled.includes(entry.module)) && (!entry.flag || flags.includes(entry.flag)) && (!entry.apiOnly || apiMode),
+    )
     .map((entry) => ({
       section: entry.section,
       href: entry.section ? `${home}/${entry.section}` : home,

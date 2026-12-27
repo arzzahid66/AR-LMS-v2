@@ -11,6 +11,7 @@ import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import { setStaffStatus } from "@/lib/students/actions";
+import { staffProfileEnabled } from "@/lib/students/flags";
 import { hhmm } from "@/lib/staff-attendance/sheet";
 import { enabledModules, getCurrentTenant } from "@/lib/tenant";
 
@@ -24,7 +25,9 @@ export async function ApiStaffPage({ q: rawQ }: { q?: string }) {
   );
   if (r.kind !== "ok") return <LoadProblem result={r} />;
   const manage = can(me.permissions, "staff.manage");
-  const shifts = enabledModules(await getCurrentTenant()).includes("attendance");
+  const school = await getCurrentTenant();
+  const shifts = enabledModules(school).includes("attendance");
+  const profile = staffProfileEnabled(school);
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -56,23 +59,48 @@ export async function ApiStaffPage({ q: rawQ }: { q?: string }) {
           {r.data.items.map((s) => (
             <li key={s.id}>
               <Card className="flex flex-col gap-2 p-3 md:p-4">
-                <div className="flex items-center gap-3">
-                  <Avatar name={s.name} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{s.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {[s.employee_no, s.designation, s.phone].filter(Boolean).join(" · ")}
-                    </p>
-                    {shifts && (s.shift_start || s.shift_end) ? (
-                      <p className="text-xs text-muted-foreground">{t("sta.shift", { start: hhmm(s.shift_start) || "?", end: hhmm(s.shift_end) || "?" })}</p>
-                    ) : null}
+                {profile ? (
+                  <Link
+                    href={`/admin/staff/${s.id}`}
+                    aria-label={t("acd.staff.viewProfile", { name: s.name })}
+                    className="-m-1 flex min-h-11 items-center gap-3 rounded-lg p-1 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Avatar name={s.name} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{s.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {[s.employee_no, s.designation, s.phone].filter(Boolean).join(" · ")}
+                      </span>
+                      {shifts && (s.shift_start || s.shift_end) ? (
+                        <span className="block text-xs text-muted-foreground">{t("sta.shift", { start: hhmm(s.shift_start) || "?", end: hhmm(s.shift_end) || "?" })}</span>
+                      ) : null}
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <Pill tone={s.status === "active" ? "good" : "warn"}>{t(`acd.status.${s.status}`)}</Pill>
+                      {s.user_id ? <Pill>{t("acd.staff.hasLogin")}</Pill> : null}
+                    </span>
+                    <span aria-hidden="true" className="shrink-0 text-lg text-muted-foreground">›</span>
+                  </Link>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <Avatar name={s.name} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{s.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {[s.employee_no, s.designation, s.phone].filter(Boolean).join(" · ")}
+                      </p>
+                      {shifts && (s.shift_start || s.shift_end) ? (
+                        <p className="text-xs text-muted-foreground">{t("sta.shift", { start: hhmm(s.shift_start) || "?", end: hhmm(s.shift_end) || "?" })}</p>
+                      ) : null}
+                    </div>
+                    <span className="flex flex-col items-end gap-1">
+                      <Pill tone={s.status === "active" ? "good" : "warn"}>{t(`acd.status.${s.status}`)}</Pill>
+                      {s.user_id ? <Pill>{t("acd.staff.hasLogin")}</Pill> : null}
+                    </span>
                   </div>
-                  <span className="flex flex-col items-end gap-1">
-                    <Pill tone={s.status === "active" ? "good" : "warn"}>{t(`acd.status.${s.status}`)}</Pill>
-                    {s.user_id ? <Pill>{t("acd.staff.hasLogin")}</Pill> : null}
-                  </span>
-                </div>
-                {manage && shifts ? (
+                )}
+                {/* With profiles on, shift times are edited on the profile page; the card stays uncluttered. */}
+                {manage && shifts && !profile ? (
                   <details>
                     {/* aria-label, not hidden text: the name must stay on the page only once */}
                     <summary aria-label={`${t("acd.staff.shiftTimes")}: ${s.name}`} className="flex min-h-11 cursor-pointer items-center text-sm font-medium underline">
