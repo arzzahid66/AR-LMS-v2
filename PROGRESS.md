@@ -54,6 +54,13 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-27: Phase 2 daily diary merged + deployed (`develop`)
+- QA READY head `459ad05` fast-forward merged into `develop` and snapshot-pushed to GitHub `arzzahid66/AR-LMS-v2` `develop` (`2583970`, 52 files; untracked `apps/web/AGENTS.md` and PNG screenshots excluded) for the Vercel redeploy. `main`/source repo untouched.
+- Neon migration 0034 applied BEFORE the code deploy (SQL-over-HTTPS, one transaction, guarded on 0033) and verified: `alembic_version` 0033 → 0034, `diary_entries` RLS enabled+forced with `tenant_isolation` policy, audit triggers, `fss_app` SELECT/INSERT + column UPDATE (homework/note/due_date) only, indexes in place, role backfill correct on both live schools (admin/principal view+manage+write, teacher view+write), 0 entries.
+- Flag/module stay OFF: `daily_diary` stage `off`, 0 pilots, no `diary` tenant_modules row enabled. No pilot enabled; owner testing undisturbed.
+- Live verified after redeploy: API `/`, `/health`, `/health/db` 200 ok; `GET /api/v1/diary` unauthenticated 401 (route deployed, was 404); `/api/v1/tenant` modules/flags contain no `diary`/`daily_diary`; web login (`ar-lms-web.vercel.app/login`) and Super Admin login (`ar-lms-admin.vercel.app/platform/login`) 200.
+- Screenshots: `~/workspace/AR-LMS-v2-screenshots/phase2-daily-diary/` 01-07. Next: owner pilot decision (enable module + flag for one school when ready).
+
 ### 2026-12-27: Phase 2 daily diary QA (`feature/phase2-daily-diary`)
 - QA **READY FOR OWNER** on head 1e16f84: API relevant 62 passed, full API suite 489 passed (one clean run, local portable Postgres only, Neon untouched); web vitest 54 files / 384 passed, tsc/eslint/api-client clean; new e2e-api spec 49: 6 passed (production build, 360px, flag off → pilot al-noor → teacher write/edit same entry → office write/filter → parent per-child isolation, no author id → view-only cannot write → flag off). No QA bugs in the app (2 spec-side fixes; stale pre-fix API restarted on HEAD).
 - Screenshots refreshed `~/workspace/AR-LMS-v2-screenshots/phase2-daily-diary/` 01-07; 360px no side scroll, 44px day chips, 6-tab parent bottom bar (Notices/Diary short labels) unclipped with announcements+diary+parent_pwa on. Flag/module restored off, 0 pilots, test data cleaned, demo entries intact. Not pushed/merged/deployed.

@@ -185,3 +185,16 @@
 - Not tested: real phone/PWA install, Urdu-script homework, production deploy.
 - Next: owner (merge/pilot decisions his; class-teacher-any-subject decision noted
   in Backend).
+
+## Release (2026-12-27, develop)
+- QA READY `459ad05` fast-forward merged into `develop`; snapshot-pushed to
+  GitHub AR-LMS-v2 `develop` `2583970` (52 files, excl. untracked
+  `apps/web/AGENTS.md` + PNG screenshots). `main`/source untouched.
+- Neon 0034 applied before deploy (guarded 0033 → 0034, one transaction):
+  `diary_entries` RLS forced + tenant_isolation, audit triggers, fss_app
+  SELECT/INSERT/column-UPDATE only, role backfill verified both live schools,
+  `daily_diary` off, 0 pilots, `diary` module not enabled anywhere, 0 entries.
+- Live: API `/` `/health` `/health/db` 200; `/api/v1/diary` unauth 401;
+  `/api/v1/tenant` has no diary module/flag; web + Super Admin logins 200.
+- Next: owner pilot decision only. Screenshots
+  `~/workspace/AR-LMS-v2-screenshots/phase2-daily-diary/` 01-07.
