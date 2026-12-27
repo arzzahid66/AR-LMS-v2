@@ -9,6 +9,10 @@ const alNoor: PublicTenant = {
   short_name: "Al-Noor",
   logo_url: "/mock/logos/al-noor.svg",
   primary_color: "#15803d",
+  gradient_color: "#3B82F6",
+  background_color: "#EFF6FF",
+  success_color: "#10B981",
+  warning_color: "#F59E0B",
   primary_foreground_color: "#ffffff",
   show_powered_by: true,
   modules: ["attendance", "fees", "students"],
@@ -23,6 +27,10 @@ describe("fromPublicTenant", () => {
       short_name: "Al-Noor",
       logo_url: "/mock/logos/al-noor.svg",
       primary_color: "#15803d",
+      gradient_color: "#3B82F6",
+      background_color: "#EFF6FF",
+      success_color: "#10B981",
+      warning_color: "#F59E0B",
       primary_foreground_color: "#ffffff",
       show_powered_by: true,
     });
@@ -36,7 +44,7 @@ describe("fromPublicTenant", () => {
   });
 
   it("null branding fields fall back to the platform default theme and no logo", () => {
-    const shell = fromPublicTenant("x", { ...alNoor, logo_url: null, primary_color: null, primary_foreground_color: null });
+    const shell = fromPublicTenant("x", { ...alNoor, logo_url: null, primary_color: "" as never, primary_foreground_color: null });
     expect(shell.branding.logo_url).toBeNull();
     expect(shell.branding.primary_color).toBe(DEFAULT_PRIMARY);
     expect(shell.branding.primary_foreground_color).toBe(DEFAULT_PRIMARY_FOREGROUND);
@@ -77,5 +85,21 @@ describe("fromMock", () => {
     expect(shell.tenant).toEqual({ slug: "city-grammar", name: "City Grammar School" });
     expect(shell.modules.find((m) => m.module_key === "fees")?.enabled).toBe(false);
     expect(shell.feature_flags).toEqual([]);
+  });
+});
+
+describe("dynamic colours from the API (defensive read)", () => {
+  it("uses gradient/background/success/warning when present, defaults when unsafe", () => {
+    const shell = fromPublicTenant("x", {
+      ...alNoor,
+      gradient_color: "#111111",
+      background_color: "#222222",
+      success_color: "green",
+      warning_color: "#444444",
+    } as PublicTenant);
+    expect(shell.branding.gradient_color).toBe("#111111");
+    expect(shell.branding.background_color).toBe("#222222");
+    expect(shell.branding.success_color).toBe("#10B981");
+    expect(shell.branding.warning_color).toBe("#444444");
   });
 });

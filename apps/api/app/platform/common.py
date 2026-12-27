@@ -23,7 +23,6 @@ HOST_RE = re.compile(
 RESERVED_NAMES = frozenset(
     {"admin", "api", "www", "platform", "app", "mail", "static", "assets", "cdn", "login", "auth"}
 )
-HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 ERRORS: dict[int | str, dict[str, object]] = {
     **UNAUTHORIZED,
@@ -49,12 +48,6 @@ def _host(v: str) -> str:
     return v
 
 
-def _color(v: str) -> str:
-    if not HEX_COLOR_RE.fullmatch(v):
-        raise ValueError("colour must look like #1d4ed8")
-    return v
-
-
 def _logo(v: str) -> str:
     """Same-origin path only (security C1): starts with one '/', no backslash, no scheme/host."""
     parts = urlsplit(v)
@@ -73,7 +66,6 @@ def _logo(v: str) -> str:
 
 Slug = Annotated[str, AfterValidator(_slug)]
 Host = Annotated[str, AfterValidator(_host)]
-Color = Annotated[str, AfterValidator(_color)]
 LogoPath = Annotated[str, AfterValidator(_logo)]
 
 

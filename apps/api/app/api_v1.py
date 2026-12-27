@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from app.core.academic import MAX_SESSION_MONTHS, session_too_long
+from app.core.colors import BRAND_COLOR_DEFAULTS, Color
 from app.core.flags import enabled_flags
 from app.core.locks import SHORT_LOCK_WAIT
 from app.core.rbac import Access, branch_in_scope, guard, not_found
@@ -34,7 +35,12 @@ class PublicTenant(BaseModel):
     name: str
     short_name: str
     logo_url: str | None
-    primary_color: str | None
+    # The five dynamic brand colours; platform defaults when the school has no row.
+    primary_color: str
+    gradient_color: str
+    background_color: str
+    success_color: str
+    warning_color: str
     primary_foreground_color: str | None
     show_powered_by: bool
     modules: list[str]  # enabled module keys that exist in the code registry
@@ -64,10 +70,23 @@ async def get_tenant(db: PublicTenantDB) -> PublicTenant:
         await s.execute(
             text(
                 "SELECT t.name, coalesce(b.short_name, t.name) AS short_name,"
-                " b.logo_key AS logo_url, b.primary_color, b.primary_foreground_color,"
+                " b.logo_key AS logo_url,"
+                " coalesce(b.primary_color, :d_primary) AS primary_color,"
+                " coalesce(b.gradient_color, :d_gradient) AS gradient_color,"
+                " coalesce(b.background_color, :d_background) AS background_color,"
+                " coalesce(b.success_color, :d_success) AS success_color,"
+                " coalesce(b.warning_color, :d_warning) AS warning_color,"
+                " b.primary_foreground_color,"
                 " coalesce(b.show_powered_by, true) AS show_powered_by"
                 " FROM tenants t LEFT JOIN tenant_branding b ON b.tenant_id = t.id"
-            )
+            ),
+            {
+                "d_primary": BRAND_COLOR_DEFAULTS["primary_color"],
+                "d_gradient": BRAND_COLOR_DEFAULTS["gradient_color"],
+                "d_background": BRAND_COLOR_DEFAULTS["background_color"],
+                "d_success": BRAND_COLOR_DEFAULTS["success_color"],
+                "d_warning": BRAND_COLOR_DEFAULTS["warning_color"],
+            },
         )
     ).one()
     modules = (
@@ -89,6 +108,81 @@ DENIED: dict[int | str, dict[str, object]] = {
     403: {"model": ApiError, "description": "Permission denied"},
     404: {"model": ApiError, "description": "Not found (also when outside your branches)"},
 }
+
+
+class BrandingColors(BaseModel):
+    """The school's five dynamic brand colours (white-label theme)."""
+
+    primary_color: str
+    gradient_color: str
+    background_color: str
+    success_color: str
+    warning_color: str
+
+
+class BrandingColorsUpdate(BaseModel):
+    """Any subset; omitted or null fields keep their current colour."""
+
+    primary_color: Color | None = None
+    gradient_color: Color | None = None
+    background_color: Color | None = None
+    success_color: Color | None = None
+    warning_color: Color | None = None
+
+
+_COLOR_COLUMNS = tuple(BRAND_COLOR_DEFAULTS)  # fixed names, never user input
+
+
+async def _branding_colors(db: CurrentTenantDB) -> BrandingColors:
+    row = (
+        await db.session.execute(
+            text(
+                "SELECT primary_color, gradient_color, background_color, success_color,"
+                " warning_color FROM tenant_branding"
+            )
+        )
+    ).first()  # RLS: only this school's row can come back
+    if row is None:
+        return BrandingColors(**BRAND_COLOR_DEFAULTS)
+    return BrandingColors(**row._asdict())
+
+
+@router.get("/tenant/branding", operation_id="getTenantBranding", responses=DENIED)
+async def get_tenant_branding(
+    db: CurrentTenantDB, _: Annotated[Access, guard("settings.view")]
+) -> BrandingColors:
+    """This school's brand colours for the settings screen (defaults if never set)."""
+    return await _branding_colors(db)
+
+
+@router.patch("/tenant/branding", operation_id="updateTenantBranding", responses=DENIED)
+async def update_tenant_branding(
+    body: BrandingColorsUpdate,
+    db: CurrentTenantDB,
+    _: Annotated[Access, guard("settings.manage")],
+) -> BrandingColors:
+    """Set this school's brand colours. settings is a school-wide area, so only an
+    all-branches settings manager (admin/principal by default) can change the theme;
+    RLS plus the column grant keep the write to this school's colour columns."""
+    changes = body.model_dump(exclude_unset=True, exclude_none=True)
+    if changes:
+        row = (
+            await db.session.execute(
+                text(
+                    "UPDATE tenant_branding SET"
+                    " primary_color = coalesce(:primary_color, primary_color),"
+                    " gradient_color = coalesce(:gradient_color, gradient_color),"
+                    " background_color = coalesce(:background_color, background_color),"
+                    " success_color = coalesce(:success_color, success_color),"
+                    " warning_color = coalesce(:warning_color, warning_color)"
+                    " RETURNING tenant_id"
+                ),
+                {name: changes.get(name) for name in _COLOR_COLUMNS},
+            )
+        ).first()
+        if row is None:
+            raise not_found("branding")
+    return await _branding_colors(db)
 
 
 class BranchUpdate(BaseModel):

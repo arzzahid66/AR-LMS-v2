@@ -214,7 +214,9 @@ export function MarkingSheet({ sheet, owner, offline }: { sheet: Sheet; owner?: 
                     className={cn(
                       "min-h-11 rounded-md border text-sm font-semibold",
                       // Selected: a dark border too, so the state is clear in sunlight.
-                      current === status ? cn(STATUS_TONE[status], "border-2 border-current") : "bg-background hover:bg-muted",
+                      current === status
+                        ? cn(STATUS_TONE[status], "border-2 border-current font-bold shadow-inner ring-2 ring-foreground/60 ring-offset-1")
+                        : "bg-background text-muted-foreground hover:bg-muted",
                     )}
                   >
                     {t(`rc.short.${status}`)}

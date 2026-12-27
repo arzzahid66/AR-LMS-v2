@@ -2,6 +2,7 @@
 // Same limits as the API (apps/api/app/iam.py, api_v1.py); the API stays the real check.
 import { z } from "zod";
 import type { Translate } from "@/lib/i18n";
+import { HEX_COLOR_RE } from "@/lib/branding/colors";
 import { roleKeyFromName } from "@/lib/school/permissions";
 
 const name = (t: Translate, max: number) =>
@@ -47,4 +48,16 @@ export function sessionSchema(t: Translate) {
   return z
     .object({ name: name(t, 100), starts_on: date(t), ends_on: date(t), is_current: z.string().optional() })
     .refine((v) => v.ends_on > v.starts_on, { path: ["ends_on"], message: t("sch.err.dateOrder") });
+}
+
+/** The five white-label colours (school settings → Branding & colours). */
+export function brandingColorsSchema(t: Translate) {
+  const color = z.string().trim().regex(HEX_COLOR_RE, t("brand.err.hex"));
+  return z.object({
+    primary_color: color,
+    gradient_color: color,
+    background_color: color,
+    success_color: color,
+    warning_color: color,
+  });
 }

@@ -5,6 +5,7 @@ import { PoweredBy } from "@/components/powered-by";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { signIn } from "@/lib/auth-actions";
+import { showDemoSchoolSwitcher } from "@/lib/demo-switcher";
 import { getT } from "@/lib/i18n";
 import type { Role } from "@/lib/roles";
 import { getSession } from "@/lib/auth/api";
@@ -43,6 +44,7 @@ export default async function LoginPage() {
       </Card>
 
       {/* Prototype-only helpers below: a real school portal never lists other schools or our console. */}
+      {showDemoSchoolSwitcher() ? (
       <Card className="border-dashed">
         <p className="text-sm font-medium">{t("login.switchSchool")}</p>
         <ul className="mt-2 flex flex-col gap-1">
@@ -67,6 +69,7 @@ export default async function LoginPage() {
           </Button>
         </form>
       </Card>
+      ) : null}
 
       {branding.show_powered_by ? <PoweredBy /> : null}
     </main>
@@ -79,7 +82,7 @@ async function ApiLogin({ school }: { school: ShellTenant }) {
   const session = await getSession();
   if (session.kind === "user") redirect(session.me.must_change_password ? "/change-password" : "/home");
   return (
-    <AuthPage school={school} title={t("login.title")} footer={<SchoolSwitcher current={school.tenant.slug} />}>
+    <AuthPage school={school} title={t("login.title")} footer={showDemoSchoolSwitcher() ? <SchoolSwitcher current={school.tenant.slug} /> : undefined}>
       <LoginForm />
     </AuthPage>
   );

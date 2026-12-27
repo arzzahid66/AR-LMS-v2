@@ -41,9 +41,9 @@ function message(r: Exclude<SResult<unknown>, { kind: "ok" }>): string {
 
 const failure = (r: Exclude<SResult<unknown>, { kind: "ok" }>, values?: Record<string, string>): AuthFormState => ({ error: message(r), values });
 
-function done(): AuthFormState {
+function done(values?: Record<string, string>): AuthFormState {
   revalidatePath("/admin", "layout");
-  return { done: true };
+  return { done: true, values };
 }
 
 const names = (fd: FormData, list: string[]) => Object.fromEntries(list.map((n) => [n, field(fd, n)]));
@@ -128,7 +128,7 @@ export async function setClassTeacher(_prev: AuthFormState, fd: FormData): Promi
   const r = await scall((c) =>
     c.PUT("/api/v1/students/sections/{section_id}/class-teacher", { params: { path: { section_id: id } }, body: { staff_id: staff }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done() : failure(r, { staff_id: raw });
+  return r.kind === "ok" ? done({ staff_id: raw }) : failure(r, { staff_id: raw });
 }
 
 // ---- subject teachers (flag teaching_assignments; the API checks manage + branch) ------------

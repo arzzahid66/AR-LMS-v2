@@ -89,3 +89,40 @@ export function hasVisibleBlock(summary: DashboardSummary): boolean {
     (summary.people !== null && (summary.people.students_active !== null || summary.people.staff_active !== null))
   );
 }
+
+export type SetupStepKey = "class" | "section" | "subject" | "teacher" | "student";
+export type SetupStep = { key: SetupStepKey; done: boolean; href: string };
+
+/** Counts behind the "Getting started" checklist. Null = not known for this login
+ *  (module/permission hides it), so that step is left out rather than guessed. */
+export type SetupCounts = {
+  classes: number | null;
+  sections: number | null;
+  subjects: number | null;
+  teachers: number | null;
+  students: number | null;
+};
+
+const SETUP_HREF: Record<SetupStepKey, string> = {
+  class: "/admin/academics",
+  section: "/admin/academics",
+  subject: "/admin/academics",
+  teacher: "/admin/staff",
+  student: "/admin/students",
+};
+
+/** Checklist steps in setup order, or [] when setup is complete (or nothing is
+ *  known) so a set-up school's dashboard stays exactly as it was. */
+export function setupSteps(counts: SetupCounts): SetupStep[] {
+  const known: [SetupStepKey, number | null][] = [
+    ["class", counts.classes],
+    ["section", counts.sections],
+    ["subject", counts.subjects],
+    ["teacher", counts.teachers],
+    ["student", counts.students],
+  ];
+  const steps = known
+    .filter((entry): entry is [SetupStepKey, number] => entry[1] !== null)
+    .map(([key, count]) => ({ key, done: count > 0, href: SETUP_HREF[key] }));
+  return steps.some((step) => !step.done) ? steps : [];
+}

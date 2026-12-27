@@ -2,6 +2,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
+import { ColorFields } from "@/components/branding/color-fields";
+import type { BrandColors } from "@/lib/branding/colors";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
@@ -101,7 +103,7 @@ export function BrandingForm({
   initial,
 }: {
   schoolId: string;
-  initial: { name: string; short_name: string; primary_color: string; primary_foreground_color: string; logo_url: string; show_powered_by: boolean };
+  initial: { name: string; short_name: string; primary_foreground_color: string; logo_url: string; show_powered_by: boolean } & Partial<BrandColors>;
 }) {
   const t = getT();
   const schema = useMemo(() => brandingSchema(t), [t]);
@@ -113,10 +115,8 @@ export function BrandingForm({
       <FormAlert message={formError} />
       <AuthInput name="name" label={t("platform.form.name")} defaultValue={v.name} error={errors.name} />
       <AuthInput name="short_name" label={t("platform.form.shortName")} defaultValue={v.short_name} error={errors.short_name} />
-      <div className="grid grid-cols-2 gap-3">
-        <AuthInput name="primary_color" label={t("platform.form.color")} defaultValue={v.primary_color} error={errors.primary_color} hint="#1d4ed8" />
-        <AuthInput name="primary_foreground_color" label={t("platform.form.textColor")} defaultValue={v.primary_foreground_color} error={errors.primary_foreground_color} hint="#ffffff" />
-      </div>
+      <ColorFields initial={v} errors={errors} />
+      <AuthInput name="primary_foreground_color" label={t("platform.form.textColor")} defaultValue={v.primary_foreground_color} error={errors.primary_foreground_color} hint="#ffffff" />
       <AuthInput name="logo_url" label={t("platform.form.logo")} defaultValue={v.logo_url} error={errors.logo_url} hint={t("platform.form.logoHint")} inputMode="url" />
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input type="checkbox" name="show_powered_by" defaultChecked={initial.show_powered_by} className="size-5" />

@@ -3,7 +3,7 @@ import { getT } from "@/lib/i18n";
 import { createSchoolSchema, flagSchema, loginSchema, planSchema, reasonSchema, totpSchema } from "./schemas";
 
 const t = getT();
-const school = { slug: "al-noor", host: "", name: "Al Noor", short_name: "", primary_color: "#1d4ed8", primary_foreground_color: "#ffffff", status: "trial", plan_id: "", admin_username: "admin", admin_email: "" };
+const school = { slug: "al-noor", host: "", name: "Al Noor", short_name: "", primary_color: "#1E40AF", gradient_color: "#3B82F6", background_color: "#EFF6FF", success_color: "#10B981", warning_color: "#F59E0B", primary_foreground_color: "#ffffff", status: "trial", plan_id: "", admin_username: "admin", admin_email: "" };
 
 describe("platform schemas", () => {
   it("code is exactly 6 digits", () => {
@@ -22,7 +22,7 @@ describe("platform schemas", () => {
   it("school: empty optional fields become undefined; bad slug, host, colour refused", () => {
     const ok = createSchoolSchema(t).safeParse(school);
     expect(ok.success && ok.data.host).toBeUndefined();
-    for (const bad of [{ slug: "Al_Noor" }, { slug: "-x" }, { host: "http://x.pk" }, { primary_color: "blue" }, { admin_username: "a b" }, { status: "suspended" }]) {
+    for (const bad of [{ slug: "Al_Noor" }, { slug: "-x" }, { host: "http://x.pk" }, { primary_color: "blue" }, { gradient_color: "#12345" }, { warning_color: "amber" }, { admin_username: "a b" }, { status: "suspended" }]) {
       expect(createSchoolSchema(t).safeParse({ ...school, ...bad }).success, JSON.stringify(bad)).toBe(false);
     }
   });

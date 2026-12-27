@@ -8,7 +8,8 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from sqlalchemy import text
+from sqlalchemy import event, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.rbac import grant_role
@@ -237,6 +238,50 @@ async def test_setup_preview_and_generate(
     r = await client.post(f"{F}/challans/preview", headers=f.h, json=f.body(f.month(2)))
     assert r.status_code == 409  # nothing left to charge
     await assert_ledger_adds_up(owner_engine, f.school)
+
+
+async def test_preview_empty_and_already_issued_stays_cheap(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """Live QA: preview answered "could not reach the school's server" on the deployed
+    serverless API, where each sequential database round trip eats the web client's
+    5-second timeout. Preview must stay a handful of statements, and an empty section
+    or a month already issued must preview cleanly (nobody new to discount)."""
+    f = await setup_fees(client, owner_engine, two_schools[0])
+    async with owner_engine.begin() as conn:
+        await set_context(conn, f.school.id, TEST_USER_ID)
+        empty_section = str(
+            await _one(
+                conn,
+                "INSERT INTO sections (class_id, name) VALUES (:c, 'Empty') RETURNING id",
+                c=f.mine_class,
+            )
+        )
+    seen: list[str] = []
+
+    def record(conn: Any, cursor: Any, statement: str, *rest: Any) -> None:
+        seen.append(statement)
+
+    async def preview(body: dict[str, object]) -> dict[str, Any]:
+        seen.clear()
+        event.listen(Engine, "before_cursor_execute", record)
+        try:
+            r = await client.post(f"{F}/challans/preview", headers=f.h, json=body)
+        finally:
+            event.remove(Engine, "before_cursor_execute", record)
+        assert r.status_code == 200, r.text
+        # Tenancy + auth + module + permission + the preview itself: no per-student
+        # or per-head queries creeping back in.
+        assert len(seen) <= 10, f"{len(seen)} statements: {seen}"
+        return r.json()  # type: ignore[no-any-return]
+
+    empty = await preview(f.body(section_id=empty_section))
+    assert (empty["new_count"], empty["existing_count"], empty["total_minor"]) == (0, 0, 0)
+    assert empty["students"] == []
+    await generate(client, f)
+    again = await preview(f.body())
+    assert (again["new_count"], again["existing_count"], again["total_minor"]) == (0, 3, 0)
+    assert {s["state"] for s in again["students"]} == {"exists"}
 
 
 async def test_collect_partial_multi_challan_and_retry(

@@ -315,7 +315,7 @@ export function DeleteAnnouncement({ id }: { id: string }) {
           </div>
         </form>
       ) : (
-        <Button key="ask" type="button" variant="ghost" className="self-start text-danger-foreground" onClick={() => setAsking(true)}>
+        <Button key="ask" type="button" variant="ghost" size="sm" className="self-start text-danger-foreground" onClick={() => setAsking(true)}>
           {t("ann.form.delete")}
         </Button>
       )}

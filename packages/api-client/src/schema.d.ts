@@ -2286,6 +2286,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenant/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Tenant Branding
+         * @description This school's brand colours for the settings screen (defaults if never set).
+         */
+        get: operations["getTenantBranding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Tenant Branding
+         * @description Set this school's brand colours. settings is a school-wide area, so only an
+         *     all-branches settings manager (admin/principal by default) can change the theme;
+         *     RLS plus the column grant keep the write to this school's colour columns.
+         */
+        patch: operations["updateTenantBranding"];
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -2797,6 +2823,38 @@ export interface components {
             is_active?: boolean | null;
             /** Name */
             name?: string | null;
+        };
+        /**
+         * BrandingColors
+         * @description The school's five dynamic brand colours (white-label theme).
+         */
+        BrandingColors: {
+            /** Background Color */
+            background_color: string;
+            /** Gradient Color */
+            gradient_color: string;
+            /** Primary Color */
+            primary_color: string;
+            /** Success Color */
+            success_color: string;
+            /** Warning Color */
+            warning_color: string;
+        };
+        /**
+         * BrandingColorsUpdate
+         * @description Any subset; omitted or null fields keep their current colour.
+         */
+        BrandingColorsUpdate: {
+            /** Background Color */
+            background_color?: string | null;
+            /** Gradient Color */
+            gradient_color?: string | null;
+            /** Primary Color */
+            primary_color?: string | null;
+            /** Success Color */
+            success_color?: string | null;
+            /** Warning Color */
+            warning_color?: string | null;
         };
         /** CashierSum */
         CashierSum: {
@@ -5215,8 +5273,12 @@ export interface components {
          * @description Pre-login shell context. Deliberately excludes status, plan limits and ids (T6).
          */
         PublicTenant: {
+            /** Background Color */
+            background_color: string;
             /** Feature Flags */
             feature_flags: string[];
+            /** Gradient Color */
+            gradient_color: string;
             /** Logo Url */
             logo_url: string | null;
             /** Modules */
@@ -5224,13 +5286,17 @@ export interface components {
             /** Name */
             name: string;
             /** Primary Color */
-            primary_color: string | null;
+            primary_color: string;
             /** Primary Foreground Color */
             primary_foreground_color: string | null;
             /** Short Name */
             short_name: string;
             /** Show Powered By */
             show_powered_by: boolean;
+            /** Success Color */
+            success_color: string;
+            /** Warning Color */
+            warning_color: string;
         };
         /** Receipt */
         Receipt: {
@@ -16749,6 +16815,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getTenantBranding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingColors"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also when outside your branches) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateTenantBranding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandingColorsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingColors"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also when outside your branches) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

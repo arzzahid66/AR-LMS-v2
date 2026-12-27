@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { FeeCheckNotice } from "@/components/fee-desk/check";
 import { SignOutForm } from "@/components/sign-out-form";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -12,7 +11,7 @@ import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { logout } from "@/lib/auth/actions";
 import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
-import { attendanceHref, settingsItems } from "@/lib/school/permissions";
+import { attendanceHref, canManageBranding, settingsItems } from "@/lib/school/permissions";
 import { announcementsEnabled } from "@/lib/announcements/flags";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
 import { MyProfileLink } from "@/components/students/staff-profile-page";
@@ -34,7 +33,7 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-14 items-center gap-3 bg-primary px-4 text-primary-foreground">
+      <header className="flex h-14 items-center gap-3 bg-primary bg-[image:var(--primary-gradient)] px-4 text-primary-foreground">
         {branding.logo_url ? (
           // eslint-disable-next-line @next/next/no-img-element -- small school logo from branding
           <img src={branding.logo_url} alt="" width={32} height={32} className="size-8 shrink-0 rounded-md" />
@@ -52,38 +51,38 @@ export default async function HomePage() {
           <CardTitle>{t("auth.home.signedInAs", { username: me.username })}</CardTitle>
           <CardDescription>{t("auth.home.menusSoon")}</CardDescription>
           {adminDashboardEnabled(school) && canSeeDashboard(me.permissions) ? (
-            <Link href="/admin" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
+            <Link href="/admin" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary bg-[image:var(--primary-gradient)] px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
               {t("nav.dashboard")}
             </Link>
           ) : null}
           {attendance ? (
-            <Link href={attendance} className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
+            <Link href={attendance} className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary bg-[image:var(--primary-gradient)] px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
               {t("nav.attendance")}
             </Link>
           ) : null}
           {me.permissions.includes("fees.view") ? (
-            <Link href="/admin/fees" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
+            <Link href="/admin/fees" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary bg-[image:var(--primary-gradient)] px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
               {t("nav.fees")}
             </Link>
           ) : null}
-          {settingsItems(me.permissions).length > 0 ? (
+          {settingsItems(me.permissions).length > 0 || canManageBranding(me.permissions) ? (
             <Link
               href="/admin/settings"
-              className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+              className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary bg-[image:var(--primary-gradient)] px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
               {t("sch.home.settings")}
             </Link>
           ) : null}
           {announcementsEnabled(school) ? (
             me.permissions.includes("announcements.view") ? (
-              <Link href="/admin/announcements" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
+              <Link href="/admin/announcements" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary bg-[image:var(--primary-gradient)] px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
                 {t("nav.announcements")}
               </Link>
             ) : (
               <Suspense fallback={null}>
                 <MyAnnouncementsLink
                   href="/admin/my-announcements"
-                  className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                  className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary bg-[image:var(--primary-gradient)] px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
                 />
               </Suspense>
             )
@@ -92,7 +91,7 @@ export default async function HomePage() {
             <Suspense fallback={null}>
               <MyLeaveLink
                 href="/admin/my-leave"
-                className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary bg-[image:var(--primary-gradient)] px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
               />
             </Suspense>
           ) : null}
@@ -119,12 +118,6 @@ export default async function HomePage() {
             {t("auth.home.changePassword")}
           </a>
         </Card>
-        {/* Under the buttons, so that arriving late it moves none of them. */}
-        {me.permissions.includes("fees.view") ? (
-          <Suspense fallback={null}>
-            <FeeCheckNotice />
-          </Suspense>
-        ) : null}
       </main>
       {branding.show_powered_by ? <PoweredBy /> : null}
     </div>

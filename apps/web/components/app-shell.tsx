@@ -11,7 +11,7 @@ import type { Role } from "@/lib/roles";
 import { enabledModules, isApiMode, type ShellTenant } from "@/lib/tenant";
 
 // Platform console uses neutral colours, never a school's brand.
-const NEUTRAL_THEME = { "--primary": "#171717", "--primary-foreground": "#ffffff" } as CSSProperties;
+const NEUTRAL_THEME = { "--primary": "#171717", "--primary-foreground": "#ffffff", "--primary-gradient": "linear-gradient(135deg, #171717, #404040)", "--background": "#ffffff" } as CSSProperties;
 
 /** Header + role menu (sidebar on desktop, scrollable row on phones). `school` null = platform console. */
 export function AppShell({
@@ -52,7 +52,7 @@ export function AppShell({
 
   return (
     <div className="flex min-h-dvh flex-col" style={school ? undefined : NEUTRAL_THEME}>
-      <header className="flex h-14 items-center gap-3 bg-primary px-4 text-primary-foreground print:hidden">
+      <header className="flex h-14 items-center gap-3 bg-primary bg-[image:var(--primary-gradient)] px-4 text-primary-foreground print:hidden">
         {school?.branding.logo_url ? (
           // eslint-disable-next-line @next/next/no-img-element -- small school logo from branding
           <img src={school.branding.logo_url} alt="" width={32} height={32} className="size-8 shrink-0 rounded-md" />

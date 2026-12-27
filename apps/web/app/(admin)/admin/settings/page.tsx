@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
-import { settingsItems } from "@/lib/school/permissions";
+import { canManageBranding, settingsItems } from "@/lib/school/permissions";
 import { isApiMode } from "@/lib/tenant";
 
 export default async function Page() {
@@ -13,11 +13,22 @@ export default async function Page() {
   const t = getT();
   const me = await requireUser("/admin/settings");
   const items = settingsItems(me.permissions);
+  const branding = canManageBranding(me.permissions);
   return (
     <>
       <PageHeader title={t("nav.settings")} description={t("sch.settings.intro")} />
-      {items.length === 0 ? <p className="text-sm text-muted-foreground">{t("sch.settings.none")}</p> : null}
+      {items.length === 0 && !branding ? <p className="text-sm text-muted-foreground">{t("sch.settings.none")}</p> : null}
       <ul className="grid gap-3 md:grid-cols-2">
+        {branding ? (
+          <li>
+            <Link href="/admin/settings/branding" className="block min-h-11 rounded-xl hover:bg-muted">
+              <Card>
+                <CardTitle>{t("brand.title")}</CardTitle>
+                <CardDescription>{t("brand.desc")}</CardDescription>
+              </Card>
+            </Link>
+          </li>
+        ) : null}
         {items.map((item) => (
           <li key={item.section}>
             <Link href={`/admin/settings/${item.section}`} className="block min-h-11 rounded-xl hover:bg-muted">

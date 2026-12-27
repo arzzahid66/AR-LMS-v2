@@ -976,6 +976,102 @@
         "title": "BranchUpdate",
         "type": "object"
       },
+      "BrandingColors": {
+        "description": "The school's five dynamic brand colours (white-label theme).",
+        "properties": {
+          "background_color": {
+            "title": "Background Color",
+            "type": "string"
+          },
+          "gradient_color": {
+            "title": "Gradient Color",
+            "type": "string"
+          },
+          "primary_color": {
+            "title": "Primary Color",
+            "type": "string"
+          },
+          "success_color": {
+            "title": "Success Color",
+            "type": "string"
+          },
+          "warning_color": {
+            "title": "Warning Color",
+            "type": "string"
+          }
+        },
+        "required": [
+          "primary_color",
+          "gradient_color",
+          "background_color",
+          "success_color",
+          "warning_color"
+        ],
+        "title": "BrandingColors",
+        "type": "object"
+      },
+      "BrandingColorsUpdate": {
+        "description": "Any subset; omitted or null fields keep their current colour.",
+        "properties": {
+          "background_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Color"
+          },
+          "gradient_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gradient Color"
+          },
+          "primary_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Color"
+          },
+          "success_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Color"
+          },
+          "warning_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning Color"
+          }
+        },
+        "title": "BrandingColorsUpdate",
+        "type": "object"
+      },
       "CashierSum": {
         "properties": {
           "bank_minor": {
@@ -6843,12 +6939,20 @@
       "PublicTenant": {
         "description": "Pre-login shell context. Deliberately excludes status, plan limits and ids (T6).",
         "properties": {
+          "background_color": {
+            "title": "Background Color",
+            "type": "string"
+          },
           "feature_flags": {
             "items": {
               "type": "string"
             },
             "title": "Feature Flags",
             "type": "array"
+          },
+          "gradient_color": {
+            "title": "Gradient Color",
+            "type": "string"
           },
           "logo_url": {
             "anyOf": [
@@ -6873,15 +6977,8 @@
             "type": "string"
           },
           "primary_color": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Primary Color"
+            "title": "Primary Color",
+            "type": "string"
           },
           "primary_foreground_color": {
             "anyOf": [
@@ -6901,6 +6998,14 @@
           "show_powered_by": {
             "title": "Show Powered By",
             "type": "boolean"
+          },
+          "success_color": {
+            "title": "Success Color",
+            "type": "string"
+          },
+          "warning_color": {
+            "title": "Warning Color",
+            "type": "string"
           }
         },
         "required": [
@@ -6908,6 +7013,10 @@
           "short_name",
           "logo_url",
           "primary_color",
+          "gradient_color",
+          "background_color",
+          "success_color",
+          "warning_color",
           "primary_foreground_color",
           "show_powered_by",
           "modules",
@@ -24591,6 +24700,128 @@
           }
         },
         "summary": "Get Tenant",
+        "tags": [
+          "core"
+        ]
+      }
+    },
+    "/api/v1/tenant/branding": {
+      "get": {
+        "description": "This school's brand colours for the settings screen (defaults if never set).",
+        "operationId": "getTenantBranding",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingColors"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also when outside your branches)"
+          }
+        },
+        "summary": "Get Tenant Branding",
+        "tags": [
+          "core"
+        ]
+      },
+      "patch": {
+        "description": "Set this school's brand colours. settings is a school-wide area, so only an\nall-branches settings manager (admin/principal by default) can change the theme;\nRLS plus the column grant keep the write to this school's colour columns.",
+        "operationId": "updateTenantBranding",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandingColorsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingColors"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also when outside your branches)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Tenant Branding",
         "tags": [
           "core"
         ]

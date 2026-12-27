@@ -4,6 +4,7 @@ import { TenantStatusPage } from "@/components/tenant-status";
 import { getDir, getLocale, getT } from "@/lib/i18n";
 import { isPlatformRequest } from "@/lib/platform/request";
 import { getTenantResult } from "@/lib/tenant";
+import { themeVars } from "@/lib/branding/colors";
 import { DEFAULT_PRIMARY } from "@/lib/tenant-map";
 import "./globals.css";
 
@@ -41,13 +42,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   }
   const result = await getTenantResult();
   // White-label theme: the school's colours become CSS variables (RULES R5.4).
-  const theme =
-    result.kind === "ok"
-      ? ({
-          "--primary": result.school.branding.primary_color,
-          "--primary-foreground": result.school.branding.primary_foreground_color,
-        } as CSSProperties)
-      : undefined;
+  const theme: CSSProperties | undefined =
+    result.kind === "ok" ? themeVars(result.school.branding, result.school.branding.primary_foreground_color) : undefined;
 
   return (
     <html lang={locale} dir={getDir(locale)} style={theme}>

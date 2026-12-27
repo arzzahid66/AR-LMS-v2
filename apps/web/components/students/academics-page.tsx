@@ -69,7 +69,7 @@ export async function ApiAcademicsPage() {
             <CardTitle>{c.name}</CardTitle>
             <span className="flex gap-1">
               {branchName.size > 1 && branchName.get(c.branch_id) ? <Pill>{branchName.get(c.branch_id)}</Pill> : null}
-              <Pill>{t("acd.setup.sectionsCount", { count: String(c.sections.length) })}</Pill>
+              <Pill>{t(c.sections.length === 1 ? "acd.setup.sectionsCountOne" : "acd.setup.sectionsCount", { count: String(c.sections.length) })}</Pill>
             </span>
           </div>
           {c.sections.length === 0 ? <p className="text-sm text-muted-foreground">{t("acd.setup.noSections")}</p> : null}
@@ -80,10 +80,10 @@ export async function ApiAcademicsPage() {
                   <p className="font-semibold">
                     {c.name} - {s.name}
                   </p>
-                  <Pill tone="good">{s.capacity ? t("acd.setup.of", { count: String(s.student_count), cap: String(s.capacity) }) : t("acd.setup.students", { count: String(s.student_count) })}</Pill>
+                  <Pill tone="good">{s.capacity ? t("acd.setup.of", { count: String(s.student_count), cap: String(s.capacity) }) : t(s.student_count === 1 ? "acd.setup.studentsOne" : "acd.setup.students", { count: String(s.student_count) })}</Pill>
                 </div>
                 {manage && staffList.length > 0 ? (
-                  <ClassTeacherForm sectionId={s.id} teachers={staffList.filter((x) => x.branch_id === c.branch_id).map((x) => ({ id: x.id, name: x.name }))} current={s.class_teacher_id} />
+                  <ClassTeacherForm sectionId={s.id} teachers={staffList.filter((x) => x.branch_id === c.branch_id).map((x) => ({ id: x.id, name: x.name }))} current={s.class_teacher_id} currentName={s.class_teacher_name} />
                 ) : (
                   <p className="text-sm text-muted-foreground">
                     {t("acd.setup.classTeacher")}: {s.class_teacher_name ?? t("acd.setup.noTeacher")}
@@ -102,7 +102,7 @@ export async function ApiAcademicsPage() {
                   />
                 ) : null}
                 {manage && s.student_count === 0 ? (
-                  <ActionButton action={deleteSection} fields={{ section_id: s.id }} label={t("acd.setup.deleteSection")} variant="ghost" confirm />
+                  <ActionButton action={deleteSection} fields={{ section_id: s.id }} label={t("acd.setup.deleteSection")} variant="ghost" size="sm" confirm />
                 ) : null}
               </li>
             ))}
@@ -116,7 +116,7 @@ export async function ApiAcademicsPage() {
             </details>
           ) : null}
           {manage && subjectOptions.length > 0 ? <ClassSubjectsForm classId={c.id} subjects={subjectOptions} chosen={c.subject_ids} /> : null}
-          {manage && c.sections.length === 0 ? <ActionButton action={deleteClass} fields={{ class_id: c.id }} label={t("acd.setup.deleteClass")} variant="ghost" confirm /> : null}
+          {manage && c.sections.length === 0 ? <ActionButton action={deleteClass} fields={{ class_id: c.id }} label={t("acd.setup.deleteClass")} variant="ghost" size="sm" confirm /> : null}
         </Card>
       ))}
       {manage && branchList.length > 0 ? <ClassForm branches={branchList} /> : null}
@@ -129,7 +129,7 @@ export async function ApiAcademicsPage() {
             <li key={s.id} className="flex items-center gap-1 rounded-full border bg-muted/50 ps-3 text-sm">
               <span>
                 {s.name}
-                {s.code ? <span className="ms-1 text-xs text-muted-foreground">{s.code}</span> : null}
+                {s.code ? <span className="ms-1.5 text-xs text-muted-foreground">({s.code})</span> : null}
               </span>
               {manage ? <DeleteChip id={s.id} /> : null}
             </li>
@@ -143,5 +143,5 @@ export async function ApiAcademicsPage() {
 
 function DeleteChip({ id }: { id: string }) {
   const t = getT();
-  return <ActionButton action={deleteSubject} fields={{ subject_id: id }} label={t("acd.setup.deleteSubject")} variant="ghost" confirm />;
+  return <ActionButton action={deleteSubject} fields={{ subject_id: id }} label={t("acd.setup.deleteSubject")} variant="ghost" size="sm" confirm />;
 }

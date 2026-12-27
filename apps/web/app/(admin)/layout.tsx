@@ -9,7 +9,7 @@ import { isParentOnly } from "@/lib/parent/rules";
 import { announcementsEnabled } from "@/lib/announcements/flags";
 import { adminDashboardEnabled } from "@/lib/dashboard/flags";
 import { canSeeDashboard } from "@/lib/dashboard/summary";
-import { attendanceHref, settingsItems } from "@/lib/school/permissions";
+import { attendanceHref, canManageBranding, settingsItems } from "@/lib/school/permissions";
 import { requireRole } from "@/lib/session";
 import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
 import { getSchoolData } from "@/mocks/school-data";
@@ -39,10 +39,10 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
   const has = (key: string) => me.permissions.includes(key);
   const attendance = attendanceHref(me.permissions);
   const staffDay = has("staff.view") && enabledModules(school).includes("attendance");
+  const dashboard = adminDashboardEnabled(school) && canSeeDashboard(me.permissions);
   const menu = [
-    { href: "/home", label: t("nav.home") },
-    // The dashboard link exists only with its flag, for logins the summary API will answer.
-    ...(adminDashboardEnabled(school) && canSeeDashboard(me.permissions) ? [{ href: "/admin", label: t("nav.dashboard") }] : []),
+    // Home and Dashboard are the same landing for office logins: show only one.
+    ...(dashboard ? [{ href: "/admin", label: t("nav.dashboard") }] : [{ href: "/home", label: t("nav.home") }]),
     ...(has("students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
     ...(has("academics.view") ? [{ href: "/admin/academics", label: t("nav.academics") }] : []),
     ...(attendance ? [{ href: attendance, label: t("nav.attendance") }] : []),
@@ -54,7 +54,7 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
       ? [{ href: has("announcements.view") ? "/admin/announcements" : "/admin/my-announcements", label: t("nav.announcements") }]
       : []),
     ...(has("staff.view") ? [{ href: "/admin/staff", label: t("nav.staff") }] : []),
-    ...(settingsItems(me.permissions).length > 0 ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),
+    ...(settingsItems(me.permissions).length > 0 || canManageBranding(me.permissions) ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),
   ];
   if (menu.length === 1) redirect("/home");
   return (

@@ -5,6 +5,7 @@ import {
   collectionShare,
   hasVisibleBlock,
   percentOf,
+  setupSteps,
   type DashboardAttendance,
   type DashboardFees,
   type DashboardSummary,
@@ -103,5 +104,23 @@ describe("hasVisibleBlock", () => {
     expect(hasVisibleBlock(summary({ people: { students_active: null, staff_active: 86 } }))).toBe(true);
     expect(hasVisibleBlock(summary({ attendance_today: attendance }))).toBe(true);
     expect(hasVisibleBlock(summary({ fees }))).toBe(true);
+  });
+});
+
+describe("setupSteps", () => {
+  it("lists steps in setup order with done flags and links while setup is incomplete", () => {
+    const steps = setupSteps({ classes: 1, sections: 0, subjects: 0, teachers: 2, students: 0 });
+    expect(steps.map((x) => [x.key, x.done])).toEqual([
+      ["class", true], ["section", false], ["subject", false], ["teacher", true], ["student", false],
+    ]);
+    expect(steps.find((x) => x.key === "teacher")?.href).toBe("/admin/staff");
+    expect(steps.find((x) => x.key === "student")?.href).toBe("/admin/students");
+    expect(steps.find((x) => x.key === "class")?.href).toBe("/admin/academics");
+  });
+
+  it("is empty once every known step is done, and leaves unknown steps out", () => {
+    expect(setupSteps({ classes: 1, sections: 1, subjects: 1, teachers: 1, students: 1 })).toEqual([]);
+    expect(setupSteps({ classes: null, sections: null, subjects: null, teachers: null, students: null })).toEqual([]);
+    expect(setupSteps({ classes: null, sections: null, subjects: null, teachers: null, students: 0 }).map((x) => x.key)).toEqual(["student"]);
   });
 });

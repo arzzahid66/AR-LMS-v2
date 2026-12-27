@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FormAlert } from "@/components/auth/form-bits";
+import { CopyButton } from "@/components/platform/copy-button";
 import { Pill } from "@/components/school/bits";
 import { fullName } from "@/components/students/bits";
 import { Confirm, LoginSlip, useLeaveWarning, type School, type Slip } from "@/components/students/login-bits";
@@ -143,6 +144,24 @@ export function ParentLoginsBoard({ sectionId, initial, school }: { sectionId: s
           <Card className="flex flex-col gap-2 border-2 border-primary" data-testid="slips">
             <p className="font-semibold">{t("plb.slips.ready", { count: String(slipList.length) })}</p>
             <p className="text-sm text-muted-foreground">{t("plb.slips.note")}</p>
+            {/* Shown once, here on screen as well as on the printed slips: copy or print before leaving. */}
+            <ul className="flex flex-col gap-2">
+              {slipList.map((s) => (
+                <li key={s.username} className="flex flex-col gap-1 rounded-lg border p-3 text-sm" data-testid="issued-slip">
+                  <span className="min-w-0 break-words font-semibold">{s.guardian}</span>
+                  <span className="min-w-0 break-words text-muted-foreground">{s.children}</span>
+                  <span className="min-w-0 break-all">
+                    {t("auth.username")}: <span className="font-mono">{s.username}</span>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 break-all">
+                      {t("pl.tempPassword")}: <span className="font-mono font-semibold" data-testid="temp-password">{s.password}</span>
+                    </span>
+                    <CopyButton value={s.password} label={t("pl.copy")} />
+                  </span>
+                </li>
+              ))}
+            </ul>
             <Button type="button" onClick={() => window.print()}>
               {t("plb.slips.print")}
             </Button>

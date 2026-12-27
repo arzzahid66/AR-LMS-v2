@@ -429,6 +429,25 @@ async def test_branding_update_and_logo_rules(
     assert (shell.json()["name"], shell.json()["primary_color"]) == ("New Name", "#112233")
     r = await platform.patch(url, headers=headers, json={"clear_logo": True})
     assert r.json()["branding"]["logo_url"] is None
+    # A new school starts on the five platform default colours; Super Admin edits all five.
+    assert school["branding"]["primary_color"] == "#1E40AF"
+    assert school["branding"]["gradient_color"] == "#3B82F6"
+    assert school["branding"]["background_color"] == "#EFF6FF"
+    assert school["branding"]["success_color"] == "#10B981"
+    assert school["branding"]["warning_color"] == "#F59E0B"
+    colors = {
+        "gradient_color": "#111111",
+        "background_color": "#222222",
+        "success_color": "#333333",
+        "warning_color": "#444444",
+    }
+    r = await platform.patch(url, headers=headers, json=colors)
+    assert r.status_code == 200, r.text
+    assert {k: r.json()["branding"][k] for k in colors} == colors
+    shell = await school_api.get("/api/v1/tenant", headers={"Host": school["primary_host"]})
+    assert {k: shell.json()[k] for k in colors} == colors
+    bad = await platform.patch(url, headers=headers, json={"gradient_color": "blue"})
+    assert bad.status_code == 422
 
 
 # ---- plans, modules, flags ----

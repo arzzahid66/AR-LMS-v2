@@ -112,7 +112,7 @@ export async function previewChallans(input: GenerateInput): Promise<PreviewResu
   await requireApiMode();
   const parsed = generateSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: getT()("fd.gen.fill") };
-  const r = await scall((c) => c.POST("/api/v1/fees/challans/preview", { body: parsed.data, signal: signal() }));
+  const r = await scall((c) => c.POST("/api/v1/fees/challans/preview", { body: parsed.data, signal: writeSignal() }));
   return r.kind === "ok" ? { ok: true, preview: r.data } : { ok: false, error: feeMessage(r) };
 }
 

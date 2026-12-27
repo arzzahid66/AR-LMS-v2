@@ -19,7 +19,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sch
     display: "standalone",
     lang: "en",
     dir: "ltr",
-    background_color: "#ffffff",
+    background_color: branding.background_color,
     theme_color: branding.primary_color,
     icons: [
       ...(branding.logo_url ? [{ src: branding.logo_url, sizes: "any", type: "image/svg+xml", purpose: "any" }] : []),

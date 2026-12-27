@@ -89,3 +89,15 @@ export function groupMyClasses(classTeacherOf: ClassTeacherLike[], teaching: Ass
   }
   return [...groups.values()];
 }
+
+/** Picker options that always include the saved class teacher, even when they are
+ *  missing from the picker list (inactive, another branch, past the staff page
+ *  size) — otherwise the dropdown shows blank for a section that has a teacher. */
+export function classTeacherOptions(
+  teachers: { id: string; name: string }[],
+  current: string | null,
+  currentName?: string | null,
+): { id: string; name: string }[] {
+  if (!current || teachers.some((x) => x.id === current)) return teachers;
+  return [{ id: current, name: currentName ?? current }, ...teachers];
+}

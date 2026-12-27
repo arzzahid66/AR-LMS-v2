@@ -20,6 +20,7 @@ export function ActionButton({
   label,
   pendingLabel,
   variant = "outline",
+  size,
   confirm = false,
   lostMessage,
 }: {
@@ -28,6 +29,7 @@ export function ActionButton({
   label: string;
   pendingLabel?: string;
   variant?: "default" | "outline" | "ghost";
+  size?: "default" | "sm";
   confirm?: boolean;
   /** Keep the page when the answer is lost, and say this instead. */
   lostMessage?: MessageKey;
@@ -49,7 +51,7 @@ export function ActionButton({
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <Button type="submit" variant={armed ? "default" : variant} disabled={pending} onBlur={() => setArmed(false)}>
+      <Button type="submit" variant={armed ? "default" : variant} size={size} disabled={pending} onBlur={() => setArmed(false)}>
         {pending ? (pendingLabel ?? t("sch.saving")) : armed ? t("sch.confirm") : label}
       </Button>
       <FormAlert message={state.error} />

@@ -9,7 +9,8 @@ import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, scall, type SResult } from "@/lib/school/api";
 import { schoolErrorKey } from "@/lib/school/errors";
 import { roleKeyFromName, submittedPermissions } from "@/lib/school/permissions";
-import { branchSchema, renameRoleSchema, roleSchema, sessionSchema, userSchema } from "@/lib/school/schemas";
+import { COLOR_FIELDS } from "@/lib/branding/colors";
+import { brandingColorsSchema, branchSchema, renameRoleSchema, roleSchema, sessionSchema, userSchema } from "@/lib/school/schemas";
 import { generateTempPassword } from "@/lib/school/temp-password";
 import { isApiMode } from "@/lib/tenant";
 import { writeProblemKey, writeSignal } from "@/lib/school/write";
@@ -249,4 +250,25 @@ export async function setCurrentSession(_prev: AuthFormState, formData: FormData
   if (!id) return { error: getT()("sch.err.generic") };
   const r = await scall((c) => c.POST("/api/v1/academic-sessions/{session_id}/set-current", { params: { path: { session_id: id } }, signal: writeSignal() }));
   return r.kind === "ok" ? done() : failure(r);
+}
+
+// ---- branding colours --------------------------------------------------------------------------
+
+/**
+ * Save the school's five white-label colours. Defensive until the generated client
+ * carries the fields: PATCH /api/v1/tenant/branding (settings.manage) with the five *_color fields.
+ */
+export async function updateSchoolBranding(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const t = getT();
+  const raw = Object.fromEntries(COLOR_FIELDS.map((n) => [n, field(formData, n)]));
+  const parsed = brandingColorsSchema(t).safeParse(raw);
+  if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
+  const r = await scall((c) => {
+    const patch = c.PATCH as unknown as (path: string, init: unknown) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
+    return patch("/api/v1/tenant/branding", { body: parsed.data, signal: writeSignal() });
+  });
+  if (r.kind !== "ok") return failure(r, raw);
+  revalidatePath("/", "layout"); // theme vars live in the root layout
+  return { done: true, values: raw };
 }

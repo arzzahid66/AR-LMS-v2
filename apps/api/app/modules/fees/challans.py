@@ -32,7 +32,6 @@ from app.modules.fees.common import (
     Reason,
     challans,
     conflict,
-    current_session,
     next_number,
     school_today,
     scope_ids,
@@ -143,21 +142,33 @@ class Plan:
 
 
 async def plan(conn: Conn, body: GenerateRequest, *, lock: bool = False) -> Plan:
-    """What generating would do now. The caller has already checked access to the class."""
-    session = await current_session(conn)
-    if not f"{session.starts_on:%Y-%m}" <= body.period <= f"{session.ends_on:%Y-%m}":
-        raise HTTPException(status_code=422, detail="month is outside the current session")
-    heads = (
+    """What generating would do now. The caller has already checked access to the class.
+
+    One query for the current session and the class's fee heads: on the deployed
+    serverless API every extra sequential round trip to the pooled database eats the
+    web client's short preview timeout (live QA: preview said "could not reach the
+    school's server" while the same data loaded fine on slower-timeout screens)."""
+    head_rows = (
         await conn.execute(
             text(
-                "SELECT h.id, h.name, h.frequency, h.is_active, coalesce(f.amount_minor, 0) AS amt"
-                " FROM fee_heads h LEFT JOIN fee_structures f ON f.fee_head_id = h.id"
-                "   AND f.session_id = :s AND f.class_id = :c"
-                " ORDER BY lower(h.name)"
+                "SELECT s.id AS session_id, s.starts_on, s.ends_on,"
+                " h.id, h.name, h.frequency, h.is_active, coalesce(f.amount_minor, 0) AS amt"
+                " FROM academic_sessions s"
+                " LEFT JOIN fee_heads h ON true"
+                " LEFT JOIN fee_structures f ON f.fee_head_id = h.id"
+                "   AND f.session_id = s.id AND f.class_id = :c"
+                " WHERE s.is_current ORDER BY lower(h.name)"
             ),
-            {"s": session.id, "c": body.class_id},
+            {"c": body.class_id},
         )
     ).all()
+    if not head_rows:
+        raise conflict("no current academic session is set")
+    session_id = head_rows[0].session_id
+    starts_on, ends_on = head_rows[0].starts_on, head_rows[0].ends_on
+    if not f"{starts_on:%Y-%m}" <= body.period <= f"{ends_on:%Y-%m}":
+        raise HTTPException(status_code=422, detail="month is outside the current session")
+    heads = [r for r in head_rows if r.id is not None]
     extra = set(body.extra_head_ids)
     if extra - {h.id for h in heads if h.is_active and h.frequency != "monthly" and h.amt > 0}:
         raise HTTPException(
@@ -185,11 +196,11 @@ async def plan(conn: Conn, body: GenerateRequest, *, lock: bool = False) -> Plan
             " AND (CAST(:sec AS uuid) IS NULL OR sec.id = :sec)"
             " ORDER BY sec.name, e.roll_no NULLS LAST, name, st.id"
         ),
-        {"s": session.id, "c": body.class_id, "sec": body.section_id, "p": body.period},
+        {"s": session_id, "c": body.class_id, "sec": body.section_id, "p": body.period},
     )
     students = [PlannedStudent(**r._asdict()) for r in rows]
     await _discount(conn, body.period, items, students, lock=lock)
-    return Plan(session.id, items, students)
+    return Plan(session_id, items, students)
 
 
 async def _discount(
@@ -202,6 +213,8 @@ async def _discount(
 ) -> None:
     """Put each new student's discount lines and total on the plan."""
     new = {s.student_id: s for s in students if s.state == "new"}
+    if not new:
+        return  # nobody to discount: previewing an empty / already-issued class is one query less
     charges = {i.fee_head_id: i for i in items}
     for d in await applicable(conn, list(new), list(charges), period, lock=lock):
         student, charge = new[d.student_id], charges[d.fee_head_id]
@@ -318,12 +331,15 @@ async def generate(conn: Conn, body: GenerateRequest, issue_date: date) -> Gener
     )
 
 
-async def _check_class(db: CurrentTenantDB, access: Access, body: GenerateRequest) -> None:
-    """404 unless the class (and section) exist in a branch where the caller manages fees."""
+async def _check_class(db: CurrentTenantDB, access: Access, body: GenerateRequest) -> date:
+    """404 unless the class (and section) exist in a branch where the caller manages fees.
+    Returns the school's today, read in the same query (one round trip, see plan())."""
     found = (
         await db.session.execute(
             text(
-                "SELECT 1 FROM classes c WHERE c.id = :c"
+                "SELECT (SELECT (now() AT TIME ZONE timezone)::date FROM tenants"
+                "   WHERE id = nullif(current_setting('app.tenant_id', true), '')::uuid) AS today"
+                " FROM classes c WHERE c.id = :c"
                 " AND (CAST(:scope AS uuid[]) IS NULL OR c.branch_id = ANY(:scope))"
                 " AND (CAST(:sec AS uuid) IS NULL OR EXISTS (SELECT 1 FROM sections s"
                 "   WHERE s.id = :sec AND s.class_id = c.id))"
@@ -333,6 +349,8 @@ async def _check_class(db: CurrentTenantDB, access: Access, body: GenerateReques
     ).first()
     if found is None:
         raise not_found("class")
+    today: date = found.today
+    return today
 
 
 @router.post("/preview", operation_id="previewChallans")
@@ -340,8 +358,7 @@ async def preview_challans(
     body: GenerateRequest, db: CurrentTenantDB, access: Annotated[Access, guard(MANAGE)]
 ) -> Preview:
     """Writes nothing."""
-    await _check_class(db, access, body)
-    if body.due_date < await school_today(db.session):
+    if body.due_date < await _check_class(db, access, body):
         raise HTTPException(status_code=422, detail="due date is before the issue date")
     planned = await plan(db.session, body)
     new = sum(s.state == "new" for s in planned.students)
@@ -363,9 +380,9 @@ async def generate_challans(
     body: GenerateRequest, db: CurrentTenantDB, access: Annotated[Access, guard(MANAGE)]
 ) -> Generated:
     """Safe to repeat: students who already have a challan for the month are skipped."""
-    await _check_class(db, access, body)
+    today = await _check_class(db, access, body)
     try:
-        return await generate(db.session, body, await school_today(db.session))
+        return await generate(db.session, body, today)
     except IntegrityError as exc:
         if "fee_discount:" not in str(exc.orig):
             raise

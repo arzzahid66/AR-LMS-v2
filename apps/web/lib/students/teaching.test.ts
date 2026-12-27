@@ -6,7 +6,7 @@ vi.mock("@/lib/tenant", () => ({
     school.modules.filter((m) => m.enabled).map((m) => m.module_key),
 }));
 import { teachingAssignmentsEnabled } from "@/lib/students/flags";
-import { groupMyClasses, sectionSubjectRows, teachesLabel, unassignedCount, type AssignmentLike } from "@/lib/students/teaching";
+import { classTeacherOptions, groupMyClasses, sectionSubjectRows, teachesLabel, unassignedCount, type AssignmentLike } from "@/lib/students/teaching";
 import type { ShellTenant } from "@/lib/tenant-map";
 
 const assignment = (over: Partial<AssignmentLike>): AssignmentLike => ({
@@ -88,5 +88,17 @@ describe("groupMyClasses", () => {
   it("de-duplicates a subject repeated for one section", () => {
     const groups = groupMyClasses([], [assignment({}), assignment({ id: "a9" })]);
     expect(groups[0].subjects).toEqual(["Mathematics"]);
+  });
+});
+
+describe("classTeacherOptions", () => {
+  const teachers = [{ id: "a", name: "Ayesha" }, { id: "b", name: "Bilal" }];
+  it("keeps the list when the saved teacher is in it or there is none", () => {
+    expect(classTeacherOptions(teachers, "b", "Bilal")).toBe(teachers);
+    expect(classTeacherOptions(teachers, null)).toBe(teachers);
+  });
+  it("prepends the saved teacher when missing from the picker list", () => {
+    expect(classTeacherOptions(teachers, "z", "Zainab")).toEqual([{ id: "z", name: "Zainab" }, ...teachers]);
+    expect(classTeacherOptions(teachers, "z")).toEqual([{ id: "z", name: "z" }, ...teachers]);
   });
 });

@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/platform/status-badge";
 import { StudentsCount } from "@/components/platform/students-count";
 import { PlatformUnavailable } from "@/components/platform/unavailable";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { pickColors } from "@/lib/branding/colors";
 import { formatCount, formatDate, formatDateTime } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { load, type PlatformPlan, type SchoolDetail } from "@/lib/platform/api";
@@ -24,6 +25,7 @@ function Body({ school, plans }: { school: SchoolDetail; plans: PlatformPlan[] }
   const t = getT();
   const suspended = school.status === "suspended";
   const branding = school.branding;
+  const colors = pickColors(branding as unknown as Record<string, unknown> | null);
   const moduleState = new Map(school.modules.map((m) => [m.module_key, m]));
   const modules = MODULE_KEYS.map((key) => ({ key, label: t(`module.${key}`), enabled: moduleState.get(key)?.enabled ?? false }));
   const sub = school.subscription;
@@ -112,7 +114,7 @@ function Body({ school, plans }: { school: SchoolDetail; plans: PlatformPlan[] }
         <Card>
           <CardTitle>{t("school.branding")}</CardTitle>
           {/* Colours come from the school's own branding data. */}
-          <div className="mt-3 flex items-center gap-3 rounded-lg px-3 py-3" style={{ background: branding.primary_color, color: branding.primary_foreground_color }}>
+          <div className="mt-3 flex items-center gap-3 rounded-lg px-3 py-3" style={{ background: `linear-gradient(135deg, ${colors.primary_color}, ${colors.gradient_color})`, color: branding.primary_foreground_color }}>
             {branding.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element -- school logo from branding
               <img src={branding.logo_url} alt="" width={40} height={40} className="size-10 shrink-0 rounded-md" />
@@ -124,7 +126,7 @@ function Body({ school, plans }: { school: SchoolDetail; plans: PlatformPlan[] }
             initial={{
               name: school.name,
               short_name: branding.short_name,
-              primary_color: branding.primary_color,
+              ...colors,
               primary_foreground_color: branding.primary_foreground_color,
               logo_url: branding.logo_url ?? "",
               show_powered_by: branding.show_powered_by,

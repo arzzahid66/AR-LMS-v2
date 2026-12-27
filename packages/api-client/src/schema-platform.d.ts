@@ -407,6 +407,10 @@ export interface components {
         };
         /** Branding */
         Branding: {
+            /** Background Color */
+            background_color: string;
+            /** Gradient Color */
+            gradient_color: string;
             /** Logo Url */
             logo_url: string | null;
             /** Primary Color */
@@ -417,14 +421,22 @@ export interface components {
             short_name: string;
             /** Show Powered By */
             show_powered_by: boolean;
+            /** Success Color */
+            success_color: string;
+            /** Warning Color */
+            warning_color: string;
         };
         /** BrandingUpdate */
         BrandingUpdate: {
+            /** Background Color */
+            background_color?: string | null;
             /**
              * Clear Logo
              * @default false
              */
             clear_logo: boolean;
+            /** Gradient Color */
+            gradient_color?: string | null;
             /** Logo Url */
             logo_url?: string | null;
             /** Name */
@@ -437,6 +449,10 @@ export interface components {
             short_name?: string | null;
             /** Show Powered By */
             show_powered_by?: boolean | null;
+            /** Success Color */
+            success_color?: string | null;
+            /** Warning Color */
+            warning_color?: string | null;
         };
         /** Challenge */
         Challenge: {
@@ -631,6 +647,16 @@ export interface components {
              * @default admin
              */
             admin_username: string;
+            /**
+             * Background Color
+             * @default #EFF6FF
+             */
+            background_color: string;
+            /**
+             * Gradient Color
+             * @default #3B82F6
+             */
+            gradient_color: string;
             /** Host */
             host?: string | null;
             /** Name */
@@ -639,7 +665,7 @@ export interface components {
             plan_id?: string | null;
             /**
              * Primary Color
-             * @default #1d4ed8
+             * @default #1E40AF
              */
             primary_color: string;
             /**
@@ -657,6 +683,16 @@ export interface components {
              * @enum {string}
              */
             status: "trial" | "active";
+            /**
+             * Success Color
+             * @default #10B981
+             */
+            success_color: string;
+            /**
+             * Warning Color
+             * @default #F59E0B
+             */
+            warning_color: string;
         };
         /** SchoolCreated */
         SchoolCreated: {

@@ -20,6 +20,10 @@ export type TenantBranding = {
   short_name: string;
   logo_url: string;
   primary_color: string;
+  gradient_color?: string;
+  background_color?: string;
+  success_color?: string;
+  warning_color?: string;
   primary_foreground_color: string;
   show_powered_by: boolean;
 };

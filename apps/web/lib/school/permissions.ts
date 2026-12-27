@@ -19,6 +19,11 @@ export function attendanceHref(permissions: readonly string[]): string | null {
   return can(permissions, "academics.manage") ? "/admin/attendance" : "/teacher";
 }
 
+/** Branding colours need settings.manage (PATCH /api/v1/tenant/branding; the API is the real check). */
+export function canManageBranding(permissions: readonly string[]): boolean {
+  return permissions.includes("settings.manage");
+}
+
 /** Settings areas this user may open (hidden when the `<area>.view` permission is missing). */
 export function settingsItems(permissions: readonly string[]): SettingsItem[] {
   return SETTINGS_ITEMS.filter((item) => can(permissions, item.perm));

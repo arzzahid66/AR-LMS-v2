@@ -14,6 +14,7 @@ import {
   type DashboardAttendance,
   type DashboardFees,
   type DashboardSummary,
+  type SetupStep,
 } from "@/lib/dashboard/summary";
 import { formatCount, formatDate, formatLongDate, formatMonth } from "@/lib/format";
 import { getT, type Translate } from "@/lib/i18n";
@@ -23,7 +24,7 @@ import { cn } from "@/lib/utils";
 /** The real admin dashboard (M5): today's school at a glance. Only non-null blocks
  *  render — a hidden block leaves no placeholder. Colours are branding/status tokens
  *  only, so every school's dashboard wears its own colours. */
-export function DashboardView({ summary, canCollect }: { summary: DashboardSummary; canCollect: boolean }) {
+export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: { summary: DashboardSummary; canCollect: boolean; setupSteps?: SetupStep[] }) {
   const t = getT();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -42,7 +43,7 @@ export function DashboardView({ summary, canCollect }: { summary: DashboardSumma
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="admin-dashboard">
-      <header className="rounded-2xl border bg-[linear-gradient(135deg,color-mix(in_srgb,var(--primary)_14%,var(--card)),var(--card)_65%)] p-4 md:p-6">
+      <header className="rounded-2xl border bg-[linear-gradient(135deg,color-mix(in_srgb,var(--gradient)_22%,var(--card)),color-mix(in_srgb,var(--primary)_10%,var(--card))_65%)] p-4 md:p-6">
         <h1 ref={heading} tabIndex={-1} className="break-words text-2xl font-bold leading-tight outline-none">
           {t("nav.dashboard")}
         </h1>
@@ -60,6 +61,36 @@ export function DashboardView({ summary, canCollect }: { summary: DashboardSumma
           <p className="mt-3 text-sm text-muted-foreground">{t("dash.noSession")}</p>
         )}
       </header>
+
+      {steps.length > 0 ? (
+        <Card className="flex min-w-0 flex-col gap-2 rounded-2xl" data-testid="dash-setup">
+          <CardTitle className="text-base">{t("dash.setup.title")}</CardTitle>
+          <CardDescription>{t("dash.setup.desc")}</CardDescription>
+          <ol className="flex flex-col gap-1">
+            {steps.map((step) => (
+              <li key={step.key}>
+                <Link
+                  href={step.href}
+                  className="flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm hover:bg-muted"
+                  aria-label={`${t(`dash.setup.${step.key}`)}: ${t(step.done ? "dash.setup.done" : "dash.setup.todo")}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold",
+                      step.done ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/50 text-transparent",
+                    )}
+                  >
+                    ✓
+                  </span>
+                  <span className={cn("min-w-0 flex-1 break-words", step.done && "text-muted-foreground line-through")}>{t(`dash.setup.${step.key}`)}</span>
+                  <span aria-hidden="true" className="text-muted-foreground">→</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      ) : null}
 
       {!hasVisibleBlock(summary) ? (
         <Card>

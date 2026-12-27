@@ -54,6 +54,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-27: Live QA fixes + white-label colours (`feature/live-qa-fixes`)
+- Fixes: challan preview timeout (queries merged + 20s web signal), demo switcher fail-closed (local only), bulk parent temp passwords shown once with Copy, class-teacher dropdown saved value, dashboard Getting started checklist, small UX wins. Security PASS after demo-switcher fix.
+- 5 brand colours (Primary #1E40AF, Gradient #3B82F6, Background #EFF6FF, Success #10B981, Warning #F59E0B defaults): migration 0032, Super Admin per-school Branding card, school `/admin/settings/branding`, theme tokens portal/PWA/manifest, contrast warning, reset defaults. No platform-default table (defaults for new schools).
+- Tests: API relevant 66 passed, web 345/49 files, tsc/lint/ruff/format clean. Neon 0032 applied+verified.
+- Next: owner creates school live and tests full flow.
+
 ### 2026-12-27: Vercel backend 404 fix (`develop`)
 - Live `ar-lms-api.vercel.app` returned Vercel's own 404: a function under `api/` only receives `/api/*` by default. `apps/api/vercel.json` now rewrites `/(.*)` → `/api/index.py` (original path preserved), and the entrypoint answers `GET /` with a status JSON instead of 404.
 - Entrypoint tests 5/5 (root status, rewrite config, health, platform routing, docs closed); ruff/format clean.

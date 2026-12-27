@@ -132,7 +132,7 @@ export async function createSchool(_prev: AuthFormState, formData: FormData): Pr
   await requirePlatformHost();
   const t = getT();
   const raw = Object.fromEntries(
-    ["slug", "host", "name", "short_name", "primary_color", "primary_foreground_color", "status", "plan_id", "admin_username", "admin_email"].map((n) => [n, field(formData, n)]),
+    ["slug", "host", "name", "short_name", "primary_color", "gradient_color", "background_color", "success_color", "warning_color", "primary_foreground_color", "status", "plan_id", "admin_username", "admin_email"].map((n) => [n, field(formData, n)]),
   );
   const parsed = createSchoolSchema(t).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
@@ -204,7 +204,7 @@ export async function updateBranding(_prev: AuthFormState, formData: FormData): 
   await requirePlatformHost();
   const t = getT();
   const id = asId(field(formData, "school_id"));
-  const raw = Object.fromEntries(["name", "short_name", "primary_color", "primary_foreground_color", "logo_url"].map((n) => [n, field(formData, n)]));
+  const raw = Object.fromEntries(["name", "short_name", "primary_color", "gradient_color", "background_color", "success_color", "warning_color", "primary_foreground_color", "logo_url"].map((n) => [n, field(formData, n)]));
   const parsed = brandingSchema(t).safeParse({ ...raw, show_powered_by: formData.get("show_powered_by") === "on" ? "on" : undefined });
   if (!id) return { error: t("platform.err.generic") };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };

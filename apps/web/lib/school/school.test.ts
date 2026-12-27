@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getT } from "@/lib/i18n";
 import { schoolErrorKey } from "./errors";
-import { branchChoices, can, extraPermissions, groupPermissions, submittedPermissions, roleKeyFromName, settingsItems } from "./permissions";
+import { branchChoices, can, canManageBranding, extraPermissions, groupPermissions, submittedPermissions, roleKeyFromName, settingsItems } from "./permissions";
 import { branchSchema, roleSchema, sessionSchema, userSchema } from "./schemas";
 import { generateTempPassword } from "./temp-password";
 
@@ -90,5 +90,13 @@ describe("schoolErrorKey", () => {
     expect(schoolErrorKey("cannot disable the last active admin")).toBe("sch.err.lastAdmin");
     expect(schoolErrorKey("You cannot change your own access")).toBe("sch.err.self");
     expect(schoolErrorKey("something new")).toBeNull();
+  });
+});
+
+describe("canManageBranding", () => {
+  it("needs settings.manage exactly", () => {
+    expect(canManageBranding(["settings.manage"])).toBe(true);
+    expect(canManageBranding(["users.manage", "settings.view"])).toBe(false);
+    expect(canManageBranding([])).toBe(false);
   });
 });

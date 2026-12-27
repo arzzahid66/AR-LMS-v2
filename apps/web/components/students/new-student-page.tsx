@@ -86,7 +86,19 @@ export async function ApiNewStudentPage({ params }: { params: { family?: string;
           <PlanNotice usage={usage} />
         </div>
       ) : null}
-      <Card className="mb-4 max-w-2xl">{note}</Card>
+      {wizard ? (
+        // Sibling box collapsed by default so it does not sit above every wizard step;
+        // it opens itself once a search ran or a family is chosen. (It holds its own
+        // search form, so it cannot live inside the wizard's form.)
+        <details open={Boolean(fq || familyId)} className="mb-4 max-w-2xl rounded-xl border bg-card px-4 py-2">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
+            {familyId ? t("acd.new.familyUsing", { no: chosenNo }) : t("acd.new.familyFind")}
+          </summary>
+          <div className="pb-3">{note}</div>
+        </details>
+      ) : (
+        <Card className="mb-4 max-w-2xl">{note}</Card>
+      )}
       {family?.has_parent_login ? (
         <p role="note" className="mb-4 max-w-2xl rounded-lg bg-warning p-3 text-sm font-medium text-warning-foreground">
           {t("pl.admission")}

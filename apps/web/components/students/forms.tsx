@@ -21,6 +21,7 @@ import {
   updateStaffShift,
   updateStudent,
 } from "@/lib/students/actions";
+import { classTeacherOptions } from "@/lib/students/teaching";
 import { RELATIONS, classSchema, enrollSchema, sectionSchema, shiftSchema, staffSchema, studentEditSchema, studentSchema, subjectSchema } from "@/lib/students/schemas";
 
 export type Option = { id: string; name: string };
@@ -145,14 +146,15 @@ export function ClassSubjectsForm({ classId, subjects, chosen }: { classId: stri
   );
 }
 
-export function ClassTeacherForm({ sectionId, teachers, current }: { sectionId: string; teachers: Option[]; current: string | null }) {
+export function ClassTeacherForm({ sectionId, teachers, current, currentName }: { sectionId: string; teachers: Option[]; current: string | null; currentName?: string | null }) {
   const t = getT();
   const [state, formAction, pending] = useActionState(setClassTeacher, initialAuthState);
+  const options = classTeacherOptions(teachers, current, currentName);
   return (
     <form action={formAction} className="flex flex-col gap-2">
       <FormAlert message={state.error} />
       <input type="hidden" name="section_id" value={sectionId} />
-      <Select id={`ct-${sectionId}`} name="staff_id" label={t("acd.setup.classTeacher")} options={teachers} value={state.values?.staff_id ?? current ?? ""} blank={t("acd.setup.noTeacher")} />
+      <Select id={`ct-${sectionId}`} name="staff_id" label={t("acd.setup.classTeacher")} options={options} value={state.values?.staff_id ?? current ?? ""} blank={t("acd.setup.noTeacher")} />
       <SavedNote done={state.done} />
       <Submit pending={pending} label={t("acd.setup.saveTeacher")} busy={t("sch.saving")} />
     </form>

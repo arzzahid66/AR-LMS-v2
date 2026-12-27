@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
+import { ColorFields } from "@/components/branding/color-fields";
 import { CopyButton } from "@/components/platform/copy-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -82,10 +83,8 @@ export function CreateSchoolForm({ plans }: { plans: { id: string; name: string 
 
       <Card className="flex flex-col gap-3">
         <CardTitle>{t("school.branding")}</CardTitle>
-        <div className="grid grid-cols-2 gap-3">
-          <AuthInput name="primary_color" label={t("platform.form.color")} defaultValue={v.primary_color ?? "#1d4ed8"} error={errors.primary_color} />
-          <AuthInput name="primary_foreground_color" label={t("platform.form.textColor")} defaultValue={v.primary_foreground_color ?? "#ffffff"} error={errors.primary_foreground_color} />
-        </div>
+        <ColorFields initial={v} errors={errors} />
+        <AuthInput name="primary_foreground_color" label={t("platform.form.textColor")} defaultValue={v.primary_foreground_color ?? "#ffffff"} error={errors.primary_foreground_color} />
         <p className="text-xs text-muted-foreground">{t("platform.form.logoLater")}</p>
       </Card>
 

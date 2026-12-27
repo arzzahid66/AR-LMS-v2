@@ -4,6 +4,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { getT } from "@/lib/i18n";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
+import { setupSteps } from "@/lib/dashboard/summary";
 import { can } from "@/lib/school/permissions";
 
 /** API mode, flag `admin_dashboard` on: today's numbers from GET /dashboard/summary.
@@ -12,7 +13,14 @@ import { can } from "@/lib/school/permissions";
 export async function AdminDashboardPage() {
   const t = getT();
   const me = await settingsUser("/admin"); // cached session; also sends parents to their app
-  const r = await scall((c) => c.GET("/api/v1/dashboard/summary", { cache: "no-store", signal: signal() }));
+  // Getting-started checklist: class/section/subject counts are not in the summary,
+  // so read the existing academics lists when this login may view them.
+  const academics = can(me.permissions, "academics.view");
+  const [r, classes, subjects] = await Promise.all([
+    scall((c) => c.GET("/api/v1/dashboard/summary", { cache: "no-store", signal: signal() })),
+    academics ? scall((c) => c.GET("/api/v1/students/classes", { cache: "no-store", signal: signal() })) : null,
+    academics ? scall((c) => c.GET("/api/v1/students/subjects", { cache: "no-store", signal: signal() })) : null,
+  ]);
   if (r.kind === "forbidden") return <NoAccess />;
   if (r.kind !== "ok") {
     return (
@@ -25,7 +33,17 @@ export async function AdminDashboardPage() {
   }
   // Collect needs fees.manage (the collect page and API enforce it): a fees.view-only
   // login is not offered a link that only leads to the no-access card.
-  return <DashboardView summary={r.data} canCollect={can(me.permissions, "fees.manage")} />;
+  const steps = setupSteps({
+    classes: classes?.kind === "ok" ? classes.data.length : null,
+    sections:
+      classes?.kind === "ok"
+        ? classes.data.reduce((sum, c) => sum + c.sections.length, 0)
+        : (r.data.attendance_today?.sections_total ?? null),
+    subjects: subjects?.kind === "ok" ? subjects.data.length : null,
+    teachers: r.data.people?.staff_active ?? null,
+    students: r.data.people?.students_active ?? null,
+  });
+  return <DashboardView summary={r.data} canCollect={can(me.permissions, "fees.manage")} setupSteps={steps} />;
 }
 
 /** Loading shape of the dashboard, so the page does not jump when the numbers land. */

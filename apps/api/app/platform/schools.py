@@ -11,6 +11,14 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from app.core.colors import (
+    DEFAULT_BACKGROUND_COLOR,
+    DEFAULT_GRADIENT_COLOR,
+    DEFAULT_PRIMARY_COLOR,
+    DEFAULT_SUCCESS_COLOR,
+    DEFAULT_WARNING_COLOR,
+    Color,
+)
 from app.core.config import FEE_CHECK_STALE_HOURS
 from app.core.modules import students_cap
 from app.core.passwords import hash_password_async, password_problem
@@ -18,7 +26,6 @@ from app.core.rbac import grant_role, seed_system_roles
 from app.platform.common import (
     ERRORS,
     RESERVED_NAMES,
-    Color,
     Host,
     LogoPath,
     Slug,
@@ -71,6 +78,10 @@ class Branding(BaseModel):
     short_name: str
     logo_url: str | None
     primary_color: str
+    gradient_color: str
+    background_color: str
+    success_color: str
+    warning_color: str
     primary_foreground_color: str
     show_powered_by: bool
 
@@ -103,7 +114,11 @@ class SchoolCreate(BaseModel):
     host: Host | None = None  # default: <slug>.<school_base_domain>
     status: Literal["trial", "active"] = "trial"
     short_name: Annotated[str, Field(min_length=1, max_length=60)] | None = None
-    primary_color: Color = "#1d4ed8"
+    primary_color: Color = DEFAULT_PRIMARY_COLOR
+    gradient_color: Color = DEFAULT_GRADIENT_COLOR
+    background_color: Color = DEFAULT_BACKGROUND_COLOR
+    success_color: Color = DEFAULT_SUCCESS_COLOR
+    warning_color: Color = DEFAULT_WARNING_COLOR
     primary_foreground_color: Color = "#ffffff"
     plan_id: UUID | None = None
     admin_username: Annotated[str, Field(pattern=USERNAME_RE.pattern)] = "admin"
@@ -122,6 +137,10 @@ class BrandingUpdate(BaseModel):
     logo_url: LogoPath | None = None
     clear_logo: bool = False
     primary_color: Color | None = None
+    gradient_color: Color | None = None
+    background_color: Color | None = None
+    success_color: Color | None = None
+    warning_color: Color | None = None
     primary_foreground_color: Color | None = None
     show_powered_by: bool | None = None
 
@@ -206,7 +225,8 @@ async def school_detail(db: PlatformDB, tenant_id: UUID) -> SchoolDetail:
     brand = (
         await s.execute(
             text(
-                "SELECT short_name, logo_key AS logo_url, primary_color, primary_foreground_color,"
+                "SELECT short_name, logo_key AS logo_url, primary_color, gradient_color,"
+                " background_color, success_color, warning_color, primary_foreground_color,"
                 " show_powered_by FROM tenant_branding WHERE tenant_id = :id"
             ),
             {"id": tenant_id},
@@ -327,12 +347,17 @@ async def create_school(
         await s.execute(
             text(
                 "INSERT INTO tenant_branding (tenant_id, short_name, primary_color,"
-                " primary_foreground_color) VALUES (:t, :n, :c, :f)"
+                " gradient_color, background_color, success_color, warning_color,"
+                " primary_foreground_color) VALUES (:t, :n, :c, :g, :b, :ok, :warn, :f)"
             ),
             {
                 "t": tid,
                 "n": body.short_name or body.name[:60],
                 "c": body.primary_color,
+                "g": body.gradient_color,
+                "b": body.background_color,
+                "ok": body.success_color,
+                "warn": body.warning_color,
                 "f": body.primary_foreground_color,
             },
         )
@@ -396,7 +421,8 @@ async def update_branding(
     before = (
         await db.session.execute(
             text(
-                "SELECT short_name, logo_key, primary_color, primary_foreground_color,"
+                "SELECT short_name, logo_key, primary_color, gradient_color, background_color,"
+                " success_color, warning_color, primary_foreground_color,"
                 " show_powered_by FROM tenant_branding WHERE tenant_id = :t"
             ),
             {"t": tenant_id},
@@ -411,6 +437,10 @@ async def update_branding(
         "short_name": changes.get("short_name", before.short_name),
         "logo_key": None if body.clear_logo else changes.get("logo_url", before.logo_key),
         "primary_color": changes.get("primary_color", before.primary_color),
+        "gradient_color": changes.get("gradient_color", before.gradient_color),
+        "background_color": changes.get("background_color", before.background_color),
+        "success_color": changes.get("success_color", before.success_color),
+        "warning_color": changes.get("warning_color", before.warning_color),
         "primary_foreground_color": changes.get(
             "primary_foreground_color", before.primary_foreground_color
         ),
@@ -419,7 +449,9 @@ async def update_branding(
     await db.session.execute(
         text(
             "UPDATE tenant_branding SET short_name = :short_name, logo_key = :logo_key,"
-            " primary_color = :primary_color,"
+            " primary_color = :primary_color, gradient_color = :gradient_color,"
+            " background_color = :background_color, success_color = :success_color,"
+            " warning_color = :warning_color,"
             " primary_foreground_color = :primary_foreground_color,"
             " show_powered_by = :show_powered_by WHERE tenant_id = :t"
         ),
