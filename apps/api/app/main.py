@@ -17,11 +17,15 @@ from app.core.config import get_settings
 from app.core.db import create_engine
 from app.core.flags import require_flag
 from app.core.modules import mount_modules, require_module
+from app.core.monitoring import init_monitoring
 from app.core.parents import FLAG as PARENT_FLAG
 from app.core.schemas import TENANT_ERRORS, UNAUTHORIZED
 from app.modules import REGISTRY, announcements, attendance, fees, students
 
 logger = logging.getLogger("app")
+
+
+init_monitoring("school-api")
 
 
 @asynccontextmanager

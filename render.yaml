@@ -31,3 +31,19 @@ services:
         sync: false
       - key: PLATFORM_HOST
         sync: false
+      # Worker (push alerts + nightly fee check): set RUN_WORKER=1 only on an
+      # always-on paid instance with Redis; free tier spins down and kills cron.
+      - key: RUN_WORKER
+        value: "0"
+      - key: REDIS_URL
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+      - key: LOGO_BASE_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false

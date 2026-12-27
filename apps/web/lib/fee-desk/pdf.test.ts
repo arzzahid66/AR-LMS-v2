@@ -53,6 +53,7 @@ describe("pdf values", () => {
     expect(pdfErrorKey(422, "family")).toBe("pdf.err.family");
     expect(pdfErrorKey(429, "class")).toBe("pdf.err.busy");
     expect(pdfErrorKey(503, "challan")).toBe("pdf.err.busy");
+    expect(pdfErrorKey(503, "challan", "PDF is not available on this server")).toBe("pdf.err.unavailable");
   });
 });
 

@@ -54,6 +54,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-27: M6 production readiness (`feature/m6-production-readiness`)
+- Runbook `docs/m6-production-runbook.md` (backup/restore, monitoring, VPS Caddy/PgBouncer + Vercel/Neon, secrets rotation, pilot onboarding, worker/VAPID, PDF path) + backup/restore-drill scripts.
+- Sentry env-gated off by default (school+platform APIs, no bodies/tracing); security headers + school cookie httpOnly/Secure; challan PDF unavailable message with Print guidance (allow-listed detail only); Render worker env names.
+- Audit: API 456 pass/1 fail (stale branding allowlist, fixed), web 345 pass. Worker/push/nightly fee check cannot run on Vercel - VPS or paid always-on Render+Redis.
+- Next: owner decisions VPS/domain/pilot school/secrets rotation; browser-print challan sheets.
+
 ### 2026-12-27: Live QA fixes + white-label colours (`feature/live-qa-fixes`)
 - Fixes: challan preview timeout (queries merged + 20s web signal), demo switcher fail-closed (local only), bulk parent temp passwords shown once with Copy, class-teacher dropdown saved value, dashboard Getting started checklist, small UX wins. Security PASS after demo-switcher fix.
 - 5 brand colours (Primary #1E40AF, Gradient #3B82F6, Background #EFF6FF, Success #10B981, Warning #F59E0B defaults): migration 0032, Super Admin per-school Branding card, school `/admin/settings/branding`, theme tokens portal/PWA/manifest, contrast warning, reset defaults. No platform-default table (defaults for new schools).

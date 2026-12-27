@@ -35,7 +35,7 @@ export async function proxy(request: NextRequest) {
   url.searchParams.delete("school");
   const response = NextResponse.redirect(url);
   if (isSchoolSlug(slug) && request.cookies.get(SCHOOL_COOKIE)?.value !== slug) {
-    response.cookies.set(SCHOOL_COOKIE, slug, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+    response.cookies.set(SCHOOL_COOKIE, slug, { path: "/", sameSite: "lax", httpOnly: true, secure: process.env.FSS_ENV !== "local", maxAge: 60 * 60 * 24 * 365 });
     response.cookies.delete(ROLE_COOKIE);
     for (const name of AUTH_COOKIES) response.cookies.delete(name); // tokens belong to one school
   }

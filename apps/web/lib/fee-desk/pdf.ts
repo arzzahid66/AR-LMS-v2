@@ -48,7 +48,8 @@ export function safePdfName(disposition: string | null): string {
 /** Only statuses the screen can explain are passed on. */
 export const pdfStatus = (upstream: number) => ([401, 403, 404, 422, 429, 503].includes(upstream) ? upstream : 502);
 
-export function pdfErrorKey(status: number, kind: PdfTarget["kind"]): MessageKey {
+export function pdfErrorKey(status: number, kind: PdfTarget["kind"], detail?: string): MessageKey {
+  if (status === 503 && detail?.includes("not available on this server")) return "pdf.err.unavailable";
   if (status === 401) return "pdf.err.signedOut";
   if (status === 403) return "sch.err.forbidden";
   if (status === 404) return "pdf.err.none";

@@ -15,10 +15,13 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.body import MAX_BODY_BYTES
 from app.core.db import create_engine
+from app.core.monitoring import init_monitoring
 from app.platform import audit, auth, flags, plans, schools
 from app.platform.config import get_platform_settings
 
 logger = logging.getLogger("app.platform")
+
+init_monitoring("platform-api")
 
 
 @asynccontextmanager

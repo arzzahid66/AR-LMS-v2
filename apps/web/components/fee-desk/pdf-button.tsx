@@ -18,7 +18,7 @@ export function PdfButton({ target, label, variant = "outline" }: { target: PdfT
       label={label}
       variant={variant}
       waitText={t("pdf.wait")}
-      errorText={(status) => t(pdfErrorKey(status, target.kind))}
+      errorText={(status, detail) => t(pdfErrorKey(status, target.kind, detail))}
       slowText={t("pdf.err.slow")}
     />
   );
@@ -43,7 +43,7 @@ export function PdfDownload({
   waitText: string;
   /** The button's text after a failure; the label when not given. */
   retryLabel?: string;
-  errorText: (status: number) => string;
+  errorText: (status: number, detail?: string) => string;
   slowText: string;
 }) {
   const t = getT();
@@ -75,7 +75,8 @@ export function PdfDownload({
         setState({ kind: "ready", ...file });
       } else {
         // A page instead of a file means the sign-in ran out.
-        setState({ kind: "error", message: errorText(res.ok ? 401 : res.status) });
+        const detail = res.ok ? undefined : (await res.json().catch(() => null))?.detail;
+        setState({ kind: "error", message: errorText(res.ok ? 401 : res.status, typeof detail === "string" ? detail : undefined) });
       }
     } catch (e) {
       setState({ kind: "error", message: e instanceof Error && e.name === "TimeoutError" ? slowText : t("pdf.err.network") });

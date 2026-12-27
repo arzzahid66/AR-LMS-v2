@@ -32,7 +32,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
               params: { query: { class_id: target.class_id, period: target.period, section_id: target.section_id } },
             }),
     );
-    if (!response.ok) return refuse(pdfStatus(response.status));
+    if (!response.ok) {
+      // Forward the API's plain detail (e.g. PDF unavailable on this server) so the
+      // button can say the right thing; never forward anything else.
+      const detail = (await response.json().catch(() => null))?.detail;
+      return detail === "PDF is not available on this server"
+        ? Response.json({ detail }, { status: pdfStatus(response.status), headers: NO_STORE })
+        : refuse(pdfStatus(response.status));
+    }
     return new Response(response.body, {
       headers: {
         ...NO_STORE,

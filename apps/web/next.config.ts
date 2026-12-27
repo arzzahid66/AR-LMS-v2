@@ -1,12 +1,22 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // The generated API client is a workspace package shipped as TypeScript source.
   transpilePackages: ["@fss/api-client"],
   // The parent alerts service worker (public/sw.js): always the newest one, and nothing it may load
   // from elsewhere (Next.js PWA guide).
   async headers() {
     return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
       {
         source: "/sw.js",
         headers: [
