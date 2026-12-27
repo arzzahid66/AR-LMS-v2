@@ -54,6 +54,59 @@ To deploy a future migration here, set `MIGRATION_DATABASE_URL` again for one de
 Fallback if Railway signup is blocked: `render.yaml` in the repo root is the same service
 on Render free (0.1 CPU, spins down after 15 min, ~1 min wake, Singapore). Same variables.
 
+## 1B. Alternative backend: Vercel Python function (free, testing only)
+
+The same combined API can run as one Vercel Function instead of the Railway service —
+useful if Railway signup/credit blocks, and it never sleeps the way free Railway does
+(cold start is just the Python import, ~2 s locally). Config is committed:
+`apps/api/api/index.py` (entrypoint; wraps `app.combined_main`, runs both lifespans),
+`apps/api/vercel.json` (`maxDuration` 60 s, tests/migrations excluded from the bundle),
+`apps/api/requirements.txt` (pinned from `uv.lock`; Vercel also reads
+`pyproject.toml` + `uv.lock` natively) and `apps/api/.vercelignore`.
+Verified locally: `GET /health` → `{"status":"ok"}`, `/platform/v1/*` reaches the
+platform app, `/docs` is 404. Production dependencies are ~157 MB uncompressed,
+well under Vercel's 500 MB Python bundle limit; Hobby functions may run up to 300 s
+(we cap at 60 s in `vercel.json`) and request/response bodies up to 4.5 MB (our own
+cap is 3 MB, so nothing changes).
+
+Create a **third** Vercel project from the same repo, branch `develop` (or this
+feature branch while testing it), **Root Directory `apps/api`**, framework preset
+**Other** (FastAPI is auto-detected from the dependencies; no build command, no
+output directory, no install command override). Name it e.g. `ar-lms-api`; its domain
+is `<API>` for §2. In Project → Settings → Functions, set the region closest to the
+Neon database region (check the Neon console first; do not leave a far default —
+every request pays that round trip). Set the same variables as the §1 table
+**except** `MIGRATION_DATABASE_URL` and `FSS_SUPERADMIN_*`: never put owner or
+bootstrap credentials on the function. `DATABASE_URL` / `PLATFORM_DATABASE_URL` must
+use the Neon **pooler** host: each function instance opens its own connection
+(NullPool + PgBouncer transaction mode, already how `app/core/db.py` is built), so
+the pooler is what keeps many instances from exhausting Neon connections.
+
+**Migrations and Super Admin do not run on Vercel** — a function invocation is not a
+deploy step, and there is no start script. Run them once, separately, before first
+use (and again for each future migration), either way:
+
+- one temporary Railway/Render deploy exactly as §1 (set `MIGRATION_DATABASE_URL` +
+  `FSS_SUPERADMIN_*`, let it migrate and print the TOTP once, then delete the service
+  or those variables), or
+- from your own machine: in `apps/api`, with `MIGRATION_DATABASE_URL` (owner, direct
+  host) and `PLATFORM_DATABASE_URL` set in your shell only, run
+  `uv run alembic upgrade head`, then
+  `FSS_SUPERADMIN_PASSWORD=... uv run python -m scripts.platform_admin create <email>`
+  (prints the TOTP secret once). Do not paste these values into chat or git.
+  (Muse's VM cannot reach Neon over TCP, so this step cannot run from there;
+  the Neon SQL editor is not a substitute — Alembic migrations are many files with
+  RLS/triggers and must run through Alembic.)
+
+Vercel-backend limitations, on top of "Known limitations" below: **PDF challans will
+answer 503** (WeasyPrint needs the Pango system libraries from the Docker image;
+Vercel's Python runtime has no apt packages — the endpoints degrade gracefully, the
+rest of fees works). No worker (same as §1). No background work after a response.
+Each cold instance re-imports the app and re-checks settings, so a bad env var shows
+as a function error on first request, not at deploy time — check `<API>/health` and
+`<API>/health/db` right after deploying. Hobby is for non-commercial testing; this
+stays a testing deploy either way (production is the VPS, RULES R6).
+
 ## 2. Vercel — web (free, two projects, same repo)
 
 At vercel.com/new import `arzzahid66/AR-LMS-v2` **twice**, branch `develop`,
