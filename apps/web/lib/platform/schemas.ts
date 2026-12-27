@@ -9,7 +9,7 @@ export const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 export const USERNAME_RE = /^[A-Za-z0-9._@-]{1,64}$/;
 export const PLAN_KEY_RE = /^[a-z][a-z0-9_-]{1,39}$/;
 export const FLAG_KEY_RE = /^[a-z][a-z0-9_]*$/;
-export const MODULE_KEYS = ["students", "attendance", "fees", "announcements", "diary", "timetable", "exams"] as const;
+export const MODULE_KEYS = ["students", "attendance", "fees", "announcements", "diary", "timetable", "exams", "payroll"] as const;
 export const REASON_MIN = 3;
 export const REASON_MAX = 500;
 export const TOTP_RE = /^\d{6}$/;
@@ -69,7 +69,6 @@ export const brandingSchema = (t: Translate) =>
     success_color: z.string().trim().regex(COLOR_RE, t("platform.err.color")),
     warning_color: z.string().trim().regex(COLOR_RE, t("platform.err.color")),
     primary_foreground_color: z.string().trim().regex(COLOR_RE, t("platform.err.color")),
-    logo_url: z.string().trim().max(500, t("platform.err.logo")),
     show_powered_by: z.string().optional(), // checkbox: "on" or missing
   });
 

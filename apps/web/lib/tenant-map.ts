@@ -5,7 +5,7 @@ import { DEFAULT_COLORS, DEFAULT_PRIMARY_FOREGROUND as FG, pickColors, safeColor
 import type { ModuleKey, TenantContext } from "@/mocks/tenants";
 
 /** Module keys the web knows about. API keys outside this list are ignored (no menu for them yet). */
-export const MODULE_KEYS: readonly ModuleKey[] = ["students", "attendance", "fees", "announcements", "diary", "timetable", "exams"];
+export const MODULE_KEYS: readonly ModuleKey[] = ["students", "attendance", "fees", "announcements", "diary", "timetable", "exams", "payroll"];
 
 /** Platform default theme (owner palette, same values as app/globals.css), used when a school has no branding. */
 export const DEFAULT_PRIMARY = DEFAULT_COLORS.primary_color;
@@ -17,6 +17,7 @@ export type ShellTenant = {
   branding: BrandColors & {
     short_name: string;
     logo_url: string | null;
+    logo_content_type: string | null;
     primary_foreground_color: string;
     show_powered_by: boolean;
   };
@@ -46,6 +47,7 @@ export function fromPublicTenant(slug: string, api: PublicTenant): ShellTenant {
     branding: {
       short_name: api.short_name,
       logo_url: safeLogo(api.logo_url),
+      logo_content_type: api.logo_content_type ?? null,
       // Defensive: gradient/background/success/warning_color may not be in the
       // generated client yet; pickColors reads them if present, else defaults.
       ...pickColors(api as unknown as Record<string, unknown>),
@@ -63,6 +65,7 @@ export function fromMock(ctx: TenantContext): ShellTenant {
     branding: {
       short_name: ctx.branding.short_name,
       logo_url: ctx.branding.logo_url,
+      logo_content_type: null,
       ...pickColors(ctx.branding as unknown as Record<string, unknown>),
       primary_foreground_color: safeColor(ctx.branding.primary_foreground_color, DEFAULT_PRIMARY_FOREGROUND),
       show_powered_by: ctx.branding.show_powered_by,

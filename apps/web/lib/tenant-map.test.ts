@@ -8,6 +8,7 @@ const alNoor: PublicTenant = {
   name: "Al-Noor Public School",
   short_name: "Al-Noor",
   logo_url: "/mock/logos/al-noor.svg",
+  logo_content_type: null,
   primary_color: "#15803d",
   gradient_color: "#3B82F6",
   background_color: "#EFF6FF",
@@ -26,6 +27,7 @@ describe("fromPublicTenant", () => {
     expect(shell.branding).toEqual({
       short_name: "Al-Noor",
       logo_url: "/mock/logos/al-noor.svg",
+      logo_content_type: null,
       primary_color: "#15803d",
       gradient_color: "#3B82F6",
       background_color: "#EFF6FF",
@@ -42,6 +44,7 @@ describe("fromPublicTenant", () => {
       { module_key: "diary", enabled: false },
       { module_key: "timetable", enabled: false },
       { module_key: "exams", enabled: false },
+      { module_key: "payroll", enabled: false },
     ]);
     expect(shell.feature_flags).toEqual(["dashboard_v2"]);
   });

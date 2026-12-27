@@ -11,6 +11,7 @@ import type { Role } from "@/lib/roles";
 import { getSession } from "@/lib/auth/api";
 import { getCurrentTenant, isApiMode, type ShellTenant } from "@/lib/tenant";
 import { mockTenants } from "@/mocks/tenants";
+import { SchoolLogo } from "@/components/branding/school-logo";
 
 const SCHOOL_ROLES: Role[] = ["admin", "accountant", "teacher", "parent"];
 
@@ -23,10 +24,7 @@ export default async function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-4 p-4">
       <div className="flex flex-col items-center gap-3 text-center">
-        {branding.logo_url ? (
-          // eslint-disable-next-line @next/next/no-img-element -- school logo from branding
-          <img src={branding.logo_url} alt="" width={72} height={72} className="size-18 rounded-xl" />
-        ) : null}
+        <SchoolLogo name={branding.short_name} logoUrl={branding.logo_url} size={72} className="rounded-xl" />
         <h1 className="text-xl font-semibold">{tenant.name}</h1>
       </div>
 

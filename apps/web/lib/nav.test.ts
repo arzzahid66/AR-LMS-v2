@@ -47,6 +47,16 @@ it("exams need the module and the flag", () => {
     expect(navFor("parent", ["attendance"], false, ["exams_results"]).map((i) => i.href)).not.toContain("/parent/exams");
   });
 
+  it("salaries & expenses need the module and the flag", () => {
+    const all = ["students", "attendance", "fees", "payroll"] as const;
+    expect(navFor("admin", [...all]).map((i) => i.href)).not.toContain("/admin/payroll");
+    expect(navFor("admin", [...all], false, ["salaries_expenses"]).map((i) => i.href)).toContain("/admin/payroll");
+    expect(navFor("accountant", [...all], false, ["salaries_expenses"]).map((i) => i.href)).toContain("/admin/payroll");
+    expect(navFor("teacher", [...all], false, ["salaries_expenses"]).map((i) => i.href)).toContain("/teacher/payslips");
+    expect(navFor("parent", [...all], false, ["salaries_expenses"]).map((i) => i.href)).not.toContain("/parent/payroll");
+    expect(navFor("admin", ["students"], false, ["salaries_expenses"]).map((i) => i.href)).not.toContain("/admin/payroll");
+  });
+
   it("platform menu does not depend on school modules", () => {
     expect(navFor("super_admin", []).map((i) => i.href)).toEqual([
       "/platform",

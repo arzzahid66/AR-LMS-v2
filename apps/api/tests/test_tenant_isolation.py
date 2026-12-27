@@ -57,6 +57,11 @@ ACADEMICS_TABLES = (
     "exam_grade_bands",
     "exam_papers",
     "exam_marks",
+    "salary_structures",
+    "payslips",
+    "salary_payments",
+    "expense_categories",
+    "expenses",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
 TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
@@ -90,6 +95,27 @@ async def test_tenant_sees_only_own_rows(
     for table in APP_READABLE:
         assert await _ids(app_engine, a.id, table) == {a.id}, table
         assert await _ids(app_engine, b.id, table) == {b.id}, table
+
+
+async def test_tenant_logo_is_isolated(
+    app_engine: AsyncEngine, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """tenant_logo starts empty (no row until a school uploads), so it is not in
+    APP_READABLE; fill one row per school and check the same isolation."""
+    for school in two_schools:
+        async with owner_engine.begin() as conn:
+            await set_context(conn, school.id, TEST_USER_ID)
+            await conn.execute(
+                text(
+                    "INSERT INTO tenant_logo (tenant_id, content_type, data, sha256)"
+                    " VALUES (:t, 'image/png', '\\x89504e47', repeat('a', 64))"
+                ),
+                {"t": school.id},
+            )
+    a, b = two_schools
+    assert await _ids(app_engine, None, "tenant_logo") == set()
+    assert await _ids(app_engine, a.id, "tenant_logo") == {a.id}
+    assert await _ids(app_engine, b.id, "tenant_logo") == {b.id}
 
 
 async def test_auth_token_tables_are_isolated(
@@ -261,6 +287,40 @@ async def test_academics_tables_are_isolated(
                 " SELECT :p, id, student_id, 80, :stf FROM enrollments",
                 p=paper,
                 stf=staff,
+            )
+            structure = (
+                await q(
+                    "INSERT INTO salary_structures (staff_id, branch_id, effective_month,"
+                    " basic_minor, allowances_minor, deductions_minor)"
+                    " VALUES (:stf, :b, '2026-12', 5000000, 500000, 100000) RETURNING id",
+                    stf=staff,
+                    b=school.branch_ids[0],
+                )
+            ).scalar_one()
+            slip = (
+                await q(
+                    "INSERT INTO payslips (staff_id, branch_id, structure_id, period,"
+                    " basic_minor, allowances_minor, deductions_minor, net_minor)"
+                    " VALUES (:stf, :b, :s, '2026-12', 5000000, 500000, 100000, 5400000)"
+                    " RETURNING id",
+                    stf=staff,
+                    b=school.branch_ids[0],
+                    s=structure,
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO salary_payments (payslip_id, method, amount_minor, paid_on)"
+                " VALUES (:p, 'cash', 100000, current_date)",
+                p=slip,
+            )
+            category = (
+                await q("INSERT INTO expense_categories (name) VALUES ('Utilities') RETURNING id")
+            ).scalar_one()
+            await q(
+                "INSERT INTO expenses (branch_id, category_id, amount_minor, expense_date)"
+                " VALUES (:b, :c, 250000, current_date)",
+                b=school.branch_ids[0],
+                c=category,
             )
             await q(
                 "INSERT INTO announcements (title, body, audience_type, branch_id, class_id,"
@@ -537,6 +597,7 @@ GLOBAL_UNIQUE_ALLOWED = {"tenant_domains_host_key"}
 DEFINER_ALLOWED = {
     "resolve_tenant",
     "audit_log_row",
+    "tenant_logo_audit",  # metadata-only audit_log writer for tenant_logo (0038)
     "enabled_feature_flags",
     "fee_check_school_ids",
 }

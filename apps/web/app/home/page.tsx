@@ -13,12 +13,15 @@ import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
 import { attendanceHref, canManageBranding, settingsItems } from "@/lib/school/permissions";
 import { announcementsEnabled } from "@/lib/announcements/flags";
+import { SchoolLogo } from "@/components/branding/school-logo";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
 import { MyProfileLink } from "@/components/students/staff-profile-page";
 import { MyClassesLink } from "@/components/students/my-classes-page";
 import { adminDashboardEnabled } from "@/lib/dashboard/flags";
 import { canSeeDashboard } from "@/lib/dashboard/summary";
 import { staffProfileEnabled, teachingAssignmentsEnabled } from "@/lib/students/flags";
+import { payrollEnabled } from "@/lib/payroll/flags";
+import { MyPayslipsLink } from "@/components/payroll/my";
 import { getCurrentTenant, isApiMode } from "@/lib/tenant";
 
 // API mode (M1 slice 1): the signed-in landing page, from GET /auth/me. Role areas come in slice 2.
@@ -34,10 +37,7 @@ export default async function HomePage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-14 items-center gap-3 bg-primary bg-[image:var(--primary-gradient)] px-4 text-primary-foreground">
-        {branding.logo_url ? (
-          // eslint-disable-next-line @next/next/no-img-element -- small school logo from branding
-          <img src={branding.logo_url} alt="" width={32} height={32} className="size-8 shrink-0 rounded-md" />
-        ) : null}
+        <SchoolLogo name={branding.short_name} logoUrl={branding.logo_url} size={32} />
         <p className="min-w-0 flex-1 truncate text-base font-semibold">{tenant.name}</p>
         <SignOutForm action={logout} owner={await sessionOwner(me.id)}>
           <Button type="submit" variant="ghost" className="px-3 text-primary-foreground hover:bg-white/15">
@@ -107,6 +107,14 @@ export default async function HomePage() {
             <Suspense fallback={null}>
               <MyProfileLink
                 href="/admin/my-profile"
+                className="mt-4 flex min-h-11 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
+              />
+            </Suspense>
+          ) : null}
+          {payrollEnabled(school) ? (
+            <Suspense fallback={null}>
+              <MyPayslipsLink
+                href="/admin/my-payslips"
                 className="mt-4 flex min-h-11 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
               />
             </Suspense>

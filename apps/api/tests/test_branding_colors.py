@@ -24,7 +24,13 @@ async def test_school_edits_own_colors_only(
     # Fixture schools set primary #123456 and never touched the rest: platform defaults.
     got = await client.get("/api/v1/tenant/branding", headers=a.headers())
     assert got.status_code == 200, got.text
-    assert got.json() == {"primary_color": "#123456", **DEFAULTS}
+    assert got.json() == {
+        "primary_color": "#123456",
+        **DEFAULTS,
+        "logo_url": None,
+        "has_logo": False,
+        "logo_content_type": None,
+    }
 
     r = await client.patch(
         "/api/v1/tenant/branding",
@@ -36,6 +42,9 @@ async def test_school_edits_own_colors_only(
         "primary_color": "#7C3AED",
         **DEFAULTS,
         "success_color": "#059669",
+        "logo_url": None,
+        "has_logo": False,
+        "logo_content_type": None,
     }
     # The public shell payload carries all five, and school B is untouched.
     shell_a = (await client.get("/api/v1/tenant", headers={"Host": a.host})).json()

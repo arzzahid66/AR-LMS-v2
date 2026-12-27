@@ -13,6 +13,7 @@ import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import { getCurrentTenant } from "@/lib/tenant";
+import { SchoolLogo } from "@/components/branding/school-logo";
 
 /** A printable receipt in the school's branding. Read fresh each time, so a later reversal shows. */
 export async function ApiReceiptPage({ paymentId, repeat }: { paymentId: string; repeat: boolean }) {
@@ -60,10 +61,7 @@ export async function ApiReceiptPage({ paymentId, repeat }: { paymentId: string;
           </div>
         ) : null}
         <header className="flex items-center gap-3 border-b pb-3">
-          {school.branding.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- small school logo from branding
-            <img src={school.branding.logo_url} alt="" width={48} height={48} className="size-12 shrink-0 rounded-md" />
-          ) : null}
+          <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={48} />
           <div className="min-w-0">
             <p className="break-words text-lg font-semibold leading-tight">{school.tenant.name}</p>
             <p className="text-sm text-muted-foreground">{reversal ? t("fd.receipt.reversalTitle") : t("fd.receipt.title")}</p>

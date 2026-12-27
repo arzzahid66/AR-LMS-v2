@@ -8,6 +8,7 @@ import { query, REPORTS, reportPath, type ReportKey } from "@/lib/fee-desk/repor
 import { getT } from "@/lib/i18n";
 import { getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
+import { SchoolLogo } from "@/components/branding/school-logo";
 
 /** Reads of a report may take longer than other pages. */
 export const reportSignal = () => AbortSignal.timeout(20_000);
@@ -39,10 +40,7 @@ export async function PrintHeading({ title, detail }: { title: string; detail: s
   const school = await getCurrentTenant();
   return (
     <header className="hidden items-center gap-3 border-b pb-2 print:flex">
-      {school.branding.logo_url ? (
-        // eslint-disable-next-line @next/next/no-img-element -- small school logo from branding
-        <img src={school.branding.logo_url} alt="" width={40} height={40} className="size-10 shrink-0" />
-      ) : null}
+      <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={40} />
       <div>
         <p className="font-semibold">{school.tenant.name}</p>
         <p className="text-sm">

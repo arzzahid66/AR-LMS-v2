@@ -8,7 +8,16 @@ school (the module router guard enforces that).
 
 CORE_AREAS = ("users", "roles", "branches", "sessions", "settings")
 # Must match app.modules.REGISTRY keys (a test checks this; core can't import modules).
-MODULE_AREAS = ("students", "attendance", "fees", "announcements", "diary", "timetable", "exams")
+MODULE_AREAS = (
+    "students",
+    "attendance",
+    "fees",
+    "announcements",
+    "diary",
+    "timetable",
+    "exams",
+    "payroll",
+)
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
 AREA_MODULE = {"academics": "students", "staff": "students"}
@@ -20,7 +29,18 @@ ACTIONS = ("view", "manage")
 # exams.marks is the subject teacher's pen: bulk entry only for their assigned
 # section + subject, while exams.manage is the office (Phase 2 exams).
 # fees.waive asks for a discount; fees.approve decides one above the limit and sets the limit.
-EXTRA_PERMISSIONS = ("fees.reverse", "fees.waive", "fees.approve", "diary.write", "exams.marks")
+# payroll.approve decides expenses; payroll.reverse undoes salary money (reverse a
+# payment, cancel an approved expense). Neither is in the accountant's defaults:
+# the person entering money does not approve or reverse it.
+EXTRA_PERMISSIONS = (
+    "fees.reverse",
+    "fees.waive",
+    "fees.approve",
+    "diary.write",
+    "exams.marks",
+    "payroll.approve",
+    "payroll.reverse",
+)
 
 PERMISSIONS: tuple[str, ...] = (
     *(
@@ -45,7 +65,15 @@ SYSTEM_ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
     "principal": ("Principal", PERMISSIONS),
     "accountant": (
         "Accountant",
-        ("fees.view", "fees.manage", "fees.waive", "students.view", "academics.view"),
+        (
+            "fees.view",
+            "fees.manage",
+            "fees.waive",
+            "students.view",
+            "academics.view",
+            "payroll.view",
+            "payroll.manage",
+        ),
     ),
     "teacher": (
         "Teacher",

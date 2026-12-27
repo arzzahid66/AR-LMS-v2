@@ -13,6 +13,7 @@ import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import { getCurrentTenant } from "@/lib/tenant";
+import { SchoolLogo } from "@/components/branding/school-logo";
 
 /** One challan; the card prints as the school's challan slip. */
 export async function ApiChallanPage({ id }: { id: string }) {
@@ -38,10 +39,7 @@ export async function ApiChallanPage({ id }: { id: string }) {
       </div>
       <Card role="article" aria-label={t("fd.challan.title")} className="flex flex-col gap-2 print:border-0 print:p-0 print:shadow-none">
         <header className="hidden items-center gap-3 border-b pb-3 print:flex">
-          {school.branding.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- small school logo from branding
-            <img src={school.branding.logo_url} alt="" width={48} height={48} className="size-12 shrink-0 rounded-md" />
-          ) : null}
+          <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={48} />
           <div className="min-w-0">
             <p className="break-words text-lg font-semibold leading-tight">{school.tenant.name}</p>
             <p className="text-sm">

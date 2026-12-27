@@ -10,6 +10,7 @@ import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import { officeTimetableHref, uuidParam } from "@/lib/timetable/rules";
 import { getCurrentTenant } from "@/lib/tenant";
+import { SchoolLogo } from "@/components/branding/school-logo";
 
 /**
  * Browser-print view of one section's week: A4 landscape, school colours
@@ -53,10 +54,7 @@ export async function TimetablePrintPage({ section: sectionParam }: { section?: 
       <div className="overflow-x-auto print:overflow-visible">
         <article aria-label={t("tt.printTitle")} className="timetable-sheet flex min-w-[720px] flex-col gap-3 bg-card p-4 print:min-w-0 print:gap-2 print:p-0">
           <header className="flex items-center gap-3 border-b-2 border-primary pb-3 print:pb-2">
-            {school.branding.logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- small school logo from branding
-              <img src={school.branding.logo_url} alt="" width={48} height={48} className="size-12 shrink-0 rounded-md print:size-9" />
-            ) : null}
+            <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={48} className="print:size-9" />
             <div className="min-w-0">
               <p className="truncate text-lg font-bold leading-tight print:text-base">{school.tenant.name}</p>
               <p className="text-sm font-medium text-muted-foreground">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SchoolLogo } from "@/components/branding/school-logo";
 import { FeeCheckBadge } from "@/components/platform/fee-check-badge";
 import { BrandingForm, ModuleSwitches, PlanForm, StatusForm } from "@/components/platform/school-controls";
 import { StatusBadge } from "@/components/platform/status-badge";
@@ -115,10 +116,14 @@ function Body({ school, plans }: { school: SchoolDetail; plans: PlatformPlan[] }
           <CardTitle>{t("school.branding")}</CardTitle>
           {/* Colours come from the school's own branding data. */}
           <div className="mt-3 flex items-center gap-3 rounded-lg px-3 py-3" style={{ background: `linear-gradient(135deg, ${colors.primary_color}, ${colors.gradient_color})`, color: branding.primary_foreground_color }}>
-            {branding.logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- school logo from branding
-              <img src={branding.logo_url} alt="" width={40} height={40} className="size-10 shrink-0 rounded-md" />
-            ) : null}
+            <SchoolLogo
+              name={branding.short_name}
+              logoUrl={branding.logo_url}
+              size={40}
+              primaryColor={colors.primary_color}
+              gradientColor={colors.gradient_color}
+              foregroundColor={branding.primary_foreground_color}
+            />
             <span className="min-w-0 truncate font-semibold">{school.name}</span>
           </div>
           <BrandingForm
@@ -128,7 +133,8 @@ function Body({ school, plans }: { school: SchoolDetail; plans: PlatformPlan[] }
               short_name: branding.short_name,
               ...colors,
               primary_foreground_color: branding.primary_foreground_color,
-              logo_url: branding.logo_url ?? "",
+              logo_url: branding.logo_url,
+              has_logo: branding.has_logo ?? false,
               show_powered_by: branding.show_powered_by,
             }}
           />

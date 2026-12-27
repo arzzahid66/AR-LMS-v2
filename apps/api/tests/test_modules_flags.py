@@ -24,7 +24,14 @@ from tests.conftest import TEST_USER_ID, School, set_context
 pytestmark = pytest.mark.anyio
 
 # /api/v1 routes that belong to core and are not module-gated.
-CORE_ROUTES = {"/api/v1/tenant", "/api/v1/tenant/branding", "/api/v1/permissions"}
+CORE_ROUTES = {
+    "/api/v1/tenant",
+    "/api/v1/tenant/branding",
+    "/api/v1/tenant/branding/logo",
+    "/api/v1/tenant/logo",
+    "/api/v1/tenant/logo/icon/{size}",
+    "/api/v1/permissions",
+}
 CORE_PREFIXES = (
     "/api/v1/auth/",
     "/api/v1/branches",
@@ -237,7 +244,7 @@ async def test_module_without_row_is_403(
 ) -> None:
     a, _ = two_schools  # test schools have rows only for students (on) and fees (off)
     assert (await client.get("/api/v1/students", headers=a.headers())).status_code == 200
-    for key in ("fees", "attendance", "announcements", "diary", "timetable", "exams"):
+    for key in ("fees", "attendance", "announcements", "diary", "timetable", "exams", "payroll"):
         resp = await client.get(f"/api/v1/{key}", headers=a.headers())
         assert resp.status_code == 403, key
 

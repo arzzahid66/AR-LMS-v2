@@ -5,11 +5,12 @@ the point of this slice (a forgotten WHERE cannot leak another school's rows).
 Branch shapes follow the web mocks; /tenant is the trimmed pre-login shape (no status/limits).
 """
 
+import hashlib
 from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
@@ -17,6 +18,20 @@ from app.core.academic import MAX_SESSION_MONTHS, session_too_long
 from app.core.colors import BRAND_COLOR_DEFAULTS, Color
 from app.core.flags import enabled_flags
 from app.core.locks import SHORT_LOCK_WAIT
+from app.core.logo import (
+    ICON_SIZES,
+    LogoError,
+    ProcessedLogo,
+    delete_logo,
+    fetch_logo,
+    icon_png,
+    logo_meta,
+    logo_response,
+    logo_url,
+    process_logo,
+    store_logo,
+)
+from app.core.logo import MAX_BYTES as LOGO_MAX_BYTES
 from app.core.rbac import Access, branch_in_scope, guard, not_found
 from app.core.schemas import TENANT_ERRORS, UNAUTHORIZED, ApiError
 from app.core.tenancy import CurrentTenantDB, PublicTenantDB
@@ -35,6 +50,7 @@ class PublicTenant(BaseModel):
     name: str
     short_name: str
     logo_url: str | None
+    logo_content_type: str | None  # of the uploaded logo; None for legacy/no logo
     # The five dynamic brand colours; platform defaults when the school has no row.
     primary_color: str
     gradient_color: str
@@ -70,7 +86,8 @@ async def get_tenant(db: PublicTenantDB) -> PublicTenant:
         await s.execute(
             text(
                 "SELECT t.name, coalesce(b.short_name, t.name) AS short_name,"
-                " b.logo_key AS logo_url,"
+                " b.logo_key AS legacy_logo_url, l.sha256 AS logo_sha,"
+                " l.content_type AS logo_content_type,"
                 " coalesce(b.primary_color, :d_primary) AS primary_color,"
                 " coalesce(b.gradient_color, :d_gradient) AS gradient_color,"
                 " coalesce(b.background_color, :d_background) AS background_color,"
@@ -79,6 +96,7 @@ async def get_tenant(db: PublicTenantDB) -> PublicTenant:
                 " b.primary_foreground_color,"
                 " coalesce(b.show_powered_by, true) AS show_powered_by"
                 " FROM tenants t LEFT JOIN tenant_branding b ON b.tenant_id = t.id"
+                " LEFT JOIN tenant_logo l ON l.tenant_id = t.id"
             ),
             {
                 "d_primary": BRAND_COLOR_DEFAULTS["primary_color"],
@@ -98,9 +116,13 @@ async def get_tenant(db: PublicTenantDB) -> PublicTenant:
             {"keys": REGISTERED_MODULE_KEYS},
         )
     ).scalars()
-    return PublicTenant(
-        **row._asdict(), modules=list(modules), feature_flags=await enabled_flags(s)
-    )
+    fields = row._asdict()
+    # An uploaded logo wins over the legacy platform-set path (logo_key).
+    sha, legacy = fields.pop("logo_sha"), fields.pop("legacy_logo_url")
+    fields["logo_url"] = logo_url(sha) if sha else legacy
+    if not sha:
+        fields["logo_content_type"] = None
+    return PublicTenant(**fields, modules=list(modules), feature_flags=await enabled_flags(s))
 
 
 DENIED: dict[int | str, dict[str, object]] = {
@@ -111,13 +133,16 @@ DENIED: dict[int | str, dict[str, object]] = {
 
 
 class BrandingColors(BaseModel):
-    """The school's five dynamic brand colours (white-label theme)."""
+    """The school's five dynamic brand colours + logo state (white-label theme)."""
 
     primary_color: str
     gradient_color: str
     background_color: str
     success_color: str
     warning_color: str
+    logo_url: str | None = None  # uploaded logo (versioned) or legacy path
+    has_logo: bool = False  # an uploaded logo exists (removable here)
+    logo_content_type: str | None = None
 
 
 class BrandingColorsUpdate(BaseModel):
@@ -138,13 +163,18 @@ async def _branding_colors(db: CurrentTenantDB) -> BrandingColors:
         await db.session.execute(
             text(
                 "SELECT primary_color, gradient_color, background_color, success_color,"
-                " warning_color FROM tenant_branding"
+                " warning_color, logo_key FROM tenant_branding"
             )
         )
     ).first()  # RLS: only this school's row can come back
-    if row is None:
-        return BrandingColors(**BRAND_COLOR_DEFAULTS)
-    return BrandingColors(**row._asdict())
+    meta = await logo_meta(db.session)
+    fields = {k: row._asdict()[k] for k in _COLOR_COLUMNS} if row else dict(BRAND_COLOR_DEFAULTS)
+    return BrandingColors(
+        **fields,
+        logo_url=logo_url(meta.sha256) if meta else (row.logo_key if row else None),
+        has_logo=meta is not None,
+        logo_content_type=meta.content_type if meta else None,
+    )
 
 
 @router.get("/tenant/branding", operation_id="getTenantBranding", responses=DENIED)
@@ -183,6 +213,100 @@ async def update_tenant_branding(
         if row is None:
             raise not_found("branding")
     return await _branding_colors(db)
+
+
+async def _read_logo_body(request: Request) -> bytes:
+    """The raw upload, capped while reading (never buffered past the limit)."""
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > LOGO_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="the logo is too large: 512 KB at most")
+    chunks = bytearray()
+    async for chunk in request.stream():
+        chunks += chunk
+        if len(chunks) > LOGO_MAX_BYTES:
+            raise HTTPException(status_code=413, detail="the logo is too large: 512 KB at most")
+    return bytes(chunks)
+
+
+@router.put("/tenant/branding/logo", operation_id="uploadTenantLogo", responses=DENIED)
+async def upload_tenant_logo(
+    request: Request,
+    db: CurrentTenantDB,
+    _: Annotated[Access, guard("settings.manage")],
+) -> BrandingColors:
+    """Upload/replace this school's logo (raw PNG/JPG/WebP/SVG bytes, 512 KB
+    max). The type is sniffed, raster is re-encoded at <=512px, SVG is
+    sanitised; RLS keeps the row this school's. settings.manage, school-wide."""
+    try:
+        processed = process_logo(await _read_logo_body(request))
+    except LogoError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    await store_logo(db.session, db.tenant_id, processed)
+    return await _branding_colors(db)
+
+
+@router.delete("/tenant/branding/logo", operation_id="removeTenantLogo", responses=DENIED)
+async def remove_tenant_logo(
+    db: CurrentTenantDB, _: Annotated[Access, guard("settings.manage")]
+) -> BrandingColors:
+    """Remove the uploaded logo; the monogram fallback takes over everywhere."""
+    await delete_logo(db.session)
+    return await _branding_colors(db)
+
+
+@router.get("/tenant/logo", operation_id="getTenantLogo")
+async def get_tenant_logo(request: Request, db: PublicTenantDB) -> Response:
+    """The school's uploaded logo bytes for the login page/shell/print (public:
+    it is on the pre-login screen; RLS scopes it to the resolved school)."""
+    row = await fetch_logo(db.session)
+    if row is None:
+        raise HTTPException(status_code=404, detail="no logo")
+    return logo_response(
+        bytes(row.data),
+        row.content_type,
+        row.sha256,
+        versioned="v" in request.query_params,
+        if_none_match=request.headers.get("if-none-match"),
+    )
+
+
+@router.get("/tenant/logo/icon/{size}", operation_id="getTenantLogoIcon")
+async def get_tenant_logo_icon(size: str, request: Request, db: PublicTenantDB) -> Response:
+    """PWA icon PNG (96/180/192/512): uploaded raster logo on the brand
+    gradient, else the initials monogram in the school colours."""
+    if not size.isdigit() or int(size) not in ICON_SIZES:
+        raise HTTPException(status_code=404, detail="no such icon size")
+    size_px = int(size)
+    row = (
+        await db.session.execute(
+            text(
+                "SELECT coalesce(b.short_name, t.name) AS name,"
+                " coalesce(b.primary_color, :d_primary) AS primary_color,"
+                " coalesce(b.gradient_color, :d_gradient) AS gradient_color,"
+                " coalesce(b.primary_foreground_color, '#ffffff') AS foreground"
+                " FROM tenants t LEFT JOIN tenant_branding b ON b.tenant_id = t.id"
+            ),
+            {
+                "d_primary": BRAND_COLOR_DEFAULTS["primary_color"],
+                "d_gradient": BRAND_COLOR_DEFAULTS["gradient_color"],
+            },
+        )
+    ).one()
+    meta = await fetch_logo(db.session)
+    logo = (
+        ProcessedLogo(bytes(meta.data), meta.content_type, meta.width, meta.height)
+        if meta
+        else None
+    )
+    png = icon_png(logo, row.name, row.primary_color, row.gradient_color, row.foreground, size_px)
+    etag = hashlib.sha256(png).hexdigest()
+    return logo_response(
+        png,
+        "image/png",
+        etag,
+        versioned="v" in request.query_params,
+        if_none_match=request.headers.get("if-none-match"),
+    )
 
 
 class BranchUpdate(BaseModel):

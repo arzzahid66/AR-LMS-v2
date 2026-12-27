@@ -12,6 +12,7 @@ import { diaryEnabled } from "@/lib/diary/flags";
 import { canWriteDiary } from "@/lib/diary/rules";
 import { timetableEnabled } from "@/lib/timetable/flags";
 import { examsEnabled } from "@/lib/exams/flags";
+import { payrollEnabled } from "@/lib/payroll/flags";
 import { offlineEnabled } from "@/lib/roll-call/flags";
 import { can } from "@/lib/school/permissions";
 import { requireRole } from "@/lib/session";
@@ -53,6 +54,8 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
     ...(examsEnabled(school) && (can(me.permissions, "exams.marks") || can(me.permissions, "exams.view"))
       ? [{ href: "/teacher/exams", label: t("nav.exams") }]
       : []),
+    // Own payslips (flag + module): linked staff only, no permission needed.
+    ...(payrollEnabled(school) ? [{ href: "/teacher/payslips", label: t("nav.myPayslips") }] : []),
     ...(can(me.permissions, "students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
   ];
   const owner = await sessionOwner(me.id);

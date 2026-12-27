@@ -36,6 +36,7 @@ async def test_tenant_context_by_host(
         "name": f"School {a.slug}",
         "short_name": a.slug,
         "logo_url": None,
+        "logo_content_type": None,
         "primary_color": "#123456",
         "gradient_color": "#3B82F6",
         "background_color": "#EFF6FF",

@@ -893,3 +893,38 @@ async def test_platform_role_sees_only_school_and_status_of_students(
         with pytest.raises(DBAPIError):
             async with platform_engine.begin() as conn:
                 await conn.execute(text(sql))
+
+
+async def test_school_logo_upload_remove_and_audit(
+    platform: httpx.AsyncClient, school_api: httpx.AsyncClient, admin: Admin
+) -> None:
+    """Super Admin per-school branding card: upload, preview, remove, audit."""
+    import io as _io
+
+    from PIL import Image as _Image
+
+    headers = await sign_in(platform, admin)
+    school = (await create_school(platform, admin, headers))["school"]
+    url = f"{P}/schools/{school['id']}/branding/logo"
+    out = _io.BytesIO()
+    _Image.new("RGBA", (300, 300), (30, 64, 175, 255)).save(out, "PNG")
+    r = await platform.put(url, headers=headers, content=out.getvalue())
+    assert r.status_code == 200, r.text
+    branding = r.json()["branding"]
+    assert branding["has_logo"] is True and branding["logo_content_type"] == "image/png"
+    assert branding["logo_url"].startswith(f"/platform/schools/{school['id']}/logo?v=")
+    # The school's public shell now points at the uploaded logo.
+    shell = await school_api.get("/api/v1/tenant", headers={"Host": school["primary_host"]})
+    assert shell.json()["logo_url"].startswith("/branding/logo?v=")
+    # Console preview bytes need the super admin; a bad file is refused.
+    got = await platform.get(url, headers=headers)
+    assert got.status_code == 200 and got.headers["content-type"] == "image/png"
+    assert (await platform.get(url)).status_code == 401
+    refused = await platform.put(url, headers=headers, content=b"<svg><script>x</script></svg>")
+    assert refused.status_code == 422
+    r = await platform.delete(url, headers=headers)
+    assert r.json()["branding"]["has_logo"] is False
+    assert r.json()["branding"]["logo_url"] is None
+    audit = await platform.get(f"{P}/audit", headers=headers, params={"limit": 50})
+    actions = [e["action"] for e in audit.json()["items"]]
+    assert "school.logo" in actions and "school.logo_remove" in actions

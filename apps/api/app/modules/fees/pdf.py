@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import text
 
 from app.core.config import get_settings
+from app.core.logo import ProcessedLogo, icon_png
 from app.core.rbac import Access, guard, not_found
 from app.core.schemas import ApiError
 from app.core.tenancy import CurrentTenantDB
@@ -39,9 +40,12 @@ _HEX = re.compile(r"#[0-9a-fA-F]{6}")
 @dataclass(frozen=True)
 class School:
     name: str
-    logo_path: str | None
+    logo_path: str | None  # legacy platform-set path, fetched over HTTP
     color: str
     text_color: str
+    # Uploaded logo (or monogram) as PNG bytes: the renderer takes PNG/JPEG only,
+    # so WebP/SVG uploads and the no-logo monogram are rendered to PNG here.
+    logo_png: bytes | None = None
 
 
 @dataclass(frozen=True)
@@ -76,17 +80,30 @@ async def _school(db: CurrentTenantDB) -> School:
     row = (
         await db.session.execute(
             text(
-                "SELECT t.name, b.logo_key, b.primary_color, b.primary_foreground_color"
+                "SELECT t.name, coalesce(b.short_name, t.name) AS short_name, b.logo_key,"
+                " b.primary_color, b.gradient_color, b.primary_foreground_color,"
+                " l.content_type AS logo_type, l.data AS logo_data, l.width, l.height"
                 " FROM tenants t LEFT JOIN tenant_branding b ON b.tenant_id = t.id"
+                " LEFT JOIN tenant_logo l ON l.tenant_id = t.id"
             )
         )
     ).one()
-    return School(
-        row.name,
-        row.logo_key,
-        _color(row.primary_color, "#1f2937"),
-        _color(row.primary_foreground_color, "#ffffff"),
+    color = _color(row.primary_color, "#1f2937")
+    text_color = _color(row.primary_foreground_color, "#ffffff")
+    uploaded = (
+        ProcessedLogo(bytes(row.logo_data), row.logo_type, row.width, row.height)
+        if row.logo_data
+        else None
     )
+    # No uploaded logo and no legacy path: the initials monogram, as on screen.
+    logo_png = (
+        icon_png(
+            uploaded, row.short_name, color, _color(row.gradient_color, color), text_color, 256
+        )
+        if uploaded or not row.logo_key
+        else None
+    )
+    return School(row.name, row.logo_key, color, text_color, logo_png)
 
 
 async def _branches(db: CurrentTenantDB, student_ids: list[UUID]) -> dict[UUID, Branch]:
@@ -135,7 +152,11 @@ async def _pdf(
     """Ends the request's transaction first: nothing below touches the database."""
     today = await school_today(db.session)
     await db.session.commit()
-    logo = await pdf_render.fetch_logo(get_settings().logo_base_url, school.logo_path)
+    logo = (
+        (school.logo_png, "image/png")
+        if school.logo_png
+        else await pdf_render.fetch_logo(get_settings().logo_base_url, school.logo_path)
+    )
     context = {**context, "school": school, "today": today}
     body = await pdf_render.render(place, template, context, logo)
     return Response(

@@ -272,3 +272,38 @@ export async function updateSchoolBranding(_prev: AuthFormState, formData: FormD
   revalidatePath("/", "layout"); // theme vars live in the root layout
   return { done: true, values: raw };
 }
+
+// ---- branding logo -----------------------------------------------------------------------------
+
+/** Upload/replace this school's logo (settings.manage; the API sniffs + sanitises). */
+export async function uploadSchoolLogo(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const t = getT();
+  const file = formData.get("logo");
+  if (!(file instanceof File) || file.size === 0) return { error: t("brand.logoErrPick") };
+  if (file.size > 512 * 1024) return { error: t("brand.logoErrSize") };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const r = await scall((c) =>
+    c.PUT("/api/v1/tenant/branding/logo", {
+      // Raw bytes, not JSON: the generated type has no request body for this route.
+      body: bytes as unknown as never,
+      bodySerializer: (b: unknown) => b as BodyInit,
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      signal: writeSignal(),
+    }),
+  );
+  if (r.kind !== "ok") return failure(r);
+  revalidatePath("/", "layout");
+  return { done: true };
+}
+
+/** Remove the uploaded logo; the initials monogram shows instead. */
+export async function removeSchoolLogo(_prev: AuthFormState, _formData: FormData): Promise<AuthFormState> {
+  void _prev;
+  void _formData;
+  await requireApiMode();
+  const r = await scall((c) => c.DELETE("/api/v1/tenant/branding/logo", { signal: writeSignal() }));
+  if (r.kind !== "ok") return failure(r);
+  revalidatePath("/", "layout");
+  return { done: true };
+}

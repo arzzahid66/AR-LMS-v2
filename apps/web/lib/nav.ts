@@ -22,11 +22,13 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "diary", labelKey: "nav.diary", module: "diary", flag: "daily_diary" },
     { section: "timetable", labelKey: "nav.timetable", module: "timetable", flag: "timetable" },
     { section: "exams", labelKey: "nav.exams", module: "exams", flag: "exams_results" },
+    { section: "payroll", labelKey: "nav.payroll", module: "payroll", flag: "salaries_expenses" },
     { section: "settings", labelKey: "nav.settings" },
   ],
   accountant: [
     { section: null, labelKey: "nav.dashboard" },
     { section: "fees", labelKey: "nav.fees", module: "fees" },
+    { section: "payroll", labelKey: "nav.payroll", module: "payroll", flag: "salaries_expenses" },
     { section: "students", labelKey: "nav.students", module: "students" },
   ],
   teacher: [
@@ -36,6 +38,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "diary", labelKey: "nav.diary", module: "diary", flag: "daily_diary" },
     { section: "timetable", labelKey: "nav.timetable", module: "timetable", flag: "timetable" },
     { section: "exams", labelKey: "nav.exams", module: "exams", flag: "exams_results" },
+    { section: "payslips", labelKey: "nav.myPayslips", module: "payroll", flag: "salaries_expenses" },
   ],
   parent: [
     { section: null, labelKey: "nav.home" },

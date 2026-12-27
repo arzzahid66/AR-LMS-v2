@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
 import { getT } from "@/lib/i18n";
+import { SchoolLogo } from "@/components/branding/school-logo";
 import {
   formatMarks,
   ordinal,
@@ -34,10 +35,7 @@ import { cn } from "@/lib/utils";
 function SheetHeader({ school, title, subtitle }: { school: ShellTenant; title: string; subtitle: string }) {
   return (
     <header className="flex items-center gap-3 border-b-2 border-primary pb-3 print:pb-2">
-      {school.branding.logo_url ? (
-        // eslint-disable-next-line @next/next/no-img-element -- small school logo from branding
-        <img src={school.branding.logo_url} alt="" width={48} height={48} className="size-12 shrink-0 rounded-md print:size-10" />
-      ) : null}
+      <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={48} className="print:size-10" />
       <div className="min-w-0 flex-1">
         <p className="break-words text-lg font-bold leading-tight print:text-base">{school.tenant.name}</p>
         <p className="text-sm font-medium text-muted-foreground">

@@ -206,12 +206,12 @@ export async function updateBranding(_prev: AuthFormState, formData: FormData): 
   await requirePlatformHost();
   const t = getT();
   const id = asId(field(formData, "school_id"));
-  const raw = Object.fromEntries(["name", "short_name", "primary_color", "gradient_color", "background_color", "success_color", "warning_color", "primary_foreground_color", "logo_url"].map((n) => [n, field(formData, n)]));
+  const raw = Object.fromEntries(["name", "short_name", "primary_color", "gradient_color", "background_color", "success_color", "warning_color", "primary_foreground_color"].map((n) => [n, field(formData, n)]));
   const parsed = brandingSchema(t).safeParse({ ...raw, show_powered_by: formData.get("show_powered_by") === "on" ? "on" : undefined });
   if (!id) return { error: t("platform.err.generic") };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
-  const { logo_url, show_powered_by, ...rest } = parsed.data;
-  const body = { ...rest, show_powered_by: show_powered_by === "on", ...(logo_url ? { logo_url, clear_logo: false } : { clear_logo: true }) };
+  const { show_powered_by, ...rest } = parsed.data;
+  const body = { ...rest, show_powered_by: show_powered_by === "on", clear_logo: false };
   const r = await pcall((c) => c.PATCH("/platform/v1/schools/{tenant_id}/branding", { params: { path: { tenant_id: id } }, body, signal: signal() }));
   if (r.kind !== "ok") return failure(r, raw);
   revalidatePath("/platform", "layout");
@@ -304,4 +304,43 @@ export async function setFlagPilot(key: string, schoolId: string, on: boolean): 
   if (r.kind !== "ok") return failure(r).error ?? getT()("platform.err.generic");
   revalidatePath("/platform", "layout");
   return null;
+}
+
+// ---- per-school logo (branding card) -----------------------------------------------------------
+
+/** Upload/replace one school's logo from the Super Admin branding card. */
+export async function uploadSchoolLogoPlatform(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  await requirePlatformHost();
+  const t = getT();
+  const id = asId(field(formData, "school_id"));
+  if (!id) return { error: t("platform.err.generic") };
+  const file = formData.get("logo");
+  if (!(file instanceof File) || file.size === 0) return { error: t("brand.logoErrPick") };
+  if (file.size > 512 * 1024) return { error: t("brand.logoErrSize") };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const r = await pcall((c) =>
+    c.PUT("/platform/v1/schools/{tenant_id}/branding/logo", {
+      params: { path: { tenant_id: id } },
+      body: bytes as unknown as never,
+      bodySerializer: (b: unknown) => b as BodyInit,
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      signal: signal(),
+    }),
+  );
+  if (r.kind !== "ok") return failure(r);
+  revalidatePath("/platform", "layout");
+  return { done: true };
+}
+
+/** Remove one school's uploaded logo; its monogram fallback takes over. */
+export async function removeSchoolLogoPlatform(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  await requirePlatformHost();
+  const id = asId(field(formData, "school_id"));
+  if (!id) return { error: getT()("platform.err.generic") };
+  const r = await pcall((c) =>
+    c.DELETE("/platform/v1/schools/{tenant_id}/branding/logo", { params: { path: { tenant_id: id } }, signal: signal() }),
+  );
+  if (r.kind !== "ok") return failure(r);
+  revalidatePath("/platform", "layout");
+  return { done: true };
 }

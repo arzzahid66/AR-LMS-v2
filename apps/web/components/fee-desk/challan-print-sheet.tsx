@@ -4,6 +4,7 @@ import { formatDate, formatMonth } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import type { ShellTenant } from "@/lib/tenant-map";
+import { SchoolLogo } from "@/components/branding/school-logo";
 
 type Challan = components["schemas"]["ChallanDetail"];
 
@@ -30,10 +31,7 @@ export function ChallanPrintSheet({ challan: c, school }: { challan: Challan; sc
           <section key={copy} className="challan-copy flex min-w-0 flex-col gap-2 border-dashed border-neutral-400 px-4 py-3 [&:not(:last-child)]:border-e">
             <p className="text-center font-bold uppercase tracking-widest">{t(`fd.print.${copy}`)}</p>
             <header className="flex items-center gap-2 rounded-md bg-[image:var(--primary-gradient)] px-2.5 py-2 text-[var(--primary-foreground)]">
-              {school.branding.logo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element -- small school logo from branding
-                <img src={school.branding.logo_url} alt="" width={36} height={36} className="size-9 shrink-0 rounded bg-white object-contain" />
-              ) : null}
+              <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={36} className="rounded bg-white" />
               <div className="min-w-0">
                 <p className="break-words font-bold leading-tight">{school.tenant.name}</p>
                 <p className="text-[11px] opacity-90">{t("fd.challan.title")}</p>

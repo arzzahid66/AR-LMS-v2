@@ -12,6 +12,8 @@ import { diaryHref } from "@/lib/diary/rules";
 import { timetableEnabled } from "@/lib/timetable/flags";
 import { timetableHref } from "@/lib/timetable/rules";
 import { examsEnabled } from "@/lib/exams/flags";
+import { payrollEnabled } from "@/lib/payroll/flags";
+import { payrollHref } from "@/lib/payroll/rules";
 import { examsHref } from "@/lib/exams/rules";
 import { adminDashboardEnabled } from "@/lib/dashboard/flags";
 import { canSeeDashboard } from "@/lib/dashboard/summary";
@@ -65,6 +67,10 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
     ...(timetableEnabled(school) && timetableHref(me.permissions) ? [{ href: timetableHref(me.permissions) as string, label: t("nav.timetable") }] : []),
     // Exams & results (flag + module): office screens with view/manage, else own teacher marks screen.
     ...(examsEnabled(school) && examsHref(me.permissions) ? [{ href: examsHref(me.permissions) as string, label: t("nav.exams") }] : []),
+    // Salaries & expenses (flag + module): office screens with payroll view/manage.
+    ...(payrollEnabled(school) && payrollHref(me.permissions)
+      ? [{ href: payrollHref(me.permissions) as string, label: t("nav.payroll") }]
+      : []),
     ...(has("staff.view") ? [{ href: "/admin/staff", label: t("nav.staff") }] : []),
     ...(settingsItems(me.permissions).length > 0 || canManageBranding(me.permissions) ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),
   ];

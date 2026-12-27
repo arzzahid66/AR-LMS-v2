@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -20,6 +20,18 @@ from app.core.colors import (
     Color,
 )
 from app.core.config import FEE_CHECK_STALE_HOURS
+from app.core.logo import (
+    MAX_BYTES as LOGO_MAX_BYTES,
+)
+from app.core.logo import (
+    LogoError,
+    delete_logo,
+    fetch_logo,
+    logo_meta,
+    logo_response,
+    process_logo,
+    store_logo,
+)
 from app.core.modules import students_cap
 from app.core.passwords import hash_password_async, password_problem
 from app.core.rbac import grant_role, seed_system_roles
@@ -76,7 +88,9 @@ class SchoolList(BaseModel):
 
 class Branding(BaseModel):
     short_name: str
-    logo_url: str | None
+    logo_url: str | None  # console preview path for an uploaded logo, else legacy path
+    has_logo: bool = False
+    logo_content_type: str | None = None
     primary_color: str
     gradient_color: str
     background_color: str
@@ -251,11 +265,22 @@ async def school_detail(db: PlatformDB, tenant_id: UUID) -> SchoolDetail:
             {"id": tenant_id},
         )
     ).first()
+    branding = None
+    if brand:
+        meta = await logo_meta(s, tenant_id)
+        fields = brand._asdict()
+        if meta:  # preview through the console's own route (platform auth)
+            fields["logo_url"] = f"/platform/schools/{tenant_id}/logo?v={meta.sha256[:16]}"
+        branding = Branding(
+            **fields,
+            has_logo=meta is not None,
+            logo_content_type=meta.content_type if meta else None,
+        )
     return SchoolDetail(
         **_summary(row),
         fee_check=(await _fee_checks(db, [tenant_id])).get(tenant_id),
         domains=list(domains),
-        branding=Branding(**brand._asdict()) if brand else None,
+        branding=branding,
         modules=[SchoolModule(**m._asdict()) for m in modules],
         subscription=SchoolSubscription(**sub._asdict()) if sub else None,
     )
@@ -457,6 +482,8 @@ async def update_branding(
         ),
         {**merged, "t": tenant_id},
     )
+    if body.clear_logo or body.logo_url is not None:
+        await delete_logo(db.session, tenant_id)
     new_name = changes.get("name")
     if new_name is not None:
         await db.session.execute(
@@ -470,6 +497,89 @@ async def update_branding(
         after={**merged, "name": new_name or tenant["name"]},
     )
     return await school_detail(db, tenant_id)
+
+
+def _logo_audit(meta: Any) -> dict[str, Any] | None:
+    if meta is None:
+        return None
+    return {
+        "content_type": meta.content_type,
+        "bytes": meta.bytes,
+        "sha256": meta.sha256,
+        "width": meta.width,
+        "height": meta.height,
+    }
+
+
+@router.put("/{tenant_id}/branding/logo", operation_id="uploadSchoolLogo")
+async def upload_school_logo(
+    tenant_id: UUID, request: Request, db: CurrentPlatformDB
+) -> SchoolDetail:
+    """Upload/replace one school's logo from the Super Admin branding card
+    (same validation as the school's own settings upload)."""
+    tenant = await tenant_row(db.session, tenant_id)
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > LOGO_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="the logo is too large: 512 KB at most")
+    chunks = bytearray()
+    async for chunk in request.stream():
+        chunks += chunk
+        if len(chunks) > LOGO_MAX_BYTES:
+            raise HTTPException(status_code=413, detail="the logo is too large: 512 KB at most")
+    try:
+        processed = process_logo(bytes(chunks))
+    except LogoError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    await db.scope(tenant_id)
+    before = _logo_audit(await logo_meta(db.session, tenant_id))
+    await store_logo(db.session, tenant_id, processed)
+    await db.audit(
+        "school.logo",
+        tenant_id=tenant_id,
+        target=str(tenant["slug"]),
+        before=before,
+        after={
+            "content_type": processed.content_type,
+            "bytes": len(processed.data),
+            "sha256": processed.sha256,
+            "width": processed.width,
+            "height": processed.height,
+        },
+    )
+    return await school_detail(db, tenant_id)
+
+
+@router.delete("/{tenant_id}/branding/logo", operation_id="removeSchoolLogo")
+async def remove_school_logo(tenant_id: UUID, db: CurrentPlatformDB) -> SchoolDetail:
+    """Remove one school's uploaded logo; its monogram fallback takes over."""
+    tenant = await tenant_row(db.session, tenant_id)
+    await db.scope(tenant_id)
+    before = _logo_audit(await logo_meta(db.session, tenant_id))
+    if await delete_logo(db.session, tenant_id):
+        await db.audit(
+            "school.logo_remove",
+            tenant_id=tenant_id,
+            target=str(tenant["slug"]),
+            before=before,
+            after=None,
+        )
+    return await school_detail(db, tenant_id)
+
+
+@router.get("/{tenant_id}/branding/logo", operation_id="getSchoolLogo")
+async def get_school_logo(tenant_id: UUID, request: Request, db: CurrentPlatformDB) -> Response:
+    """The uploaded logo bytes for the console preview (super admin only)."""
+    await tenant_row(db.session, tenant_id)
+    row = await fetch_logo(db.session, tenant_id)
+    if row is None:
+        raise not_found("logo")
+    return logo_response(
+        bytes(row.data),
+        row.content_type,
+        row.sha256,
+        versioned="v" in request.query_params,
+        if_none_match=request.headers.get("if-none-match"),
+    )
 
 
 async def _set_status(

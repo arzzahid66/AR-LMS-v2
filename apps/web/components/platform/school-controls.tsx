@@ -3,13 +3,14 @@
 import { useMemo, useState, useTransition } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { ColorFields } from "@/components/branding/color-fields";
+import { LogoUpload } from "@/components/branding/logo-upload";
 import type { BrandColors } from "@/lib/branding/colors";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { Switch } from "@/components/ui/switch";
 import { getT } from "@/lib/i18n";
-import { assignPlan, reactivateSchool, setSchoolModule, suspendSchool, updateBranding } from "@/lib/platform/actions";
+import { assignPlan, reactivateSchool, removeSchoolLogoPlatform, setSchoolModule, suspendSchool, updateBranding, uploadSchoolLogoPlatform } from "@/lib/platform/actions";
 import { brandingSchema, reasonSchema } from "@/lib/platform/schemas";
 import { z } from "zod";
 
@@ -103,21 +104,32 @@ export function BrandingForm({
   initial,
 }: {
   schoolId: string;
-  initial: { name: string; short_name: string; primary_foreground_color: string; logo_url: string; show_powered_by: boolean } & Partial<BrandColors>;
+  initial: { name: string; short_name: string; primary_foreground_color: string; logo_url: string | null; has_logo: boolean; show_powered_by: boolean } & Partial<BrandColors>;
 }) {
   const t = getT();
   const schema = useMemo(() => brandingSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(updateBranding, schema);
   const v = { ...initial, ...state.values };
   return (
-    <form action={formAction} onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-3">
+    <div className="mt-3 flex flex-col gap-4">
+      <LogoUpload
+        name={initial.short_name}
+        logoUrl={initial.logo_url}
+        hasLogo={initial.has_logo}
+        primaryColor={initial.primary_color}
+        gradientColor={initial.gradient_color}
+        foregroundColor={initial.primary_foreground_color}
+        uploadAction={uploadSchoolLogoPlatform}
+        removeAction={removeSchoolLogoPlatform}
+        schoolId={schoolId}
+      />
+    <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       <input type="hidden" name="school_id" value={schoolId} />
       <FormAlert message={formError} />
       <AuthInput name="name" label={t("platform.form.name")} defaultValue={v.name} error={errors.name} />
       <AuthInput name="short_name" label={t("platform.form.shortName")} defaultValue={v.short_name} error={errors.short_name} />
       <ColorFields initial={v} errors={errors} />
       <AuthInput name="primary_foreground_color" label={t("platform.form.textColor")} defaultValue={v.primary_foreground_color} error={errors.primary_foreground_color} hint="#ffffff" />
-      <AuthInput name="logo_url" label={t("platform.form.logo")} defaultValue={v.logo_url} error={errors.logo_url} hint={t("platform.form.logoHint")} inputMode="url" />
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input type="checkbox" name="show_powered_by" defaultChecked={initial.show_powered_by} className="size-5" />
         {t("platform.form.poweredBy")}
@@ -131,5 +143,6 @@ export function BrandingForm({
         </p>
       ) : null}
     </form>
+    </div>
   );
 }
