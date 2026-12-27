@@ -20,6 +20,15 @@ describe("navFor", () => {
     expect(navFor("parent", ["attendance"], false, ["announcements"]).map((i) => i.href)).not.toContain("/parent/announcements");
   });
 
+  it("daily diary needs the module and the flag", () => {
+    const all = ["students", "attendance", "fees", "announcements", "diary"] as const;
+    expect(navFor("admin", [...all]).map((i) => i.href)).not.toContain("/admin/diary");
+    expect(navFor("admin", [...all], false, ["daily_diary"]).map((i) => i.href)).toContain("/admin/diary");
+    expect(navFor("teacher", [...all], false, ["daily_diary"]).map((i) => i.href)).toContain("/teacher/diary");
+    expect(navFor("parent", [...all], false, ["daily_diary"]).map((i) => i.href)).toContain("/parent/diary");
+    expect(navFor("parent", ["attendance"], false, ["daily_diary"]).map((i) => i.href)).not.toContain("/parent/diary");
+  });
+
   it("platform menu does not depend on school modules", () => {
     expect(navFor("super_admin", []).map((i) => i.href)).toEqual([
       "/platform",

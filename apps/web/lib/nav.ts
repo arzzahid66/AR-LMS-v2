@@ -19,6 +19,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "attendance", labelKey: "nav.attendance", module: "attendance" },
     { section: "fees", labelKey: "nav.fees", module: "fees" },
     { section: "announcements", labelKey: "nav.announcements", module: "announcements", flag: "announcements" },
+    { section: "diary", labelKey: "nav.diary", module: "diary", flag: "daily_diary" },
     { section: "settings", labelKey: "nav.settings" },
   ],
   accountant: [
@@ -30,12 +31,14 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: null, labelKey: "nav.home" },
     { section: "attendance", labelKey: "nav.attendance", module: "attendance" },
     { section: "announcements", labelKey: "nav.announcements", module: "announcements", flag: "announcements" },
+    { section: "diary", labelKey: "nav.diary", module: "diary", flag: "daily_diary" },
   ],
   parent: [
     { section: null, labelKey: "nav.home" },
     { section: "attendance", labelKey: "nav.attendance", module: "attendance" },
     { section: "fees", labelKey: "nav.fees", module: "fees" },
     { section: "announcements", labelKey: "nav.announcements", module: "announcements", flag: "announcements" },
+    { section: "diary", labelKey: "nav.diary", module: "diary", flag: "daily_diary" },
   ],
 };
 

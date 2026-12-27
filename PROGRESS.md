@@ -54,6 +54,21 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-27: Phase 2 daily diary QA (`feature/phase2-daily-diary`)
+- QA **READY FOR OWNER** on head 1e16f84: API relevant 62 passed, full API suite 489 passed (one clean run, local portable Postgres only, Neon untouched); web vitest 54 files / 384 passed, tsc/eslint/api-client clean; new e2e-api spec 49: 6 passed (production build, 360px, flag off → pilot al-noor → teacher write/edit same entry → office write/filter → parent per-child isolation, no author id → view-only cannot write → flag off). No QA bugs in the app (2 spec-side fixes; stale pre-fix API restarted on HEAD).
+- Screenshots refreshed `~/workspace/AR-LMS-v2-screenshots/phase2-daily-diary/` 01-07; 360px no side scroll, 44px day chips, 6-tab parent bottom bar (Notices/Diary short labels) unclipped with announcements+diary+parent_pwa on. Flag/module restored off, 0 pilots, test data cleaned, demo entries intact. Not pushed/merged/deployed.
+- Next: owner merge/pilot decisions.
+
+### 2026-12-27: Phase 2 daily diary backend (`feature/phase2-daily-diary`)
+- Backend slice only: module `diary` + flag `daily_diary` (off), migration 0034 `diary_entries` (one entry per section+subject+day, upsert, edit window day+next day then 409 lock, no delete), teacher assignment/class-teacher writes, office `diary.manage` branch scope, parent child-section list. Handoff: `docs/handoffs/phase2-daily-diary.md`.
+- Tests: diary 6 passed; related isolation/roles/modules/openapi/announcements green after enabling `diary` in roles matrix; ruff+mypy clean. Migration applied to local portable Postgres only, not Neon; not pushed/merged.
+- Next: frontend (incl. web MODULE_KEYS `diary`) -> pwa-mobile -> security -> qa -> owner.
+
+### 2026-12-27: Phase 2 daily diary frontend (`feature/phase2-daily-diary`)
+- Web slice: `diary` in all web MODULE_KEYS + regenerated API client; teacher day screen (`/teacher/diary`, `/admin/my-diary`), office list/filters/edit (`/admin/diary`), parent diary + home card (`/parent/diary`, PWA bottom-nav entry); nav gated module+flag+permission, strings translatable, 360px. Handoff: `docs/handoffs/phase2-daily-diary.md`.
+- Tests: 16 new diary unit tests; web suite 54 files / 384 passed, tsc + eslint clean. Screenshots `~/workspace/AR-LMS-v2-screenshots/phase2-daily-diary/` (local pilot toggled on, then restored off). Not pushed/merged/deployed.
+- Next: pwa-mobile -> security -> qa -> owner.
+
 ### 2026-12-27: M6 security hardening merged + deployed (`develop`)
 - Security re-review PASS, QA READY FOR OWNER; `feature/m6-security-hardening` fast-forward merged into `develop` and snapshot-pushed to GitHub `arzzahid66/AR-LMS-v2` `develop` for the Vercel redeploy.
 - Neon migration 0033 applied BEFORE the code deploy and verified: `alembic_version` 0032 → 0033, `super_admins.totp_secret_encrypted` boolean NOT NULL default false, CHECK `super_admins_totp_encrypted_matches` in place, `fss_platform` UPDATE grant on both secret columns, 1 super_admin row unchanged, existing TOTP secret untouched (still legacy, encrypted flag false).

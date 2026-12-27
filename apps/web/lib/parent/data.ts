@@ -52,6 +52,15 @@ export const getChildAnnouncements = (child: string, page: number, page_size = 2
     }),
   );
 
+/** Daily diary for one child (flag `daily_diary` + module; the API also needs `parent_portal`). */
+export const getChildDiary = (child: string, page: number, page_size = 20) =>
+  scall((c) =>
+    c.GET("/api/v1/parent/children/{student_id}/diary", {
+      ...init(),
+      params: { path: { student_id: child }, query: { page, page_size } },
+    }),
+  );
+
 /** "Page not found" for a part whose module is off for the school (the API refuses it too). */
 export async function requireModule(key: "attendance" | "fees"): Promise<void> {
   if (!enabledModules(await getCurrentTenant()).includes(key)) notFound();

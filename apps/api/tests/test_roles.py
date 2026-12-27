@@ -94,7 +94,7 @@ async def test_permission_matrix_per_seeded_role(
     async with owner_engine.begin() as conn:
         await set_context(conn, a.id, TEST_USER_ID)
         await conn.execute(text("UPDATE tenant_modules SET enabled = true"))
-        for m in ("attendance", "fees", "announcements"):
+        for m in ("attendance", "fees", "announcements", "diary"):
             await conn.execute(
                 text(
                     "INSERT INTO tenant_modules (tenant_id, module_key, enabled)"

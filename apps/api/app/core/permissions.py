@@ -8,15 +8,17 @@ school (the module router guard enforces that).
 
 CORE_AREAS = ("users", "roles", "branches", "sessions", "settings")
 # Must match app.modules.REGISTRY keys (a test checks this; core can't import modules).
-MODULE_AREAS = ("students", "attendance", "fees", "announcements")
+MODULE_AREAS = ("students", "attendance", "fees", "announcements", "diary")
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
 AREA_MODULE = {"academics": "students", "staff": "students"}
 ACTIONS = ("view", "manage")
 # Beyond view/manage: fees.reverse undoes money (reverse a payment, void a challan), so it is
 # separate from fees.manage, which takes it. Not in the accountant's defaults.
+# diary.write is the teacher's pen: assignment-checked writes, while diary.manage
+# is the office writing anywhere in branch scope (Phase 2 daily diary).
 # fees.waive asks for a discount; fees.approve decides one above the limit and sets the limit.
-EXTRA_PERMISSIONS = ("fees.reverse", "fees.waive", "fees.approve")
+EXTRA_PERMISSIONS = ("fees.reverse", "fees.waive", "fees.approve", "diary.write")
 
 PERMISSIONS: tuple[str, ...] = (
     *(
@@ -45,7 +47,14 @@ SYSTEM_ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
     ),
     "teacher": (
         "Teacher",
-        ("attendance.view", "attendance.manage", "students.view", "academics.view"),
+        (
+            "attendance.view",
+            "attendance.manage",
+            "students.view",
+            "academics.view",
+            "diary.view",
+            "diary.write",
+        ),
     ),
     "parent": ("Parent", ()),
     "student": ("Student", ()),

@@ -7,6 +7,8 @@ import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
 import { announcementsEnabled } from "@/lib/announcements/flags";
+import { diaryEnabled } from "@/lib/diary/flags";
+import { diaryHref } from "@/lib/diary/rules";
 import { adminDashboardEnabled } from "@/lib/dashboard/flags";
 import { canSeeDashboard } from "@/lib/dashboard/summary";
 import { attendanceHref, canManageBranding, settingsItems } from "@/lib/school/permissions";
@@ -53,6 +55,8 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
     ...(announcementsEnabled(school)
       ? [{ href: has("announcements.view") ? "/admin/announcements" : "/admin/my-announcements", label: t("nav.announcements") }]
       : []),
+    // Daily diary (flag + module): the office list with view, else one's own teacher screen.
+    ...(diaryEnabled(school) && diaryHref(me.permissions) ? [{ href: diaryHref(me.permissions) as string, label: t("nav.diary") }] : []),
     ...(has("staff.view") ? [{ href: "/admin/staff", label: t("nav.staff") }] : []),
     ...(settingsItems(me.permissions).length > 0 || canManageBranding(me.permissions) ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),
   ];

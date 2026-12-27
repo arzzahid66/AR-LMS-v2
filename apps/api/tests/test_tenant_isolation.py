@@ -51,6 +51,7 @@ ACADEMICS_TABLES = (
     "staff_leave_requests",
     "teaching_assignments",
     "announcements",
+    "diary_entries",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
 TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
@@ -214,6 +215,13 @@ async def test_academics_tables_are_isolated(
                 " SELECT :stf, :sec, id FROM subjects",
                 stf=staff,
                 sec=sec,
+            )
+            await q(
+                "INSERT INTO diary_entries (section_id, subject_id, entry_date, homework,"
+                " author_staff_id) SELECT :sec, id, current_date, 'Read chapter 1', :stf"
+                " FROM subjects",
+                sec=sec,
+                stf=staff,
             )
             await q(
                 "INSERT INTO announcements (title, body, audience_type, branch_id, class_id,"

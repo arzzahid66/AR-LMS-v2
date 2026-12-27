@@ -39,6 +39,7 @@ describe("fromPublicTenant", () => {
       { module_key: "attendance", enabled: true },
       { module_key: "fees", enabled: true },
       { module_key: "announcements", enabled: false },
+      { module_key: "diary", enabled: false },
     ]);
     expect(shell.feature_flags).toEqual(["dashboard_v2"]);
   });

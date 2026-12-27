@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { navActive, navHref } from "@/lib/parent/pwa";
 import { cn } from "@/lib/utils";
 
-type Item = { href: string; label: string };
+type Item = { href: string; label: string; shortLabel?: string };
 
 // Inline stroke icons for the parent bottom bar (no icon library). Keyed by section href;
 // anything unknown gets the "more" dots.
@@ -29,6 +29,12 @@ const ICONS: Record<string, React.ReactNode> = {
     <>
       <path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z" />
       <path d="M9 8h6M9 11.5h6" />
+    </>
+  ),
+  "/parent/diary": (
+    <>
+      <path d="M12 6.5C10 4.8 7 4.3 4 4.8v13.7c3-.5 6 0 8 1.7 2-1.7 5-2.2 8-1.7V4.8c-3-.5-6 0-8 1.7z" />
+      <path d="M12 6.5v13.7" />
     </>
   ),
   "/parent/announcements": (
@@ -101,9 +107,12 @@ export function NavLinks({
               <li key={item.href} className="min-w-0">
                 <Link
                   href={navHref(item.href, keepParam, kept)}
+                  aria-label={item.label}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium leading-tight outline-none transition-colors focus-visible:bg-muted",
+                    "flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 font-medium leading-tight outline-none transition-colors focus-visible:bg-muted",
+                    // Six sections (diary included) get 60px each at 360px: smaller labels, none clipped.
+                    items.length > 5 ? "text-[10px]" : "text-[11px]",
                     active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -115,7 +124,7 @@ export function NavLinks({
                   >
                     <BottomIcon href={item.href} />
                   </span>
-                  <span className="max-w-full truncate">{item.label}</span>
+                  <span className="max-w-full truncate">{item.shortLabel ?? item.label}</span>
                 </Link>
               </li>
             );

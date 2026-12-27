@@ -26,7 +26,7 @@ export function AppShell({
   children,
 }: {
   /** API-mode school area: a menu built from the user's permissions instead of the role menu. */
-  menu?: { href: string; label: string }[];
+  menu?: { href: string; label: string; shortLabel?: string }[];
   /** Carried from the address bar into every menu link (the parent's chosen child). */
   keepParam?: string;
   /** Parent PWA (M5): bottom thumb bar on phones instead of the pill row. Default off = today. */

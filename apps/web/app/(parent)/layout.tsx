@@ -6,6 +6,7 @@ import { ParentPwa, ParentPwaCleanup } from "@/components/parent/pwa";
 import { SchoolStoreProvider } from "@/components/admin/school-store";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { announcementsEnabled } from "@/lib/announcements/flags";
+import { diaryEnabled } from "@/lib/diary/flags";
 import { logout } from "@/lib/auth/actions";
 import { sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
@@ -59,7 +60,10 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
         { href: "/parent", label: t("nav.home") },
         ...(modules.includes("attendance") ? [{ href: "/parent/attendance", label: t("nav.attendance") }] : []),
         ...(modules.includes("fees") ? [{ href: "/parent/fees", label: t("nav.fees") }] : []),
-        ...(announcementsEnabled(school) ? [{ href: "/parent/announcements", label: t("nav.announcements") }] : []),
+        ...(announcementsEnabled(school)
+          ? [{ href: "/parent/announcements", label: t("nav.announcements"), shortLabel: t("nav.announcementsShort") }]
+          : []),
+        ...(diaryEnabled(school) ? [{ href: "/parent/diary", label: t("nav.diary"), shortLabel: t("nav.diaryShort") }] : []),
         { href: "/parent/more", label: t("pp.more") },
       ];
   return (

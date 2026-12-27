@@ -961,8 +961,8 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Account temporarily locked */
-            429: {
+            /** @description Too many sign-ins at once (see Retry-After) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1059,8 +1059,8 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Account temporarily locked */
-            429: {
+            /** @description Too many sign-ins at once (see Retry-After) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
