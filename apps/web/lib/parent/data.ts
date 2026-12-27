@@ -65,6 +65,26 @@ export const getChildDiary = (child: string, page: number, page_size = 20) =>
 export const getChildTimetable = (child: string) =>
   scall((c) => c.GET("/api/v1/parent/children/{student_id}/timetable", of(child)));
 
+/** Published exams for one child (flag `exams_results` + module; the API also needs `parent_portal`). */
+export const getChildExams = (child: string) =>
+  scall((c) => c.GET("/api/v1/parent/children/{student_id}/exams", of(child)));
+
+/** One published result card / roll slip; an unpublished exam is a 404. */
+export const getChildResultCard = (child: string, exam_id: string) =>
+  scall((c) =>
+    c.GET("/api/v1/parent/children/{student_id}/exams/{exam_id}/result-card", {
+      ...init(),
+      params: { path: { student_id: child, exam_id } },
+    }),
+  );
+export const getChildRollSlip = (child: string, exam_id: string) =>
+  scall((c) =>
+    c.GET("/api/v1/parent/children/{student_id}/exams/{exam_id}/roll-slip", {
+      ...init(),
+      params: { path: { student_id: child, exam_id } },
+    }),
+  );
+
 /** "Page not found" for a part whose module is off for the school (the API refuses it too). */
 export async function requireModule(key: "attendance" | "fees"): Promise<void> {
   if (!enabledModules(await getCurrentTenant()).includes(key)) notFound();

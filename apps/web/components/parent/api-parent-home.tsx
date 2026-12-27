@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ParentAnnouncementsCard } from "@/components/announcements/parent";
 import { ParentDiaryCard } from "@/components/diary/parent";
 import { ParentTimetableCard } from "@/components/timetable/parent";
+import { ParentExamsCard } from "@/components/exams/parent";
 import { ParentAlerts } from "@/components/parent/api-alerts";
 import { ParentInstallCard } from "@/components/parent/pwa";
 import { ChildSwitch, PartFailed, childName, loadChild } from "@/components/parent/api-shared";
@@ -14,6 +15,7 @@ import { getT } from "@/lib/i18n";
 import { announcementsEnabled } from "@/lib/announcements/flags";
 import { diaryEnabled } from "@/lib/diary/flags";
 import { timetableEnabled } from "@/lib/timetable/flags";
+import { examsEnabled } from "@/lib/exams/flags";
 import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
 import { leaveEnabled } from "@/lib/leave/flags";
 import { formatRupees } from "@/lib/money";
@@ -37,6 +39,7 @@ export async function ApiParentHomePage({ childId }: { childId: string | undefin
       {announcementsEnabled(school) ? <ParentAnnouncementsCard childId={child.id} /> : null}
       {diaryEnabled(school) ? <ParentDiaryCard childId={child.id} /> : null}
       {timetableEnabled(school) ? <ParentTimetableCard childId={child.id} /> : null}
+      {examsEnabled(school) ? <ParentExamsCard childId={child.id} /> : null}
       {parentPwaEnabled(school) ? <ParentInstallCard slug={school.tenant.slug} schoolName={school.tenant.name} /> : null}
       <ParentAlerts home />
     </div>

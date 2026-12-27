@@ -53,6 +53,10 @@ ACADEMICS_TABLES = (
     "announcements",
     "diary_entries",
     "timetable_entries",
+    "exams",
+    "exam_grade_bands",
+    "exam_papers",
+    "exam_marks",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
 TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
@@ -229,6 +233,33 @@ async def test_academics_tables_are_isolated(
                 " end_time, subject_id, staff_id) SELECT :sec, 1, 1, '08:00', '08:40', id, :stf"
                 " FROM subjects",
                 sec=sec,
+                stf=staff,
+            )
+            exam = (
+                await q(
+                    "INSERT INTO exams (session_id, name)"
+                    " SELECT id, 'First Term' FROM academic_sessions RETURNING id"
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO exam_grade_bands (exam_id, min_percent, label) VALUES (:e, 0, 'F')",
+                e=exam,
+            )
+            paper = (
+                await q(
+                    "INSERT INTO exam_papers (exam_id, section_id, subject_id, exam_date,"
+                    " start_time, end_time, total_marks, pass_marks)"
+                    " SELECT :e, :sec, id, current_date, '09:00', '12:00', 100, 40"
+                    " FROM subjects RETURNING id",
+                    e=exam,
+                    sec=sec,
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO exam_marks (paper_id, enrollment_id, student_id,"
+                " obtained_marks, entered_by_staff_id)"
+                " SELECT :p, id, student_id, 80, :stf FROM enrollments",
+                p=paper,
                 stf=staff,
             )
             await q(

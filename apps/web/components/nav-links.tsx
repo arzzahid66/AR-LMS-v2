@@ -43,6 +43,13 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M12 7.5V12l3 2" />
     </>
   ),
+  "/parent/exams": (
+    <>
+      <path d="M6 3.5h9L19 7.5V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20z" />
+      <path d="M14.5 3.5v4.5H19" />
+      <path d="m9 15.5 2 2 4-4.5" />
+    </>
+  ),
   "/parent/announcements": (
     <>
       <path d="M3.5 11v2.5L7 14.5 9 20h2.2L9.4 14.8 20.5 18V5L7 9.5H3.5z" />
@@ -119,7 +126,8 @@ export function NavLinks({
                     "flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 font-medium leading-tight outline-none transition-colors focus-visible:bg-muted",
                     // Six sections (diary included) get 60px each at 360px: smaller labels, none clipped.
                     // Seven (timetable too) get ~51px: no side padding, so "Timetable" fits whole.
-                    items.length > 5 ? "text-[10px]" : "text-[11px]",
+                    // Eight (exams too) get 45px: 9px labels keep "Timetable"/"Results" whole.
+                    items.length > 7 ? "text-[9px]" : items.length > 5 ? "text-[10px]" : "text-[11px]",
                     items.length > 6 ? "px-0" : "px-0.5",
                     active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                   )}
@@ -127,8 +135,8 @@ export function NavLinks({
                   <span
                     className={cn(
                       "flex items-center justify-center rounded-full py-0.5 transition-colors",
-                      // The 52px active pill would overflow a ~51px seven-tab cell.
-                      items.length > 6 ? "px-2.5" : "px-3.5",
+                      // The 52px active pill would overflow a ~51px seven-tab cell (45px at eight).
+                      items.length > 7 ? "px-1.5" : items.length > 6 ? "px-2.5" : "px-3.5",
                       active ? "bg-primary text-primary-foreground" : "bg-transparent",
                     )}
                   >

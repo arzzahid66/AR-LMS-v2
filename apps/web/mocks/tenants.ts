@@ -4,7 +4,7 @@
 
 export type TenantStatus = "trial" | "active" | "suspended";
 
-export type ModuleKey = "students" | "attendance" | "fees" | "announcements" | "diary" | "timetable";
+export type ModuleKey = "students" | "attendance" | "fees" | "announcements" | "diary" | "timetable" | "exams";
 
 export type Tenant = {
   id: string;
@@ -70,6 +70,7 @@ export const mockTenants: TenantContext[] = [
       { tenant_id: AL_NOOR_ID, module_key: "announcements", enabled: false, limits: {} },
       { tenant_id: AL_NOOR_ID, module_key: "diary", enabled: false, limits: {} },
       { tenant_id: AL_NOOR_ID, module_key: "timetable", enabled: false, limits: {} },
+      { tenant_id: AL_NOOR_ID, module_key: "exams", enabled: false, limits: {} },
     ],
   },
   {
@@ -96,6 +97,7 @@ export const mockTenants: TenantContext[] = [
       { tenant_id: CITY_GRAMMAR_ID, module_key: "announcements", enabled: true, limits: {} },
       { tenant_id: CITY_GRAMMAR_ID, module_key: "diary", enabled: false, limits: {} },
       { tenant_id: CITY_GRAMMAR_ID, module_key: "timetable", enabled: false, limits: {} },
+      { tenant_id: CITY_GRAMMAR_ID, module_key: "exams", enabled: false, limits: {} },
     ],
   },
 ];

@@ -164,3 +164,26 @@ body {
   size: A4 landscape;
   margin: 8mm;
 }
+
+/* Browser-print result card / roll slip (Phase 2, components/exams/print.tsx):
+   one A4 portrait sheet in the school's colours, exact on paper. */
+.exam-sheet {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+@media print {
+  .exam-sheet {
+    page: exam;
+  }
+  /* The sheet is the whole page: no shell padding around it. */
+  main:has(.exam-sheet) {
+    padding: 0 !important;
+  }
+  body:has(.exam-sheet) {
+    background: #fff;
+  }
+}
+@page exam {
+  size: A4 portrait;
+  margin: 12mm;
+}

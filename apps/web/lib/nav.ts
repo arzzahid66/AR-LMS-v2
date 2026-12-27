@@ -21,6 +21,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "announcements", labelKey: "nav.announcements", module: "announcements", flag: "announcements" },
     { section: "diary", labelKey: "nav.diary", module: "diary", flag: "daily_diary" },
     { section: "timetable", labelKey: "nav.timetable", module: "timetable", flag: "timetable" },
+    { section: "exams", labelKey: "nav.exams", module: "exams", flag: "exams_results" },
     { section: "settings", labelKey: "nav.settings" },
   ],
   accountant: [
@@ -34,6 +35,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "announcements", labelKey: "nav.announcements", module: "announcements", flag: "announcements" },
     { section: "diary", labelKey: "nav.diary", module: "diary", flag: "daily_diary" },
     { section: "timetable", labelKey: "nav.timetable", module: "timetable", flag: "timetable" },
+    { section: "exams", labelKey: "nav.exams", module: "exams", flag: "exams_results" },
   ],
   parent: [
     { section: null, labelKey: "nav.home" },
@@ -42,6 +44,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "announcements", labelKey: "nav.announcements", module: "announcements", flag: "announcements" },
     { section: "diary", labelKey: "nav.diary", module: "diary", flag: "daily_diary" },
     { section: "timetable", labelKey: "nav.timetable", module: "timetable", flag: "timetable" },
+    { section: "exams", labelKey: "nav.exams", module: "exams", flag: "exams_results" },
   ],
 };
 

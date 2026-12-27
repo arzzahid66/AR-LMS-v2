@@ -11,6 +11,7 @@ import { announcementsEnabled } from "@/lib/announcements/flags";
 import { diaryEnabled } from "@/lib/diary/flags";
 import { canWriteDiary } from "@/lib/diary/rules";
 import { timetableEnabled } from "@/lib/timetable/flags";
+import { examsEnabled } from "@/lib/exams/flags";
 import { offlineEnabled } from "@/lib/roll-call/flags";
 import { can } from "@/lib/school/permissions";
 import { requireRole } from "@/lib/session";
@@ -48,6 +49,9 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
       : []),
     ...(timetableEnabled(school) && can(me.permissions, "timetable.view")
       ? [{ href: "/teacher/timetable", label: t("nav.timetable") }]
+      : []),
+    ...(examsEnabled(school) && (can(me.permissions, "exams.marks") || can(me.permissions, "exams.view"))
+      ? [{ href: "/teacher/exams", label: t("nav.exams") }]
       : []),
     ...(can(me.permissions, "students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
   ];
