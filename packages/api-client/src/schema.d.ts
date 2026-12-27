@@ -571,6 +571,23 @@ export interface paths {
         patch: operations["updateBranch"];
         trace?: never;
     };
+    "/api/v1/dashboard/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard Summary */
+        get: operations["getDashboardSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fees": {
         parameters: {
             query?: never;
@@ -2488,6 +2505,34 @@ export interface components {
             /** Role Key */
             role_key: string;
         };
+        /** AttendanceToday */
+        AttendanceToday: {
+            /** Absent */
+            absent: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Enrolled */
+            enrolled: number;
+            /** Half Day */
+            half_day: number;
+            /** Late */
+            late: number;
+            /** Leave */
+            leave: number;
+            /** Present */
+            present: number;
+            /** Sections Marked */
+            sections_marked: number;
+            /** Sections Total */
+            sections_total: number;
+            /** Sections Unmarked */
+            sections_unmarked: number;
+            /** Unmarked */
+            unmarked: number;
+        };
         /**
          * BaseRecord
          * @description What the sheet showed when an offline save was queued; None = not marked then.
@@ -3076,6 +3121,18 @@ export interface components {
              */
             P: number;
         };
+        /** DashboardSummary */
+        DashboardSummary: {
+            attendance_today: components["schemas"]["AttendanceToday"] | null;
+            current_session: components["schemas"]["Session"] | null;
+            fees: components["schemas"]["Fees"] | null;
+            people: components["schemas"]["People"] | null;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
         /** DaySum */
         DaySum: {
             /**
@@ -3639,6 +3696,23 @@ export interface components {
              * Format: uuid
              */
             student_id: string;
+        };
+        /** Fees */
+        Fees: {
+            /** Billed Minor */
+            billed_minor: number;
+            /** Collected Minor */
+            collected_minor: number;
+            /** Collected Today Minor */
+            collected_today_minor: number;
+            /** Defaulters Count */
+            defaulters_count: number;
+            /** Outstanding Minor */
+            outstanding_minor: number;
+            /** Overdue Minor */
+            overdue_minor: number;
+            /** Period */
+            period: string;
         };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
@@ -4843,6 +4917,13 @@ export interface components {
             /** Reverses Payment Id */
             reverses_payment_id: string | null;
         };
+        /** People */
+        People: {
+            /** Staff Active */
+            staff_active: number | null;
+            /** Students Active */
+            students_active: number | null;
+        };
         /** PhoneIn */
         PhoneIn: {
             /**
@@ -5272,6 +5353,26 @@ export interface components {
             capacity?: number | null;
             /** Name */
             name?: string | null;
+        };
+        /** Session */
+        Session: {
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
         };
         /** Sheet */
         Sheet: {
@@ -8555,6 +8656,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getDashboardSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardSummary"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied or feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown school (host not registered) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

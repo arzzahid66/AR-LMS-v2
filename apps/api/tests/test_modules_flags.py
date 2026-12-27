@@ -31,6 +31,9 @@ CORE_PREFIXES = (
     "/api/v1/academic-sessions",
     "/api/v1/roles",
     "/api/v1/users",
+    # the dashboard aggregates several modules; each block checks its own module inside.
+    # Trailing slash: a look-alike prefix (/api/v1/dashboard-admin) stays module-gated.
+    "/api/v1/dashboard/",
 )  # core: never module-gated  # login and account endpoints: core, never module-gated
 MODULES_DIR = Path(__file__).resolve().parents[1] / "app" / "modules"
 
@@ -136,6 +139,15 @@ def test_checker_catches_a_module_mounted_without_guard() -> None:
     mount_modules(test_app, [REGISTRY[0]])
     test_app.include_router(rogue, prefix="/api/v1/rogue")  # bypasses the registry
     assert unguarded_routes(test_app) == ["/api/v1/rogue"]
+    # The dashboard core exception must not stretch to a look-alike prefix.
+    lookalike = APIRouter()
+
+    @lookalike.get("/summary")
+    async def leak2() -> dict[str, str]:
+        return {}
+
+    test_app.include_router(lookalike, prefix="/api/v1/dashboard-admin")
+    assert unguarded_routes(test_app) == ["/api/v1/rogue", "/api/v1/dashboard-admin/summary"]
 
 
 def test_registry_mounts_every_module_once() -> None:

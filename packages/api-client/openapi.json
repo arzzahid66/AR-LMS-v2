@@ -352,6 +352,70 @@
         "title": "Assignment",
         "type": "object"
       },
+      "AttendanceToday": {
+        "properties": {
+          "absent": {
+            "title": "Absent",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "enrolled": {
+            "title": "Enrolled",
+            "type": "integer"
+          },
+          "half_day": {
+            "title": "Half Day",
+            "type": "integer"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "leave": {
+            "title": "Leave",
+            "type": "integer"
+          },
+          "present": {
+            "title": "Present",
+            "type": "integer"
+          },
+          "sections_marked": {
+            "title": "Sections Marked",
+            "type": "integer"
+          },
+          "sections_total": {
+            "title": "Sections Total",
+            "type": "integer"
+          },
+          "sections_unmarked": {
+            "title": "Sections Unmarked",
+            "type": "integer"
+          },
+          "unmarked": {
+            "title": "Unmarked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "enrolled",
+          "present",
+          "absent",
+          "late",
+          "leave",
+          "half_day",
+          "unmarked",
+          "sections_total",
+          "sections_marked",
+          "sections_unmarked"
+        ],
+        "title": "AttendanceToday",
+        "type": "object"
+      },
       "BaseRecord": {
         "description": "What the sheet showed when an offline save was queued; None = not marked then.",
         "properties": {
@@ -1654,6 +1718,64 @@
           }
         },
         "title": "Counts",
+        "type": "object"
+      },
+      "DashboardSummary": {
+        "properties": {
+          "attendance_today": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceToday"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Session"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fees": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fees"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "people": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/People"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "current_session",
+          "people",
+          "attendance_today",
+          "fees"
+        ],
+        "title": "DashboardSummary",
         "type": "object"
       },
       "DaySum": {
@@ -3089,6 +3211,49 @@
           "more_matches"
         ],
         "title": "FeeStudentMatch",
+        "type": "object"
+      },
+      "Fees": {
+        "properties": {
+          "billed_minor": {
+            "title": "Billed Minor",
+            "type": "integer"
+          },
+          "collected_minor": {
+            "title": "Collected Minor",
+            "type": "integer"
+          },
+          "collected_today_minor": {
+            "title": "Collected Today Minor",
+            "type": "integer"
+          },
+          "defaulters_count": {
+            "title": "Defaulters Count",
+            "type": "integer"
+          },
+          "outstanding_minor": {
+            "title": "Outstanding Minor",
+            "type": "integer"
+          },
+          "overdue_minor": {
+            "title": "Overdue Minor",
+            "type": "integer"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "billed_minor",
+          "collected_minor",
+          "collected_today_minor",
+          "outstanding_minor",
+          "overdue_minor",
+          "defaulters_count"
+        ],
+        "title": "Fees",
         "type": "object"
       },
       "ForgotPasswordRequest": {
@@ -6147,6 +6312,38 @@
         "title": "PaymentLine",
         "type": "object"
       },
+      "People": {
+        "properties": {
+          "staff_active": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Active"
+          },
+          "students_active": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Students Active"
+          }
+        },
+        "required": [
+          "students_active",
+          "staff_active"
+        ],
+        "title": "People",
+        "type": "object"
+      },
       "PhoneIn": {
         "properties": {
           "auth": {
@@ -7252,6 +7449,37 @@
           }
         },
         "title": "SectionUpdate",
+        "type": "object"
+      },
+      "Session": {
+        "properties": {
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "starts_on",
+          "ends_on"
+        ],
+        "title": "Session",
         "type": "object"
       },
       "Sheet": {
@@ -13522,6 +13750,57 @@
         "summary": "Update Branch",
         "tags": [
           "core"
+        ]
+      }
+    },
+    "/api/v1/dashboard/summary": {
+      "get": {
+        "operationId": "getDashboardSummary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied or feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown school (host not registered)"
+          }
+        },
+        "summary": "Get Dashboard Summary",
+        "tags": [
+          "dashboard"
         ]
       }
     },

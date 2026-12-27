@@ -6,6 +6,8 @@ import { logout } from "@/lib/auth/actions";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
+import { adminDashboardEnabled } from "@/lib/dashboard/flags";
+import { canSeeDashboard } from "@/lib/dashboard/summary";
 import { attendanceHref, settingsItems } from "@/lib/school/permissions";
 import { requireRole } from "@/lib/session";
 import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
@@ -38,6 +40,8 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
   const staffDay = has("staff.view") && enabledModules(school).includes("attendance");
   const menu = [
     { href: "/home", label: t("nav.home") },
+    // The dashboard link exists only with its flag, for logins the summary API will answer.
+    ...(adminDashboardEnabled(school) && canSeeDashboard(me.permissions) ? [{ href: "/admin", label: t("nav.dashboard") }] : []),
     ...(has("students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
     ...(has("academics.view") ? [{ href: "/admin/academics", label: t("nav.academics") }] : []),
     ...(attendance ? [{ href: attendance, label: t("nav.attendance") }] : []),

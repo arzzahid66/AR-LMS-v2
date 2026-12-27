@@ -15,6 +15,8 @@ import { attendanceHref, settingsItems } from "@/lib/school/permissions";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
 import { MyProfileLink } from "@/components/students/staff-profile-page";
 import { MyClassesLink } from "@/components/students/my-classes-page";
+import { adminDashboardEnabled } from "@/lib/dashboard/flags";
+import { canSeeDashboard } from "@/lib/dashboard/summary";
 import { staffProfileEnabled, teachingAssignmentsEnabled } from "@/lib/students/flags";
 import { getCurrentTenant, isApiMode } from "@/lib/tenant";
 
@@ -47,6 +49,11 @@ export default async function HomePage() {
         <Card>
           <CardTitle>{t("auth.home.signedInAs", { username: me.username })}</CardTitle>
           <CardDescription>{t("auth.home.menusSoon")}</CardDescription>
+          {adminDashboardEnabled(school) && canSeeDashboard(me.permissions) ? (
+            <Link href="/admin" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
+              {t("nav.dashboard")}
+            </Link>
+          ) : null}
           {attendance ? (
             <Link href={attendance} className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
               {t("nav.attendance")}
