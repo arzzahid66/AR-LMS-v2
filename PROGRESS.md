@@ -54,6 +54,13 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-27: Phase 2 exams & result cards merged + deployed (`develop`)
+- QA READY head `796d7e5` fast-forward merged into `develop` and snapshot-pushed to GitHub `arzzahid66/AR-LMS-v2` `develop` (`4d44be7`, 64 files; untracked `apps/web/AGENTS.md` and PNG screenshots excluded) for the Vercel redeploy. `main`/source repo untouched.
+- Neon migration 0036 applied BEFORE the code deploy (offline-generated SQL over HTTPS, one transaction, guarded on 0035) and verified: `alembic_version` 0035 → 0036, `exams`/`exam_grade_bands`/`exam_papers`/`exam_marks` RLS enabled+forced with `tenant_isolation` policy, audit triggers, `fss_app` SELECT/INSERT/column-UPDATE/DELETE (bands: no UPDATE), role backfill correct on both live schools (admin/principal view+manage+marks, teacher view+marks), 0 rows in all four tables.
+- Flag/module stay OFF: `exams_results` stage `off`, 0 pilots, no `exams` tenant_modules row anywhere. No pilot enabled; owner testing undisturbed.
+- Live verified after redeploy: API `/`, `/health`, `/health/db` 200 ok; `GET /api/v1/exams` unauthenticated 401 (route deployed, was 404 before push); `/api/v1/tenant` modules/flags contain no `exams`/`exams_results`; school login (`ar-lms-web.vercel.app/login?school=test-school`) 200 with no Exams link, Super Admin login (`ar-lms-admin.vercel.app/platform/login`) 200.
+- Screenshots: `~/workspace/AR-LMS-v2-screenshots/phase2-exams-results/` 01-16. Next: owner pilot decision (enable module + flag for one school when ready; security owner-decision low: view-holder unpublished preview / school-wide exam listing).
+
 ### 2026-12-27: Phase 2 exams & result cards QA re-run (`feature/phase2-exams-results`)
 - QA **READY FOR OWNER** on head ef217bd (fix 5327d28, security re-check PASS): e2e-api spec 51 **8 passed** (production build, 360px, local portable Postgres only, stale API restarted onto HEAD first) — flag off → pilot al-noor → office exam/date sheet, duplicate 409, over-total refused, bulk marks + absent → teacher scoped to assigned paper → parent nothing before publish, office print preview 1 page A4 → publish lock, 137/150 91.33% A+ 1st, parent own-child only → 8-tab bottom bar whole → sibling direct result-card + roll-slip now 404 while published, unpublish hides, delete, flag off hides everything.
 - Restore verified by before/after SQL snapshot: exams_results/timetable/daily_diary/announcements/parent_pwa off, 0 pilots, al-noor modules attendance/fees/students (4 disabled module rows the spec left were deleted), 0 exams/QA users/assignments, staff link restored. Not pushed/merged; Neon untouched. Handoff: `docs/handoffs/phase2-exams-results.md`.

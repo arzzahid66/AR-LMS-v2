@@ -231,3 +231,19 @@
 - Security owner-decision low unchanged (view-holder unpublished preview /
   school-wide exam listing). Next: owner merge/pilot decisions (pilot =
   module `exams` + flag `exams_results` for one school).
+
+## Release (2026-12-27, develop)
+- QA READY `796d7e5` fast-forward merged into `develop`; snapshot-pushed to
+  GitHub AR-LMS-v2 `develop` `4d44be7` (64 files, excl. untracked
+  `apps/web/AGENTS.md` + PNG screenshots). `main`/source untouched.
+- Neon 0036 applied before deploy (offline-generated SQL over HTTPS, guarded
+  0035 → 0036, one transaction): `exams`/`exam_grade_bands`/`exam_papers`/
+  `exam_marks` RLS forced + tenant_isolation, audit triggers, fss_app
+  SELECT/INSERT/column-UPDATE/DELETE (bands no UPDATE), role backfill
+  verified both live schools (admin/principal view+manage+marks, teacher
+  view+marks), `exams_results` off, 0 pilots, no module row anywhere, 0 rows.
+- Live: API `/` `/health` `/health/db` 200; `/api/v1/exams` unauth 401
+  (was 404); `/api/v1/tenant` has no `exams`/`exams_results`; school login
+  (test-school) + Super Admin login 200, no Exams link on the login page.
+- Next: owner pilot decision only (security owner-decision low above).
+  Screenshots `~/workspace/AR-LMS-v2-screenshots/phase2-exams-results/` 01-16.
