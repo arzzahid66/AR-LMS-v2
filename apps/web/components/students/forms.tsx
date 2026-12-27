@@ -265,7 +265,7 @@ export function EnrollForm({ studentId, sections, current }: { studentId: string
 
 // ---- staff ------------------------------------------------------------------------------------
 
-export function NewStaffForm({ branches, users, showShift }: { branches: Option[]; users: Option[]; showShift?: boolean }) {
+export function NewStaffForm({ branches, users, showShift, showProfileFields }: { branches: Option[]; users: Option[]; showShift?: boolean; showProfileFields?: boolean }) {
   const t = getT();
   const schema = useMemo(() => staffSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createStaff, schema);
@@ -281,6 +281,14 @@ export function NewStaffForm({ branches, users, showShift }: { branches: Option[
           <AuthInput name="cnic" id="sf-cnic" inputMode="numeric" label={t("acd.staff.cnic")} defaultValue={v.cnic} error={errors.cnic} autoComplete="off" />
           <AuthInput name="joined_on" id="sf-joined" type="date" label={t("acd.staff.joined")} defaultValue={v.joined_on} error={errors.joined_on} />
         </div>
+        {showProfileFields ? (
+          <>
+            <AuthInput name="email" id="sf-email" type="email" inputMode="email" label={t("acd.staff.email")} defaultValue={v.email} error={errors.email} autoComplete="off" />
+            <FormField id="sf-address" label={t("acd.staff.address")} error={errors.address}>
+              <textarea name="address" rows={3} maxLength={500} defaultValue={v.address} className={`${fieldClass} py-2`} {...fieldAria("sf-address", errors.address)} />
+            </FormField>
+          </>
+        ) : null}
         {showShift ? <ShiftInputs prefix="sf" values={v} errors={errors} /> : null}
         <Select id="sf-branch" name="branch_id" label={t("acd.setup.branch")} options={branches} value={v.branch_id ?? branches[0]?.id} error={errors.branch_id} />
         <AuthInput name="employee_no" id="sf-emp" label={t("acd.staff.employeeNo")} defaultValue={v.employee_no} error={errors.employee_no} hint={t("acd.staff.employeeHint")} autoComplete="off" />

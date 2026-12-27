@@ -1301,6 +1301,30 @@
         "title": "ClassTeacher",
         "type": "object"
       },
+      "ClassTeacherOf": {
+        "properties": {
+          "class_name": {
+            "title": "Class Name",
+            "type": "string"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "section_name": {
+            "title": "Section Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section_id",
+          "section_name",
+          "class_name"
+        ],
+        "title": "ClassTeacherOf",
+        "type": "object"
+      },
       "ClassUpdate": {
         "properties": {
           "level_order": {
@@ -7365,6 +7389,18 @@
       },
       "StaffCreate": {
         "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
           "branch_id": {
             "format": "uuid",
             "title": "Branch Id",
@@ -7393,6 +7429,18 @@
               }
             ],
             "title": "Designation"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "employee_no": {
             "anyOf": [
@@ -7756,7 +7804,8 @@
         "title": "StaffLeaveRequests",
         "type": "object"
       },
-      "StaffOut": {
+      "StaffListOut": {
+        "description": "The lean list row: no address, no class-teacher summary.",
         "properties": {
           "branch_id": {
             "format": "uuid",
@@ -7784,6 +7833,17 @@
               }
             ],
             "title": "Designation"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "employee_no": {
             "title": "Employee No",
@@ -7875,10 +7935,162 @@
           "designation",
           "cnic",
           "phone",
+          "email",
           "joined_on",
           "status",
           "shift_start",
           "shift_end"
+        ],
+        "title": "StaffListOut",
+        "type": "object"
+      },
+      "StaffOut": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "branch_id": {
+            "format": "uuid",
+            "title": "Branch Id",
+            "type": "string"
+          },
+          "cnic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnic"
+          },
+          "designation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Designation"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "employee_no": {
+            "title": "Employee No",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "joined_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joined On"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "shift_end": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift End"
+          },
+          "shift_start": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Start"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "branch_id",
+          "employee_no",
+          "name",
+          "designation",
+          "cnic",
+          "phone",
+          "email",
+          "joined_on",
+          "status",
+          "shift_start",
+          "shift_end",
+          "address"
         ],
         "title": "StaffOut",
         "type": "object"
@@ -7887,7 +8099,7 @@
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/StaffOut"
+              "$ref": "#/components/schemas/StaffListOut"
             },
             "title": "Items",
             "type": "array"
@@ -7912,6 +8124,182 @@
           "page_size"
         ],
         "title": "StaffPage",
+        "type": "object"
+      },
+      "StaffProfile": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "branch_id": {
+            "format": "uuid",
+            "title": "Branch Id",
+            "type": "string"
+          },
+          "branch_name": {
+            "title": "Branch Name",
+            "type": "string"
+          },
+          "class_teacher_of": {
+            "items": {
+              "$ref": "#/components/schemas/ClassTeacherOf"
+            },
+            "title": "Class Teacher Of",
+            "type": "array"
+          },
+          "cnic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnic"
+          },
+          "designation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Designation"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "employee_no": {
+            "title": "Employee No",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "joined_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joined On"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "shift_end": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift End"
+          },
+          "shift_start": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Start"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "branch_id",
+          "employee_no",
+          "name",
+          "designation",
+          "cnic",
+          "phone",
+          "email",
+          "joined_on",
+          "status",
+          "shift_start",
+          "shift_end",
+          "address",
+          "branch_name",
+          "username",
+          "class_teacher_of"
+        ],
+        "title": "StaffProfile",
         "type": "object"
       },
       "StaffRecord": {
@@ -8363,6 +8751,18 @@
       },
       "StaffUpdate": {
         "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
           "branch_id": {
             "anyOf": [
               {
@@ -8398,6 +8798,18 @@
               }
             ],
             "title": "Designation"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "employee_no": {
             "anyOf": [
@@ -21097,6 +21509,69 @@
         ]
       }
     },
+    "/api/v1/students/staff/me": {
+      "get": {
+        "description": "Own linked record only, read-only, unmasked. No id is accepted, so there is\nnothing to enumerate; unlinked logins (incl. parents) get 403 from require_staff.",
+        "operationId": "getMyStaffProfile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied or module off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also outside your branches)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict (duplicate or in use)"
+          }
+        },
+        "summary": "Get My Staff Profile",
+        "tags": [
+          "students: people",
+          "students: staff"
+        ]
+      }
+    },
     "/api/v1/students/staff/{staff_id}": {
       "get": {
         "operationId": "getStaff",
@@ -21117,7 +21592,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StaffOut"
+                  "$ref": "#/components/schemas/StaffProfile"
                 }
               }
             },

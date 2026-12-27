@@ -24,6 +24,14 @@ const cnic = (t: Translate) =>
     .string()
     .trim()
     .refine((v) => v === "" || /^\d{5}-?\d{7}-?\d$/.test(v), t("acd.err.cnic"));
+// Optional; a gentle shape check only (the API checks length). Absent (flag-off form) counts as empty.
+const email = (t: Translate) =>
+  z
+    .string()
+    .trim()
+    .max(254, t("acd.err.tooLong", { max: "254" }))
+    .refine((v) => v === "" || /^[^\s@*]+@[^\s@*]+\.[^\s@*]+$/.test(v), t("acd.err.email"))
+    .default("");
 const date = (t: Translate) =>
   z
     .string()
@@ -149,6 +157,8 @@ export function staffSchema(t: Translate) {
     name: text(t, 200, t("acd.err.staffName")),
     designation: text(t, 100),
     phone: phone(t),
+    email: email(t),
+    address: text(t, 500).default(""),
     cnic: cnic(t),
     joined_on: date(t),
     employee_no: text(t, 40),
@@ -156,6 +166,11 @@ export function staffSchema(t: Translate) {
     user_id: z.string(),
     ...shiftFields,
   }).superRefine(shiftOrder(t));
+}
+
+/** Editing a staff profile: the same fields as adding one (status is its own confirmed action). */
+export function staffEditSchema(t: Translate) {
+  return staffSchema(t);
 }
 
 // Absent when the form hides them (attendance module off).

@@ -13,6 +13,8 @@ import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
 import { attendanceHref, settingsItems } from "@/lib/school/permissions";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
+import { MyProfileLink } from "@/components/students/staff-profile-page";
+import { staffProfileEnabled } from "@/lib/students/flags";
 import { getCurrentTenant, isApiMode } from "@/lib/tenant";
 
 // API mode (M1 slice 1): the signed-in landing page, from GET /auth/me. Role areas come in slice 2.
@@ -67,6 +69,14 @@ export default async function HomePage() {
               <MyLeaveLink
                 href="/admin/my-leave"
                 className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+              />
+            </Suspense>
+          ) : null}
+          {staffProfileEnabled(school) ? (
+            <Suspense fallback={null}>
+              <MyProfileLink
+                href="/admin/my-profile"
+                className="mt-4 flex min-h-11 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
               />
             </Suspense>
           ) : null}

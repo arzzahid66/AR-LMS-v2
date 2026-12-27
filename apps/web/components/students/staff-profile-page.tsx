@@ -1,0 +1,129 @@
+import Link from "next/link";
+import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { ActionButton } from "@/components/school/action-button";
+import { StaffProfileEditor } from "@/components/students/staff-profile-form";
+import { StaffProfileView } from "@/components/students/staff-profile-view";
+import { Card, CardDescription } from "@/components/ui/card";
+import { getT } from "@/lib/i18n";
+import { settingsUser } from "@/lib/school/access";
+import { scall, signal } from "@/lib/school/api";
+import { branchChoices, can } from "@/lib/school/permissions";
+import { setStaffStatus } from "@/lib/students/actions";
+import { isMaskedProfile } from "@/lib/students/staff-profile";
+import { enabledModules, getCurrentTenant } from "@/lib/tenant";
+
+/** Office view of one staff profile (flag `staff_profile` checked by the route). Editing needs
+ *  staff.manage — and never on a masked profile (manage in another branch only), so masked
+ *  values can never be saved back over the real record. The API re-checks everything. */
+export async function StaffProfilePage({ staffId }: { staffId: string }) {
+  const t = getT();
+  const me = await settingsUser(`/admin/staff/${staffId}`);
+  if (!can(me.permissions, "staff.view")) return <NoAccess />;
+  const r = await scall((c) =>
+    c.GET("/api/v1/students/staff/{staff_id}", { params: { path: { staff_id: staffId } }, cache: "no-store", signal: signal() }),
+  );
+  if (r.kind !== "ok") return <LoadProblem result={r} />;
+  const profile = r.data;
+  const showShift = enabledModules(await getCurrentTenant()).includes("attendance");
+  const canEdit = can(me.permissions, "staff.manage") && !isMaskedProfile(profile);
+  const back = { href: "/admin/staff", label: t("acd.staff.title") };
+
+  if (!canEdit) {
+    return (
+      <div className="flex max-w-3xl flex-col gap-4">
+        <PageHeader title={t("acd.staff.profile")} back={back} />
+        <StaffProfileView profile={profile} showShift={showShift} />
+      </div>
+    );
+  }
+
+  const [branches, users] = await Promise.all([
+    can(me.permissions, "branches.view") ? scall((c) => c.GET("/api/v1/branches", { cache: "no-store", signal: signal() })) : null,
+    can(me.permissions, "users.view") ? scall((c) => c.GET("/api/v1/users", { cache: "no-store", signal: signal() })) : null,
+  ]);
+  const branchList =
+    branches?.kind === "ok"
+      ? branchChoices(me.allowed_branch_ids, branches.data.filter((b) => b.is_active || b.id === profile.branch_id)).map((b) => ({ id: b.id, name: b.name }))
+      : [];
+  // Without branches.view the branch cannot be changed here, but the form still needs its current value.
+  const branchOptions = branchList.some((b) => b.id === profile.branch_id) ? branchList : [{ id: profile.branch_id, name: profile.branch_name }, ...branchList];
+  const userList = users?.kind === "ok" ? users.data.filter((u) => u.status === "active").map((u) => ({ id: u.id, name: u.username })) : [];
+  if (profile.user_id && profile.username && !userList.some((u) => u.id === profile.user_id)) {
+    userList.push({ id: profile.user_id, name: profile.username });
+  }
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-4">
+      <PageHeader title={t("acd.staff.profile")} back={back} />
+      <StaffProfileEditor profile={profile} branches={branchOptions} users={userList} showShift={showShift} />
+      <Card className="flex flex-col gap-2">
+        <p className="text-sm text-muted-foreground">{t("acd.staff.status")}: {t(`acd.status.${profile.status}`)}</p>
+        <ActionButton
+          action={setStaffStatus}
+          fields={{ staff_id: profile.id, status: profile.status === "active" ? "inactive" : "active" }}
+          label={profile.status === "active" ? t("acd.staff.deactivate") : t("acd.staff.activate")}
+          variant="ghost"
+          confirm
+        />
+      </Card>
+    </div>
+  );
+}
+
+/** One's own staff profile, read-only (`base` = the area this login came from). An unlinked
+ *  login gets a friendly message, not an error page. */
+export async function MyStaffProfilePage({ base }: { base: "/admin/my-profile" | "/teacher/my-profile" }) {
+  const t = getT();
+  const r = await scall((c) => c.GET("/api/v1/students/staff/me", { cache: "no-store", signal: signal() }));
+  const header = (
+    <PageHeader
+      title={t("acd.staff.myProfile")}
+      back={base === "/teacher/my-profile" ? { href: "/teacher", label: t("slv.backTeacher") } : { href: "/home", label: t("slv.backHome") }}
+    />
+  );
+  if (r.kind === "forbidden") {
+    return (
+      <div className="flex max-w-3xl flex-col gap-4">
+        {header}
+        <Card role="alert">
+          <CardDescription>{t("acd.staff.notLinked")}</CardDescription>
+        </Card>
+      </div>
+    );
+  }
+  if (r.kind !== "ok") {
+    return (
+      <div className="flex max-w-3xl flex-col gap-4">
+        {header}
+        <LoadProblem result={r} />
+      </div>
+    );
+  }
+  const showShift = enabledModules(await getCurrentTenant()).includes("attendance");
+  return (
+    <div className="flex max-w-3xl flex-col gap-4">
+      {header}
+      <StaffProfileView profile={r.data} showShift={showShift} self />
+    </div>
+  );
+}
+
+/** The way to one's own profile, beside the my-leave link. Hidden when this login has no
+ *  linked staff record (the API says so), so nobody is led to a dead end. */
+export async function MyProfileLink({ href, className }: { href: string; className?: string }) {
+  const t = getT();
+  const r = await scall((c) => c.GET("/api/v1/students/staff/me", { cache: "no-store", signal: signal() }));
+  if (r.kind === "forbidden") return null;
+  if (className) {
+    return (
+      <Link href={href} className={className}>
+        {t("acd.staff.myProfile")}
+      </Link>
+    );
+  }
+  return (
+    <Link href={href} className="flex min-h-11 flex-col gap-1 rounded-xl border bg-card p-4 text-card-foreground shadow-sm hover:bg-muted">
+      <span className="min-w-0 break-words font-semibold">{t("acd.staff.myProfile")}</span>
+    </Link>
+  );
+}

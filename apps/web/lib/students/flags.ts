@@ -5,3 +5,8 @@ import { enabledModules } from "@/lib/tenant";
 export function registrationWizardEnabled(school: ShellTenant): boolean {
   return school.feature_flags.includes("registration_wizard") && enabledModules(school).includes("students");
 }
+
+/** Staff profile pages exist only with the flag and the students module (M2). Flag off = today's list/add screens. */
+export function staffProfileEnabled(school: ShellTenant): boolean {
+  return school.feature_flags.includes("staff_profile") && enabledModules(school).includes("students");
+}

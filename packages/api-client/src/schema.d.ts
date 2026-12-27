@@ -1932,6 +1932,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/staff/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Staff Profile
+         * @description Own linked record only, read-only, unmasked. No id is accepted, so there is
+         *     nothing to enumerate; unlinked logins (incl. parents) get 403 from require_staff.
+         */
+        get: operations["getMyStaffProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students/staff/{staff_id}": {
         parameters: {
             query?: never;
@@ -2815,6 +2836,18 @@ export interface components {
         ClassTeacher: {
             /** Staff Id */
             staff_id: string | null;
+        };
+        /** ClassTeacherOf */
+        ClassTeacherOf: {
+            /** Class Name */
+            class_name: string;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Section Name */
+            section_name: string;
         };
         /** ClassUpdate */
         ClassUpdate: {
@@ -5223,6 +5256,8 @@ export interface components {
         };
         /** StaffCreate */
         StaffCreate: {
+            /** Address */
+            address?: string | null;
             /**
              * Branch Id
              * Format: uuid
@@ -5232,6 +5267,8 @@ export interface components {
             cnic?: string | null;
             /** Designation */
             designation?: string | null;
+            /** Email */
+            email?: string | null;
             /** Employee No */
             employee_no?: string | null;
             /** Joined On */
@@ -5364,8 +5401,11 @@ export interface components {
             /** Waiting */
             waiting: number;
         };
-        /** StaffOut */
-        StaffOut: {
+        /**
+         * StaffListOut
+         * @description The lean list row: no address, no class-teacher summary.
+         */
+        StaffListOut: {
             /**
              * Branch Id
              * Format: uuid
@@ -5375,6 +5415,48 @@ export interface components {
             cnic: string | null;
             /** Designation */
             designation: string | null;
+            /** Email */
+            email: string | null;
+            /** Employee No */
+            employee_no: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Joined On */
+            joined_on: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Shift End */
+            shift_end: string | null;
+            /** Shift Start */
+            shift_start: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "inactive";
+            /** User Id */
+            user_id: string | null;
+        };
+        /** StaffOut */
+        StaffOut: {
+            /** Address */
+            address: string | null;
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /** Cnic */
+            cnic: string | null;
+            /** Designation */
+            designation: string | null;
+            /** Email */
+            email: string | null;
             /** Employee No */
             employee_no: string;
             /**
@@ -5403,13 +5485,59 @@ export interface components {
         /** StaffPage */
         StaffPage: {
             /** Items */
-            items: components["schemas"]["StaffOut"][];
+            items: components["schemas"]["StaffListOut"][];
             /** Page */
             page: number;
             /** Page Size */
             page_size: number;
             /** Total */
             total: number;
+        };
+        /** StaffProfile */
+        StaffProfile: {
+            /** Address */
+            address: string | null;
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /** Branch Name */
+            branch_name: string;
+            /** Class Teacher Of */
+            class_teacher_of: components["schemas"]["ClassTeacherOf"][];
+            /** Cnic */
+            cnic: string | null;
+            /** Designation */
+            designation: string | null;
+            /** Email */
+            email: string | null;
+            /** Employee No */
+            employee_no: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Joined On */
+            joined_on: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Shift End */
+            shift_end: string | null;
+            /** Shift Start */
+            shift_start: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "inactive";
+            /** User Id */
+            user_id: string | null;
+            /** Username */
+            username: string | null;
         };
         /** StaffRecord */
         StaffRecord: {
@@ -5574,12 +5702,16 @@ export interface components {
         };
         /** StaffUpdate */
         StaffUpdate: {
+            /** Address */
+            address?: string | null;
             /** Branch Id */
             branch_id?: string | null;
             /** Cnic */
             cnic?: string | null;
             /** Designation */
             designation?: string | null;
+            /** Email */
+            email?: string | null;
             /** Employee No */
             employee_no?: string | null;
             /** Joined On */
@@ -14373,6 +14505,62 @@ export interface operations {
             };
         };
     };
+    getMyStaffProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied or module off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also outside your branches) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict (duplicate or in use) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getStaff: {
         parameters: {
             query?: never;
@@ -14390,7 +14578,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StaffOut"];
+                    "application/json": components["schemas"]["StaffProfile"];
                 };
             };
             /** @description Missing, invalid or other-school access token */

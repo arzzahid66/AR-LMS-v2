@@ -10,7 +10,7 @@ import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, scall, type SResult } from "@/lib/school/api";
 import { schoolErrorKey } from "@/lib/school/errors";
 import { studentsErrorKey } from "@/lib/students/errors";
-import { classSchema, enrollSchema, sectionSchema, shiftSchema, staffSchema, studentEditSchema, studentSchema, subjectSchema } from "@/lib/students/schemas";
+import { classSchema, enrollSchema, sectionSchema, shiftSchema, staffEditSchema, staffSchema, studentEditSchema, studentSchema, subjectSchema } from "@/lib/students/schemas";
 import { isApiMode } from "@/lib/tenant";
 import { writeProblemKey, writeSignal } from "@/lib/school/write";
 
@@ -255,7 +255,7 @@ export async function enrollStudent(_prev: AuthFormState, fd: FormData): Promise
 
 export async function createStaff(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const raw = names(fd, ["name", "designation", "phone", "cnic", "joined_on", "employee_no", "branch_id", "user_id", "shift_start", "shift_end"]);
+  const raw = names(fd, ["name", "designation", "phone", "email", "address", "cnic", "joined_on", "employee_no", "branch_id", "user_id", "shift_start", "shift_end"]);
   const parsed = staffSchema(getT()).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const v = parsed.data;
@@ -269,6 +269,8 @@ export async function createStaff(_prev: AuthFormState, fd: FormData): Promise<A
         branch_id: branch,
         designation: orNull(v.designation),
         phone: orNull(v.phone),
+        email: orNull(v.email),
+        address: orNull(v.address),
         cnic: orNull(v.cnic),
         joined_on: orNull(v.joined_on),
         employee_no: orNull(v.employee_no),
@@ -311,4 +313,41 @@ export async function setStaffStatus(_prev: AuthFormState, fd: FormData): Promis
     c.PATCH("/api/v1/students/staff/{staff_id}", { params: { path: { staff_id: id } }, body: { status }, signal: writeSignal() }),
   );
   return r.kind === "ok" ? done() : failure(r);
+}
+
+/** Edit every profile field in one save (staff.manage in branch; the API re-checks, incl. branch moves).
+ *  An empty box clears the field, except employee_no: empty there keeps the current number. */
+export async function updateStaffProfile(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const id = asId(field(fd, "staff_id"));
+  const raw = names(fd, ["name", "designation", "phone", "email", "address", "cnic", "joined_on", "employee_no", "branch_id", "user_id", "shift_start", "shift_end"]);
+  const parsed = staffEditSchema(getT()).safeParse(raw);
+  if (!id) return generic();
+  if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
+  const v = parsed.data;
+  const branch = asId(v.branch_id);
+  const user = asId(v.user_id);
+  if (!branch || (v.user_id && !user)) return generic();
+  const r = await scall((c) =>
+    c.PATCH("/api/v1/students/staff/{staff_id}", {
+      params: { path: { staff_id: id } },
+      body: {
+        name: v.name,
+        branch_id: branch,
+        designation: orNull(v.designation),
+        phone: orNull(v.phone),
+        email: orNull(v.email),
+        address: orNull(v.address),
+        cnic: orNull(v.cnic),
+        joined_on: orNull(v.joined_on),
+        ...(v.employee_no ? { employee_no: v.employee_no } : {}),
+        // Only touch the login / shift when the form actually showed them (permission/module):
+        // a hidden empty box must never unlink a login or clear shift times.
+        ...(field(fd, "user_shown") === "1" ? { user_id: user } : {}),
+        ...(field(fd, "shift_shown") === "1" ? { shift_start: orNull(v.shift_start), shift_end: orNull(v.shift_end) } : {}),
+      },
+      signal: writeSignal(),
+    }),
+  );
+  return r.kind === "ok" ? done() : failure(r, raw);
 }
