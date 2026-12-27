@@ -42,3 +42,8 @@ No object storage exists yet, so the optimised logo bytes live in the DB: migrat
 - SVG logo PNG icons (192/512/maskable, fee PDF) are the monogram, not a rasterised SVG — needs a rasteriser (cairosvg/resvg) decision.
 - DB storage is the interim R5.5 exception above; HD images still need object storage.
 - Upload body is read inside the request transaction (capped at 512 KB while streaming); the body-first gate pattern used by student import was not adopted for this core route.
+
+## Release (2026-12-27)
+- Same release as salaries & expenses: merged to `develop` (head `edd5ef1`), snapshot-pushed to GitHub `arzzahid66/AR-LMS-v2` `develop` (`6e64c28`); `main`/source repo untouched.
+- Neon migration 0038 applied before the deploy in the same guarded transaction as 0037 (offline SQL over HTTPS, 0036 → 0038), verified: `tenant_logo` RLS enable+force + `tenant_isolation`, audit stamp + metadata-only audit triggers, SELECT/INSERT/UPDATE/DELETE for `fss_app` and `fss_platform`, 0 rows (no logo uploaded yet).
+- Core branding, no flag/module. Live: tenant `logo_url`/`logo_content_type` null, `GET /api/v1/tenant/logo` + web `/branding/logo` 404 `no logo` (monogram fallback), manifest icon 192 PNG 200, test-school login 200 with TS monogram and no demo text. Upload in school Settings → Branding & colours or Super Admin per-school branding card.
