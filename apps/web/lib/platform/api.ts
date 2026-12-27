@@ -4,6 +4,9 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createPlatformClient, type PlatformClient, type platformComponents } from "@fss/api-client";
 import { cookieSecure } from "@/lib/auth/cookies";
+import { currentClientIp } from "@/lib/client-ip-server";
+import { platformInternalHeaders } from "@/lib/internal-tenant";
+import { retryAfterSeconds } from "@/lib/retry-after";
 import { PLATFORM_ACCESS_COOKIE, PLATFORM_CHALLENGE_COOKIE, accessCookie, challengeCookie, clearedPlatformCookies } from "@/lib/platform/cookies";
 
 // Server-side Super Admin API calls (`PLATFORM_API_URL`, never exposed to browser JS). The token lives only in
@@ -21,10 +24,12 @@ export const TIMEOUT_MS = 5000;
 export const signal = () => AbortSignal.timeout(TIMEOUT_MS);
 export const platformApiUrl = () => process.env.PLATFORM_API_URL;
 
-export function platformClient(token?: string): PlatformClient | null {
+export function platformClient(token?: string, clientIp?: string): PlatformClient | null {
   const url = platformApiUrl();
   if (!url) return null;
-  return createPlatformClient(url, token ? { Authorization: `Bearer ${token}` } : {});
+  // M6: secret + visitor IP (server-only) so per-IP login limits see the visitor.
+  const internal = platformInternalHeaders(process.env, clientIp);
+  return createPlatformClient(url, token ? { ...internal, Authorization: `Bearer ${token}` } : internal);
 }
 
 export async function setAccessCookie(token: string, expiresIn: number) {
@@ -53,7 +58,7 @@ export type AdminSession =
 export const getAdminSession = cache(async (): Promise<AdminSession> => {
   const token = await readCookie(PLATFORM_ACCESS_COOKIE);
   if (!token) return { kind: "none" };
-  const client = platformClient(token);
+  const client = platformClient(token, await currentClientIp());
   if (!client) return { kind: "unavailable" };
   try {
     const { data, response } = await client.GET("/platform/v1/auth/me", { cache: "no-store", signal: signal() });
@@ -83,7 +88,7 @@ export type CallResult<T> =
   | { kind: "ok"; data: T }
   | { kind: "not_found" }
   | { kind: "invalid"; detail: string } // 409 / 422 / 400: the API's message
-  | { kind: "locked" } // 429
+  | { kind: "locked"; retryAfter?: number | null } // 429
   | { kind: "unavailable" };
 
 type Raw<T> = { data?: T; error?: unknown; response: Response };
@@ -91,7 +96,7 @@ type Raw<T> = { data?: T; error?: unknown; response: Response };
 /** One authenticated call. 401 / 403 -> login. Never throws on network errors (returns "unavailable"). */
 export async function pcall<T>(run: (client: PlatformClient) => Promise<Raw<T>>): Promise<CallResult<T>> {
   const token = await readCookie(PLATFORM_ACCESS_COOKIE);
-  const client = token ? platformClient(token) : null;
+  const client = token ? platformClient(token, await currentClientIp()) : null;
   if (!client) redirect("/platform/login");
   let res: Raw<T>;
   try {
@@ -103,7 +108,7 @@ export async function pcall<T>(run: (client: PlatformClient) => Promise<Raw<T>>)
   if (res.data !== undefined && res.response.ok) return { kind: "ok", data: res.data };
   if (status === 401 || status === 403) redirect("/platform/login?expired=1");
   if (status === 404) return { kind: "not_found" };
-  if (status === 429) return { kind: "locked" };
+  if (status === 429) return { kind: "locked", retryAfter: retryAfterSeconds(res.response.headers) };
   if (status === 400 || status === 409 || status === 422) return { kind: "invalid", detail: errorDetail(res.error) };
   if (res.response.ok) return { kind: "ok", data: undefined as T }; // 204
   return { kind: "unavailable" };

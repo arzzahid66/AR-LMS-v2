@@ -13883,7 +13883,7 @@
     },
     "/api/v1/auth/forgot-password": {
       "post": {
-        "description": "Always 202 with the same message, whether or not the username exists.",
+        "description": "Always 202 with the same message, whether or not the username exists -\nand whether or not the request is rate limited.",
         "operationId": "forgotPassword",
         "requestBody": {
           "content": {

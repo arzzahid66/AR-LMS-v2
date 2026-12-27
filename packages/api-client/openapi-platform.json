@@ -1524,7 +1524,7 @@
             },
             "description": "Validation Error"
           },
-          "429": {
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1532,7 +1532,7 @@
                 }
               }
             },
-            "description": "Account temporarily locked"
+            "description": "Too many sign-ins at once (see Retry-After)"
           }
         },
         "summary": "Login",
@@ -1632,7 +1632,7 @@
             },
             "description": "Validation Error"
           },
-          "429": {
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1640,7 +1640,7 @@
                 }
               }
             },
-            "description": "Account temporarily locked"
+            "description": "Too many sign-ins at once (see Retry-After)"
           }
         },
         "summary": "Totp",

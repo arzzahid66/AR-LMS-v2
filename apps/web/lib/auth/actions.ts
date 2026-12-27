@@ -14,7 +14,9 @@ import {
 import { REFRESH_COOKIE } from "@/lib/auth/cookies";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { PASSWORD_MAX, PASSWORD_MIN, apiErrorKey, changePasswordSchema, fieldErrors, forgotSchema, loginSchema, resetPasswordSchema } from "@/lib/auth/schemas";
+import { currentClientIp } from "@/lib/client-ip-server";
 import { getT } from "@/lib/i18n";
+import { rateLimitMessage } from "@/lib/retry-after";
 import { LEAVING_COOKIE } from "@/lib/parent/push";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { isApiMode } from "@/lib/tenant";
@@ -46,7 +48,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   const values = { username: field(formData, "username") };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
 
-  const client = authClient(await currentSlug());
+  const client = authClient(await currentSlug(), undefined, await currentClientIp());
   if (!client) return { error: t("auth.err.unavailable"), values };
   let mustChange: boolean;
   try {
@@ -56,6 +58,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
     const detail = (error as { detail?: unknown } | undefined)?.detail;
     if (response.status === 403 && typeof detail === "string" && detail.startsWith("this temporary password has expired")) return { error: t("auth.err.expired"), values };
     // One text for a wrong password and a locked account: the API does not tell them apart.
+    if (response.status === 429) return { error: rateLimitMessage(response.headers, t), values };
     if (response.status === 401) return { error: t("auth.err.schoolLogin"), values };
     if (response.status === 503) return { error: t("auth.err.busy"), values };
     if (!data) return { error: t("auth.err.unavailable"), values };
@@ -109,6 +112,7 @@ export async function changePassword(_prev: AuthFormState, formData: FormData): 
       if (key === "auth.err.currentWrong") return { fields: { current_password: t(key) } };
       return key ? { fields: { new_password: t(key, LIMITS) } } : { error: t("auth.err.generic") };
     }
+    if (response.status === 429) return { error: rateLimitMessage(response.headers, t) };
     if (response.status === 503) return { error: t("auth.err.busy") };
     if (!data) return { error: t("auth.err.unavailable") };
     await setTokenCookies(data); // all earlier tokens are dead now
@@ -125,10 +129,11 @@ export async function forgotPassword(_prev: AuthFormState, formData: FormData): 
   const parsed = forgotSchema(t).safeParse({ username: field(formData, "username") });
   const values = { username: field(formData, "username") };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
-  const client = authClient(await currentSlug());
+  const client = authClient(await currentSlug(), undefined, await currentClientIp());
   if (!client) return { error: t("auth.err.unavailable"), values };
   try {
     const { response } = await client.POST("/api/v1/auth/forgot-password", { body: parsed.data, signal: signal() });
+    if (response.status === 429) return { error: rateLimitMessage(response.headers, t), values };
     // The API answers 202 whether or not the account exists; so does this screen.
     return response.status === 202 ? { done: true } : { error: t("auth.err.unavailable"), values };
   } catch {
@@ -148,13 +153,14 @@ export async function resetPassword(_prev: AuthFormState, formData: FormData): P
     const fields = fieldErrors(parsed.error);
     return fields.token ? { error: fields.token } : { fields };
   }
-  const client = authClient(await currentSlug());
+  const client = authClient(await currentSlug(), undefined, await currentClientIp());
   if (!client) return { error: t("auth.err.unavailable") };
   try {
     const { error, response } = await client.POST("/api/v1/auth/reset-password", {
       body: { token: parsed.data.token, new_password: parsed.data.new_password },
       signal: signal(),
     });
+    if (response.status === 429) return { error: rateLimitMessage(response.headers, t) };
     if (response.ok) return { done: true };
     if (response.status === 401) return { error: t("auth.err.linkInvalid") }; // an office reset came first
     if (response.status === 503) return { error: t("auth.err.busy") };

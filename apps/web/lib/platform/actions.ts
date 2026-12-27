@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
+import { currentClientIp } from "@/lib/client-ip-server";
 import { getT } from "@/lib/i18n";
+import { rateLimitMessage, waitText } from "@/lib/retry-after";
 import {
   PLATFORM_ACCESS_COOKIE,
   PLATFORM_CHALLENGE_COOKIE,
@@ -51,7 +53,7 @@ function failure(r: Exclude<CallResult<unknown>, { kind: "ok" }>, values?: Recor
   const t = getT();
   if (r.kind === "unavailable") return { error: t("platform.err.unavailable"), values };
   if (r.kind === "not_found") return { error: t("platform.err.notFound"), values };
-  if (r.kind === "locked") return { error: t("platform.err.locked"), values };
+  if (r.kind === "locked") return { error: t("auth.err.rateLimited", { wait: waitText(r.retryAfter ?? null, t) }), values };
   return { error: r.detail ? t("platform.err.rejected", { detail: r.detail }) : t("platform.err.generic"), values };
 }
 
@@ -63,12 +65,12 @@ export async function platformLogin(_prev: AuthFormState, formData: FormData): P
   const values = { email: field(formData, "email") };
   const parsed = loginSchema(t).safeParse({ email: values.email, password: field(formData, "password") });
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
-  const client = platformClient();
+  const client = platformClient(undefined, await currentClientIp());
   if (!client) return { error: t("platform.err.unavailable"), values };
   try {
     const { data, response } = await client.POST("/platform/v1/auth/login", { body: parsed.data, signal: signal() });
     if (response.status === 401) return { error: t("platform.err.invalidLogin"), values };
-    if (response.status === 429) return { error: t("platform.err.locked"), values };
+    if (response.status === 429 || response.status === 503) return { error: rateLimitMessage(response.headers, t), values };
     if (!data) return { error: t("platform.err.unavailable"), values };
     await setChallengeCookie(data.challenge_token, data.expires_in);
   } catch {
@@ -84,14 +86,14 @@ export async function platformTotp(_prev: AuthFormState, formData: FormData): Pr
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
   const challenge = await readCookie(PLATFORM_CHALLENGE_COOKIE);
   if (!challenge) redirect("/platform/login?step=expired");
-  const client = platformClient();
+  const client = platformClient(undefined, await currentClientIp());
   if (!client) return { error: t("platform.err.unavailable") };
   try {
     const { data, response } = await client.POST("/platform/v1/auth/totp", {
       body: { challenge_token: challenge, code: parsed.data.code },
       signal: signal(),
     });
-    if (response.status === 429) return { error: t("platform.err.locked") };
+    if (response.status === 429 || response.status === 503) return { error: rateLimitMessage(response.headers, t) };
     if (response.status === 401) return { error: t("platform.err.invalidCode") };
     if (!data) return { error: t("platform.err.unavailable") };
     await clearPlatformCookies(); // drops the challenge; the access cookie is set next
@@ -112,7 +114,7 @@ export async function platformCancelLogin(): Promise<void> {
 export async function platformLogout(): Promise<void> {
   await requirePlatformHost();
   const token = await readCookie(PLATFORM_ACCESS_COOKIE);
-  const client = platformClient(token);
+  const client = platformClient(token, await currentClientIp());
   if (client) {
     try {
       await client.POST("/platform/v1/auth/logout", { signal: signal() }); // kills every session of this admin

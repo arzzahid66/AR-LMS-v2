@@ -109,3 +109,35 @@ body {
     margin: 8mm;
   }
 }
+
+/* Browser-print 3-up challan sheet (M6, components/fee-desk/challan-print-sheet.tsx):
+   true A4-landscape width on screen (the wrapper scrolls at 360px), exact fit on paper. */
+.challan-sheet {
+  width: 281mm;
+  min-height: 194mm;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+@media print {
+  .challan-sheet {
+    page: challan;
+    width: 100%;
+    min-height: 0;
+    height: 194mm;
+  }
+  .challan-copy {
+    break-inside: avoid;
+    overflow: hidden;
+  }
+  /* The sheet is the whole page: no shell padding around it. */
+  main:has(.challan-sheet) {
+    padding: 0 !important;
+  }
+  body:has(.challan-sheet) {
+    background: #fff;
+  }
+}
+@page challan {
+  size: A4 landscape;
+  margin: 8mm;
+}

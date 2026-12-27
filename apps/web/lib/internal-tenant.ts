@@ -25,6 +25,7 @@ export const MIN_INTERNAL_SECRET_LENGTH = 32;
 export function schoolHeadersFor(
   slug: string | undefined,
   env: Record<string, string | undefined> = process.env,
+  clientIp?: string,
 ): Record<string, string> | null {
   if (devTenantHeader(env)) return slug ? { "X-Tenant": slug } : null;
   const secret = env.INTERNAL_TENANT_SECRET;
@@ -38,5 +39,23 @@ export function schoolHeadersFor(
   return {
     "X-Internal-Tenant-Host": `${slug}.${baseDomain}`,
     "X-Internal-Tenant-Secret": secret,
+    // M6: the real visitor address for per-IP rate limits/audit. The API honours
+    // it only with this secret; without a secret (own-VPS Host setup) it is not
+    // sent at all, and it never reaches the browser (lib/client-ip.ts).
+    ...(clientIp ? { "X-Internal-Client-Ip": clientIp } : {}),
   };
+}
+
+/**
+ * Internal headers for platform (Super Admin) calls: no school host, but the
+ * same secret + visitor IP pair, so platform login/TOTP per-IP limits count
+ * the visitor, not this web server. {} when no secret/IP is available.
+ */
+export function platformInternalHeaders(
+  env: Record<string, string | undefined> = process.env,
+  clientIp?: string,
+): Record<string, string> {
+  const secret = env.INTERNAL_TENANT_SECRET;
+  if (!secret || secret.length < MIN_INTERNAL_SECRET_LENGTH || !clientIp) return {};
+  return { "X-Internal-Tenant-Secret": secret, "X-Internal-Client-Ip": clientIp };
 }

@@ -54,6 +54,21 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-27: M6 security hardening merged + deployed (`develop`)
+- Security re-review PASS, QA READY FOR OWNER; `feature/m6-security-hardening` fast-forward merged into `develop` and snapshot-pushed to GitHub `arzzahid66/AR-LMS-v2` `develop` for the Vercel redeploy.
+- Neon migration 0033 applied BEFORE the code deploy and verified: `alembic_version` 0032 → 0033, `super_admins.totp_secret_encrypted` boolean NOT NULL default false, CHECK `super_admins_totp_encrypted_matches` in place, `fss_platform` UPDATE grant on both secret columns, 1 super_admin row unchanged, existing TOTP secret untouched (still legacy, encrypted flag false).
+- `TOTP_ENCRYPTION_KEY` intentionally NOT set yet — owner must generate and back up the key first, then set it in the Vercel platform API env; until then the legacy plaintext login path stays live and encrypts on next login once the key exists. Sentry DSNs optional (still off). Next: owner Super Admin login test, VPS/domain/pilot decisions.
+
+### 2026-12-27: M6 security hardening SEND BACK fix (`feature/m6-security-hardening`)
+- All 3 mediums fixed: TOTP OLD key decrypt-only (old-only/bad-current never encrypts, CLI warns); Sentry scrubbers API+web cover undashed CNIC, spaced +92, opaque tokens, argon2, base32 TOTP, dashed UUIDs, transaction/culprit/pathname, all `data_collection` categories off, web DSN https-only; platform per-IP failure block removed (shared-address owner lockout), queue resized (per_source=12, per_key/total=60, wait=4s, running=2) with pre-queue cheap checks, per-email+DB lockout authoritative. Lows: runbook 0033-before-deploy + key backup/rotation/rollback, web Sentry §4/§11, browser print §9, no x-real-ip fallback in proxy mode.
+- Tests: API unit 15 + monitoring/openapi 7 passed, ruff/format/mypy clean; web 367 passed, tsc/eslint clean. DB integration not re-run (`.env` = Neon, untouched). Next: security re-review → qa → owner.
+
+### 2026-12-27: M6 security hardening backend (`feature/m6-security-hardening`)
+- Forgot-password rate limits (per identifier/IP/school, same generic 202); platform login/TOTP queue + per-IP/per-email failure limiters; locked platform account now generic 401 (429 email leak closed); trusted `x-internal-client-ip` only with `INTERNAL_TENANT_SECRET` (XFF never trusted).
+- TOTP secrets AES-256-GCM at rest (migration 0033, fail-safe: no `TOTP_ENCRYPTION_KEY` = legacy plaintext keeps working, encrypts on next login/CLI create/reset; wrong key = generic 401, no lockout). CLI `reset` command added. Sentry worker wiring + `before_send` scrubber + restricted collection, still DSN-gated off.
+- Tests: new `test_security_hardening.py` + monitoring/internal-tenant/openapi 26 passed; platform+auth suites 55 passed/1 intentional grant-test update then passing; ruff/format clean, mypy clean on touched files (pre-existing test-file mypy errors untouched).
+- Next: frontend (web Sentry, browser-print challan, forward visitor IP), security + QA. Owner: apply migration 0033 to Neon BEFORE deploying this branch; set `TOTP_ENCRYPTION_KEY` on platform API to enable encryption.
+
 ### 2026-12-27: M6 production readiness (`feature/m6-production-readiness`)
 - Runbook `docs/m6-production-runbook.md` (backup/restore, monitoring, VPS Caddy/PgBouncer + Vercel/Neon, secrets rotation, pilot onboarding, worker/VAPID, PDF path) + backup/restore-drill scripts.
 - Sentry env-gated off by default (school+platform APIs, no bodies/tracing); security headers + school cookie httpOnly/Secure; challan PDF unavailable message with Print guidance (allow-listed detail only); Render worker env names.

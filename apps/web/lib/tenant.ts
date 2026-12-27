@@ -3,6 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { createApiClient } from "@fss/api-client";
+import { currentClientIp } from "@/lib/client-ip-server";
 import { schoolHeadersFor } from "@/lib/internal-tenant";
 import { fromMock, fromPublicTenant, type ShellTenant } from "@/lib/tenant-map";
 import { mockTenants, type ModuleKey, type TenantContext } from "@/mocks/tenants";
@@ -31,8 +32,8 @@ export const isApiMode = () => Boolean(process.env.API_URL);
  * Headers that pick the school on a server-side API call, or null when there is no school to ask for.
  * Shared by the tenant lookup and the auth calls (lib/auth/api.ts).
  */
-export function schoolHeaders(slug: string | undefined): Record<string, string> | null {
-  return schoolHeadersFor(slug);
+export function schoolHeaders(slug: string | undefined, clientIp?: string): Record<string, string> | null {
+  return schoolHeadersFor(slug, process.env, clientIp);
 }
 
 /** The school slug for this request (prototype picker cookie; first demo school by default, dev only). */
@@ -52,7 +53,7 @@ export async function resolveTenant(slug: string | undefined): Promise<TenantRes
     return ctx ? { kind: "ok", school: fromMock(ctx) } : { kind: "not_found" };
   }
 
-  const headers = schoolHeaders(slug);
+  const headers = schoolHeaders(slug, await currentClientIp());
   if (!headers) return { kind: "not_found" };
   // Outside dev, schoolHeaders forwards the school host with the shared secret
   // (lib/internal-tenant.ts); without that secret the API uses the Host header.

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { refreshPair } from "@/lib/auth/api";
+import { deriveClientIp } from "@/lib/client-ip";
 import { ACCESS_COOKIE, AUTH_COOKIES, REFRESH_COOKIE, clearedCookies, cookieSecure, tokenCookies } from "@/lib/auth/cookies";
 import { isPlatformHost, isPlatformPath } from "@/lib/platform/host";
 import { ROLE_COOKIE } from "@/lib/roles";
@@ -62,7 +63,7 @@ async function refreshIfNeeded(request: NextRequest) {
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
   if (!refresh || request.cookies.get(ACCESS_COOKIE)) return NextResponse.next();
 
-  const result = await refreshPair(schoolSlug(request.cookies.get(SCHOOL_COOKIE)?.value), refresh);
+  const result = await refreshPair(schoolSlug(request.cookies.get(SCHOOL_COOKIE)?.value), refresh, deriveClientIp(request.headers));
   if (result.kind === "unavailable") return NextResponse.next();
   const cookies = result.kind === "ok" ? tokenCookies(result.pair, cookieSecure()) : clearedCookies(cookieSecure());
   for (const c of cookies) {

@@ -18,6 +18,7 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.db import create_engine
+from app.core.monitoring import init_monitoring
 from app.modules.attendance.alerts import deliver_all, purge_old
 from app.modules.fees.integrity import check_all
 from app.modules.students.imports import purge_expired
@@ -32,6 +33,9 @@ class JobSettings(BaseSettings):
 
 
 settings = JobSettings()
+
+# Env-gated: no-op unless SENTRY_DSN is set (runbook §4).
+init_monitoring("worker")
 
 
 def pack_job(data: dict[str, Any]) -> bytes:

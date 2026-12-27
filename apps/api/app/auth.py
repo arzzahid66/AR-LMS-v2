@@ -30,6 +30,7 @@ from app.core.passwords import (
 )
 from app.core.permissions import permission_module
 from app.core.push import drop_phone, drop_user_phones
+from app.core.ratelimit import FixedWindowLimiter
 from app.core.rbac import load_access
 from app.core.schemas import TENANT_ERRORS, UNAUTHORIZED, ApiError
 from app.core.tenancy import (
@@ -62,6 +63,16 @@ BUSY_RESPONSE: dict[int | str, dict[str, object]] = {
 INVALID_REFRESH = "invalid or expired refresh token"
 INVALID_RESET = "invalid or expired reset link"
 FORGOT_ACCEPTED = "if the account exists, a reset link has been sent"
+
+# Forgot-password brakes (per process; see core/ratelimit.py). The response is the
+# same generic 202 whether limited or not - limits only stop the token + mail, so
+# they leak nothing about whether the username exists. Per-identifier is the main
+# control (reset-link spam against one account); per-IP is sized for a shared
+# address (school NAT, or the web server until it forwards x-internal-client-ip);
+# per-school bounds token-table growth from a distributed flood.
+FORGOT_PER_IDENTIFIER = FixedWindowLimiter(limit=5, window_seconds=3600)
+FORGOT_PER_IP = FixedWindowLimiter(limit=30, window_seconds=3600)
+FORGOT_PER_SCHOOL = FixedWindowLimiter(limit=200, window_seconds=3600)
 
 Password = Annotated[str, Field(min_length=1, max_length=MAX_LENGTH)]
 Username = Annotated[str, Field(min_length=1, max_length=64)]
@@ -445,10 +456,22 @@ async def _change_password(
 @router.post("/forgot-password", operation_id="forgotPassword", status_code=202)
 async def forgot_password(
     body: ForgotPasswordRequest,
+    request: Request,
     db: PublicTenantDB,
     mailer: Annotated[Mailer, Depends(get_mailer)],
 ) -> Message:
-    """Always 202 with the same message, whether or not the username exists."""
+    """Always 202 with the same message, whether or not the username exists -
+    and whether or not the request is rate limited."""
+    host = request_host(request)
+    keys = (
+        (FORGOT_PER_IDENTIFIER, f"{host}|{body.username.strip().lower()}"),
+        (FORGOT_PER_IP, f"{host}|{client_ip(request)}"),
+        (FORGOT_PER_SCHOOL, host),
+    )
+    if not all(limiter.check(key) for limiter, key in keys):
+        return Message(detail=FORGOT_ACCEPTED)  # limited: no token, no mail, same answer
+    for limiter, key in keys:
+        limiter.record(key)
     s = db.session
     user_id = (
         await s.execute(

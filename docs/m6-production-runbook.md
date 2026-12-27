@@ -61,8 +61,8 @@ From `docs/KICKOFF-CHECKLIST.md` B1/B7/B8 and PLAN.md — M6 is blocked on:
 - [ ] Object storage for files/backups (Hetzner Object Storage or Cloudflare R2) — backups
       must be copied **off-server** (RULES R8.1). **GAP:** no storage/backup tooling is wired
       in the repo yet.
-- [ ] Sentry + uptime monitor accounts (free tiers) — see §4. **GAP:** Sentry is not
-      installed in either app today.
+- [ ] Sentry + uptime monitor accounts (free tiers) — see §4. Sentry is wired in the
+      API, worker and web (env-gated, off until a DSN is set); **GAP:** no account/DSN yet.
 - [ ] Who runs day-to-day ops (this runbook is written for that person).
 - [ ] Pilot school(s): name, branches, students/staff counts, class list, session dates,
       fee heads/amounts, opening balances, logo/colours (kickoff B2–B6) — see §7.
@@ -239,17 +239,30 @@ The M6 slice adds `sentry-sdk[fastapi]` to `apps/api/pyproject.toml` and
 `apps/api/app/core/monitoring.py`: `init_monitoring(service)` is called by the school and
 platform APIs, is a **no-op unless `SENTRY_DSN` is set**, and initialises with
 `max_request_body_size="never"`, `traces_sample_rate=0.0`, `environment` from `APP_ENV`
-(default `production`), and a `service` tag. **GAPs remaining:** the worker and the web app
-do not initialise Sentry yet, there is no release/git-SHA tagging and no explicit
-`before_send` scrubber beyond body-size never, and no Sentry account/DSN exists
-until the owner creates one (kickoff B7). Keep this shape as it is extended:
+(default `production`), and a `service` tag. The worker initialises it too (`service=worker`), release comes from
+`SENTRY_RELEASE`/`VERCEL_GIT_COMMIT_SHA`, automatic collection is off in **every**
+`data_collection` category (user/cookies/headers/bodies/query/DB data/stack variables,
+plus graphql/gen_ai/mcp inputs+outputs, queue payloads and source-context lines - omitted
+categories default to collecting) and a `before_send` scrubber redacts sensitive
+keys/values incl. undashed CNIC, spaced `+92` mobiles, opaque tokens, argon2 hashes,
+base32 TOTP secrets and dashed UUIDs in messages, transaction/culprit and pathnames
+(m6-security-hardening, security SEND BACK fix).
+The **web app is wired too** (no `@sentry/nextjs`): server errors via
+`apps/web/instrumentation.ts` `onRequestError` (`SENTRY_DSN` on the web server) and
+browser errors via `app/error.tsx` only if `NEXT_PUBLIC_SENTRY_DSN` is set; both POST one
+scrubbed event (`apps/web/lib/monitoring/`, scrubber mirrors the API's, https DSN only -
+http accepted solely for a localhost dev Sentry). Unset = no-op everywhere.
+**GAP remaining:** no Sentry account/DSN exists until the owner creates one (kickoff B7).
 
 - [x] Env-gated: `SENTRY_DSN` unset/empty ⇒ Sentry completely off, app boots and behaves
       exactly as before (same pattern as VAPID: empty = not set up). School + platform APIs
       initialise at startup with a `service` tag so their errors stay distinguishable.
-- [ ] Extend to worker (and web, own DSN, server-side first) — not wired yet.
-- [ ] `SENTRY_ENVIRONMENT` = `production` / `staging`; release = git SHA of the deploy.
-- [ ] PII scrubbing is mandatory: student/guardian names, phones, CNIC/Form-B, fee amounts,
+- [x] Worker wired (`service=worker`). Web wired (server `SENTRY_DSN` via
+      instrumentation; browser only with `NEXT_PUBLIC_SENTRY_DSN`).
+- [x] `SENTRY_ENVIRONMENT` honoured (fallback `APP_ENV`); release = `SENTRY_RELEASE` or Vercel git SHA.
+- [x] PII scrubbing implemented (`data_collection` all categories off + `before_send`
+      scrubber, unit-tested API + web; security SEND BACK shapes fixed, re-review owed
+      before enabling). Requirement: student/guardian names, phones, CNIC/Form-B, fee amounts,
       passwords, JWTs, DB URLs, and request bodies must never be sent (request bodies never sent + a `before_send` scrubber). This is tenancy/money-adjacent code — security review
       per AGENTS.md pipeline before it ships.
 - [ ] Sampling conservative on the free tier (errors 100%, traces low/off) so a crash loop
@@ -269,7 +282,12 @@ before it is verified live.
 
 ### 5.1 Current: Vercel + Neon (testing) — summary, full steps in `docs/deploy-live-testing.md`
 
-1. Migrations + Super Admin first, from the owner's machine (never on Vercel):
+1. Migrations + Super Admin first, from the owner's machine (never on Vercel).
+   **Migration 0033 (TOTP encryption) MUST be applied to Neon BEFORE deploying the
+   `m6-security-hardening` code**: platform login/CLI reference the new
+   `totp_secret_encrypted` column, so code-first = platform login 500s. Order:
+   backup (§2.2) → `alembic upgrade head` (0033) → deploy API + web → verify Super
+   Admin login → only then set `TOTP_ENCRYPTION_KEY` (§6, back it up first).
    `cd apps/api && uv sync`, export `MIGRATION_DATABASE_URL` (owner role, **direct** Neon
    host, `postgresql+asyncpg://…?ssl=require`), `uv run alembic upgrade head`, then
    `FSS_SUPERADMIN_PASSWORD=… uv run python -m scripts.platform_admin create <admin-email>`
@@ -352,7 +370,10 @@ Deploy procedure (each release):
       `FSS_REQUIRE_PDF=1` so PDF tests cannot silently skip).
 - [ ] Backup first (§2) if the release carries a migration. Migrations are additive
       (expand → migrate → contract, R5.3); a release must run against the previous schema
-      until its migration has run, and vice versa for rollback.
+      until its migration has run, and vice versa for rollback. Exception to note:
+      migration 0033 must land **before** the m6-security-hardening code (login UPDATE
+      references `totp_secret_encrypted`); old code runs fine on the 0033 schema, so
+      migrate-then-deploy is also the rollback-safe order there.
 - [ ] Deploy to staging (Vercel/Neon) first, smoke-test login + one module per role.
 - [ ] On VPS: pull/build new image + web build, run `alembic upgrade head` as a separate
       deliberate step (owner URL present only for that command), restart school API,
@@ -380,7 +401,7 @@ go-live for anything ever pasted anywhere (the Neon owner password is the known 
 | `PLATFORM_JWT_SECRET` | Platform API env only | As above, restart platform API | Super Admin sessions invalid; log in again with password + TOTP |
 | `INTERNAL_TENANT_SECRET` | Backend + school-portal web env (Vercel forwarding mode) | Change both sides to the same new value, redeploy both | Mismatch ⇒ tenant header ignored ⇒ schools resolve by Host only (login breaks in `?school=` mode until both match) |
 | `VAPID_PRIVATE_KEY` (+ public) | Worker (private+public+subject), school API (public only) | Generate new pair (§8), update env, restart API + worker | **Every phone must turn alerts on again** — avoid rotating unless leaked |
-| Super Admin password / TOTP | DB (`super_admins`), authenticator app | **GAP:** CLI only has `create` (refuses existing email) and dev-only `totp` print (`APP_ENV=local`); the reset path exists in code (`upsert_super_admin(reset=True)`) but has no CLI command yet. Until it does, rotation is a deliberate owner-role DB operation — build the CLI before pilot. | `token_version` bump invalidates platform tokens; new TOTP secret shown once |
+| Super Admin password / TOTP | DB (`super_admins`), authenticator app | `python -m scripts.platform_admin reset <email>` with `FSS_SUPERADMIN_PASSWORD` + owner `MIGRATION_DATABASE_URL` (m6-security-hardening). TOTP secrets encrypt at rest (AES-256-GCM) when a valid `TOTP_ENCRYPTION_KEY` (base64/hex 32 bytes, `openssl rand -base64 32`) is set on the platform API; unset/malformed = legacy plaintext keeps working. **Before setting the key, back it up** in the password manager: a valid-but-unsaved key encrypts on first login, then locks the owner out until restored or CLI `reset`. **Rotation:** set `TOTP_ENCRYPTION_KEY_OLD` = current key, `TOTP_ENCRYPTION_KEY` = new key (backed up), restart; each admin's secret re-encrypts on next successful login; after every admin has logged in, remove `_OLD` and restart. `_OLD` is decrypt-only - new secrets never encrypt under it, and old-only/malformed-current stores plaintext (CLI warns). **Rollback:** unset `TOTP_ENCRYPTION_KEY` only if no row is encrypted yet; once rows are encrypted, keep the key (or `_OLD`) set - removing it fails TOTP generic (no lockout counting) until restored; CLI `reset` is the break-glass. Never downgrade migration 0033 with encrypted rows (downgrade refuses). | Verify Super Admin login after each step; wrong/missing key = generic 401, account not locked |
 | `FSS_SUPERADMIN_PASSWORD`, `MIGRATION_DATABASE_URL` | Bootstrap/migration moments only | Use, then **delete** from any hosted service env and redeploy (Render fallback rule); `unset` in shells | Running services must hold no owner/bootstrap credentials |
 | Caddy DNS-challenge token, object-storage keys, Sentry DSN, uptime-monitor keys | VPS env / provider consoles | Create new → update env → restart → delete old at provider | Verify cert renewal / backup upload / test event after change |
 | School secrets (WhatsApp/JazzCash, Phase 2) | Encrypted in DB (R8.2), never returned to browser | Per-school, in Super Admin/school settings when those modules exist | Not applicable until Phase 2 |
@@ -557,6 +578,12 @@ Endpoints (fees module must be on; permission + branch scope enforced):
 | `GET /api/v1/fees/challans/pdf?class_id=…&period=YYYY-MM[&section_id=…]` | Whole class/section, roll order, one page each, void challans excluded | Max **100** pages — print one section at a time above that (422) |
 | `GET /api/v1/fees/students/{student_id}/family-slip/pdf` | Family slip: open challans of siblings in caller's branches (printout only; collect per student) | Max **20** children |
 
+Browser print (m6-security-hardening): `/admin/fees/challans/[id]/print` renders the
+same challan data as a Bank/School/Parent 3-up sheet on one A4 landscape page
+(Print → Save as PDF in the browser; void = nothing payable, same payable maths as the
+PDF). This is the no-Pango fallback for a single challan; class-wide print stays the
+class PDF below (browser version would need one detail call per challan).
+
 Production requirements:
 
 - [ ] Run the API from `apps/api/Dockerfile` (or install the same system libraries:
@@ -603,12 +630,13 @@ Production requirements:
    off-server copy, or WAL archiving/PITR tooling yet (§2) — R8.1 not yet met.
    Neon PITR retention window unverified.
 2. No Caddyfile / production compose / systemd units; VPS topology in §5.2 is proposed (§5).
-3. Sentry env-gated in school/platform APIs only; worker + web not wired, no account/DSN
-   or release tagging yet (§4).
+3. Sentry env-gated in school/platform APIs + worker + web (server, and browser with
+   `NEXT_PUBLIC_SENTRY_DSN`) with scrubbers; no account/DSN yet, security re-review
+   owed before enabling (§4).
 4. No metrics/log-shipping/alerting integration; platform API has no `/health/db` (§3).
 5. Email provider not wired (reset/invite stub) — parent/staff password resets are
    admin-assisted until then (§7.5).
-6. Super Admin password/TOTP reset has no CLI command (code path exists) (§6).
+6. ~~Super Admin reset CLI~~ done (m6-security-hardening); TOTP encryption needs owner to set `TOTP_ENCRYPTION_KEY` (§6).
 7. Opening-balances/arrears import path unconfirmed for pilot cutover (§7.4).
 8. Object storage for school files/logos/backups not wired; logo serving assumes web origin
    (§5.2, §9). Domain/brand, VPS, storage, Sentry/uptime accounts, ops owner: §1.

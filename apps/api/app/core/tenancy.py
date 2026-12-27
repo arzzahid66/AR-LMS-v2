@@ -15,6 +15,7 @@ who doesn't have to change their password first. Public routes must opt in expli
 
 import hmac
 import ipaddress
+import os
 import re
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -39,6 +40,9 @@ DEV_TENANT_HEADER = "x-tenant"
 # can send the headers; without the secret they are ignored and Host resolution applies.
 INTERNAL_TENANT_HOST_HEADER = "x-internal-tenant-host"
 INTERNAL_TENANT_AUTH_HEADER = "x-internal-tenant-secret"
+# Same trust, same secret: the web server may forward the real visitor address for
+# audit + per-IP rate limits. X-Forwarded-For is NEVER trusted (anyone can spoof it).
+INTERNAL_CLIENT_IP_HEADER = "x-internal-client-ip"
 _HOSTNAME = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 
 # Actor for writes made before anyone is authenticated (failed-login counters, reset-link
@@ -88,8 +92,32 @@ def _trusted_internal_host(request: Request, configured: SecretStr | None) -> st
     return host if len(host) <= 253 and _HOSTNAME.match(host) else ""
 
 
+def _internal_secret_ok(request: Request) -> bool:
+    """The shared INTERNAL_TENANT_SECRET, read from the environment so the platform
+    process (which has no school settings) applies exactly the same rule."""
+    secret = os.environ.get("INTERNAL_TENANT_SECRET", "")
+    if len(secret) < 32:
+        return False
+    presented = request.headers.get(INTERNAL_TENANT_AUTH_HEADER, "")
+    return hmac.compare_digest(presented.encode(), secret.encode())
+
+
 def client_ip(request: Request) -> str:
-    """Peer address for audit_log.ip ('' if not an IP). Proxy headers are not trusted yet."""
+    """Visitor address for audit_log.ip and per-IP rate limits ('' if not an IP).
+
+    The peer address, unless our own web server forwarded the visitor address in
+    x-internal-client-ip AND proved itself with INTERNAL_TENANT_SECRET. Spoofable
+    proxy headers (X-Forwarded-For etc.) are ignored: without the secret a caller
+    cannot choose the address its rate limit is counted against. Until the web
+    forwards it, server-to-server calls all share the web server's address, so
+    per-IP thresholds are sized for a shared address.
+    """
+    if _internal_secret_ok(request):
+        forwarded = request.headers.get(INTERNAL_CLIENT_IP_HEADER, "").strip()
+        try:
+            return str(ipaddress.ip_address(forwarded))
+        except ValueError:
+            pass  # malformed forwarded value: fall back to the peer address
     host = request.client.host if request.client else ""
     try:
         return str(ipaddress.ip_address(host))

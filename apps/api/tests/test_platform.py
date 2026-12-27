@@ -19,6 +19,7 @@ from app.core.db import create_engine
 from app.core.passwords import hash_password
 from app.core.tokens import create_access_token as create_school_token
 from app.main import app as school_app
+from app.platform import auth as platform_auth
 from app.platform.config import PlatformSettings, get_platform_settings
 from app.platform.security import current_step, new_totp_secret, totp_code
 from app.platform_main import app as platform_app
@@ -50,6 +51,13 @@ class Admin:
         """A valid, unused code (each code works once, so move one step forward each call)."""
         self.last_step = max(current_step(), self.last_step + 1)
         return totp_code(self.secret, self.last_step)
+
+
+@pytest.fixture(autouse=True)
+def _reset_login_limiters() -> None:
+    """In-process limiters would otherwise accumulate failures across tests."""
+    platform_auth.EMAIL_FAILURES.clear()
+    platform_auth.TOTP_FAILURES.clear()
 
 
 @pytest.fixture
@@ -274,10 +282,12 @@ async def test_lockout_after_repeated_failures(platform: httpx.AsyncClient, admi
             f"{P}/auth/login", json={"email": admin.email, "password": "wrong-wrong-wrong"}
         )
         assert r.status_code == 401
+    # Locked: the right password still fails, with the SAME generic 401 as a wrong
+    # password or unknown email (the old 429 confirmed the email exists - M6 fix).
     r = await platform.post(
         f"{P}/auth/login", json={"email": admin.email, "password": SUPER_PASSWORD}
     )
-    assert r.status_code == 429
+    assert (r.status_code, r.json()) == (401, {"detail": "invalid credentials"})
 
 
 async def test_logout_ends_sessions(platform: httpx.AsyncClient, admin: Admin) -> None:
@@ -763,7 +773,8 @@ async def test_platform_role_cannot_read_password_hashes(platform_engine: AsyncE
         "SELECT password_hash FROM users",
         "SELECT * FROM users",
         "UPDATE super_admins SET password_hash = 'x'",
-        "UPDATE super_admins SET totp_secret = 'x'",
+        # totp_secret UPDATE is granted since 0033 (opportunistic re-encryption on
+        # login); password_hash and status stay out of reach.
         "UPDATE super_admins SET status = 'active'",
     ):
         with pytest.raises(DBAPIError):
