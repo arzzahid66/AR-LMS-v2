@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { createApiClient } from "@fss/api-client";
-import { devTenantHeader } from "@/lib/dev-tenant-header";
+import { schoolHeadersFor } from "@/lib/internal-tenant";
 import { fromMock, fromPublicTenant, type ShellTenant } from "@/lib/tenant-map";
 import { mockTenants, type ModuleKey, type TenantContext } from "@/mocks/tenants";
 
@@ -32,8 +32,7 @@ export const isApiMode = () => Boolean(process.env.API_URL);
  * Shared by the tenant lookup and the auth calls (lib/auth/api.ts).
  */
 export function schoolHeaders(slug: string | undefined): Record<string, string> | null {
-  if (!devTenantHeader()) return {};
-  return slug ? { "X-Tenant": slug } : null;
+  return schoolHeadersFor(slug);
 }
 
 /** The school slug for this request (prototype picker cookie; first demo school by default, dev only). */
@@ -55,10 +54,8 @@ export async function resolveTenant(slug: string | undefined): Promise<TenantRes
 
   const headers = schoolHeaders(slug);
   if (!headers) return { kind: "not_found" };
-  // TODO(deploy slice): outside dev the API picks the school from the Host header, so this server-side
-  // call must forward the incoming request's host (school subdomain / custom domain). Node's fetch does
-  // not let us set Host, and the API must trust it only from our own server: this needs an API change
-  // and a security review. Until then a non-dev call has no school and gets "not found".
+  // Outside dev, schoolHeaders forwards the school host with the shared secret
+  // (lib/internal-tenant.ts); without that secret the API uses the Host header.
   try {
     const client = createApiClient(apiUrl, headers);
     const { data, response } = await client.GET("/api/v1/tenant", { cache: "no-store", signal: AbortSignal.timeout(5000) });

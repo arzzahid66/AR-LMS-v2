@@ -1,0 +1,33 @@
+# Fallback only, if Railway signup is blocked: Render free web service
+# (0.1 CPU / 512 MB, spins down after 15 min idle, ~1 min wake). Same start script and
+# env vars as the Railway path in docs/deploy-live-testing.md. Values are entered in the
+# Render UI (sync: false), never committed.
+services:
+  - type: web
+    name: ar-lms-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    dockerCommand: sh scripts/start-deploy.sh
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: PLATFORM_DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: PLATFORM_JWT_SECRET
+        sync: false
+      - key: INTERNAL_TENANT_SECRET
+        sync: false
+      - key: SCHOOL_BASE_DOMAIN
+        sync: false
+      - key: PLATFORM_HOST
+        sync: false

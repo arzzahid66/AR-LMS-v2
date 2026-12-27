@@ -1,0 +1,13 @@
+# Railway service config for the free live-testing deploy (docs/deploy-live-testing.md).
+# In the Railway UI set the service Root Directory to apps/api so this file and the
+# Dockerfile are picked up. Env vars are set in the UI only, never in this file.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "sh scripts/start-deploy.sh"
+healthcheckPath = "/health"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

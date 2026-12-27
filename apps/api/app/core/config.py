@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     # Local development only: the X-Tenant header (a slug) overrides the Host header.
     # Refused unless APP_ENV=local.
     dev_mode: bool = False
+    # Deployed web server -> API (deploy slice): the Next.js server forwards the school host
+    # in X-Internal-Tenant-Host, trusted only with this shared secret (see core/tenancy.py).
+    # Unset = header ignored, school resolved from Host (own-VPS subdomains). >= 32 chars.
+    internal_tenant_secret: SecretStr | None = None
     # Where school logos are served from for PDFs (the web app's origin, e.g. http://web:3000).
     # Unset = PDFs carry the school's name and colours without a logo.
     logo_base_url: str | None = None
@@ -37,6 +41,13 @@ class Settings(BaseSettings):
         echo the raw input, including DATABASE_URL and JWT_SECRET.)"""
         if self.dev_mode and self.app_env != "local":
             raise RuntimeError("DEV_MODE is only allowed with APP_ENV=local; refusing to start")
+        if self.internal_tenant_secret is not None and (
+            len(self.internal_tenant_secret.get_secret_value()) < MIN_JWT_SECRET_LENGTH
+        ):
+            raise RuntimeError(
+                f"INTERNAL_TENANT_SECRET must be at least {MIN_JWT_SECRET_LENGTH} characters; "
+                "refusing to start"
+            )
         if len(self.jwt_secret.get_secret_value()) < MIN_JWT_SECRET_LENGTH:
             raise RuntimeError(
                 f"JWT_SECRET must be at least {MIN_JWT_SECRET_LENGTH} characters; refusing to start"

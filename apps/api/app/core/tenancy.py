@@ -13,7 +13,9 @@ who doesn't have to change their password first. Public routes must opt in expli
 `PublicTenantDB`; `PasswordChangeTenantDB` additionally lets a must-change user through.
 """
 
+import hmac
 import ipaddress
+import re
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -22,6 +24,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request
+from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
@@ -30,6 +33,13 @@ from app.core.db import get_sessionmaker
 from app.core.tokens import decode_access_token
 
 DEV_TENANT_HEADER = "x-tenant"
+# Deploy slice: the web server (Vercel) calls this API server-to-server, so the request Host is
+# the API's own hostname, not the school's. The web server forwards the school host in this
+# header, trusted ONLY with the shared INTERNAL_TENANT_SECRET (constant-time compare). Anyone
+# can send the headers; without the secret they are ignored and Host resolution applies.
+INTERNAL_TENANT_HOST_HEADER = "x-internal-tenant-host"
+INTERNAL_TENANT_AUTH_HEADER = "x-internal-tenant-secret"
+_HOSTNAME = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 
 # Actor for writes made before anyone is authenticated (failed-login counters, reset-link
 # requests). Real users are uuidv7 and can never collide with it.
@@ -52,15 +62,30 @@ class TenantDB:
 
 
 def request_host(request: Request) -> str:
-    """The host to resolve: Host header without port, lowercased; X-Tenant only in dev mode."""
+    """The host to resolve: trusted internal host, else Host header; X-Tenant only in dev."""
     settings = get_settings()
     slug = request.headers.get(DEV_TENANT_HEADER)
     if settings.dev_mode and slug:
         return f"{slug.strip().lower()}.localhost"
+    internal_host = _trusted_internal_host(request, settings.internal_tenant_secret)
+    if internal_host:
+        return internal_host
     host = request.headers.get("host", "").strip().lower()
     if not host.endswith("]"):  # leave bracketed IPv6 literals alone
         host = host.rsplit(":", 1)[0]
     return host.rstrip(".")
+
+
+def _trusted_internal_host(request: Request, configured: SecretStr | None) -> str:
+    """The forwarded school host, or "" unless the shared secret matches exactly."""
+    secret = configured.get_secret_value() if configured is not None else ""
+    if not secret:
+        return ""
+    presented = request.headers.get(INTERNAL_TENANT_AUTH_HEADER, "")
+    if not hmac.compare_digest(presented.encode(), secret.encode()):
+        return ""
+    host = request.headers.get(INTERNAL_TENANT_HOST_HEADER, "").strip().lower().rstrip(".")
+    return host if len(host) <= 253 and _HOSTNAME.match(host) else ""
 
 
 def client_ip(request: Request) -> str:

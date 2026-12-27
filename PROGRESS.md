@@ -54,6 +54,11 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-27: Live-testing deploy prep (`chore/deploy-live-testing` merged into `develop`, AR-LMS-v2)
+- Trusted internal tenant-host forwarding (shared `INTERNAL_TENANT_SECRET`, constant-time compare; dev X-Tenant unchanged) so Vercel web can call a separately hosted API; fss-security review still owed before real school data.
+- Free testing shape: one Railway service (`app.combined_main`, both APIs one port, worker deferred) + two Vercel projects (school portal, Super Admin host) + Neon; `docs/deploy-live-testing.md` has the steps. Render `render.yaml` fallback.
+- Next: owner connects Railway + Vercel accounts and enters env vars in their UIs; then pilot school + flags.
+
 ### 2026-12-27: M2/M3/M5 slices merged into `develop` (AR-LMS-v2)
 - Owner instruction: the eight stacked QA READY slices — `m3-offline-attendance`, `m3-staff-leave`, `m2-registration-wizard`, `m2-staff-profile`, `m2-teaching-assignments`, `m5-admin-dashboard`, `m5-announcements`, `m5-parent-pwa` (migrations 0024–0031) — merged into `develop` (fast-forward); every feature flag stays off, nothing deployed
 - Verified on merged `develop`: local DB at migration 0031 (head); API full suite 442 passed; web vitest 329/46 files; typecheck + lint clean
