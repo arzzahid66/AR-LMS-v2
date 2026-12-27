@@ -25,16 +25,17 @@ test("signed-out visitor is sent to /login @desktop", async ({ page }) => {
   }
 });
 
-// Expected menus follow the mock modules: Al-Noor has announcements off, City Grammar has fees off.
+// Expected menus follow the mock modules: City Grammar has fees off. Announcements also need
+// their feature flag (M5), which the mock prototype never has, so no menu shows them.
 const CASES: { slug: Slug; role: string; url: RegExp; items: string[] }[] = [
   { slug: "al-noor", role: "School admin", url: /\/admin$/, items: ["Dashboard", "Students", "Attendance", "Fees", "Settings"] },
   { slug: "al-noor", role: "Accountant", url: /\/admin$/, items: ["Dashboard", "Fees", "Students"] },
   { slug: "al-noor", role: "Teacher", url: /\/teacher$/, items: ["Home", "Attendance"] },
   { slug: "al-noor", role: "Parent", url: /\/parent$/, items: ["Home", "Attendance", "Fees"] },
-  { slug: "city-grammar", role: "School admin", url: /\/admin$/, items: ["Dashboard", "Students", "Attendance", "Announcements", "Settings"] },
+  { slug: "city-grammar", role: "School admin", url: /\/admin$/, items: ["Dashboard", "Students", "Attendance", "Settings"] },
   { slug: "city-grammar", role: "Accountant", url: /\/admin$/, items: ["Dashboard", "Students"] },
-  { slug: "city-grammar", role: "Teacher", url: /\/teacher$/, items: ["Home", "Attendance", "Announcements"] },
-  { slug: "city-grammar", role: "Parent", url: /\/parent$/, items: ["Home", "Attendance", "Announcements"] },
+  { slug: "city-grammar", role: "Teacher", url: /\/teacher$/, items: ["Home", "Attendance"] },
+  { slug: "city-grammar", role: "Parent", url: /\/parent$/, items: ["Home", "Attendance"] },
 ];
 
 for (const c of CASES) {

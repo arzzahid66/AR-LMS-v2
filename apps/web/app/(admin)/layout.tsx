@@ -6,6 +6,7 @@ import { logout } from "@/lib/auth/actions";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
+import { announcementsEnabled } from "@/lib/announcements/flags";
 import { adminDashboardEnabled } from "@/lib/dashboard/flags";
 import { canSeeDashboard } from "@/lib/dashboard/summary";
 import { attendanceHref, settingsItems } from "@/lib/school/permissions";
@@ -48,6 +49,10 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
     // The office reaches staff attendance through the Attendance page's tabs; anyone else gets its own entry.
     ...(staffDay && attendance !== "/admin/attendance" ? [{ href: "/admin/attendance/staff", label: t("nav.staffAttendance") }] : []),
     ...(has("fees.view") ? [{ href: "/admin/fees", label: t("nav.fees") }] : []),
+    // Announcements (flag + module): the office list with view, else one's own inbox.
+    ...(announcementsEnabled(school)
+      ? [{ href: has("announcements.view") ? "/admin/announcements" : "/admin/my-announcements", label: t("nav.announcements") }]
+      : []),
     ...(has("staff.view") ? [{ href: "/admin/staff", label: t("nav.staff") }] : []),
     ...(settingsItems(me.permissions).length > 0 ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),
   ];

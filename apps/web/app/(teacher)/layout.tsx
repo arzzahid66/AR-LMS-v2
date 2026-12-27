@@ -7,6 +7,7 @@ import { logout } from "@/lib/auth/actions";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
+import { announcementsEnabled } from "@/lib/announcements/flags";
 import { offlineEnabled } from "@/lib/roll-call/flags";
 import { can } from "@/lib/school/permissions";
 import { requireRole } from "@/lib/session";
@@ -38,6 +39,7 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
   const menu = [
     { href: "/home", label: t("nav.home") },
     { href: "/teacher", label: t("nav.attendance") },
+    ...(announcementsEnabled(school) ? [{ href: "/teacher/announcements", label: t("nav.announcements") }] : []),
     ...(can(me.permissions, "students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
   ];
   const owner = await sessionOwner(me.id);

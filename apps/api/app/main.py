@@ -19,7 +19,7 @@ from app.core.flags import require_flag
 from app.core.modules import mount_modules, require_module
 from app.core.parents import FLAG as PARENT_FLAG
 from app.core.schemas import TENANT_ERRORS, UNAUTHORIZED
-from app.modules import REGISTRY, attendance, fees, students
+from app.modules import REGISTRY, announcements, attendance, fees, students
 
 logger = logging.getLogger("app")
 
@@ -92,6 +92,7 @@ for module, parent_router in (
     (students.module, students.parent_router),
     (attendance.module, attendance.parent_router),
     (fees.module, fees.parent_router),
+    (announcements.module, announcements.parent_router),
 ):
     app.include_router(
         parent_router,

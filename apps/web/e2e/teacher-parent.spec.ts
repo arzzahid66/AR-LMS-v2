@@ -85,9 +85,9 @@ test("parent: child switcher, today, dues, calendar and receipts @desktop", asyn
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
-test("City Grammar parent sees announcements and no fee card", async ({ page }) => {
+test("City Grammar parent sees no announcements (flag off in the mock) and no fee card", async ({ page }) => {
   await signIn(page, "city-grammar", "Parent");
-  await expect(main(page).getByText("Winter uniform", { exact: true })).toBeVisible();
+  await expect(main(page).getByText("Winter uniform", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Fees due")).toHaveCount(0);
   await page.goto("/parent/fees");
   await expect(page.getByText("Page not found")).toBeVisible();
@@ -205,16 +205,19 @@ test("parent page HTML has only their own children; fees page is read-only @desk
   await expect(page.getByText("Pay at the school office or bank. Online payment comes later.")).toBeVisible();
 });
 
-test("announcements only where the module is on", async ({ page }) => {
+test("announcements need the flag too: hidden in the mock even where the module is on", async ({ page }) => {
   await signIn(page, "al-noor", "Parent");
   await expect(nav(page).getByRole("link", { name: "Announcements" })).toHaveCount(0);
   await page.goto("/parent/announcements");
   await expect(page.getByText("Page not found")).toBeVisible();
 
+  // City Grammar has the module on, but the mock has no feature flags (M5 pilot-first).
   await signIn(page, "city-grammar", "Parent");
-  await expect(nav(page).getByRole("link", { name: "Announcements" })).toBeVisible();
+  await expect(nav(page).getByRole("link", { name: "Announcements" })).toHaveCount(0);
   await expect(nav(page).getByRole("link", { name: "Fees" })).toHaveCount(0);
-  await expect(main(page).getByText("Winter uniform", { exact: true })).toBeVisible();
+  await expect(main(page).getByText("Winter uniform", { exact: true })).toHaveCount(0);
+  await page.goto("/parent/announcements");
+  await expect(page.getByText("Page not found")).toBeVisible();
 });
 
 test("teacher and parent are kept out of each other's areas, /admin and /platform", async ({ page }) => {

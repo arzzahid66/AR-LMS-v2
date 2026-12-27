@@ -4,6 +4,7 @@ import { SignOutForm } from "@/components/sign-out-form";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PoweredBy } from "@/components/powered-by";
+import { MyAnnouncementsLink } from "@/components/announcements/inbox";
 import { MyLeaveLink } from "@/components/staff-leave/links";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -12,6 +13,7 @@ import { logout } from "@/lib/auth/actions";
 import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
 import { attendanceHref, settingsItems } from "@/lib/school/permissions";
+import { announcementsEnabled } from "@/lib/announcements/flags";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
 import { MyProfileLink } from "@/components/students/staff-profile-page";
 import { MyClassesLink } from "@/components/students/my-classes-page";
@@ -71,6 +73,20 @@ export default async function HomePage() {
             >
               {t("sch.home.settings")}
             </Link>
+          ) : null}
+          {announcementsEnabled(school) ? (
+            me.permissions.includes("announcements.view") ? (
+              <Link href="/admin/announcements" className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
+                {t("nav.announcements")}
+              </Link>
+            ) : (
+              <Suspense fallback={null}>
+                <MyAnnouncementsLink
+                  href="/admin/my-announcements"
+                  className="mt-4 flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                />
+              </Suspense>
+            )
           ) : null}
           {staffLeaveEnabled(school) ? (
             <Suspense fallback={null}>

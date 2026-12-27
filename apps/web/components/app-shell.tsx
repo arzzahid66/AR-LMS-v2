@@ -40,7 +40,7 @@ export function AppShell({
   const t = getT();
   const items =
     menu ??
-    navFor(role, school ? enabledModules(school) : [], isApiMode()).map((item) => ({
+    navFor(role, school ? enabledModules(school) : [], isApiMode(), school?.feature_flags ?? []).map((item) => ({
       href: item.href,
       label: t(item.labelKey),
     }));
