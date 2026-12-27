@@ -54,6 +54,26 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-27: Phase 2 timetable QA (`feature/phase2-timetable`)
+- QA **READY FOR OWNER** on head 275a4e2: API relevant 65 passed, full API suite 496 passed (one clean run, local portable Postgres only, Neon untouched); web vitest 55 files / 403 passed, tsc/eslint/api-client clean, ruff clean (mypy only 4 pre-existing untouched-file errors); new e2e-api spec 50: 8 passed (production build, 360px, flag off -> pilot al-noor -> office build/edit/break/delete + Sunday chips -> section/teacher/period clashes in plain words -> teacher today/week -> parent per-child isolation, no staff id -> view-only cannot write, print 1 page A4 landscape -> 7-tab parent bottom bar whole -> flag off). No QA bugs in the app (2 spec-side fixes; print at period 19 paginated to 2 pages in a probe, verified 1 page at periods 1-9).
+- Flag/module restored exactly (timetable/diary/announcements/parent_pwa off, 0 pilots, al-noor modules attendance/fees/students), QA data cleaned, 42 demo periods intact. Not pushed/merged/deployed. Handoff: `docs/handoffs/phase2-timetable.md`.
+- Next: owner merge/pilot decisions (security low: teacher view sees whole branch timetable).
+
+### 2026-12-27: Phase 2 timetable backend (`feature/phase2-timetable`)
+- Backend slice only: module `timetable` + flag `timetable` (off), migration 0035 `timetable_entries` (weekly periods per section: weekday/period_no/times/subject/teacher/room/break+label; DB exclusion constraints refuse section + teacher overlaps, back-to-back OK), office CRUD branch-scoped (`timetable.manage`), teacher my week/today, parent linked-child section week, section-week print payload. Handoff: `docs/handoffs/phase2-timetable.md`.
+- Tests: timetable 7 passed; related isolation/roles/modules/openapi/diary/guards 78 passed together; ruff clean, mypy clean on touched files (4 pre-existing errors in untouched test files). Migration applied to local portable Postgres only, not Neon; not pushed/merged.
+- Next: frontend (incl. web MODULE_KEYS `timetable` + TS client regen) -> pwa-mobile -> security -> qa -> owner.
+
+### 2026-12-27: Phase 2 timetable frontend (`feature/phase2-timetable`)
+- Web slice: `timetable` in all web MODULE_KEYS + regenerated API client; office weekly grid per section with add/edit/delete periods + clash alerts (`/admin/timetable`), A4-landscape print sheet, teacher today/week (`/teacher/timetable`, `/admin/my-timetable`), parent child week + home card (`/parent/timetable`, PWA bottom-nav entry); nav gated module+flag+permission, strings translatable, 360px. Handoff: `docs/handoffs/phase2-timetable.md`.
+- Tests: 18 new timetable unit tests; web suite 55 files / 403 passed, tsc + eslint clean. Screenshots `~/workspace/AR-LMS-v2-screenshots/phase2-timetable/` (local pilot toggled on, then restored off). Not pushed/merged/deployed.
+- Next: pwa-mobile -> security -> qa -> owner.
+
+### 2026-12-27: Phase 2 timetable pwa-mobile (`feature/phase2-timetable`)
+- PASS with layout fixes, checked live at 360px with announcements+diary+timetable+parent_pwa on for al-noor (restored exactly after): 7-tab parent bottom nav no longer truncates labels or overflows the active pill (short label "Present" for attendance, tighter padding/pill at 7 tabs); seven office day chips (Sunday used) form a 4+3 grid instead of a lone wrapped chip. No side scroll, tap targets ≥44px, print still 1 page A4 landscape. Handoff: `docs/handoffs/phase2-timetable.md`.
+- Tests: vitest timetable/nav/parent-pwa 39 passed, tsc + eslint clean. Screenshots `~/workspace/AR-LMS-v2-screenshots/phase2-timetable/` 11-15. Not pushed/merged/deployed.
+- Next: security -> qa -> owner.
+
 ### 2026-12-27: Phase 2 daily diary merged + deployed (`develop`)
 - QA READY head `459ad05` fast-forward merged into `develop` and snapshot-pushed to GitHub `arzzahid66/AR-LMS-v2` `develop` (`2583970`, 52 files; untracked `apps/web/AGENTS.md` and PNG screenshots excluded) for the Vercel redeploy. `main`/source repo untouched.
 - Neon migration 0034 applied BEFORE the code deploy (SQL-over-HTTPS, one transaction, guarded on 0033) and verified: `alembic_version` 0033 → 0034, `diary_entries` RLS enabled+forced with `tenant_isolation` policy, audit triggers, `fss_app` SELECT/INSERT + column UPDATE (homework/note/due_date) only, indexes in place, role backfill correct on both live schools (admin/principal view+manage+write, teacher view+write), 0 entries.

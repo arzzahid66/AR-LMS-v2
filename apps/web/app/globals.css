@@ -141,3 +141,26 @@ body {
   size: A4 landscape;
   margin: 8mm;
 }
+
+/* Browser-print weekly timetable (Phase 2, components/timetable/print.tsx):
+   one A4-landscape sheet in the school's colours, exact on paper. */
+.timetable-sheet {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+@media print {
+  .timetable-sheet {
+    page: timetable;
+  }
+  /* The sheet is the whole page: no shell padding around it. */
+  main:has(.timetable-sheet) {
+    padding: 0 !important;
+  }
+  body:has(.timetable-sheet) {
+    background: #fff;
+  }
+}
+@page timetable {
+  size: A4 landscape;
+  margin: 8mm;
+}

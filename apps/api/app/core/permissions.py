@@ -8,7 +8,7 @@ school (the module router guard enforces that).
 
 CORE_AREAS = ("users", "roles", "branches", "sessions", "settings")
 # Must match app.modules.REGISTRY keys (a test checks this; core can't import modules).
-MODULE_AREAS = ("students", "attendance", "fees", "announcements", "diary")
+MODULE_AREAS = ("students", "attendance", "fees", "announcements", "diary", "timetable")
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
 AREA_MODULE = {"academics": "students", "staff": "students"}
@@ -54,6 +54,7 @@ SYSTEM_ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
             "academics.view",
             "diary.view",
             "diary.write",
+            "timetable.view",
         ),
     ),
     "parent": ("Parent", ()),

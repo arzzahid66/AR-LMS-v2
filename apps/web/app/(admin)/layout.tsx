@@ -9,6 +9,8 @@ import { isParentOnly } from "@/lib/parent/rules";
 import { announcementsEnabled } from "@/lib/announcements/flags";
 import { diaryEnabled } from "@/lib/diary/flags";
 import { diaryHref } from "@/lib/diary/rules";
+import { timetableEnabled } from "@/lib/timetable/flags";
+import { timetableHref } from "@/lib/timetable/rules";
 import { adminDashboardEnabled } from "@/lib/dashboard/flags";
 import { canSeeDashboard } from "@/lib/dashboard/summary";
 import { attendanceHref, canManageBranding, settingsItems } from "@/lib/school/permissions";
@@ -57,6 +59,8 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
       : []),
     // Daily diary (flag + module): the office list with view, else one's own teacher screen.
     ...(diaryEnabled(school) && diaryHref(me.permissions) ? [{ href: diaryHref(me.permissions) as string, label: t("nav.diary") }] : []),
+    // Timetable (flag + module): the office grid with manage, else one's own teacher week.
+    ...(timetableEnabled(school) && timetableHref(me.permissions) ? [{ href: timetableHref(me.permissions) as string, label: t("nav.timetable") }] : []),
     ...(has("staff.view") ? [{ href: "/admin/staff", label: t("nav.staff") }] : []),
     ...(settingsItems(me.permissions).length > 0 || canManageBranding(me.permissions) ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),
   ];

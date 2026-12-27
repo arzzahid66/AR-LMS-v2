@@ -32,7 +32,7 @@ export const mockPlans: Plan[] = [
   {
     id: "plan-premium",
     name: "Premium",
-    modules: ["students", "attendance", "fees", "announcements", "diary"],
+    modules: ["students", "attendance", "fees", "announcements", "diary", "timetable"],
     limits: { students_cap: 3000 },
   },
 ];
