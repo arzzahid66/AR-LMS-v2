@@ -46,6 +46,23 @@ def test_entrypoint_is_fastapi_instance() -> None:
     assert app.openapi_url is None
 
 
+def test_root_is_status_not_404(vercel_client: TestClient) -> None:
+    resp = vercel_client.get("/")
+    assert resp.status_code == 200
+    assert resp.json() == {"status": "ok", "service": "FSS LMS API"}
+
+
+def test_vercel_json_rewrites_all_paths_to_function() -> None:
+    # Without this rewrite Vercel only sends /api/* to api/index.py and every
+    # real route (/health, /api/v1/*, /platform/v1/*) returns Vercel's own
+    # 404 NOT_FOUND page instead of reaching FastAPI.
+    import json
+    from pathlib import Path
+
+    config = json.loads((Path(__file__).parent.parent / "vercel.json").read_text())
+    assert {"source": "/(.*)", "destination": "/api/index.py"} in config["rewrites"]
+
+
 def test_school_health_through_entrypoint(vercel_client: TestClient) -> None:
     resp = vercel_client.get("/health")
     assert resp.status_code == 200

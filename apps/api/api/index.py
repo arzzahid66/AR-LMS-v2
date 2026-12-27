@@ -1,8 +1,10 @@
 """Vercel entrypoint for the live-testing backend (docs/deploy-live-testing.md).
 
 Vercel project Root Directory is ``apps/api``; its Python runtime loads the top-level
-``app`` from this detected entrypoint file (``api/index.py``) and routes every path to
-it as one function. The real routing stays in ``app.combined_main`` (school API +
+``app`` from this detected entrypoint file (``api/index.py``). A function under ``api/``
+only receives ``/api/*`` by default, so ``vercel.json`` rewrites every path
+(``/(.*)``) to this function; the original path is preserved for routing below.
+The real routing stays in ``app.combined_main`` (school API +
 ``/platform/v1/*`` platform API, testing only); this module only wraps that ASGI app
 in a FastAPI instance, because Vercel's FastAPI detection expects one, and runs both
 apps' lifespans (settings check + engine creation) once per function instance.
@@ -44,4 +46,13 @@ app = FastAPI(
     openapi_url=None,
     lifespan=_lifespan,
 )
+
+
+@app.get("/")
+async def root() -> dict[str, str]:
+    # Domain root is a status check, not a 404: opening the backend URL in a
+    # browser proves the function is reached. No data, no secrets.
+    return {"status": "ok", "service": "FSS LMS API"}
+
+
 app.mount("", combined_app)

@@ -54,6 +54,11 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-27: Vercel backend 404 fix (`develop`)
+- Live `ar-lms-api.vercel.app` returned Vercel's own 404: a function under `api/` only receives `/api/*` by default. `apps/api/vercel.json` now rewrites `/(.*)` → `/api/index.py` (original path preserved), and the entrypoint answers `GET /` with a status JSON instead of 404.
+- Entrypoint tests 5/5 (root status, rewrite config, health, platform routing, docs closed); ruff/format clean.
+- Next: Vercel redeploys `develop` automatically; root should show `{"status":"ok",...}` once secret env vars are set (lifespan needs them).
+
 ### 2026-12-27: Vercel backend option (`feature/deploy-vercel-backend`, from `develop`)
 - Combined API also runs as one Vercel Python function: `apps/api/api/index.py` wraps `app.combined_main` in a FastAPI instance (both lifespans), `vercel.json` (60 s cap, tests/migrations excluded), pinned `requirements.txt` from `uv.lock` (~157 MB prod deps, under the 500 MB Python bundle limit), `.vercelignore`. Local TestClient: `/health` ok, `/platform/v1/*` routed, docs 404; entrypoint + internal-tenant tests pass.
 - Limits: migrations/Super Admin run separately (one-off Railway/Render deploy or owner's machine; never owner credentials on the function), Neon pooler URLs required, PDF challans 503 on Vercel (no Pango), worker still deferred. Steps in `docs/deploy-live-testing.md` §1B.
