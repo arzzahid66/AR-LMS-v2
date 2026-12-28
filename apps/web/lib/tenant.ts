@@ -1,10 +1,10 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createApiClient } from "@fss/api-client";
 import { currentClientIp } from "@/lib/client-ip-server";
-import { schoolHeadersFor } from "@/lib/internal-tenant";
+import { schoolHeadersFor, schoolHeadersForSelection, tenantSelectionFor, type TenantSelection } from "@/lib/internal-tenant";
 import { fromMock, fromPublicTenant, type ShellTenant } from "@/lib/tenant-map";
 import { mockTenants, type ModuleKey, type TenantContext } from "@/mocks/tenants";
 
@@ -12,6 +12,9 @@ import { mockTenants, type ModuleKey, type TenantContext } from "@/mocks/tenants
 // - API mode (`API_URL` set): `GET /api/v1/tenant` from the Next.js server (never from the browser).
 // - Mock mode (no `API_URL`): mocks/tenants.ts, as in the Phase 0A prototype (e2e runs this way).
 // The prototype picks the school with `?school=<slug>` (saved in this cookie by proxy.ts).
+// API mode on a school domain (platform subdomain or verified custom domain)
+// picks by the exact visited host instead (lib/internal-tenant.ts); shared
+// hosts keep the ?school= cookie behaviour.
 export const SCHOOL_COOKIE = "fss_school";
 
 export type { ShellTenant } from "@/lib/tenant-map";
@@ -32,8 +35,33 @@ export const isApiMode = () => Boolean(process.env.API_URL);
  * Headers that pick the school on a server-side API call, or null when there is no school to ask for.
  * Shared by the tenant lookup and the auth calls (lib/auth/api.ts).
  */
-export function schoolHeaders(slug: string | undefined, clientIp?: string): Record<string, string> | null {
-  return schoolHeadersFor(slug, process.env, clientIp);
+export function schoolHeaders(
+  slugOrSelection: string | TenantSelection | undefined,
+  clientIp?: string,
+): Record<string, string> | null {
+  if (slugOrSelection && typeof slugOrSelection === "object") {
+    return schoolHeadersForSelection(slugOrSelection, process.env, clientIp);
+  }
+  return schoolHeadersFor(slugOrSelection, process.env, clientIp);
+}
+
+export type { TenantSelection };
+
+/**
+ * Which school this request is for. API mode on a school domain: the exact
+ * host. Shared host / mock mode: the ?school= slug cookie. Never the
+ * platform host (proxy.ts isolates it; tenantSelectionFor also excludes it).
+ */
+export async function currentTenantSelection(): Promise<TenantSelection> {
+  const slug = schoolSlug((await cookies()).get(SCHOOL_COOKIE)?.value);
+  if (!isApiMode()) return { kind: "slug", slug };
+  let host: string | null = null;
+  try {
+    host = (await headers()).get("host");
+  } catch {
+    host = null; // outside a request scope: cookie behaviour
+  }
+  return tenantSelectionFor(host, slug, process.env);
 }
 
 /** The school slug for this request (prototype picker cookie; first demo school by default, dev only). */
@@ -47,20 +75,31 @@ export function schoolSlug(cookieValue: string | undefined): string {
  * because Node cannot resolve `<slug>.localhost`.
  */
 export async function resolveTenant(slug: string | undefined): Promise<TenantResult> {
+  // Manifest/icon routes carry the school in the path: a slug on shared
+  // hosts, the exact hostname on a school domain (it contains a dot).
+  if (slug && slug.includes(".")) return resolveTenantForSelection({ kind: "host", host: slug });
+  return resolveTenantForSelection({ kind: "slug", slug: slug ?? "" });
+}
+
+/** The school for one selection (slug cookie or exact visited host). */
+export async function resolveTenantForSelection(selection: TenantSelection): Promise<TenantResult> {
+  const slug = selection.kind === "slug" ? selection.slug : selection.host;
   const apiUrl = process.env.API_URL;
   if (!apiUrl) {
-    const ctx = findTenant(slug);
+    const ctx = selection.kind === "slug" ? findTenant(selection.slug) : undefined;
     return ctx ? { kind: "ok", school: fromMock(ctx) } : { kind: "not_found" };
   }
 
-  const headers = schoolHeaders(slug, await currentClientIp());
+  const headers = schoolHeaders(selection, await currentClientIp());
   if (!headers) return { kind: "not_found" };
   // Outside dev, schoolHeaders forwards the school host with the shared secret
   // (lib/internal-tenant.ts); without that secret the API uses the Host header.
   try {
     const client = createApiClient(apiUrl, headers);
     const { data, response } = await client.GET("/api/v1/tenant", { cache: "no-store", signal: AbortSignal.timeout(5000) });
-    if (data) return { kind: "ok", school: fromPublicTenant(slug ?? "", data) };
+    // On a school domain the shell identity key is the host (the API does
+    // not disclose the slug pre-login); manifest/logo routes accept it back.
+    if (data) return { kind: "ok", school: fromPublicTenant(slug, data) };
     if (response.status === 404) return { kind: "not_found" };
     if (response.status === 403) return { kind: "suspended" };
     return { kind: "unavailable" };
@@ -72,7 +111,7 @@ export async function resolveTenant(slug: string | undefined): Promise<TenantRes
 /** The current request's school (deduplicated per request). */
 export const getTenantResult = cache(async (): Promise<TenantResult> => {
   // No school chosen yet: the first demo school, in both modes (prototype default, dev only).
-  return resolveTenant(schoolSlug((await cookies()).get(SCHOOL_COOKIE)?.value));
+  return resolveTenantForSelection(await currentTenantSelection());
 });
 
 export class TenantUnavailableError extends Error {

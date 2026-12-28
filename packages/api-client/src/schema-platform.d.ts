@@ -283,6 +283,152 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform/v1/schools/{tenant_id}/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List School Domains */
+        get: operations["listSchoolDomains"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/v1/schools/{tenant_id}/domains/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Custom Domain */
+        post: operations["addCustomDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/v1/schools/{tenant_id}/domains/{domain_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove School Domain
+         * @description Remove a custom domain. Platform subdomains are disabled, not removed,
+         *     so the pattern fallback can never resurrect a removed subdomain.
+         */
+        delete: operations["removeSchoolDomain"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/v1/schools/{tenant_id}/domains/{domain_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate School Domain */
+        post: operations["activateSchoolDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/v1/schools/{tenant_id}/domains/{domain_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate School Domain */
+        post: operations["deactivateSchoolDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/v1/schools/{tenant_id}/domains/{domain_id}/primary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Primary School Domain */
+        post: operations["setPrimarySchoolDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/v1/schools/{tenant_id}/domains/{domain_id}/regenerate-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate Domain Token
+         * @description New verification token (shown once); the old one stops working at once.
+         */
+        post: operations["regenerateDomainToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/v1/schools/{tenant_id}/domains/{domain_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Custom Domain
+         * @description Check the `_fss-verify.<host>` TXT record against the stored token hash.
+         */
+        post: operations["verifyCustomDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform/v1/schools/{tenant_id}/modules/{module_key}": {
         parameters: {
             query?: never;
@@ -353,6 +499,32 @@ export interface paths {
          *     (the school API refuses a suspended school's host). Data is kept.
          */
         post: operations["suspendSchool"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/v1/settings/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Domain Settings */
+        get: operations["getDomainSettings"];
+        /**
+         * Update Domain Settings
+         * @description Replace the domain/deployment settings (audited, no secrets accepted).
+         *
+         *     Setting/changing the base domain backfills a platform-subdomain row
+         *     for every school that has none for the new pattern host (disabled when
+         *     the school has no active domain, so it stays offline); previous hosts
+         *     stay as they are, so no existing link breaks.
+         */
+        put: operations["updateDomainSettings"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -502,6 +674,142 @@ export interface components {
              * @constant
              */
             next: "totp";
+        };
+        /** CustomDomainCreate */
+        CustomDomainCreate: {
+            /** Host */
+            host: string;
+        };
+        /** DnsRecord */
+        DnsRecord: {
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /** Type */
+            type: string;
+            /** Value */
+            value: string;
+        };
+        /** DomainList */
+        DomainList: {
+            /** Base Domain */
+            base_domain: string | null;
+            /** Base Domain Configured */
+            base_domain_configured: boolean;
+            /** Custom Domains Enabled */
+            custom_domains_enabled: boolean;
+            /** Items */
+            items: components["schemas"]["SchoolDomain"][];
+            /** Platform Subdomain Host */
+            platform_subdomain_host: string | null;
+        };
+        /** DomainSettings */
+        DomainSettings: {
+            /** Admin Host */
+            admin_host?: string | null;
+            /** Api Host */
+            api_host?: string | null;
+            /**
+             * Backfilled Domains
+             * @default 0
+             */
+            backfilled_domains: number;
+            /** Base Domain */
+            base_domain?: string | null;
+            /**
+             * Base Domain Source
+             * @enum {string}
+             */
+            base_domain_source: "settings" | "env" | "none";
+            /**
+             * Custom Domains Enabled
+             * @default false
+             */
+            custom_domains_enabled: boolean;
+            /** Deployment Notes */
+            deployment_notes?: string | null;
+            /**
+             * Deployment Status
+             * @default not_configured
+             * @enum {string}
+             */
+            deployment_status: "not_configured" | "dns_pending" | "hosting_pending" | "ssl_pending" | "live" | "attention";
+            /** Effective Base Domain */
+            effective_base_domain: string | null;
+            /** Env Platform Host */
+            env_platform_host: string | null;
+            /** Env School Base Domain */
+            env_school_base_domain: string;
+            /** Example School Host */
+            example_school_host: string | null;
+            /** Guidance */
+            guidance: string[];
+            /** Hosting Provider */
+            hosting_provider?: string | null;
+            /** Ssl Notes */
+            ssl_notes?: string | null;
+            /**
+             * Ssl Status
+             * @default not_configured
+             * @enum {string}
+             */
+            ssl_status: "not_configured" | "pending" | "active" | "attention";
+            /**
+             * Subdomain Pattern
+             * @default {slug}.{base}
+             */
+            subdomain_pattern: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Web Host */
+            web_host?: string | null;
+            /** Wildcard Host */
+            wildcard_host: string | null;
+        };
+        /** DomainSettingsUpdate */
+        DomainSettingsUpdate: {
+            /** Admin Host */
+            admin_host?: string | null;
+            /** Api Host */
+            api_host?: string | null;
+            /** Base Domain */
+            base_domain?: string | null;
+            /**
+             * Custom Domains Enabled
+             * @default false
+             */
+            custom_domains_enabled: boolean;
+            /** Deployment Notes */
+            deployment_notes?: string | null;
+            /**
+             * Deployment Status
+             * @default not_configured
+             * @enum {string}
+             */
+            deployment_status: "not_configured" | "dns_pending" | "hosting_pending" | "ssl_pending" | "live" | "attention";
+            /** Hosting Provider */
+            hosting_provider?: string | null;
+            /** Ssl Notes */
+            ssl_notes?: string | null;
+            /**
+             * Ssl Status
+             * @default not_configured
+             * @enum {string}
+             */
+            ssl_status: "not_configured" | "pending" | "active" | "attention";
+            /**
+             * Subdomain Pattern
+             * @default {slug}.{base}
+             */
+            subdomain_pattern: string;
+            /** Web Host */
+            web_host?: string | null;
+        };
+        /** DomainWithVerification */
+        DomainWithVerification: {
+            domain: components["schemas"]["SchoolDomain"];
+            verification: components["schemas"]["VerificationInstructions"];
         };
         /**
          * FeeCheckSummary
@@ -674,6 +982,11 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** ReasonBody */
+        ReasonBody: {
+            /** Reason */
+            reason?: string | null;
+        };
         /** SchoolCreate */
         SchoolCreate: {
             /** Admin Email */
@@ -783,6 +1096,55 @@ export interface components {
             /** Users Count */
             users_count: number;
         };
+        /** SchoolDomain */
+        SchoolDomain: {
+            /** Activated At */
+            activated_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Host */
+            host: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Primary */
+            is_primary: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "platform_subdomain" | "custom";
+            /** Last Checked At */
+            last_checked_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "verified" | "active" | "disabled";
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Url */
+            url: string;
+            /** Verification Error */
+            verification_error: string | null;
+            /** Verification Expires At */
+            verification_expires_at: string | null;
+            /** Verified At */
+            verified_at: string | null;
+        };
         /** SchoolList */
         SchoolList: {
             /** Items */
@@ -886,6 +1248,32 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VerificationInstructions */
+        VerificationInstructions: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Notes */
+            notes: string[];
+            /** Records */
+            records: components["schemas"]["DnsRecord"][];
+            /** Token */
+            token: string;
+            /** Txt Name */
+            txt_name: string;
+            /** Txt Value */
+            txt_value: string;
+        };
+        /** VerifyResult */
+        VerifyResult: {
+            domain: components["schemas"]["SchoolDomain"];
+            /** Error */
+            error: string | null;
+            /** Verified */
+            verified: boolean;
         };
     };
     responses: never;
@@ -2091,6 +2479,488 @@ export interface operations {
             };
         };
     };
+    listSchoolDomains: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainList"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with existing data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addCustomDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomDomainCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainWithVerification"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with existing data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removeSchoolDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainList"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with existing data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activateSchoolDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolDomain"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with existing data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivateSchoolDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolDomain"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with existing data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setPrimarySchoolDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolDomain"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with existing data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerateDomainToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainWithVerification"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with existing data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verifyCustomDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyResult"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with existing data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     setSchoolModule: {
         parameters: {
             query?: never;
@@ -2300,6 +3170,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchoolDetail"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with existing data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getDomainSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainSettings"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with existing data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateDomainSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DomainSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainSettings"];
                 };
             };
             /** @description Missing, invalid or other-school access token */

@@ -46,6 +46,7 @@ test("admin sees the seeded students, classes and staff", async ({ page }) => {
 
   await page.goto("/admin/academics");
   await expect(page.getByRole("heading", { name: "Classes and subjects", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Sections", exact: true }).click();
   await expect(page.getByText("Grade 5 - A").first()).toBeVisible();
   await expect(page.getByLabel("Class teacher").first()).toHaveValue(/.+/);
   await expect(page.getByRole("option", { name: "Nadia Iqbal" }).first()).toBeAttached();

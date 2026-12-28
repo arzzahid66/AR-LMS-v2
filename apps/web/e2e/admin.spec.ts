@@ -29,7 +29,7 @@ test("students search by guardian phone and the empty state @desktop", async ({ 
   await signIn(page, "al-noor", "School admin");
   await page.goto("/admin/students");
   await expect(page.getByText("29 of 30 students")).toBeVisible();
-  const search = page.getByLabel("Search");
+  const search = page.locator("main").getByLabel("Search", { exact: true });
   await search.fill("Ayesha Khan");
   await expect(page.getByText("1 of 30 students")).toBeVisible();
   await search.fill("03004512300"); // guardian phone typed without the dash: Ayesha and her sister Hafsa
@@ -169,7 +169,7 @@ test("same name and admission no. in both schools: each school sees only its own
     await signIn(page, slug, "School admin");
     await page.goto("/admin/students");
     for (const q of ["Ayesha Khan", "1001"]) {
-      await page.getByLabel("Search").fill(q);
+      await page.locator("main").getByLabel("Search", { exact: true }).fill(q);
       await expect(page.getByText("1 of 30 students")).toBeVisible();
       for (const text of own[slug]) await expect(main(page)).toContainText(text);
       for (const text of own[other]) await expect(main(page)).not.toContainText(text);

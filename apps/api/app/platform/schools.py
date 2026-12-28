@@ -44,7 +44,14 @@ from app.platform.common import (
     not_found,
     tenant_row,
 )
-from app.platform.config import get_platform_settings
+from app.platform.domains import (
+    effective_base_domain,
+    env_base_domain,
+    load_settings,
+    new_verification_token,
+    pattern_host,
+    validate_custom_domain_host,
+)
 from app.platform.plans import apply_plan
 from app.platform.security import CurrentPlatformDB, PlatformDB
 
@@ -167,6 +174,7 @@ class Reason(BaseModel):
 _SUMMARY_SQL = (
     "SELECT t.id, t.slug, t.name, t.status, t.created_at, t.timezone,"
     " (SELECT d.host FROM tenant_domains d WHERE d.tenant_id = t.id AND d.is_primary"
+    "  AND d.status = 'active'"
     "  ORDER BY d.host LIMIT 1) AS primary_host,"
     " (SELECT count(*) FROM branches b WHERE b.tenant_id = t.id) AS branches_count,"
     " (SELECT count(*) FROM users u WHERE u.tenant_id = t.id) AS users_count,"
@@ -231,7 +239,7 @@ async def school_detail(db: PlatformDB, tenant_id: UUID) -> SchoolDetail:
         await s.execute(
             text(
                 "SELECT host FROM tenant_domains WHERE tenant_id = :id"
-                " ORDER BY is_primary DESC, host"
+                " AND status = 'active' ORDER BY is_primary DESC, host"
             ),
             {"id": tenant_id},
         )
@@ -333,14 +341,28 @@ async def create_school(
     system roles, current academic session, first admin (temporary password, must change)
     and, optionally, a plan with its modules. The temporary password is returned once."""
     s = db.session
-    host = body.host or f"{body.slug}.{get_platform_settings().school_base_domain}"
-    own_host = get_platform_settings().platform_host.strip().lower()
-    if (
-        body.slug in RESERVED_NAMES
-        or host.split(".")[0] in RESERVED_NAMES
-        or (own_host and host == own_host)
-    ):
-        raise HTTPException(status_code=422, detail="slug or host is reserved")
+    # Domain settings (Super Admin console) win over deployment env: with a
+    # base domain set, the school's platform subdomain is created from the
+    # pattern automatically. Without one, the env base domain keeps today's
+    # behaviour (<slug>.<SCHOOL_BASE_DOMAIN>), so ?school= links and the
+    # internal tenant-host forwarding keep working unchanged.
+    domain_settings = await load_settings(s)
+    env_base = env_base_domain()
+    base = effective_base_domain(domain_settings)
+    pattern = str(domain_settings["subdomain_pattern"])
+    platform_host_for_slug = pattern_host(body.slug, base, pattern) if base else None
+    env_host_for_slug = f"{body.slug}.{env_base}" if env_base else None
+    host = body.host or platform_host_for_slug or env_host_for_slug or ""
+    # An explicit host that is not this school's own platform subdomain
+    # (settings pattern or env base) is a custom domain. It goes through the
+    # same validator as add-custom and the same switch, and it is recorded
+    # honestly as pending TXT proof — never stamped verified/active on the
+    # Super Admin's say-so (security S1). The platform subdomain is created
+    # active+primary either way, so the school is reachable at once; the
+    # custom host serves only after verify + activate on its Domains card
+    # (regenerate the token there to get the TXT record: the creation token
+    # is deliberately shown nowhere).
+    kind = "platform_subdomain" if host in {platform_host_for_slug, env_host_for_slug} else "custom"
     taken = (
         await s.execute(
             text(
@@ -354,6 +376,18 @@ async def create_school(
         raise HTTPException(status_code=409, detail="slug already in use")
     if taken.hosts:
         raise HTTPException(status_code=409, detail="host already in use")
+    if body.slug in RESERVED_NAMES:
+        raise HTTPException(status_code=422, detail="slug or host is reserved")
+    if kind == "custom":
+        # Creation hosts keep the old strict rule (security L3): a reserved
+        # first label is refused. Verified custom domains added later may
+        # still be portal.<school>.com, where the school owns the namespace.
+        host = validate_custom_domain_host(host, domain_settings, reserved_first_label=True)
+        if not domain_settings["custom_domains_enabled"]:
+            raise HTTPException(
+                status_code=403,
+                detail="custom domains are switched off in Domain settings",
+            )
     tid: UUID = (await s.execute(text("SELECT uuidv7()"))).scalar_one()
     temp_password = secrets.token_urlsafe(12)
     if password_problem(temp_password, body.admin_username):
@@ -365,10 +399,28 @@ async def create_school(
             text("INSERT INTO tenants (id, slug, name, status) VALUES (:id, :slug, :name, :st)"),
             {"id": tid, "slug": body.slug, "name": body.name, "st": body.status},
         )
-        await s.execute(
-            text("INSERT INTO tenant_domains (tenant_id, host, is_primary) VALUES (:t, :h, true)"),
-            {"t": tid, "h": host},
-        )
+        primary_host = host if kind == "platform_subdomain" else platform_host_for_slug
+        if primary_host is None:
+            primary_host = env_host_for_slug
+        if primary_host:
+            await s.execute(
+                text(
+                    "INSERT INTO tenant_domains (tenant_id, host, is_primary, kind,"
+                    " status, activated_at) VALUES (:t, :h, true,"
+                    " 'platform_subdomain', 'active', now())"
+                ),
+                {"t": tid, "h": primary_host},
+            )
+        if kind == "custom":
+            _token, digest, expires_at = new_verification_token()  # shown nowhere
+            await s.execute(
+                text(
+                    "INSERT INTO tenant_domains (tenant_id, host, is_primary, kind,"
+                    " status, verification_token_hash, verification_expires_at)"
+                    " VALUES (:t, :h, false, 'custom', 'pending', :hash, :exp)"
+                ),
+                {"t": tid, "h": host, "hash": digest, "exp": expires_at},
+            )
         await s.execute(
             text(
                 "INSERT INTO tenant_branding (tenant_id, short_name, primary_color,"
@@ -425,6 +477,13 @@ async def create_school(
             "name": body.name,
             "status": body.status,
             "host": host,
+            "domain_kind": kind,
+            "domain_status": "active" if kind == "platform_subdomain" else "pending",
+            "domain_provenance": (
+                "platform_subdomain"
+                if kind == "platform_subdomain"
+                else "super_admin_asserted_pending_txt"
+            ),
             "plan": plan_key,
             "admin_username": body.admin_username,
         },

@@ -7,7 +7,8 @@ import { createApiClient, type ApiClient, type components } from "@fss/api-clien
 import { ACCESS_COOKIE, REFRESH_COOKIE, clearedCookies, cookieSecure, tokenCookies } from "@/lib/auth/cookies";
 import { createRefresher, type Refresher } from "@/lib/auth/single-flight";
 import { currentClientIp } from "@/lib/client-ip-server";
-import { SCHOOL_COOKIE, schoolHeaders, schoolSlug } from "@/lib/tenant";
+import { selectionKey, type TenantSelection } from "@/lib/internal-tenant";
+import { SCHOOL_COOKIE, currentTenantSelection, schoolHeaders, schoolSlug } from "@/lib/tenant";
 
 // Server-side auth for API mode (M1). The browser only ever holds httpOnly cookies; every API call
 // with a token happens here, on the Next.js server.
@@ -18,10 +19,10 @@ export type Me = components["schemas"]["Me"];
 export const TIMEOUT_MS = 5000;
 export const signal = () => AbortSignal.timeout(TIMEOUT_MS);
 
-/** API client for one school; `accessToken` adds the bearer header. Null when no school can be asked for. */
-export function authClient(slug: string, accessToken?: string, clientIp?: string): ApiClient | null {
+/** API client for one school (slug cookie or exact visited host); `accessToken` adds the bearer header. Null when no school can be asked for. */
+export function authClient(selection: string | TenantSelection, accessToken?: string, clientIp?: string): ApiClient | null {
   const apiUrl = process.env.API_URL;
-  const headers = schoolHeaders(slug, clientIp);
+  const headers = schoolHeaders(selection, clientIp);
   if (!apiUrl || !headers) return null;
   return createApiClient(apiUrl, accessToken ? { ...headers, Authorization: `Bearer ${accessToken}` } : headers);
 }
@@ -34,10 +35,10 @@ const globalRefresher = globalThis as typeof globalThis & { [REFRESHER_KEY]?: Re
 const refresher = (globalRefresher[REFRESHER_KEY] ??= createRefresher<RefreshResult>(20_000));
 
 /** Rotate the refresh token, at most one call per token at a time (see single-flight.ts). */
-export function refreshPair(slug: string, refreshToken: string, clientIp?: string): Promise<RefreshResult> {
-  const key = `${slug}:${createHash("sha256").update(refreshToken).digest("hex")}`;
+export function refreshPair(selection: string | TenantSelection, refreshToken: string, clientIp?: string): Promise<RefreshResult> {
+  const key = `${typeof selection === "string" ? selection : selectionKey(selection)}:${createHash("sha256").update(refreshToken).digest("hex")}`;
   return refresher(key, async () => {
-    const client = authClient(slug, undefined, clientIp);
+    const client = authClient(selection, undefined, clientIp);
     if (!client) return { kind: "invalid" };
     try {
       const { data, response } = await client.POST("/api/v1/auth/refresh", {
@@ -57,9 +58,14 @@ export async function currentSlug(): Promise<string> {
   return schoolSlug((await cookies()).get(SCHOOL_COOKIE)?.value);
 }
 
-/** Who this tab's kept data belongs to: the school and the user. */
+/** Which school this request is for: exact host on a school domain, else the slug cookie. */
+export async function currentSelection(): Promise<TenantSelection> {
+  return currentTenantSelection();
+}
+
+/** Who this tab's kept data belongs to: the school (slug or host) and the user. */
 export async function sessionOwner(userId: string): Promise<string> {
-  return `${await currentSlug()}:${userId}`;
+  return `${selectionKey(await currentSelection())}:${userId}`;
 }
 
 /** Set both token cookies (server actions and route handlers only). */
@@ -85,7 +91,7 @@ export const getSession = cache(async (): Promise<Session> => {
   const access = jar.get(ACCESS_COOKIE)?.value;
   const refresh = jar.get(REFRESH_COOKIE)?.value;
   if (!access) return refresh ? { kind: "expired" } : { kind: "none" };
-  const client = authClient(await currentSlug(), access, await currentClientIp());
+  const client = authClient(await currentSelection(), access, await currentClientIp());
   if (!client) return { kind: "none" };
   try {
     const { data, response } = await client.GET("/api/v1/auth/me", { cache: "no-store", signal: signal() });
@@ -123,7 +129,7 @@ type ApiCall<T> = (client: ApiClient) => Promise<{ data?: T; error?: unknown; re
  * new cookies and retry once. If that fails too, the browser is signed out and sent to login.
  */
 export async function callWithAuth<T>(call: ApiCall<T>): Promise<{ data?: T; error?: unknown; response: Response }> {
-  const slug = await currentSlug();
+  const slug = await currentSelection();
   const jar = await cookies();
   const access = jar.get(ACCESS_COOKIE)?.value;
   const refresh = jar.get(REFRESH_COOKIE)?.value;

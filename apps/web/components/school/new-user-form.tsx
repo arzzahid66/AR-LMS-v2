@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
+import { SecretValue } from "@/components/ui/password-input";
 import { getT } from "@/lib/i18n";
 import { createUser } from "@/lib/school/actions";
 import { userSchema } from "@/lib/school/schemas";
@@ -30,9 +31,7 @@ export function NewUserForm({ roles, branches, allBranches }: { roles: Option[];
         <div className="mt-4">
           <p className="text-sm text-muted-foreground">{t("sch.users.password")}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <code className="rounded-md border bg-muted px-3 py-2 font-mono text-base break-all" data-testid="temp-password">
-              {d.temporary_password}
-            </code>
+            <SecretValue value={d.temporary_password} />
             <CopyButton value={d.temporary_password} label={t("sch.users.copyPassword")} />
           </div>
         </div>

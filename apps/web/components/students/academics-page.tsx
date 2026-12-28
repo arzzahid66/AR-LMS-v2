@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
 import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
 import { ActionButton } from "@/components/school/action-button";
 import { ClassForm, ClassSubjectsForm, ClassTeacherForm, SectionForm, SubjectForm } from "@/components/students/forms";
 import { SubjectTeachers } from "@/components/students/subject-teachers";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { getT } from "@/lib/i18n";
 import { settingsUser } from "@/lib/school/access";
@@ -11,15 +14,25 @@ import { deleteClass, deleteSection, deleteSubject } from "@/lib/students/action
 import { teachingAssignmentsEnabled } from "@/lib/students/flags";
 import { sectionSubjectRows } from "@/lib/students/teaching";
 import { getCurrentTenant } from "@/lib/tenant";
+import { cn } from "@/lib/utils";
 
-/** Classes with their sections, class teachers and subjects (API mode). */
-export async function ApiAcademicsPage() {
+type Tab = "classes" | "sections" | "subjects" | "teaching";
+const TABS: Tab[] = ["classes", "sections", "subjects", "teaching"];
+
+/**
+ * Classes & subjects setup, one job per tab (owner feedback: the old single
+ * page of stacked blocks was confusing). Presentation only — same routes,
+ * permissions, flags and APIs. Guided order on top: Session → Class →
+ * Section → Subject → Teacher.
+ */
+export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: string; classId?: string }) {
   const t = getT();
+  const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : "classes";
   const me = await settingsUser("/admin/academics");
   if (!can(me.permissions, "academics.view")) return <NoAccess />;
   const manage = can(me.permissions, "academics.manage");
   const teaching = teachingAssignmentsEnabled(await getCurrentTenant());
-  const [classes, subjects, staff, branches, assignments] = await Promise.all([
+  const [classes, subjects, staff, branches, assignments, sessions] = await Promise.all([
     scall((c) => c.GET("/api/v1/students/classes", { cache: "no-store", signal: signal() })),
     scall((c) => c.GET("/api/v1/students/subjects", { cache: "no-store", signal: signal() })),
     manage && can(me.permissions, "staff.view")
@@ -27,6 +40,7 @@ export async function ApiAcademicsPage() {
       : null,
     manage && can(me.permissions, "branches.view") ? scall((c) => c.GET("/api/v1/branches", { cache: "no-store", signal: signal() })) : null,
     teaching ? scall((c) => c.GET("/api/v1/students/teaching-assignments", { cache: "no-store", signal: signal() })) : null,
+    can(me.permissions, "sessions.view") ? scall((c) => c.GET("/api/v1/academic-sessions", { cache: "no-store", signal: signal() })) : null,
   ]);
   if (classes.kind !== "ok") return <LoadProblem result={classes} />;
   if (subjects.kind !== "ok") return <LoadProblem result={subjects} />;
@@ -56,92 +70,365 @@ export async function ApiAcademicsPage() {
   const branchList = branches?.kind === "ok" ? branchChoices(me.allowed_branch_ids, branches.data.filter((b) => b.is_active)).map((b) => ({ id: b.id, name: b.name })) : [];
   const branchName = new Map(branches?.kind === "ok" ? branches.data.map((b) => [b.id, b.name]) : []);
   const subjectOptions = subjects.data.map((s) => ({ id: s.id, name: s.name }));
+  const allSections = classes.data.flatMap((c) => c.sections.map((s) => ({ klass: c, section: s })));
+  const assignmentRows = assignments?.kind === "ok" ? assignments.data : [];
+  const teachersDone =
+    allSections.length > 0 &&
+    allSections.every(({ section }) => section.class_teacher_id) &&
+    (!teaching || assignmentRows.length > 0);
+  const steps: { key: string; label: string; help: string; href: string | null; done: boolean | null }[] = [
+    {
+      key: "session",
+      label: t("acd.setup.step.session"),
+      help: t("acd.setup.step.sessionHelp"),
+      href: can(me.permissions, "sessions.view") ? "/admin/settings/sessions" : null,
+      done: sessions?.kind === "ok" ? sessions.data.some((s) => s.is_current) : null,
+    },
+    { key: "class", label: t("acd.setup.step.class"), help: t("acd.setup.step.classHelp"), href: "/admin/academics?tab=classes", done: classes.data.length > 0 },
+    { key: "section", label: t("acd.setup.step.section"), help: t("acd.setup.step.sectionHelp"), href: "/admin/academics?tab=sections", done: allSections.length > 0 },
+    { key: "subject", label: t("acd.setup.step.subject"), help: t("acd.setup.step.subjectHelp"), href: "/admin/academics?tab=subjects", done: subjects.data.length > 0 },
+    { key: "teacher", label: t("acd.setup.step.teacher"), help: t("acd.setup.step.teacherHelp"), href: "/admin/academics?tab=teaching", done: teachersDone },
+  ];
+  const filtered = classId ? classes.data.filter((c) => c.id === classId) : classes.data;
+  const shownClasses = filtered.length > 0 ? filtered : classes.data;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex max-w-4xl flex-col gap-4">
       <PageHeader title={t("acd.setup.title")} description={t("acd.setup.desc")} />
+      <p className="rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">{t("acd.setup.gradeHelp")}</p>
 
-      <h2 className="text-lg font-semibold">{t("acd.setup.classes")}</h2>
-      {classes.data.length === 0 ? <p className="text-sm">{t("acd.setup.noClasses")}</p> : null}
-      {classes.data.map((c) => (
-        <Card key={c.id} className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>{c.name}</CardTitle>
-            <span className="flex gap-1">
-              {branchName.size > 1 && branchName.get(c.branch_id) ? <Pill>{branchName.get(c.branch_id)}</Pill> : null}
-              <Pill>{t(c.sections.length === 1 ? "acd.setup.sectionsCountOne" : "acd.setup.sectionsCount", { count: String(c.sections.length) })}</Pill>
-            </span>
-          </div>
-          {c.sections.length === 0 ? <p className="text-sm text-muted-foreground">{t("acd.setup.noSections")}</p> : null}
-          <ul className="flex flex-col gap-2">
-            {c.sections.map((s) => (
-              <li key={s.id} className="flex flex-col gap-2 rounded-lg border p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold">
-                    {c.name} - {s.name}
-                  </p>
-                  <Pill tone="good">{s.capacity ? t("acd.setup.of", { count: String(s.student_count), cap: String(s.capacity) }) : t(s.student_count === 1 ? "acd.setup.studentsOne" : "acd.setup.students", { count: String(s.student_count) })}</Pill>
-                </div>
-                {manage && staffList.length > 0 ? (
-                  <ClassTeacherForm sectionId={s.id} teachers={staffList.filter((x) => x.branch_id === c.branch_id).map((x) => ({ id: x.id, name: x.name }))} current={s.class_teacher_id} currentName={s.class_teacher_name} />
+      {/* Guided setup order: each step links to where it is done. */}
+      <nav aria-label={t("acd.setup.stepsTitle")} className="rounded-lg border bg-card p-3">
+        <p className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("acd.setup.stepsTitle")}</p>
+        <ol className="mt-2 flex flex-wrap items-stretch gap-1.5">
+          {steps.map((step, i) => {
+            const body = (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                    step.done ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {step.done ? "✓" : i + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold leading-tight">
+                    {step.label}
+                    <span className="sr-only"> — {step.done ? t("acd.setup.step.done") : t("acd.setup.step.todo")}</span>
+                  </span>
+                  <span className="block text-xs leading-tight text-muted-foreground">{step.help}</span>
+                </span>
+              </>
+            );
+            const className = "flex min-h-11 items-center gap-2 rounded-lg px-2.5 py-1.5";
+            return (
+              <li key={step.key} className="flex items-center gap-1.5">
+                {i > 0 ? (
+                  <span aria-hidden="true" className="hidden text-muted-foreground sm:inline">
+                    →
+                  </span>
+                ) : null}
+                {step.href ? (
+                  <Link href={step.href} className={cn(className, "outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring")}>
+                    {body}
+                  </Link>
                 ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {t("acd.setup.classTeacher")}: {s.class_teacher_name ?? t("acd.setup.noTeacher")}
-                  </p>
+                  <span className={className}>{body}</span>
                 )}
-                {teaching ? (
-                  <SubjectTeachers
-                    sectionId={s.id}
-                    rows={sectionSubjectRows(
-                      c.subject_ids.flatMap((id) => (subjectName.has(id) ? [{ id, name: subjectName.get(id)! }] : [])),
-                      (assignments?.kind === "ok" ? assignments.data : []).filter((a) => a.section_id === s.id),
-                    )}
-                    teachers={pickerByBranch.get(c.branch_id) ?? []}
-                    manage={manage}
-                    pickerUnavailable={manage && !can(me.permissions, "staff.view")}
-                  />
-                ) : null}
-                {manage && s.student_count === 0 ? (
-                  <ActionButton action={deleteSection} fields={{ section_id: s.id }} label={t("acd.setup.deleteSection")} variant="ghost" size="sm" confirm />
-                ) : null}
               </li>
-            ))}
-          </ul>
-          {manage ? (
-            <details className="group">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline">{t("acd.setup.addSection")}</summary>
-              <div className="mt-2">
-                <SectionForm classId={c.id} className={c.name} />
-              </div>
-            </details>
-          ) : null}
-          {manage && subjectOptions.length > 0 ? <ClassSubjectsForm classId={c.id} subjects={subjectOptions} chosen={c.subject_ids} /> : null}
-          {manage && c.sections.length === 0 ? <ActionButton action={deleteClass} fields={{ class_id: c.id }} label={t("acd.setup.deleteClass")} variant="ghost" size="sm" confirm /> : null}
-        </Card>
-      ))}
-      {manage && branchList.length > 0 ? <ClassForm branches={branchList} /> : null}
+            );
+          })}
+        </ol>
+      </nav>
 
-      <h2 className="mt-2 text-lg font-semibold">{t("acd.setup.subjectsTitle")}</h2>
-      <Card className="flex flex-col gap-4">
-        {subjects.data.length === 0 ? <p className="text-sm">{t("acd.setup.noSubjects")}</p> : null}
-        <ul className="flex flex-wrap gap-2">
-          {subjects.data.map((s) => (
-            <li key={s.id} className="flex items-center gap-1 rounded-full border bg-muted/50 ps-3 text-sm">
-              <span>
-                {s.name}
-                {s.code ? <span className="ms-1.5 text-xs text-muted-foreground">({s.code})</span> : null}
-              </span>
-              {manage ? <DeleteChip id={s.id} /> : null}
-            </li>
-          ))}
-        </ul>
-        {manage ? <SubjectForm /> : null}
-      </Card>
+      {/* One job per tab. Links (deep-linkable, ?tab=) styled as tabs. */}
+      <nav aria-label={t("acd.setup.tabsLabel")} className="flex flex-wrap gap-1 rounded-lg border bg-card p-1">
+        {TABS.map((key) => (
+          <Link
+            key={key}
+            href={`/admin/academics?tab=${key}`}
+            aria-current={tab === key ? "page" : undefined}
+            className={cn(
+              "flex min-h-11 flex-1 basis-[42%] items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring sm:basis-auto",
+              tab === key ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {t(`acd.setup.tab.${key}`)}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "classes" ? (
+        <section aria-label={t("acd.setup.tab.classes")} className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">{t("acd.setup.classesIntro")}</p>
+            {manage && branchList.length > 0 ? (
+              <AddDetails label={t("acd.setup.addClass")} open={classes.data.length === 0}>
+                <ClassForm branches={branchList} />
+              </AddDetails>
+            ) : null}
+          </div>
+          {classes.data.length === 0 ? <EmptyState text={t("acd.setup.noClassesNext")} /> : null}
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {classes.data.map((c) => {
+              const students = c.sections.reduce((sum, s) => sum + s.student_count, 0);
+              return (
+                <li key={c.id}>
+                  <Card className="flex h-full flex-col gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <CardTitle>{c.name}</CardTitle>
+                      {branchName.size > 1 && branchName.get(c.branch_id) ? <Pill>{branchName.get(c.branch_id)}</Pill> : null}
+                    </div>
+                    <p className="flex flex-wrap gap-1.5 text-sm text-muted-foreground">
+                      <Pill>{t(c.sections.length === 1 ? "acd.setup.sectionsCountOne" : "acd.setup.sectionsCount", { count: String(c.sections.length) })}</Pill>
+                      <Pill>{t(students === 1 ? "acd.setup.studentsOne" : "acd.setup.students", { count: String(students) })}</Pill>
+                      <Pill>
+                        {t(c.subject_ids.length === 1 ? "acd.setup.subjectsCountOne" : "acd.setup.subjectsCount", { count: String(c.subject_ids.length) })}
+                      </Pill>
+                    </p>
+                    <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+                      <Link href={`/admin/academics?tab=sections&class=${c.id}`} className={buttonVariants()}>
+                        {t("acd.setup.openSections")} →
+                      </Link>
+                      {manage && c.sections.length === 0 ? (
+                        <ActionButton action={deleteClass} fields={{ class_id: c.id }} label={t("acd.setup.deleteClass")} variant="ghost" confirm />
+                      ) : null}
+                    </div>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {tab === "sections" ? (
+        <section aria-label={t("acd.setup.tab.sections")} className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">{t("acd.setup.sectionsIntro")}</p>
+            {manage && classes.data.length > 0 ? (
+              <AddDetails label={t("acd.setup.addSection")} open={allSections.length === 0}>
+                <SectionForm
+                  classId={shownClasses[0]?.id ?? classes.data[0].id}
+                  className={shownClasses[0]?.name ?? classes.data[0].name}
+                  classes={classes.data.map((c) => ({ id: c.id, name: c.name }))}
+                />
+              </AddDetails>
+            ) : null}
+          </div>
+          {classes.data.length === 0 ? (
+            <EmptyState text={t("acd.setup.needClassFirst")} href="/admin/academics?tab=classes" linkLabel={t("acd.setup.goClasses")} />
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-1.5" aria-label={t("acd.setup.allClasses")}>
+                <FilterChip href="/admin/academics?tab=sections" active={!classId} label={t("acd.setup.allClasses")} />
+                {classes.data.map((c) => (
+                  <FilterChip key={c.id} href={`/admin/academics?tab=sections&class=${c.id}`} active={classId === c.id} label={c.name} />
+                ))}
+              </div>
+              {allSections.length === 0 ? <EmptyState text={t("acd.setup.noSectionsNext")} /> : null}
+              {shownClasses.map((c) => (
+                <Card key={c.id} className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle>{c.name}</CardTitle>
+                    <Pill>{t(c.sections.length === 1 ? "acd.setup.sectionsCountOne" : "acd.setup.sectionsCount", { count: String(c.sections.length) })}</Pill>
+                  </div>
+                  {c.sections.length === 0 ? <p className="text-sm text-muted-foreground">{t("acd.setup.noSections")}</p> : null}
+                  <ul className="flex flex-col gap-2">
+                    {c.sections.map((s) => (
+                      <li key={s.id} className="flex flex-col gap-2 rounded-lg border p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-semibold">
+                            {c.name} - {s.name}
+                          </p>
+                          <Pill tone="good">
+                            {s.capacity
+                              ? t("acd.setup.of", { count: String(s.student_count), cap: String(s.capacity) })
+                              : t(s.student_count === 1 ? "acd.setup.studentsOne" : "acd.setup.students", { count: String(s.student_count) })}
+                          </Pill>
+                        </div>
+                        {manage && staffList.length > 0 ? (
+                          <ClassTeacherForm
+                            sectionId={s.id}
+                            teachers={staffList.filter((x) => x.branch_id === c.branch_id).map((x) => ({ id: x.id, name: x.name }))}
+                            current={s.class_teacher_id}
+                            currentName={s.class_teacher_name}
+                          />
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            {t("acd.setup.classTeacher")}: {s.class_teacher_name ?? t("acd.setup.noTeacher")}
+                          </p>
+                        )}
+                        <p className="flex flex-wrap gap-2">
+                          <Link href="/admin/academics?tab=teaching" className={buttonVariants({ variant: "outline" })}>
+                            {t("acd.setup.tab.teaching")} →
+                          </Link>
+                          {s.class_teacher_id && can(me.permissions, "staff.view") ? (
+                            <Link href={`/admin/staff/${s.class_teacher_id}`} className={buttonVariants({ variant: "ghost" })}>
+                              {t("acd.assigned.title")} →
+                            </Link>
+                          ) : null}
+                        </p>
+                        {manage && s.student_count === 0 ? (
+                          <ActionButton action={deleteSection} fields={{ section_id: s.id }} label={t("acd.setup.deleteSection")} variant="ghost" confirm />
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              ))}
+            </>
+          )}
+        </section>
+      ) : null}
+
+      {tab === "subjects" ? (
+        <section aria-label={t("acd.setup.tab.subjects")} className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">{t("acd.setup.subjectsIntro")}</p>
+            {manage ? (
+              <AddDetails label={t("acd.setup.addSubjectBtn")} open={subjects.data.length === 0}>
+                <Card>
+                  <SubjectForm />
+                </Card>
+              </AddDetails>
+            ) : null}
+          </div>
+          {subjects.data.length === 0 ? <EmptyState text={t("acd.setup.noSubjectsNext")} /> : null}
+          <Card className="flex flex-col gap-3">
+            <ul className="flex flex-wrap gap-2">
+              {subjects.data.map((s) => (
+                <li key={s.id} className="flex items-center gap-1 rounded-full border bg-muted/50 ps-3 text-sm">
+                  <span>
+                    {s.name}
+                    {s.code ? <span className="ms-1.5 text-xs text-muted-foreground">({s.code})</span> : null}
+                  </span>
+                  {manage ? <DeleteChip id={s.id} /> : null}
+                </li>
+              ))}
+            </ul>
+          </Card>
+          {classes.data.length > 0 ? (
+            <>
+              <h2 className="text-base font-semibold">{t("acd.setup.subjectsByClass")}</h2>
+              {classes.data.map((c) => (
+                <Card key={c.id} className="flex flex-col gap-2">
+                  <CardTitle>{c.name}</CardTitle>
+                  {manage && subjectOptions.length > 0 ? (
+                    <ClassSubjectsForm classId={c.id} subjects={subjectOptions} chosen={c.subject_ids} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {c.subject_ids.map((id) => subjectName.get(id)).filter(Boolean).join(", ") || t("acd.setup.noSubjects")}
+                    </p>
+                  )}
+                </Card>
+              ))}
+            </>
+          ) : null}
+        </section>
+      ) : null}
+
+      {tab === "teaching" ? (
+        <section aria-label={t("acd.setup.tab.teaching")} className="flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">{t("acd.setup.teachingIntro")}</p>
+          {!teaching ? (
+            <EmptyState text={t("acd.setup.teachingOff")} href="/admin/academics?tab=sections" linkLabel={t("acd.setup.goSections")} />
+          ) : allSections.length === 0 ? (
+            <EmptyState text={t("acd.setup.noSectionsNext")} href="/admin/academics?tab=sections" linkLabel={t("acd.setup.goSections")} />
+          ) : (
+            classes.data.map((c) => (
+              <Card key={c.id} className="flex flex-col gap-3">
+                <CardTitle>{c.name}</CardTitle>
+                <ul className="flex flex-col gap-2">
+                  {c.sections.map((s) => (
+                    <li key={s.id} className="flex flex-col gap-2 rounded-lg border p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold">
+                          {c.name} - {s.name}
+                        </p>
+                        <Link href={`/admin/academics?tab=sections&class=${c.id}`} className={buttonVariants({ variant: "ghost" })}>
+                          {t("acd.setup.tab.sections")} →
+                        </Link>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {t("acd.setup.classTeacher")}: {s.class_teacher_name ?? t("acd.setup.noTeacher")}
+                        {s.class_teacher_id && can(me.permissions, "staff.view") ? (
+                          <>
+                            {" · "}
+                            <Link href={`/admin/staff/${s.class_teacher_id}`} className="inline-flex min-h-8 items-center underline underline-offset-4">
+                              {t("acd.assigned.title")}
+                            </Link>
+                          </>
+                        ) : null}
+                      </p>
+                      <SubjectTeachers
+                        sectionId={s.id}
+                        rows={sectionSubjectRows(
+                          c.subject_ids.flatMap((id) => (subjectName.has(id) ? [{ id, name: subjectName.get(id)! }] : [])),
+                          assignmentRows.filter((a) => a.section_id === s.id),
+                        )}
+                        teachers={pickerByBranch.get(c.branch_id) ?? []}
+                        manage={manage}
+                        pickerUnavailable={manage && !can(me.permissions, "staff.view")}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ))
+          )}
+        </section>
+      ) : null}
     </div>
+  );
+}
+
+/** The one clear Add button per tab: expands the existing form in place. */
+function AddDetails({ label, open, children }: { label: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details open={open} className="w-full sm:w-auto [&[open]]:w-full">
+      <summary
+        className={cn(buttonVariants(), "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}
+        aria-label={label}
+      >
+        + {label}
+      </summary>
+      <div className="mt-3">{children}</div>
+    </details>
+  );
+}
+
+function EmptyState({ text, href, linkLabel }: { text: string; href?: string; linkLabel?: string }) {
+  return (
+    <Card className="flex flex-col items-start gap-3 border-dashed">
+      <p className="text-sm">{text}</p>
+      {href && linkLabel ? (
+        <Link href={href} className={buttonVariants({ variant: "outline" })}>
+          {linkLabel} →
+        </Link>
+      ) : null}
+    </Card>
+  );
+}
+
+function FilterChip({ href, active, label }: { href: string; active: boolean; label: string }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex min-h-11 items-center rounded-full border px-3.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted",
+      )}
+    >
+      {label}
+    </Link>
   );
 }
 
 function DeleteChip({ id }: { id: string }) {
   const t = getT();
-  return <ActionButton action={deleteSubject} fields={{ subject_id: id }} label={t("acd.setup.deleteSubject")} variant="ghost" size="sm" confirm />;
+  return <ActionButton action={deleteSubject} fields={{ subject_id: id }} label={t("acd.setup.deleteSubject")} variant="ghost" confirm />;
 }

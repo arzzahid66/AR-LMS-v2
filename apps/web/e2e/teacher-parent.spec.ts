@@ -12,6 +12,11 @@ async function signIn(page: Page, slug: "al-noor" | "city-grammar", role: string
 const noHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 const main = (page: Page) => page.locator("main");
+// Grouped sidebar: on phones the teacher menu is a drawer (parent keeps its bar).
+async function openMenu(page: Page) {
+  const open = page.getByRole("button", { name: "Open menu" });
+  if (await open.isVisible()) await open.click();
+}
 
 test("teacher home lists today's classes with marked / not marked @desktop", async ({ page }) => {
   await signIn(page, "al-noor", "Teacher");
@@ -42,7 +47,8 @@ test("mark attendance: confirm the untapped, save, undo @desktop", async ({ page
   await page.getByRole("button", { name: "Confirm the other 5 as Present" }).click();
   await page.getByRole("button", { name: "Save attendance (5)" }).click();
   await expect(page.getByText("Attendance saved.")).toBeVisible();
-  await page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Home" }).click();
+  await openMenu(page);
+  await page.getByRole("navigation", { name: "Main menu" }).filter({ visible: true }).getByRole("link", { name: "Home" }).click();
   await expect(main(page).getByRole("link", { name: /Class 1 A.*Marked/ })).toBeVisible();
 });
 
@@ -122,7 +128,8 @@ test("default-Present confirm: Check again saves nothing; ticking one lowers the
   await expect(page.getByText("Attendance saved.")).toBeVisible();
 
   // One record per student per day: reopening the same class is a correction of the same 5 marks.
-  await nav(page).getByRole("link", { name: "Home" }).click();
+  await openMenu(page);
+  await nav(page).filter({ visible: true }).getByRole("link", { name: "Home" }).click();
   await expect(main(page).getByRole("link", { name: /Class 1 A.*Marked/ })).toBeVisible();
   await main(page).getByRole("link", { name: /Class 1 A/ }).click();
   await expect(page.getByRole("button", { name: "No changes to save" })).toBeDisabled();

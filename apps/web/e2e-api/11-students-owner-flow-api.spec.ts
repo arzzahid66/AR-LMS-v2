@@ -126,7 +126,7 @@ test("admin adds a student, edits the name, moves the class and changes the stat
 
 test("admin adds a section, sets the class teacher, adds a staff member", async ({ page, request }) => {
   await signIn(page, "admin");
-  await page.goto("/admin/academics");
+  await page.goto("/admin/academics?tab=sections");
   const SEC = `Q${RUN}`.slice(-6).toUpperCase();
   const details = page.locator("details").first();
   await details.locator("summary").click();
@@ -233,14 +233,33 @@ test("a lost session sends the user to the login page", async ({ page }) => {
 });
 
 test("module students off: menus gone and API 403; on again: back", async ({ page, request }) => {
+  test.setTimeout(120_000); // platform TOTP may wait for a fresh 30s step
   const P = await platformToken(request);
   const schools = await (await request.get(`${PLAT}/platform/v1/schools?q=al-noor`, { headers: P })).json();
   const list = Array.isArray(schools) ? schools : schools.items;
   const id = list.find((s: Json) => s.slug === "al-noor").id;
   const hdr = await login(request, "al-noor", "admin");
   const links = ["Students", "Staff", "Classes and subjects"].map((name) => page.getByRole("link", { name, exact: true }).first());
+  // Grouped sidebar shell: at 360px the nav lives in the drawer, and the
+  // People/Academics groups must be expanded for their links to attach.
+  const openNav = async () => {
+    const menu = page.getByRole("button", { name: "Open menu" });
+    if (await menu.isVisible().catch(() => false)) await menu.click();
+    for (const group of [/People/, /Academics/]) {
+      const btn = page
+        .getByRole("navigation", { name: "Main menu" })
+        .filter({ visible: true })
+        .getByRole("button", { name: group });
+      if (
+        (await btn.count()) > 0 &&
+        (await btn.getAttribute("aria-expanded").catch(() => null)) === "false"
+      )
+        await btn.click();
+    }
+  };
   await signIn(page, "admin");
   await page.goto("/admin/students");
+  await openNav();
   for (const link of links) await expect(link).toBeAttached();
   try {
     expect((await request.put(`${PLAT}/platform/v1/schools/${id}/modules/students`, { headers: P, data: { enabled: false } })).status()).toBe(200);
@@ -249,6 +268,7 @@ test("module students off: menus gone and API 403; on again: back", async ({ pag
     }
     await page.goto("/admin/students");
     await expect(page.getByRole("heading", { name: "Students", exact: true })).toHaveCount(0);
+    await openNav();
     for (const link of links) await expect(link).toHaveCount(0);
     const me = await (await request.get(`${API}/api/v1/auth/me`, { headers: hdr })).json();
     expect(me.permissions.filter((x: string) => /^(students|staff|academics)\./.test(x))).toEqual([]);
@@ -257,6 +277,7 @@ test("module students off: menus gone and API 403; on again: back", async ({ pag
   }
   await page.goto("/admin/students");
   await expect(page.getByRole("heading", { name: "Students", exact: true })).toBeVisible();
+  await openNav();
   for (const link of links) await expect(link).toBeAttached();
 });
 

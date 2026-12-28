@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { SchoolLogo } from "@/components/branding/school-logo";
 import { FeeCheckBadge } from "@/components/platform/fee-check-badge";
 import { BrandingForm, ModuleSwitches, PlanForm, StatusForm } from "@/components/platform/school-controls";
+import { SchoolDomains } from "@/components/platform/school-domains";
 import { StatusBadge } from "@/components/platform/status-badge";
 import { StudentsCount } from "@/components/platform/students-count";
 import { PlatformUnavailable } from "@/components/platform/unavailable";
@@ -10,7 +11,8 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { pickColors } from "@/lib/branding/colors";
 import { formatCount, formatDate, formatDateTime } from "@/lib/format";
 import { getT } from "@/lib/i18n";
-import { load, type PlatformPlan, type SchoolDetail } from "@/lib/platform/api";
+import { load, pcall, type PlatformPlan, type SchoolDetail } from "@/lib/platform/api";
+import type { DomainListView } from "@/lib/platform/domains";
 import { MODULE_KEYS } from "@/lib/platform/schemas";
 import type { TenantStatus } from "@/mocks/tenants";
 
@@ -19,10 +21,15 @@ export async function ApiSchoolDetail({ id }: { id: string }) {
   const school = await load((c) => c.GET("/platform/v1/schools/{tenant_id}", { params: { path: { tenant_id: id } }, cache: "no-store" }));
   const plans = await load((c) => c.GET("/platform/v1/plans", { cache: "no-store" }));
   if (!school || !plans) return <PlatformUnavailable />;
-  return <Body school={school} plans={plans} />;
+  // Domains failing must not hide the whole school page: the card shows its own error state.
+  const domainsResult = await pcall((c) =>
+    c.GET("/platform/v1/schools/{tenant_id}/domains", { params: { path: { tenant_id: id } }, cache: "no-store" }),
+  );
+  const domains: DomainListView | null = domainsResult.kind === "ok" ? domainsResult.data : null;
+  return <Body school={school} plans={plans} domains={domains} />;
 }
 
-function Body({ school, plans }: { school: SchoolDetail; plans: PlatformPlan[] }) {
+function Body({ school, plans, domains }: { school: SchoolDetail; plans: PlatformPlan[]; domains: DomainListView | null }) {
   const t = getT();
   const suspended = school.status === "suspended";
   const branding = school.branding;
@@ -104,6 +111,17 @@ function Body({ school, plans }: { school: SchoolDetail; plans: PlatformPlan[] }
           <PlanForm schoolId={school.id} plans={plans.filter((p) => p.is_active || p.id === sub?.plan_id).map((p) => ({ id: p.id, name: p.name }))} currentPlanId={sub?.plan_id} />
         </Card>
       </div>
+
+      {domains ? (
+        <SchoolDomains schoolId={school.id} initial={domains} mode="api" />
+      ) : (
+        <Card>
+          <CardTitle>{t("domains.schoolTitle")}</CardTitle>
+          <div className="mt-3">
+            <PlatformUnavailable />
+          </div>
+        </Card>
+      )}
 
       <Card>
         <CardTitle>{t("school.modules")}</CardTitle>

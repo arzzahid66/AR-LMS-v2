@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { navFor } from "./nav";
+import {
+  activeGroupKey,
+  breadcrumbsFor,
+  groupForHref,
+  groupMenuItems,
+  navFor,
+  searchMenuItems,
+  type ShellMenuItem,
+} from "./nav";
 
 describe("navFor", () => {
   it("hides modules that are off for the school", () => {
@@ -109,5 +117,161 @@ it("exams need the module and the flag", () => {
       "/platform/schools",
       "/platform/feature-flags",
     ]);
+  });
+});
+
+const label = (key: string) => key;
+const MENU: ShellMenuItem[] = [
+  { href: "/admin", label: "Dashboard" },
+  { href: "/admin/students", label: "Students", children: [{ href: "/admin/students/import", label: "Import students" }] },
+  { href: "/admin/staff", label: "Staff" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/fees", label: "Fees", children: [{ href: "/admin/fees/collect", label: "Collect fee" }] },
+  { href: "/admin/fees/online", label: "Online payments" },
+  { href: "/admin/payroll", label: "Salaries & expenses" },
+  { href: "/admin/academics", label: "Classes and subjects" },
+  { href: "/admin/diary", label: "Daily diary" },
+  { href: "/admin/exams", label: "Exams & results" },
+  { href: "/admin/announcements", label: "Announcements" },
+  { href: "/admin/chat", label: "Messages", badge: 3 },
+  { href: "/admin/settings", label: "Settings" },
+];
+
+describe("sidebar grouping", () => {
+  it("maps every portal route to a group", () => {
+    expect(groupForHref("/admin")).toBe("overview");
+    expect(groupForHref("/admin/students")).toBe("people");
+    expect(groupForHref("/admin/idcards/scan")).toBe("attendance");
+    expect(groupForHref("/admin/idcards")).toBe("people");
+    expect(groupForHref("/teacher/my-leave")).toBe("attendance");
+    expect(groupForHref("/admin/namaz")).toBe("attendance");
+    expect(groupForHref("/admin/fees/online")).toBe("fees");
+    expect(groupForHref("/teacher/payslips")).toBe("fees");
+    expect(groupForHref("/admin/syllabus")).toBe("academics");
+    expect(groupForHref("/admin/certificates")).toBe("exams");
+    expect(groupForHref("/admin/my-chat")).toBe("communication");
+    expect(groupForHref("/admin/my-profile")).toBe("settings");
+    expect(groupForHref("/change-password")).toBe("overview"); // layouts tag it settings explicitly
+    expect(groupForHref("/platform/schools")).toBe("schools");
+    expect(groupForHref("/platform/plans")).toBe("plans");
+    expect(groupForHref("/platform/feature-flags")).toBe("modules");
+    expect(groupForHref("/platform/audit")).toBe("audit");
+  });
+
+  it("orders groups and hides empty ones (permission/flag gating upstream)", () => {
+    const groups = groupMenuItems(MENU, label);
+    expect(groups.map((g) => g.key)).toEqual([
+      "overview",
+      "people",
+      "attendance",
+      "fees",
+      "academics",
+      "exams",
+      "communication",
+      "settings",
+    ]);
+    expect(groups.find((g) => g.key === "people")?.items.map((i) => i.label)).toEqual(["Students", "Staff"]);
+    // A fees-only accountant menu shows no empty People/Exams/Settings groups.
+    const accountant = groupMenuItems(
+      MENU.filter((i) => ["/admin", "/admin/fees"].includes(i.href)),
+      label,
+    );
+    expect(accountant.map((g) => g.key)).toEqual(["overview", "fees"]);
+  });
+
+  it("navFor tags each item with its group and keeps module/flag gating", () => {
+    const items = navFor("admin", ["students", "fees"], false, ["online_fees"]);
+    expect(items.map((i) => [i.href, i.group])).toEqual([
+      ["/admin", "overview"],
+      ["/admin/students", "people"],
+      ["/admin/fees", "fees"],
+      ["/admin/fees/online", "fees"],
+      ["/admin/settings", "settings"],
+    ]);
+    const platform = navFor("super_admin", [], true);
+    expect(platform.map((i) => i.group)).toEqual(["overview", "schools", "modules", "plans", "audit"]);
+  });
+
+  it("search only finds allowed items and nested features", () => {
+    const groups = groupMenuItems(MENU, label);
+    expect(searchMenuItems(groups, "collect")).toEqual([
+      { href: "/admin/fees/collect", label: "Collect fee", groupLabel: "fees", parentLabel: "Fees" },
+    ]);
+    expect(searchMenuItems(groups, "STUDENTS").map((h) => h.href)).toContain("/admin/students");
+    expect(searchMenuItems(groups, "payroll")).toEqual([]); // label search, not hidden routes
+    expect(searchMenuItems(groups, "  ")).toEqual([]);
+    const limited = groupMenuItems(MENU.filter((i) => i.href !== "/admin/fees"), label);
+    expect(searchMenuItems(limited, "collect")).toEqual([]);
+  });
+
+  it("breadcrumbs and active group follow the route, including nested features", () => {
+    const groups = groupMenuItems(MENU, label);
+    expect(breadcrumbsFor(groups, "/admin")).toEqual([{ label: "Dashboard" }]);
+    expect(breadcrumbsFor(groups, "/admin/fees/collect")).toEqual([
+      { label: "fees" },
+      { label: "Fees", href: "/admin/fees" },
+      { label: "Collect fee" },
+    ]);
+    expect(breadcrumbsFor(groups, "/admin/students/42")).toEqual([{ label: "people" }, { label: "Students" }]);
+    expect(breadcrumbsFor(groups, "/nowhere")).toEqual([]);
+    expect(activeGroupKey(groups, "/admin/chat/abc")).toBe("communication");
+    expect(activeGroupKey(groups, "/admin/students/import")).toBe("people");
+  });
+});
+
+describe("teachers nav entry", () => {
+  it("query hrefs group and activate by path", async () => {
+    const { groupForHref: g, navItemActive } = await import("./nav");
+    expect(g("/admin/academics?tab=teaching")).toBe("academics"); // layouts tag it People explicitly
+    expect(navItemActive("/admin/academics?tab=teaching", "/admin/academics")).toBe(true);
+    const groups = groupMenuItems(
+      [{ href: "/admin/academics?tab=teaching", label: "Teachers", group: "people" }],
+      label,
+    );
+    expect(groups[0].key).toBe("people");
+  });
+});
+
+describe("query shortcut does not steal breadcrumb/group", () => {
+  it("academics page stays Academics, not People/Teachers", () => {
+    const groups = groupMenuItems(
+      [
+        { href: "/admin/academics?tab=teaching", label: "Teachers", group: "people" },
+        { href: "/admin/academics", label: "Classes and subjects" },
+      ],
+      label,
+    );
+    expect(breadcrumbsFor(groups, "/admin/academics")).toEqual([
+      { label: "academics" },
+      { label: "Classes and subjects" },
+    ]);
+    expect(activeGroupKey(groups, "/admin/academics")).toBe("academics");
+  });
+});
+
+describe("platform Settings → Domains nav", () => {
+  const items: ShellMenuItem[] = [
+    { href: "/platform", label: "Home", group: "overview" },
+    { href: "/platform/schools", label: "Schools", group: "schools", children: [{ href: "/platform/schools", label: "All schools" }, { href: "/platform/schools/new", label: "Add a school" }] },
+    { href: "/platform/settings", label: "Settings", group: "settings", children: [{ href: "/platform/settings/domains", label: "Domains" }] },
+    { href: "/platform/audit", label: "Audit log", group: "audit" },
+  ];
+  const groups = groupMenuItems(items, (key) => key);
+
+  it("domains route groups under Settings, after Schools and before Audit", () => {
+    expect(groupForHref("/platform/settings/domains")).toBe("settings");
+    expect(groups.map((g) => g.key)).toEqual(["overview", "schools", "settings", "audit"]);
+  });
+
+  it("search, breadcrumb and active group follow the domains route", () => {
+    expect(searchMenuItems(groups, "domains")).toEqual([
+      { href: "/platform/settings/domains", label: "Domains", groupLabel: "settings", parentLabel: "Settings" },
+    ]);
+    expect(breadcrumbsFor(groups, "/platform/settings/domains")).toEqual([
+      { label: "settings" },
+      { label: "Settings", href: "/platform/settings" },
+      { label: "Domains" },
+    ]);
+    expect(activeGroupKey(groups, "/platform/settings/domains")).toBe("settings");
   });
 });

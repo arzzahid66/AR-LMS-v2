@@ -217,6 +217,10 @@ describe("service worker shell (pwa=1)", () => {
       ["/admin", { mode: "navigate" }],
       ["/teacher/attendance", { mode: "navigate" }],
       ["/platform/schools", { mode: "navigate" }],
+      ["/platform/settings/domains", { mode: "navigate" }],
+      ["/platform/schools/abc", { mode: "navigate" }],
+      ["/admin/academics?tab=teaching", { mode: "navigate" }],
+      ["/platform/settings/domains", { method: "POST" }],
       ["/login", { mode: "navigate" }],
       ["/parent?_rsc=abc", {}],
       ["/parent/fees?_rsc=abc", {}],
@@ -275,5 +279,46 @@ describe("service worker shell (pwa=1)", () => {
     w.fetchFake.mockResolvedValue(response("real asset"));
     const retry = (await w.fetchEvent("/_next/static/chunks/app-abc.js")) as FakeResponse;
     expect(retry.body).toBe("real asset"); // the HTML answer was not served from cache
+  });
+
+  it("on a school domain the hostname is the shell key: precache, manifest, offline, push icon", async () => {
+    // Custom domain / platform subdomain: tenant slug is the exact hostname,
+    // owner is host:<hostname>:<user> (sessionOwner). The shell must still
+    // register — a slug-only check silently dropped offline on school domains.
+    const host = "portal.fatimaschool.com";
+    const w = worker([], `o=host%3A${host}%3Au1&n=Fatima&b=Open&s=${host}&pwa=1`);
+    expect(Object.keys(w.listeners).sort()).toEqual(["activate", "fetch", "install", "notificationclick", "push", "pushsubscriptionchange"]);
+    await w.fire("install", {});
+    expect([...w.stores.keys()]).toEqual([`fss-shell-v1-${host}`]);
+    expect([...w.stores.get(`fss-shell-v1-${host}`)!.keys()].sort()).toEqual([
+      `https://school.test/manifest/${host}`,
+      `https://school.test/manifest/${host}/icon/180`,
+      `https://school.test/manifest/${host}/icon/192`,
+      `https://school.test/manifest/${host}/icon/512`,
+      `https://school.test/offline?school=${host}`,
+    ]);
+    // Another school's manifest stays network-only; own manifest is precached.
+    expect(w.fetchEvent("/manifest/al-noor")).toBeUndefined();
+    const manifest = (await w.fetchEvent(`/manifest/${host}`)) as FakeResponse;
+    expect(manifest.body).toContain(`/manifest/${host}`);
+    // Offline parent navigation answers with this school's offline page.
+    w.fetchFake.mockRejectedValue(new TypeError("offline"));
+    const res = (await w.fetchEvent("/parent", { mode: "navigate" })) as FakeResponse;
+    expect(res.body).toBe(`net:https://school.test/offline?school=${host}`);
+    // Push icon/badge come from the hostname manifest, never /manifest/host/...
+    const [, options] = await w.push({ ...PAYLOAD, icon: null });
+    expect(options.icon).toBe(`/manifest/${host}/icon/192`);
+    expect(options.badge).toBe(`/manifest/${host}/icon/badge`);
+  });
+
+  it("push-only on a school domain still icons from the hostname; a bad key gets no shell", async () => {
+    const host = "fatimaschool.fslms.com";
+    const pushOnly = worker([], `o=host%3A${host}%3Au1&n=Fatima&b=Open`);
+    const [, options] = await pushOnly.push({ ...PAYLOAD, icon: null });
+    expect(options.icon).toBe(`/manifest/${host}/icon/192`);
+    for (const bad of ["../al-noor", "a..b", "-bad.com", "bad_host.com", "al-noor/extra"]) {
+      const w = worker([], `o=x%3Au1&s=${encodeURIComponent(bad)}&pwa=1`);
+      expect(w.listeners["fetch"], bad).toBeUndefined();
+    }
   });
 });

@@ -24,6 +24,8 @@ import { namazHref } from "@/lib/namaz/rules";
 import { chatHref } from "@/lib/chat/rules";
 import { staffUnread } from "@/lib/chat/data";
 import { idcardsEnabled } from "@/lib/idcards/flags";
+import { onlineFeesEnabled } from "@/lib/online-fees/flags";
+import { leaveEnabled } from "@/lib/leave/flags";
 import { idcardsHref } from "@/lib/idcards/rules";
 import { examsHref } from "@/lib/exams/rules";
 import { adminDashboardEnabled } from "@/lib/dashboard/flags";
@@ -63,12 +65,68 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
   const menu = [
     // Home and Dashboard are the same landing for office logins: show only one.
     ...(dashboard ? [{ href: "/admin", label: t("nav.dashboard") }] : [{ href: "/home", label: t("nav.home") }]),
-    ...(has("students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
+    ...(has("students.view")
+      ? [
+          {
+            href: "/admin/students",
+            label: t("nav.students"),
+            children: [
+              { href: "/admin/students", label: t("nav.sub.allStudents") },
+              ...(has("students.manage")
+                ? [
+                    { href: "/admin/students/new", label: t("nav.sub.registerStudent") },
+                    { href: "/admin/students/import", label: t("nav.sub.importStudents") },
+                    { href: "/admin/students/parent-logins", label: t("nav.sub.parentLogins") },
+                  ]
+                : []),
+            ],
+          },
+        ]
+      : []),
     ...(has("academics.view") ? [{ href: "/admin/academics", label: t("nav.academics") }] : []),
-    ...(attendance ? [{ href: attendance, label: t("nav.attendance") }] : []),
+    ...(attendance
+      ? [
+          {
+            href: attendance,
+            label: t("nav.attendance"),
+            // Nested office features; a teacher's own-classes entry stays a single link.
+            ...(attendance === "/admin/attendance"
+              ? {
+                  children: [
+                    { href: "/admin/attendance", label: t("nav.sub.studentAttendance") },
+                    ...(staffDay ? [{ href: "/admin/attendance/staff", label: t("nav.staffAttendance") }] : []),
+                    ...(leaveEnabled(school) ? [{ href: "/admin/attendance/leave", label: t("nav.sub.leaveRequests") }] : []),
+                  ],
+                }
+              : {}),
+          },
+        ]
+      : []),
     // The office reaches staff attendance through the Attendance page's tabs; anyone else gets its own entry.
     ...(staffDay && attendance !== "/admin/attendance" ? [{ href: "/admin/attendance/staff", label: t("nav.staffAttendance") }] : []),
-    ...(has("fees.view") ? [{ href: "/admin/fees", label: t("nav.fees") }] : []),
+    ...(has("fees.view")
+      ? [
+          {
+            href: "/admin/fees",
+            label: t("nav.fees"),
+            children: [
+              { href: "/admin/fees", label: t("nav.sub.feesOverview") },
+              ...(has("fees.manage")
+                ? [
+                    { href: "/admin/fees/collect", label: t("nav.sub.collectFee") },
+                    { href: "/admin/fees/generate", label: t("nav.sub.generateChallans") },
+                  ]
+                : []),
+              { href: "/admin/fees/defaulters", label: t("nav.sub.defaulters") },
+              { href: "/admin/fees/reports", label: t("nav.sub.feeReports") },
+              { href: "/admin/fees/discounts", label: t("nav.sub.feeDiscounts") },
+              { href: "/admin/fees/check", label: t("nav.sub.checkChallan") },
+              ...(onlineFeesEnabled(school) ? [{ href: "/admin/fees/online", label: t("nav.onlineFees") }] : []),
+              { href: "/admin/fees/setup", label: t("nav.sub.feeSetup") },
+            ],
+          },
+        ]
+      : []),
     // Announcements (flag + module): the office list with view, else one's own inbox.
     ...(announcementsEnabled(school)
       ? [{ href: has("announcements.view") ? "/admin/announcements" : "/admin/my-announcements", label: t("nav.announcements") }]
@@ -97,18 +155,64 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
       : []),
     // Messages (flag + module): office inbox, else moderation, else own teacher inbox.
     ...(chatEnabled(school) && chatHref(me.permissions)
-      ? [{ href: chatHref(me.permissions) as string, label: t("nav.chat"), badge: chatBadge || undefined }]
+      ? [
+          {
+            href: chatHref(me.permissions) as string,
+            label: t("nav.chat"),
+            badge: chatBadge || undefined,
+            children: [
+              ...(has("chat.moderate")
+                ? [
+                    { href: "/admin/chat/moderation", label: t("chat.moderation") },
+                    { href: "/admin/chat/reports", label: t("chat.reports") },
+                  ]
+                : []),
+              ...(has("chat.manage") ? [{ href: "/admin/chat/settings", label: t("nav.settings") }] : []),
+            ],
+          },
+        ]
       : []),
     // Namaz tracker (flag + module): teacher-summary switch with view/manage.
     ...(namazEnabled(school) && namazHref(me.permissions)
       ? [{ href: namazHref(me.permissions) as string, label: t("nav.namaz") }]
       : []),
-    ...(has("staff.view") ? [{ href: "/admin/staff", label: t("nav.staff") }] : []),
-    ...(settingsItems(me.permissions).length > 0 || canManageBranding(me.permissions) ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),
+    // Teachers: teaching assignments (who teaches what), beside Staff in People.
+    ...(has("academics.view") ? [{ href: "/admin/academics?tab=teaching", label: t("nav.teachers"), group: "people" as const }] : []),
+    ...(has("staff.view")
+      ? [
+          {
+            href: "/admin/staff",
+            label: t("nav.staff"),
+            children: [
+              { href: "/admin/staff", label: t("nav.sub.allStaff") },
+              ...(has("staff.manage") ? [{ href: "/admin/staff/new", label: t("nav.sub.addStaff") }] : []),
+            ],
+          },
+        ]
+      : []),
+    ...(settingsItems(me.permissions).length > 0 || canManageBranding(me.permissions)
+      ? [
+          {
+            href: "/admin/settings",
+            label: t("nav.settings"),
+            children: [
+              ...settingsItems(me.permissions).map((item) => ({ href: `/admin/settings/${item.section}`, label: t(item.titleKey) })),
+              ...(canManageBranding(me.permissions) ? [{ href: "/admin/settings/branding", label: t("nav.sub.branding") }] : []),
+            ],
+          },
+        ]
+      : []),
   ];
   if (menu.length === 1) redirect("/home");
+  // Own-account links (Settings group) for every office login, after the
+  // nothing-to-open check above so they never keep an empty menu alive.
+  const fullMenu = [
+    ...menu,
+    { href: "/admin/my-profile", label: t("nav.myProfile") },
+    { href: "/change-password", label: t("auth.home.changePassword"), group: "settings" as const },
+  ];
   return (
-    <AppShell role="admin" school={school} admin={me.username} menu={menu} signOutAction={logout} owner={await sessionOwner(me.id)}>
+    <AppShell role="admin" school={school} admin={me.username} menu={fullMenu} signOutAction={logout} owner={await sessionOwner(me.id)}>
       {children}
     </AppShell>
   );

@@ -10,6 +10,7 @@ import {
   isStandalone,
   navActive,
   navHref,
+  ownerSchoolKey,
   registerPwa,
 } from "@/lib/parent/pwa";
 import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
@@ -185,6 +186,22 @@ describe("shell lifecycle", () => {
     expect(p.log).toContain("unsubscribe");
     expect(p.log).toContain("unregister");
     expect(p.scriptURL()).toBe("");
+  });
+
+  it("ownerSchoolKey reads the slug, or the hostname on a school domain", () => {
+    expect(ownerSchoolKey("al-noor:u1")).toBe("al-noor");
+    expect(ownerSchoolKey("host:portal.fatimaschool.com:u1")).toBe("portal.fatimaschool.com");
+    expect(ownerSchoolKey("host:fatimaschool.fslms.com:u1")).toBe("fatimaschool.fslms.com");
+    expect(ownerSchoolKey(null)).toBeNull();
+    expect(ownerSchoolKey(undefined)).toBeNull();
+    expect(ownerSchoolKey("")).toBeNull();
+  });
+
+  it("sign-out on a school domain keeps that hostname's shell, clears the rest", async () => {
+    const p = phone({ script: workerUrl({ ...alerts, slug: "portal.fatimaschool.com", pwa: true }), subscribed: true });
+    p.cacheNames.add("fss-shell-v1-portal.fatimaschool.com");
+    await clearPhoneCaches(ownerSchoolKey("host:portal.fatimaschool.com:u1"));
+    expect([...p.cacheNames]).toEqual(["fss-shell-v1-portal.fatimaschool.com"]);
   });
 
   it("sign-out clears non-shell and other schools' caches and the dismissal, keeps own shell", async () => {

@@ -6,7 +6,7 @@ import {
   authClient,
   callWithAuth,
   clearTokenCookies,
-  currentSlug,
+  currentSelection,
   requireUser,
   setTokenCookies,
   signal,
@@ -48,7 +48,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   const values = { username: field(formData, "username") };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
 
-  const client = authClient(await currentSlug(), undefined, await currentClientIp());
+  const client = authClient(await currentSelection(), undefined, await currentClientIp());
   if (!client) return { error: t("auth.err.unavailable"), values };
   let mustChange: boolean;
   try {
@@ -129,7 +129,7 @@ export async function forgotPassword(_prev: AuthFormState, formData: FormData): 
   const parsed = forgotSchema(t).safeParse({ username: field(formData, "username") });
   const values = { username: field(formData, "username") };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
-  const client = authClient(await currentSlug(), undefined, await currentClientIp());
+  const client = authClient(await currentSelection(), undefined, await currentClientIp());
   if (!client) return { error: t("auth.err.unavailable"), values };
   try {
     const { response } = await client.POST("/api/v1/auth/forgot-password", { body: parsed.data, signal: signal() });
@@ -153,7 +153,7 @@ export async function resetPassword(_prev: AuthFormState, formData: FormData): P
     const fields = fieldErrors(parsed.error);
     return fields.token ? { error: fields.token } : { fields };
   }
-  const client = authClient(await currentSlug(), undefined, await currentClientIp());
+  const client = authClient(await currentSelection(), undefined, await currentClientIp());
   if (!client) return { error: t("auth.err.unavailable") };
   try {
     const { error, response } = await client.POST("/api/v1/auth/reset-password", {

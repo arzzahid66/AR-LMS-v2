@@ -4,7 +4,7 @@ import { startTransition, useRef, type FormEvent, type ReactNode } from "react";
 import { clearAllAttempts, hasAttempt } from "@/lib/fee-desk/attempt";
 import { getT } from "@/lib/i18n";
 import { endPhone, markSigningOut, pushSupported } from "@/lib/parent/push";
-import { clearPhoneCaches } from "@/lib/parent/pwa";
+import { clearPhoneCaches, ownerSchoolKey } from "@/lib/parent/pwa";
 import { clearOwnQueueEntries, hasQueueEntries } from "@/lib/roll-call/offline";
 
 /**
@@ -20,7 +20,7 @@ export function SignOutForm({ action, owner, children }: { action: (formData: Fo
     if (!navigator.onLine) {
       event.preventDefault();
       markSigningOut();
-      void clearPhoneCaches(owner?.split(":")[0] ?? null);
+      void clearPhoneCaches(ownerSchoolKey(owner));
       void endPhone(); // the phone may be handed over anyway
       return window.alert(getT()("shell.signOutOffline"));
     }
@@ -31,7 +31,7 @@ export function SignOutForm({ action, owner, children }: { action: (formData: Fo
     // Non-shell caches + install dismissal go with the login (the public shell may stay).
     // Always awaited before submitting, push supported or not: a racing navigation
     // could abort the clearing and leave caches for the next user of this phone.
-    const cleared = clearPhoneCaches(owner?.split(":")[0] ?? null);
+    const cleared = clearPhoneCaches(ownerSchoolKey(owner));
     event.preventDefault();
     if (leaving.current) return;
     leaving.current = true;

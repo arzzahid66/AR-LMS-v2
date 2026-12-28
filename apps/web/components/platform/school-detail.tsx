@@ -4,12 +4,13 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/platform/status-badge";
 import { PrototypeNote } from "@/components/platform/prototype-note";
+import { SchoolDomains } from "@/components/platform/school-domains";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { formatCount, formatDate, formatDateTime } from "@/lib/format";
 import { getT } from "@/lib/i18n";
-import type { PlatformSchool } from "@/mocks/platform";
+import { mockSchoolDomains, type PlatformSchool } from "@/mocks/platform";
 import type { ModuleKey, TenantStatus } from "@/mocks/tenants";
 
 /** One school in the console. Status and module switches are local state only (prototype). */
@@ -83,6 +84,8 @@ export function SchoolDetail({ school, plan }: { school: PlatformSchool; plan: s
           </dl>
         </Card>
       </div>
+
+      <SchoolDomains schoolId={tenant.id} initial={mockSchoolDomains(tenant.slug)} mode="mock" />
 
       <Card>
         <CardTitle>{t("school.modules")}</CardTitle>

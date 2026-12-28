@@ -5,12 +5,20 @@
 // Chat and namaz are network-only like every parent page: message text and prayer
 // records (sensitive religious data) are never cached or stored on the phone.
 // Registered as /sw.js?o=<school>:<user>&n=<school name>&b=<fallback text>[&s=<slug>&pwa=1]
+// On a school domain (platform subdomain / verified custom domain) the school
+// key is the exact hostname instead of a slug: o=host:<hostname>:<user>, s=<hostname>.
 // (lib/parent/push.ts builds the one address for both halves).
 
 const params = new URL(self.location.href).searchParams;
 const owner = params.get("o") || "";
-const slug = owner.split(":")[0];
-const schoolIcon = (name) => (/^[a-z0-9-]+$/.test(slug) ? `/manifest/${slug}/icon/${name}` : undefined);
+// A school key is a slug on shared hosts, the exact hostname on a school
+// domain. Labels only — never a slash, dot-dot or underscore that could
+// escape the /manifest/<key>/ path.
+const SCHOOL_KEY = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+const ownerParts = owner.split(":");
+const ownerSchool = ownerParts[0] === "host" && ownerParts[1] ? ownerParts[1] : ownerParts[0] || "";
+const slug = params.get("s") || ownerSchool;
+const schoolIcon = (name) => (SCHOOL_KEY.test(slug) ? `/manifest/${slug}/icon/${name}` : undefined);
 const SCHOOL_ICON = schoolIcon("192");
 const SCHOOL_BADGE = schoolIcon("badge"); // Android status bar: a one-colour shape on a clear background
 const CHILD_URL = /^\/parent\/(?:attendance|chat)\?child=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -84,10 +92,12 @@ self.addEventListener("pushsubscriptionchange", (event) => {
   );
 });
 
-// --- PWA shell (M5), only with pwa=1 and a well-formed school slug. Without it this
+// --- PWA shell (M5), only with pwa=1 and a well-formed school key (slug, or
+// the exact hostname on a school domain — the manifest/icon/offline routes
+// accept the hostname back and resolve that school). Without it this
 // worker is exactly the M3 alerts worker: no fetch handler, no caches.
-const pwaSlug = params.get("pwa") === "1" ? params.get("s") || slug : "";
-if (/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(pwaSlug)) {
+const pwaSlug = params.get("pwa") === "1" ? params.get("s") || ownerSchool : "";
+if (SCHOOL_KEY.test(pwaSlug)) {
   const SHELL_CACHE = `fss-shell-v1-${pwaSlug}`;
   const OFFLINE_URL = `/offline?school=${pwaSlug}`;
   const PRECACHE = [OFFLINE_URL, `/manifest/${pwaSlug}`, `/manifest/${pwaSlug}/icon/180`, `/manifest/${pwaSlug}/icon/192`, `/manifest/${pwaSlug}/icon/512`];

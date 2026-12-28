@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { refreshPair } from "@/lib/auth/api";
 import { deriveClientIp } from "@/lib/client-ip";
 import { REFRESH_COOKIE, clearedCookies, cookieSecure, safeNextPath, tokenCookies } from "@/lib/auth/cookies";
+import { tenantSelectionFor } from "@/lib/internal-tenant";
 import { SCHOOL_COOKIE, isApiMode, schoolSlug } from "@/lib/tenant";
 
 // A page got 401 from the API (pages can't set cookies): refresh once here, then go back.
@@ -11,7 +12,8 @@ export async function GET(request: NextRequest) {
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
   if (!isApiMode() || !refresh) return back("/login");
 
-  const result = await refreshPair(schoolSlug(request.cookies.get(SCHOOL_COOKIE)?.value), refresh, deriveClientIp(request.headers));
+  const selection = tenantSelectionFor(request.headers.get("host"), schoolSlug(request.cookies.get(SCHOOL_COOKIE)?.value));
+  const result = await refreshPair(selection, refresh, deriveClientIp(request.headers));
   if (result.kind === "unavailable") return back("/login");
   const secure = cookieSecure();
   const response = back(result.kind === "ok" ? safeNextPath(request.nextUrl.searchParams.get("next")) : "/login");

@@ -23,7 +23,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ scho
   // Uploaded logo: the API renders the PNG icon (logo on the brand gradient;
   // monogram for SVG). No logo / mock mode: draw the monogram here.
   if (branding.logo_url?.startsWith("/branding/logo")) {
-    return proxySchoolLogo(school, `/api/v1/tenant/logo/icon/${size}`, request);
+    // Path carries a slug on shared hosts, the exact hostname on a school domain.
+    return proxySchoolLogo(school.includes(".") ? { kind: "host", host: school } : school, `/api/v1/tenant/logo/icon/${size}`, request);
   }
   return new ImageResponse(
     (

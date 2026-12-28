@@ -1,9 +1,8 @@
 import "server-only";
-import { cookies } from "next/headers";
 import { createApiClient } from "@fss/api-client";
 import type { VerifyOut } from "@/lib/certificates/rules";
 import { currentClientIp } from "@/lib/client-ip-server";
-import { SCHOOL_COOKIE, isApiMode, schoolHeaders, schoolSlug } from "@/lib/tenant";
+import { currentTenantSelection, isApiMode, schoolHeaders } from "@/lib/tenant";
 
 export type VerifyResult =
   | { kind: "ok"; result: VerifyOut }
@@ -18,8 +17,10 @@ export type VerifyResult =
 export async function verifyCertificate(code: string, school?: string): Promise<VerifyResult> {
   const apiUrl = process.env.API_URL;
   if (!isApiMode() || !apiUrl) return { kind: "unavailable" };
-  const slug = school ?? schoolSlug((await cookies()).get(SCHOOL_COOKIE)?.value);
-  const headers = schoolHeaders(slug, await currentClientIp());
+  // Explicit ?school=<slug> wins on shared hosts; on a school domain the
+  // visited host picks the school (a slug param cannot switch schools there).
+  const selection = await currentTenantSelection();
+  const headers = schoolHeaders(selection.kind === "host" || !school ? selection : school, await currentClientIp());
   if (!headers) return { kind: "unavailable" };
   try {
     const client = createApiClient(apiUrl, headers);

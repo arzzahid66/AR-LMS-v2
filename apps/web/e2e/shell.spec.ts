@@ -16,7 +16,19 @@ async function signIn(page: Page, slug: Slug, roleLabel: string) {
   await expect(page.locator("header")).toBeVisible(); // wait until the sign-in cookie is set
 }
 
-const menu = (page: Page) => page.getByRole("navigation", { name: "Main menu" }).getByRole("link");
+// Grouped sidebar (UI shell): on phones the menu lives in a drawer and each
+// group expands on click, so open both before reading the links. The parent
+// portal keeps its pill row / bottom bar and has no drawer button.
+async function menuLinks(page: Page) {
+  const open = page.getByRole("button", { name: "Open menu" });
+  if (await open.isVisible()) await open.click();
+  const nav = page.getByRole("navigation", { name: "Main menu" }).filter({ visible: true });
+  // Expanding one group shifts the rest, so always click the first closed one.
+  while ((await nav.getByRole("button", { expanded: false }).count()) > 0) {
+    await nav.getByRole("button", { expanded: false }).first().click();
+  }
+  return nav.getByRole("link");
+}
 
 test("signed-out visitor is sent to /login @desktop", async ({ page }) => {
   for (const path of ["/", "/admin", "/teacher", "/parent", "/platform"]) {
@@ -29,7 +41,7 @@ test("signed-out visitor is sent to /login @desktop", async ({ page }) => {
 // their feature flag (M5), which the mock prototype never has, so no menu shows them.
 const CASES: { slug: Slug; role: string; url: RegExp; items: string[] }[] = [
   { slug: "al-noor", role: "School admin", url: /\/admin$/, items: ["Dashboard", "Students", "Attendance", "Fees", "Settings"] },
-  { slug: "al-noor", role: "Accountant", url: /\/admin$/, items: ["Dashboard", "Fees", "Students"] },
+  { slug: "al-noor", role: "Accountant", url: /\/admin$/, items: ["Dashboard", "Students", "Fees"] },
   { slug: "al-noor", role: "Teacher", url: /\/teacher$/, items: ["Home", "Attendance"] },
   { slug: "al-noor", role: "Parent", url: /\/parent$/, items: ["Home", "Attendance", "Fees"] },
   { slug: "city-grammar", role: "School admin", url: /\/admin$/, items: ["Dashboard", "Students", "Attendance", "Settings"] },
@@ -44,7 +56,7 @@ for (const c of CASES) {
     await expect(page).toHaveURL(c.url);
     await expect(page.locator("header")).toContainText(SCHOOLS[c.slug]);
     await expect(page.locator("header")).toContainText(`Signed in as ${c.role}`);
-    await expect(menu(page)).toHaveText(c.items);
+    await expect(await menuLinks(page)).toHaveText(c.items);
   });
 }
 
@@ -53,7 +65,7 @@ test("super admin lands in the neutral platform console", async ({ page }) => {
   await expect(page).toHaveURL(/\/platform$/);
   await expect(page.locator("header")).toContainText("Platform console");
   await expect(page.locator("header")).not.toContainText(SCHOOLS["al-noor"]);
-  await expect(menu(page)).toHaveText(["Home", "Schools", "Feature flags"]);
+  await expect(await menuLinks(page)).toHaveText(["Home", "Schools", "All schools", "Add a school", "Feature flags", "Settings", "Domains"]);
 });
 
 test("a module that is off is not reachable by URL", async ({ page }) => {

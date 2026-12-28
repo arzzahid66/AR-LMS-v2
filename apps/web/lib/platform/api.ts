@@ -19,6 +19,11 @@ export type SchoolDetail = Schemas["SchoolDetail"];
 export type PlatformPlan = Schemas["Plan"];
 export type PlatformFlag = Schemas["Flag"];
 export type AuditEntry = Schemas["AuditEntry"];
+export type DomainSettings = Schemas["DomainSettings"];
+export type SchoolDomain = Schemas["SchoolDomain"];
+export type DomainList = Schemas["DomainList"];
+export type DomainWithVerification = Schemas["DomainWithVerification"];
+export type VerifyResult = Schemas["VerifyResult"];
 
 export const TIMEOUT_MS = 5000;
 export const signal = () => AbortSignal.timeout(TIMEOUT_MS);
@@ -94,7 +99,10 @@ export type CallResult<T> =
 type Raw<T> = { data?: T; error?: unknown; response: Response };
 
 /** One authenticated call. 401 / 403 -> login. Never throws on network errors (returns "unavailable"). */
-export async function pcall<T>(run: (client: PlatformClient) => Promise<Raw<T>>): Promise<CallResult<T>> {
+export async function pcall<T>(
+  run: (client: PlatformClient) => Promise<Raw<T>>,
+  opts: { forbiddenAsInvalid?: boolean } = {},
+): Promise<CallResult<T>> {
   const token = await readCookie(PLATFORM_ACCESS_COOKIE);
   const client = token ? platformClient(token, await currentClientIp()) : null;
   if (!client) redirect("/platform/login");
@@ -106,7 +114,10 @@ export async function pcall<T>(run: (client: PlatformClient) => Promise<Raw<T>>)
   }
   const status = res.response.status;
   if (res.data !== undefined && res.response.ok) return { kind: "ok", data: res.data };
-  if (status === 401 || status === 403) redirect("/platform/login?expired=1");
+  // 403 is normally an auth refusal, but domain actions use it for "custom
+  // domains are switched off" — that must read as a form error, not a logout.
+  if (status === 401 || (status === 403 && !opts.forbiddenAsInvalid)) redirect("/platform/login?expired=1");
+  if (status === 403) return { kind: "invalid", detail: errorDetail(res.error) };
   if (status === 404) return { kind: "not_found" };
   if (status === 429) return { kind: "locked", retryAfter: retryAfterSeconds(res.response.headers) };
   if (status === 400 || status === 409 || status === 422) return { kind: "invalid", detail: errorDetail(res.error) };

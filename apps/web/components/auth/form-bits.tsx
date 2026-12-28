@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, type FormEvent, type Input
 import type { z } from "zod";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { fieldClass } from "@/components/ui/field";
+import { PasswordInput } from "@/components/ui/password-input";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
 
@@ -37,9 +38,15 @@ export function AuthInput({
   ...props
 }: { name: string; label: string; error?: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
   const id = customId ?? `auth-${name}`; // pass `id` when one page has several forms with the same field name
+  const { type, ...rest } = props;
   return (
     <FormField id={id} label={label} error={error} hint={hint}>
-      <input name={name} className={fieldClass} {...fieldAria(id, error)} {...props} />
+      {type === "password" ? (
+        // Every password field gets the show/hide eye (login, change, reset, platform).
+        <PasswordInput name={name} {...fieldAria(id, error)} {...rest} />
+      ) : (
+        <input name={name} type={type} className={fieldClass} {...fieldAria(id, error)} {...rest} />
+      )}
     </FormField>
   );
 }

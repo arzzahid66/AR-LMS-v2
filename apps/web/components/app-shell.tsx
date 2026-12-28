@@ -2,11 +2,12 @@ import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { NavLinks } from "@/components/nav-links";
 import { PoweredBy } from "@/components/powered-by";
+import { ShellChrome } from "@/components/shell-nav";
 import { SignOutForm } from "@/components/sign-out-form";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/auth-actions";
 import { getT } from "@/lib/i18n";
-import { navFor } from "@/lib/nav";
+import { groupMenuItems, NAV_GROUP_LABEL, navFor, type ShellMenuItem } from "@/lib/nav";
 import type { Role } from "@/lib/roles";
 import { enabledModules, isApiMode, type ShellTenant } from "@/lib/tenant";
 import { SchoolLogo } from "@/components/branding/school-logo";
@@ -14,20 +15,9 @@ import { SchoolLogo } from "@/components/branding/school-logo";
 // Platform console uses neutral colours, never a school's brand.
 const NEUTRAL_THEME = { "--primary": "#171717", "--primary-foreground": "#ffffff", "--primary-gradient": "linear-gradient(135deg, #171717, #404040)", "--background": "#ffffff" } as CSSProperties;
 
-/** Header + role menu (sidebar on desktop, scrollable row on phones). `school` null = platform console. */
-export function AppShell({
-  role,
-  school,
-  admin,
-  signOutAction,
-  owner,
-  menu,
-  keepParam,
-  bottomNav,
-  children,
-}: {
+type ShellProps = {
   /** API-mode school area: a menu built from the user's permissions instead of the role menu. */
-  menu?: { href: string; label: string; shortLabel?: string; badge?: number }[];
+  menu?: ShellMenuItem[];
   /** Carried from the address bar into every menu link (the parent's chosen child). */
   keepParam?: string;
   /** Parent PWA (M5): bottom thumb bar on phones instead of the pill row. Default off = today. */
@@ -41,59 +31,157 @@ export function AppShell({
   /** API-mode school areas: see SignOutForm. */
   owner?: string;
   children: ReactNode;
-}) {
+};
+
+/**
+ * Portal shell. School admin/teacher/office and the Super Admin console get
+ * the grouped left sidebar + top bar (ShellChrome); the parent portal keeps
+ * its bottom-nav PWA shell exactly as before.
+ */
+export function AppShell({ role, school, admin, signOutAction, owner, menu, keepParam, bottomNav, children }: ShellProps) {
   const t = getT();
-  const items =
+  const items: ShellMenuItem[] =
     menu ??
     navFor(role, school ? enabledModules(school) : [], isApiMode(), school?.feature_flags ?? []).map((item) => ({
       href: item.href,
       label: t(item.labelKey),
+      group: item.group,
     }));
   const title = school ? school.tenant.name : t("shell.platformConsole");
+  const userLabel = admin ?? t("shell.signedInAs", { role: t(`role.${role}`) });
+
+  if (role === "parent" || bottomNav) {
+    return (
+      <div className="flex min-h-dvh flex-col" style={school ? undefined : NEUTRAL_THEME}>
+        <header className="flex h-14 items-center gap-3 bg-primary bg-[image:var(--primary-gradient)] px-4 text-primary-foreground print:hidden">
+          {school ? <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={32} /> : null}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base font-semibold leading-tight">{title}</p>
+            <p className="truncate text-xs opacity-90">{userLabel}</p>
+          </div>
+          <SignOutForm action={signOutAction ?? signOut} owner={owner}>
+            <Button type="submit" variant="ghost" className="px-3 text-primary-foreground hover:bg-white/15">
+              {t("shell.signOut")}
+            </Button>
+          </SignOutForm>
+        </header>
+
+        {items.length > 0 && !bottomNav ? (
+          <div className="border-b md:hidden print:hidden">
+            <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} />
+          </div>
+        ) : null}
+
+        <div className="flex flex-1">
+          {items.length > 0 ? (
+            <aside className="hidden w-60 shrink-0 border-e p-3 md:block print:hidden">
+              <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} vertical />
+            </aside>
+          ) : null}
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 flex-col",
+              // Nothing hides behind the fixed bottom bar (incl. the home-indicator inset).
+              bottomNav &&
+                items.length > 0 &&
+                "pb-[calc(4rem+env(safe-area-inset-bottom))] [--fss-bottom-nav:4rem] md:pb-0 md:[--fss-bottom-nav:0px] print:pb-0",
+            )}
+          >
+            <main className="flex-1 p-4 md:p-6">{children}</main>
+            {school?.branding.show_powered_by ? <PoweredBy /> : null}
+          </div>
+        </div>
+        {bottomNav && items.length > 0 ? <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} bottom /> : null}
+      </div>
+    );
+  }
+
+  // Super Admin console: nested school actions + Settings → Domains.
+  const shellItems: ShellMenuItem[] =
+    role === "super_admin"
+      ? [
+          ...items.map((item) =>
+            item.href === "/platform/schools"
+              ? {
+                  ...item,
+                  children: [
+                    { href: "/platform/schools", label: t("nav.sub.allSchools") },
+                    { href: "/platform/schools/new", label: t("nav.sub.addSchool") },
+                  ],
+                }
+              : item,
+          ),
+          {
+            href: "/platform/settings",
+            label: t("nav.settings"),
+            group: "settings" as const,
+            children: [{ href: "/platform/settings/domains", label: t("nav.sub.domains") }],
+          },
+        ]
+      : items;
+  const groups = groupMenuItems(shellItems, (key) => t(NAV_GROUP_LABEL[key]));
+  // Bell: unread messages when the chat item carries a badge, else the
+  // announcements inbox this user may open. Nothing allowed = no bell.
+  const chatItem = shellItems.find((item) => /\/(my-)?chat$/.test(item.href));
+  const noticeItem = shellItems.find((item) => /\/(my-)?announcements$/.test(item.href));
+  const notifications = chatItem
+    ? { href: chatItem.href, badge: chatItem.badge }
+    : noticeItem
+      ? { href: noticeItem.href, badge: noticeItem.badge }
+      : null;
+  const initials = (admin ?? t(`role.${role}`))
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 
   return (
-    <div className="flex min-h-dvh flex-col" style={school ? undefined : NEUTRAL_THEME}>
-      <header className="flex h-14 items-center gap-3 bg-primary bg-[image:var(--primary-gradient)] px-4 text-primary-foreground print:hidden">
-        {school ? (
-          <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={32} />
-        ) : null}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-semibold leading-tight">{title}</p>
-          <p className="truncate text-xs opacity-90">{admin ?? t("shell.signedInAs", { role: t(`role.${role}`) })}</p>
-        </div>
-        <SignOutForm action={signOutAction ?? signOut} owner={owner}>
-          <Button type="submit" variant="ghost" className="px-3 text-primary-foreground hover:bg-white/15">
-            {t("shell.signOut")}
-          </Button>
-        </SignOutForm>
-      </header>
-
-      {items.length > 0 && !bottomNav ? (
-        <div className="border-b md:hidden print:hidden">
-          <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} />
-        </div>
-      ) : null}
-
-      <div className="flex flex-1">
-        {items.length > 0 ? (
-          <aside className="hidden w-60 shrink-0 border-e p-3 md:block print:hidden">
-            <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} vertical />
-          </aside>
-        ) : null}
-        <div
-          className={cn(
-            "flex min-w-0 flex-1 flex-col",
-            // Nothing hides behind the fixed bottom bar (incl. the home-indicator inset).
-            bottomNav &&
-              items.length > 0 &&
-              "pb-[calc(4rem+env(safe-area-inset-bottom))] [--fss-bottom-nav:4rem] md:pb-0 md:[--fss-bottom-nav:0px] print:pb-0",
-          )}
-        >
-          <main className="flex-1 p-4 md:p-6">{children}</main>
-          {school?.branding.show_powered_by ? <PoweredBy /> : null}
-        </div>
-      </div>
-      {bottomNav && items.length > 0 ? <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} bottom /> : null}
+    <div style={school ? undefined : NEUTRAL_THEME}>
+      <ShellChrome
+        groups={groups}
+        title={title}
+        userLabel={userLabel}
+        userInitials={initials || "?"}
+        keepParam={keepParam}
+        notifications={notifications}
+        strings={{
+          menu: t("nav.menu"),
+          openMenu: t("shell.openMenu"),
+          closeMenu: t("shell.closeMenu"),
+          collapseSidebar: t("shell.collapseSidebar"),
+          expandSidebar: t("shell.expandSidebar"),
+          searchLabel: t("shell.searchMenu"),
+          searchPlaceholder: t("shell.searchPlaceholder"),
+          searchNoResults: t("shell.searchNoResults"),
+          notifications: t("shell.notifications"),
+          unread: t("shell.unreadCount", { count: "{count}" }),
+          breadcrumb: t("shell.breadcrumb"),
+        }}
+        brand={
+          <>
+            {school ? (
+              <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={42} className="rounded-lg" />
+            ) : (
+              <SchoolLogo name={title} logoUrl={null} size={42} primaryColor="#171717" gradientColor="#525252" className="rounded-lg" />
+            )}
+            <span className="shell-brand-text min-w-0">
+              <span className="block truncate text-[15px] font-bold leading-tight">{title}</span>
+              <span className="block truncate text-xs text-muted-foreground">{t(`role.${role}`)}</span>
+            </span>
+          </>
+        }
+        signOut={
+          <SignOutForm action={signOutAction ?? signOut} owner={owner}>
+            <Button type="submit" variant="outline" className="px-3">
+              {t("shell.signOut")}
+            </Button>
+          </SignOutForm>
+        }
+      >
+        {children}
+        {school?.branding.show_powered_by ? <PoweredBy /> : null}
+      </ShellChrome>
     </div>
   );
 }

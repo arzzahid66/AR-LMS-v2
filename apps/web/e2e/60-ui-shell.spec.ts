@@ -1,0 +1,103 @@
+import { mkdirSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+
+// Spec 60: professional UI shell — grouped left sidebar (click-to-expand,
+// active group auto-opens), collapse toggle, mobile drawer, menu search,
+// breadcrumbs; parent portal keeps its own shell. Mock mode (no passwords
+// here, so the password eye is covered by unit tests + the API-mode shot).
+// Screenshots land outside the repo for owner review.
+const SHOTS = process.env.UI_SHELL_SHOTS ?? `${process.env.HOME}/workspace/AR-LMS-v2-screenshots/ui-shell`;
+mkdirSync(SHOTS, { recursive: true });
+
+async function signIn(page: Page, role: string) {
+  await page.goto("/login?school=al-noor");
+  await page.getByRole("button", { name: role, exact: true }).click();
+  await expect(page.locator("header")).toBeVisible();
+}
+
+const nav = (page: Page) => page.getByRole("navigation", { name: "Main menu" }).filter({ visible: true });
+const noHorizontalScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+test("admin desktop: grouped sidebar, expand, search, breadcrumbs, collapse @desktop", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 768, "desktop sidebar");
+  await signIn(page, "School admin");
+  await expect(page).toHaveURL(/\/admin$/);
+  const sidebar = page.getByTestId("shell-sidebar");
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).toContainText("Al-Noor Public School");
+  // Overview auto-expands (active route); other groups start closed.
+  await expect(nav(page).getByRole("link", { name: "Dashboard" })).toBeVisible();
+  await expect(nav(page).getByRole("button", { name: /People/ })).toHaveAttribute("aria-expanded", "false");
+  await nav(page).getByRole("button", { name: /People/ }).click();
+  await expect(nav(page).getByRole("link", { name: "Students" })).toBeVisible();
+  await nav(page).getByRole("button", { name: /Fees & finance/ }).click();
+  await expect(nav(page).getByRole("link", { name: "Fees", exact: true })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/01-admin-desktop-expanded.png` });
+
+  // Menu search finds an allowed feature and navigates; breadcrumb follows.
+  await page.getByLabel("Search menu and features").fill("fees");
+  await page.getByRole("option", { name: /Fees/ }).first().click();
+  await expect(page).toHaveURL(/\/admin\/fees$/);
+  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(crumbs).toContainText("Fees & finance");
+  await expect(crumbs).toContainText("Fees");
+  // Fees group auto-expanded for the route.
+  await expect(nav(page).getByRole("button", { name: /Fees & finance/ })).toHaveAttribute("aria-expanded", "true");
+
+  // Collapse to an icon rail, then expand again.
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect(nav(page).getByRole("link", { name: "Overview: Dashboard" })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/02-admin-desktop-collapsed.png` });
+  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await expect(nav(page).getByRole("button", { name: /People/ })).toBeVisible();
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+test("admin phone: drawer with overlay, group expand, no overflow", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, "phone drawer");
+  await signIn(page, "School admin");
+  await expect(page.getByTestId("shell-sidebar")).toBeHidden();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const drawer = page.getByTestId("shell-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText("Al-Noor Public School");
+  await nav(page).getByRole("button", { name: /Fees & finance/ }).click();
+  await expect(nav(page).getByRole("link", { name: "Fees", exact: true })).toBeVisible();
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await page.screenshot({ path: `${SHOTS}/03-admin-mobile-drawer-360.png` });
+  await nav(page).getByRole("link", { name: "Fees", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/fees$/);
+  await expect(drawer).toBeHidden();
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await page.screenshot({ path: `${SHOTS}/04-admin-mobile-fees-360.png` });
+});
+
+test("teacher desktop: grouped sidebar with own sections @desktop", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 768, "desktop sidebar");
+  await signIn(page, "Teacher");
+  await expect(page.getByTestId("shell-sidebar")).toBeVisible();
+  await nav(page).getByRole("button", { name: /Attendance/ }).click();
+  await expect(nav(page).getByRole("link", { name: "Attendance", exact: true })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/05-teacher-desktop.png` });
+});
+
+test("platform desktop: grouped console with Settings → Domains @desktop", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 768, "desktop sidebar");
+  await signIn(page, "Super admin");
+  await expect(page).toHaveURL(/\/platform$/);
+  await expect(page.locator("header")).toContainText("Platform console");
+  await nav(page).getByRole("button", { name: /Schools/ }).click();
+  await expect(nav(page).getByRole("link", { name: "Add a school" })).toBeVisible();
+  await nav(page).getByRole("button", { name: /Settings/ }).click();
+  await expect(nav(page).getByRole("link", { name: "Domains", exact: true })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/06-platform-desktop.png` });
+});
+
+test("parent keeps its own shell (no sidebar, no drawer)", async ({ page }) => {
+  await signIn(page, "Parent");
+  await expect(page.getByTestId("shell-sidebar")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Open menu" })).toHaveCount(0);
+  await expect(page.locator("header")).toContainText("Al-Noor Public School");
+  expect(await noHorizontalScroll(page)).toBe(true);
+});

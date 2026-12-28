@@ -4,6 +4,7 @@ import { deriveClientIp } from "@/lib/client-ip";
 import { ACCESS_COOKIE, AUTH_COOKIES, REFRESH_COOKIE, clearedCookies, cookieSecure, tokenCookies } from "@/lib/auth/cookies";
 import { isPlatformHost, isPlatformPath } from "@/lib/platform/host";
 import { ROLE_COOKIE } from "@/lib/roles";
+import { tenantSelectionFor } from "@/lib/internal-tenant";
 import { SCHOOL_COOKIE, findTenant, isApiMode, schoolSlug } from "@/lib/tenant";
 
 // Prototype school picker: `/any/path?school=<slug>` saves the school in a cookie and
@@ -35,7 +36,13 @@ export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.searchParams.delete("school");
   const response = NextResponse.redirect(url);
-  if (isSchoolSlug(slug) && request.cookies.get(SCHOOL_COOKIE)?.value !== slug) {
+  // On a school domain (platform subdomain / verified custom domain) the host
+  // picks the school: a ?school= link there must never switch schools or sign
+  // anyone out — it only loses the query. Shared hosts keep the picker.
+  const onSchoolDomain =
+    isApiMode() &&
+    tenantSelectionFor(request.headers.get("host"), schoolSlug(request.cookies.get(SCHOOL_COOKIE)?.value)).kind === "host";
+  if (!onSchoolDomain && isSchoolSlug(slug) && request.cookies.get(SCHOOL_COOKIE)?.value !== slug) {
     response.cookies.set(SCHOOL_COOKIE, slug, { path: "/", sameSite: "lax", httpOnly: true, secure: process.env.FSS_ENV !== "local", maxAge: 60 * 60 * 24 * 365 });
     response.cookies.delete(ROLE_COOKIE);
     for (const name of AUTH_COOKIES) response.cookies.delete(name); // tokens belong to one school
@@ -63,7 +70,11 @@ async function refreshIfNeeded(request: NextRequest) {
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
   if (!refresh || request.cookies.get(ACCESS_COOKIE)) return NextResponse.next();
 
-  const result = await refreshPair(schoolSlug(request.cookies.get(SCHOOL_COOKIE)?.value), refresh, deriveClientIp(request.headers));
+  const selection = tenantSelectionFor(
+    request.headers.get("host"),
+    schoolSlug(request.cookies.get(SCHOOL_COOKIE)?.value),
+  );
+  const result = await refreshPair(selection, refresh, deriveClientIp(request.headers));
   if (result.kind === "unavailable") return NextResponse.next();
   const cookies = result.kind === "ok" ? tokenCookies(result.pair, cookieSecure()) : clearedCookies(cookieSecure());
   for (const c of cookies) {

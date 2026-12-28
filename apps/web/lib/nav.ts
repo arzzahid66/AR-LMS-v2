@@ -2,6 +2,219 @@ import type { MessageKey } from "@/messages/en";
 import type { ModuleKey } from "@/mocks/tenants";
 import { ROLE_HOME, type Role } from "@/lib/roles";
 
+/**
+ * Sidebar groups (UI shell slice). Every menu item belongs to one group; the
+ * shell renders groups as click-to-expand sections and hides empty ones, so
+ * permission/flag gating stays exactly where it was (navFor here, the API-mode
+ * layouts' permission checks) — grouping only organises what already passed.
+ */
+export type NavGroupKey =
+  | "overview"
+  | "people"
+  | "attendance"
+  | "fees"
+  | "academics"
+  | "exams"
+  | "communication"
+  | "settings"
+  | "schools"
+  | "plans"
+  | "modules"
+  | "audit";
+
+export const NAV_GROUP_ORDER: readonly NavGroupKey[] = [
+  "overview",
+  "people",
+  "attendance",
+  "fees",
+  "academics",
+  "exams",
+  "communication",
+  "schools",
+  "plans",
+  "modules",
+  "settings",
+  "audit",
+];
+
+export const NAV_GROUP_LABEL: Record<NavGroupKey, MessageKey> = {
+  overview: "nav.group.overview",
+  people: "nav.group.people",
+  attendance: "nav.group.attendance",
+  fees: "nav.group.fees",
+  academics: "nav.group.academics",
+  exams: "nav.group.exams",
+  communication: "nav.group.communication",
+  settings: "nav.group.settings",
+  schools: "nav.group.schools",
+  plans: "nav.group.plans",
+  modules: "nav.group.modules",
+  audit: "nav.group.audit",
+};
+
+/** One nested feature under a menu item (e.g. Fees → Collect fee). */
+export type ShellMenuChild = { href: string; label: string; badge?: number; disabled?: boolean };
+
+/** A menu item as the shell renders it (labels already translated). */
+export type ShellMenuItem = {
+  href: string;
+  label: string;
+  shortLabel?: string;
+  badge?: number;
+  group?: NavGroupKey;
+  children?: ShellMenuChild[];
+  disabled?: boolean;
+};
+
+export type ShellMenuGroup = { key: NavGroupKey; label: string; items: ShellMenuItem[] };
+
+const GROUP_BY_SEGMENT: Record<string, NavGroupKey> = {
+  students: "people",
+  staff: "people",
+  idcards: "people",
+  attendance: "attendance",
+  "my-leave": "attendance",
+  namaz: "attendance",
+  fees: "fees",
+  payroll: "fees",
+  payslips: "fees",
+  "my-payslips": "fees",
+  academics: "academics",
+  diary: "academics",
+  "my-diary": "academics",
+  timetable: "academics",
+  "my-timetable": "academics",
+  syllabus: "academics",
+  "my-classes": "academics",
+  exams: "exams",
+  "my-exams": "exams",
+  certificates: "exams",
+  announcements: "communication",
+  "my-announcements": "communication",
+  chat: "communication",
+  "my-chat": "communication",
+  settings: "settings",
+  "my-profile": "settings",
+  schools: "schools",
+  plans: "plans",
+  "feature-flags": "modules",
+  audit: "audit",
+};
+
+/** Which sidebar group a route belongs to (API-mode menus carry no group metadata). */
+export function groupForHref(href: string): NavGroupKey {
+  const parts = href.split("?")[0].split("/").filter(Boolean);
+  // Gate scan is a daily attendance job, not a people record.
+  if (parts[1] === "idcards" && parts[2] === "scan") return "attendance";
+  const segment = parts[1];
+  return (segment && GROUP_BY_SEGMENT[segment]) || "overview";
+}
+
+/**
+ * Flat menu → ordered groups. Item order inside a group follows the input;
+ * groups with no allowed items never appear.
+ */
+export function groupMenuItems(items: readonly ShellMenuItem[], labelFor: (key: NavGroupKey) => string): ShellMenuGroup[] {
+  const byKey = new Map<NavGroupKey, ShellMenuItem[]>();
+  for (const item of items) {
+    const key = item.group ?? groupForHref(item.href);
+    const list = byKey.get(key) ?? [];
+    list.push(item);
+    byKey.set(key, list);
+  }
+  return NAV_GROUP_ORDER.filter((key) => byKey.has(key)).map((key) => ({
+    key,
+    label: labelFor(key),
+    items: byKey.get(key) as ShellMenuItem[],
+  }));
+}
+
+/** Sub-pages keep their section active; area homes match exactly (same rule as the parent bar). */
+export function navItemActive(href: string, pathname: string): boolean {
+  const path = href.split("?")[0];
+  const isSection = path.split("/").length > 2;
+  return pathname === path || (isSection && pathname.startsWith(`${path}/`));
+}
+
+export type NavSearchHit = { href: string; label: string; groupLabel: string; parentLabel?: string };
+
+/** Menu/feature search over the items this user may already open (never widens access). */
+export function searchMenuItems(groups: readonly ShellMenuGroup[], query: string): NavSearchHit[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const hits: NavSearchHit[] = [];
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (item.disabled) continue;
+      if (item.label.toLowerCase().includes(q) || group.label.toLowerCase().includes(q)) {
+        hits.push({ href: item.href, label: item.label, groupLabel: group.label });
+      }
+      for (const child of item.children ?? []) {
+        if (child.disabled || child.href === item.href) continue;
+        if (child.label.toLowerCase().includes(q)) {
+          hits.push({ href: child.href, label: child.label, groupLabel: group.label, parentLabel: item.label });
+        }
+      }
+    }
+  }
+  return hits.slice(0, 8);
+}
+
+export type Crumb = { label: string; href?: string };
+
+/** Breadcrumb trail for the current route: group → item → nested feature. */
+export function breadcrumbsFor(groups: readonly ShellMenuGroup[], pathname: string): Crumb[] {
+  let best: { group: ShellMenuGroup; item: ShellMenuItem; child?: ShellMenuChild; length: number } | null = null;
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (item.disabled) continue;
+      // A plain href beats a query href of the same path (Teachers → academics?tab=teaching
+      // must not steal the Classes & subjects breadcrumb).
+      const plain = !item.href.includes("?");
+      if (
+        navItemActive(item.href, pathname) &&
+        (!best || item.href.length > best.length || (plain && best.item.href.includes("?") && item.href.split("?")[0].length === best.length))
+      ) {
+        best = { group, item, length: item.href.split("?")[0].length };
+      }
+      for (const child of item.children ?? []) {
+        if (child.disabled || child.href === item.href) continue;
+        if (navItemActive(child.href, pathname) && (!best || child.href.length > best.length)) {
+          best = { group, item, child, length: child.href.length };
+        }
+      }
+    }
+  }
+  if (!best) return [];
+  const { group, item, child } = best;
+  if (group.key === "overview" && !child) return [{ label: item.label }];
+  // Settings group > Settings item > Domains read as a duplicate crumb:
+  // when group and item share a label, keep only the item (it has the href).
+  const crumbs: Crumb[] =
+    group.label === item.label
+      ? [{ label: item.label, href: child ? item.href : undefined }]
+      : [{ label: group.label }, { label: item.label, href: child ? item.href : undefined }];
+  if (child) crumbs.push({ label: child.label });
+  return crumbs;
+}
+
+/** The group that must auto-expand for a route, if any. */
+export function activeGroupKey(groups: readonly ShellMenuGroup[], pathname: string): NavGroupKey | null {
+  // Plain hrefs first, so a query shortcut (Teachers) does not open the wrong group.
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (!item.href.includes("?") && navItemActive(item.href, pathname)) return group.key;
+    }
+  }
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (navItemActive(item.href, pathname)) return group.key;
+      if ((item.children ?? []).some((child) => navItemActive(child.href, pathname))) return group.key;
+    }
+  }
+  return null;
+}
+
 type NavEntry = { section: string | null; labelKey: MessageKey; module?: ModuleKey; flag?: string; apiOnly?: true };
 
 // section null = the area's home page. `module`/`flag` = hidden unless that module/flag is on for the school.
@@ -67,7 +280,7 @@ const NAV: Record<Role, NavEntry[]> = {
   ],
 };
 
-export type NavItem = { section: string | null; href: string; labelKey: MessageKey };
+export type NavItem = { section: string | null; href: string; labelKey: MessageKey; group: NavGroupKey };
 
 /** Menu for a role, without modules/flags that are off for the school. */
 export function navFor(role: Role, enabled: ModuleKey[], apiMode = false, flags: readonly string[] = []): NavItem[] {
@@ -77,9 +290,8 @@ export function navFor(role: Role, enabled: ModuleKey[], apiMode = false, flags:
       (entry) =>
         (!entry.module || enabled.includes(entry.module)) && (!entry.flag || flags.includes(entry.flag)) && (!entry.apiOnly || apiMode),
     )
-    .map((entry) => ({
-      section: entry.section,
-      href: entry.section ? `${home}/${entry.section}` : home,
-      labelKey: entry.labelKey,
-    }));
+    .map((entry) => {
+      const href = entry.section ? `${home}/${entry.section}` : home;
+      return { section: entry.section, href, labelKey: entry.labelKey, group: groupForHref(href) };
+    });
 }

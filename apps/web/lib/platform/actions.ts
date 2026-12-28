@@ -27,6 +27,8 @@ import {
   MODULE_KEYS,
   brandingSchema,
   createSchoolSchema,
+  customDomainSchema,
+  domainSettingsSchema,
   flagSchema,
   loginSchema,
   planSchema,
@@ -140,7 +142,12 @@ export async function createSchool(_prev: AuthFormState, formData: FormData): Pr
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const planId = parsed.data.plan_id;
   if (planId && !asId(planId)) return { error: t("platform.err.generic"), values: raw };
-  const r = await pcall((c) => c.POST("/platform/v1/schools", { body: { ...parsed.data, plan_id: planId }, signal: signal() }));
+  // forbiddenAsInvalid: an explicit custom host with custom domains
+  // switched off is a 403 form error, not an expired session (S1).
+  const r = await pcall(
+    (c) => c.POST("/platform/v1/schools", { body: { ...parsed.data, plan_id: planId }, signal: signal() }),
+    { forbiddenAsInvalid: true },
+  );
   if (r.kind !== "ok") return failure(r, raw);
   revalidatePath("/platform", "layout");
   return {
@@ -344,3 +351,115 @@ export async function removeSchoolLogoPlatform(_prev: AuthFormState, formData: F
   revalidatePath("/platform", "layout");
   return { done: true };
 }
+
+// ---- domain settings + school domains ---------------------------------------------------------
+// Results come back in `data` as JSON strings so the client card can patch its
+// own list without a page refresh — a refresh could drop the one-time
+// verification token panel before the admin copies the DNS records. The token
+// is returned exactly once by the API and is never stored by the web app.
+
+const DOMAIN_SETTING_FIELDS = [
+  "base_domain",
+  "subdomain_pattern",
+  "hosting_provider",
+  "web_host",
+  "api_host",
+  "admin_host",
+  "deployment_status",
+  "ssl_status",
+  "deployment_notes",
+  "ssl_notes",
+] as const;
+
+export async function saveDomainSettings(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  await requirePlatformHost();
+  const t = getT();
+  const raw = Object.fromEntries(DOMAIN_SETTING_FIELDS.map((n) => [n, field(formData, n)]));
+  const parsed = domainSettingsSchema(t).safeParse({
+    ...raw,
+    custom_domains_enabled: formData.get("custom_domains_enabled") === "on" ? "on" : undefined,
+  });
+  if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
+  const { custom_domains_enabled, ...rest } = parsed.data;
+  const body = { ...rest, custom_domains_enabled: custom_domains_enabled === "on" };
+  const r = await pcall((c) => c.PUT("/platform/v1/settings/domains", { body, signal: signal() }));
+  if (r.kind !== "ok") return failure(r, raw);
+  return {
+    done: true,
+    data: {
+      settings_json: JSON.stringify(r.data),
+      backfilled_domains: String(r.data.backfilled_domains ?? 0),
+    },
+  };
+}
+
+export async function addCustomDomain(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  await requirePlatformHost();
+  const t = getT();
+  const id = asId(field(formData, "school_id"));
+  const raw = { host: field(formData, "host") };
+  const parsed = customDomainSchema(t).safeParse(raw);
+  if (!id) return { error: t("platform.err.generic"), values: raw };
+  if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
+  const r = await pcall((c) =>
+    c.POST("/platform/v1/schools/{tenant_id}/domains/custom", {
+      params: { path: { tenant_id: id } },
+      body: parsed.data,
+      signal: signal(),
+    }),
+    { forbiddenAsInvalid: true },
+  );
+  if (r.kind !== "ok") return failure(r, raw);
+  return { done: true, data: { domain_json: JSON.stringify(r.data.domain), verification_json: JSON.stringify(r.data.verification) } };
+}
+
+type DomainVerb = "verify" | "activate" | "deactivate" | "primary" | "regenerate" | "remove";
+
+async function domainVerb(verb: DomainVerb, formData: FormData): Promise<AuthFormState> {
+  await requirePlatformHost();
+  const t = getT();
+  const id = asId(field(formData, "school_id"));
+  const domainId = asId(field(formData, "domain_id"));
+  if (!id || !domainId) return { error: t("platform.err.generic") };
+  const params = { params: { path: { tenant_id: id, domain_id: domainId } }, signal: signal() };
+  const r = await pcall<unknown>((c) => {
+    switch (verb) {
+      case "verify":
+        return c.POST("/platform/v1/schools/{tenant_id}/domains/{domain_id}/verify", params);
+      case "activate":
+        return c.POST("/platform/v1/schools/{tenant_id}/domains/{domain_id}/activate", params);
+      case "deactivate":
+        return c.POST("/platform/v1/schools/{tenant_id}/domains/{domain_id}/deactivate", params);
+      case "primary":
+        return c.POST("/platform/v1/schools/{tenant_id}/domains/{domain_id}/primary", params);
+      case "regenerate":
+        return c.POST("/platform/v1/schools/{tenant_id}/domains/{domain_id}/regenerate-token", params);
+      case "remove":
+        return c.DELETE("/platform/v1/schools/{tenant_id}/domains/{domain_id}", params);
+    }
+  });
+  if (r.kind !== "ok") return failure(r);
+  if (verb === "verify") {
+    const result = r.data as { verified: boolean; error: string | null; domain: unknown };
+    return {
+      done: true,
+      data: { domain_json: JSON.stringify(result.domain), verified: String(result.verified), verify_error: result.error ?? "" },
+    };
+  }
+  if (verb === "regenerate") {
+    const result = r.data as { domain: unknown; verification: unknown };
+    return { done: true, data: { domain_json: JSON.stringify(result.domain), verification_json: JSON.stringify(result.verification) } };
+  }
+  if (verb === "remove") {
+    // The API returns the remaining list; the card drops the row itself.
+    return { done: true, data: { removed_id: domainId, list_json: JSON.stringify(r.data) } };
+  }
+  return { done: true, data: { domain_json: JSON.stringify(r.data) } };
+}
+
+export const verifySchoolDomain = async (_p: AuthFormState, fd: FormData) => domainVerb("verify", fd);
+export const activateSchoolDomain = async (_p: AuthFormState, fd: FormData) => domainVerb("activate", fd);
+export const deactivateSchoolDomain = async (_p: AuthFormState, fd: FormData) => domainVerb("deactivate", fd);
+export const primarySchoolDomain = async (_p: AuthFormState, fd: FormData) => domainVerb("primary", fd);
+export const regenerateSchoolDomainToken = async (_p: AuthFormState, fd: FormData) => domainVerb("regenerate", fd);
+export const removeSchoolDomain = async (_p: AuthFormState, fd: FormData) => domainVerb("remove", fd);

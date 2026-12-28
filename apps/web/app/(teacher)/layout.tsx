@@ -21,6 +21,8 @@ import { namazEnabled } from "@/lib/namaz/flags";
 import { staffUnread } from "@/lib/chat/data";
 import { canViewSyllabus } from "@/lib/syllabus/rules";
 import { offlineEnabled } from "@/lib/roll-call/flags";
+import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
+import { teachingAssignmentsEnabled } from "@/lib/students/flags";
 import { can } from "@/lib/school/permissions";
 import { requireRole } from "@/lib/session";
 import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
@@ -51,7 +53,12 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
   const chatBadge = chatEnabled(school) && can(me.permissions, "chat.view") ? await staffUnread() : 0;
   const menu = [
     { href: "/home", label: t("nav.home") },
-    { href: "/teacher", label: t("nav.attendance") },
+    {
+      href: "/teacher",
+      label: t("nav.attendance"),
+      ...(staffLeaveEnabled(school) ? { children: [{ href: "/teacher/my-leave", label: t("nav.myLeave") }] } : {}),
+    },
+    ...(teachingAssignmentsEnabled(school) ? [{ href: "/teacher/my-classes", label: t("nav.myClasses") }] : []),
     ...(announcementsEnabled(school) ? [{ href: "/teacher/announcements", label: t("nav.announcements") }] : []),
     ...(diaryEnabled(school) && (can(me.permissions, "diary.view") || canWriteDiary(me.permissions))
       ? [{ href: "/teacher/diary", label: t("nav.diary") }]
@@ -80,6 +87,8 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
       ? [{ href: "/teacher/namaz", label: t("nav.namaz") }]
       : []),
     ...(can(me.permissions, "students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
+    { href: "/teacher/my-profile", label: t("nav.myProfile") },
+    { href: "/change-password", label: t("auth.home.changePassword"), group: "settings" as const },
   ];
   const owner = await sessionOwner(me.id);
   return (

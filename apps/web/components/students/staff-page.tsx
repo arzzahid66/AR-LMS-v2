@@ -79,7 +79,7 @@ export async function ApiStaffPage({ q: rawQ }: { q?: string }) {
                       <Pill tone={s.status === "active" ? "good" : "warn"}>{t(`acd.status.${s.status}`)}</Pill>
                       {s.user_id ? <Pill>{t("acd.staff.hasLogin")}</Pill> : null}
                     </span>
-                    <span aria-hidden="true" className="shrink-0 text-lg text-muted-foreground">›</span>
+                    <span className="flex min-h-11 shrink-0 items-center rounded-md border px-3 text-sm font-medium">{t("acd.staff.view")}</span>
                   </Link>
                 ) : (
                   <div className="flex items-center gap-3">

@@ -21,7 +21,43 @@ HOST_RE = re.compile(
 )
 # Names a school must never take: they would shadow platform/infra hosts (security L3).
 RESERVED_NAMES = frozenset(
-    {"admin", "api", "www", "platform", "app", "mail", "static", "assets", "cdn", "login", "auth"}
+    {
+        "admin",
+        "api",
+        "www",
+        "platform",
+        "app",
+        "mail",
+        "static",
+        "assets",
+        "cdn",
+        "login",
+        "auth",
+        "support",
+        "help",
+        "billing",
+        "status",
+        "docs",
+        "blog",
+        "dev",
+        "staging",
+        "test",
+        "internal",
+        "system",
+        "root",
+        "postmaster",
+        "abuse",
+        "webmaster",
+        "ns1",
+        "ns2",
+        "smtp",
+        "pop",
+        "imap",
+        "ftp",
+        "ssh",
+        "vpn",
+        "portal",
+    }
 )
 
 ERRORS: dict[int | str, dict[str, object]] = {

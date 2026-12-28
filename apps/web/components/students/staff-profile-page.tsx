@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
 import { ActionButton } from "@/components/school/action-button";
+import { AssignedClasses } from "@/components/students/assigned-classes";
 import { StaffProfileEditor } from "@/components/students/staff-profile-form";
 import { StaffProfileView } from "@/components/students/staff-profile-view";
 import { Card, CardDescription } from "@/components/ui/card";
@@ -30,12 +31,38 @@ export async function StaffProfilePage({ staffId }: { staffId: string }) {
   const showTeaching = teachingAssignmentsEnabled(school);
   const canEdit = can(me.permissions, "staff.manage") && !isMaskedProfile(profile);
   const back = { href: "/admin/staff", label: t("acd.staff.title") };
+  // Assigned classes: section/subject options for the pickers (academics.view);
+  // editing needs academics.manage and never on a masked profile.
+  const [classes, subjects] = can(me.permissions, "academics.view")
+    ? await Promise.all([
+        scall((c) => c.GET("/api/v1/students/classes", { cache: "no-store", signal: signal() })),
+        scall((c) => c.GET("/api/v1/students/subjects", { cache: "no-store", signal: signal() })),
+      ])
+    : [null, null];
+  const assigned = (
+    <AssignedClasses
+      staffId={profile.id}
+      classTeacherOf={profile.class_teacher_of}
+      teaching={profile.teaching}
+      sections={
+        classes?.kind === "ok"
+          ? classes.data
+              .filter((c) => c.branch_id === profile.branch_id)
+              .flatMap((c) => c.sections.map((sec) => ({ id: sec.id, label: `${c.name} - ${sec.name}`, subjectIds: c.subject_ids })))
+          : []
+      }
+      subjects={subjects?.kind === "ok" ? subjects.data.map((x) => ({ id: x.id, name: x.name })) : []}
+      teachingEnabled={showTeaching}
+      canManage={can(me.permissions, "academics.manage") && !isMaskedProfile(profile)}
+    />
+  );
 
   if (!canEdit) {
     return (
       <div className="flex max-w-3xl flex-col gap-4">
         <PageHeader title={t("acd.staff.profile")} back={back} />
         <StaffProfileView profile={profile} showShift={showShift} showTeaching={showTeaching} />
+        {assigned}
       </div>
     );
   }
@@ -59,6 +86,7 @@ export async function StaffProfilePage({ staffId }: { staffId: string }) {
     <div className="flex max-w-3xl flex-col gap-4">
       <PageHeader title={t("acd.staff.profile")} back={back} />
       <StaffProfileEditor profile={profile} branches={branchOptions} users={userList} showShift={showShift} showTeaching={showTeaching} />
+      {assigned}
       <Card className="flex flex-col gap-2">
         <p className="text-sm text-muted-foreground">{t("acd.staff.status")}: {t(`acd.status.${profile.status}`)}</p>
         <ActionButton

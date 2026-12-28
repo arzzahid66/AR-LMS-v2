@@ -8,6 +8,7 @@ import { Pill } from "@/components/school/bits";
 import { Confirm, LoginSlip, useLeaveWarning, type School } from "@/components/students/login-bits";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
+import { SecretValue } from "@/components/ui/password-input";
 import { formatDateTime } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { USERNAME_RE } from "@/lib/parent/rules";
@@ -137,8 +138,8 @@ export function ParentLogin({ initial, guardian, school, canManage }: { initial:
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">{t("pl.tempPassword")}</dt>
-              <dd className="break-all font-mono text-lg" data-testid="temp-password">
-                {password}
+              <dd>
+                <SecretValue value={password} className="text-lg" />
               </dd>
             </div>
           </dl>

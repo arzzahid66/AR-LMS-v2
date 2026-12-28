@@ -4,6 +4,7 @@
 // The first two schools are the demo schools from tenants.ts; the others exist only in the console.
 
 import { mockTenants, type ModuleKey, type TenantContext, type TenantModule, type TenantStatus } from "@/mocks/tenants";
+import type { DomainListView, DomainSettingsView, SchoolDomainView } from "@/lib/platform/domains";
 
 export type Plan = { id: string; name: string; modules: ModuleKey[]; limits: Record<string, number> };
 
@@ -129,3 +130,83 @@ export const mockFeatureFlagTenants: FeatureFlagTenant[] = [
   { flag_key: "announcements.whatsapp", tenant_id: id("city-grammar") },
   { flag_key: "announcements.whatsapp", tenant_id: id("bright-future") },
 ];
+
+// ---- domain settings + school domains (prototype) ---------------------------------------------
+// Shapes match lib/platform/domains.ts views so mock and API screens share components.
+
+export const mockDomainSettings: DomainSettingsView = {
+  base_domain: "fslms.com",
+  subdomain_pattern: "{slug}.{base}",
+  custom_domains_enabled: true,
+  hosting_provider: "Vercel",
+  web_host: "ar-lms-web.vercel.app",
+  api_host: "ar-lms-api.vercel.app",
+  admin_host: "ar-lms-admin.vercel.app",
+  deployment_status: "dns_pending",
+  ssl_status: "pending",
+  deployment_notes: "Wildcard domain to attach when fslms.com is bought.",
+  ssl_notes: "",
+  env_school_base_domain: "schools.example.com",
+  env_platform_host: "ar-lms-admin.vercel.app",
+  effective_base_domain: "fslms.com",
+  base_domain_source: "settings",
+  example_school_host: "fatimaschool.fslms.com",
+  wildcard_host: "*.fslms.com",
+  guidance: [],
+  backfilled_domains: 0,
+  updated_at: null,
+};
+
+function mockDomain(slug: string, over: Partial<SchoolDomainView>): SchoolDomainView {
+  const host = over.host ?? `${slug}.fslms.com`;
+  return {
+    id: `mock-${host}`,
+    host,
+    kind: "platform_subdomain",
+    status: "active",
+    is_primary: true,
+    verified_at: null,
+    activated_at: "2026-12-20T09:00:00+05:00",
+    verification_expires_at: null,
+    last_checked_at: null,
+    verification_error: null,
+    url: `https://${host}`,
+    ...over,
+  };
+}
+
+/** Prototype domains for one mock school: automatic subdomain + one custom domain in flight. */
+export function mockSchoolDomains(slug: string): DomainListView {
+  const items: SchoolDomainView[] = [mockDomain(slug, {})];
+  if (slug === "al-noor") {
+    items.push(
+      mockDomain(slug, {
+        host: "portal.alnoor.edu.pk",
+        kind: "custom",
+        status: "pending",
+        is_primary: false,
+        activated_at: null,
+        verification_expires_at: "2027-01-04T09:00:00+05:00",
+      }),
+    );
+  }
+  if (slug === "city-grammar") {
+    items.push(
+      mockDomain(slug, {
+        host: "portal.citygrammar.edu.pk",
+        kind: "custom",
+        status: "verified",
+        is_primary: false,
+        activated_at: null,
+        verified_at: "2026-12-27T09:00:00+05:00",
+      }),
+    );
+  }
+  return {
+    items,
+    base_domain: "fslms.com",
+    base_domain_configured: true,
+    platform_subdomain_host: `${slug}.fslms.com`,
+    custom_domains_enabled: true,
+  };
+}

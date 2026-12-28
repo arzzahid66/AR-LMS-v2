@@ -80,7 +80,13 @@ async function ApiLogin({ school }: { school: ShellTenant }) {
   const session = await getSession();
   if (session.kind === "user") redirect(session.me.must_change_password ? "/change-password" : "/home");
   return (
-    <AuthPage school={school} title={t("login.title")} footer={showDemoSchoolSwitcher() ? <SchoolSwitcher current={school.tenant.slug} /> : undefined}>
+    <AuthPage school={school} title={t("login.title")} footer={
+        // On a school domain (slug is the hostname) ?school= cannot switch
+        // schools, so the demo switcher would be dead links: hide it there.
+        showDemoSchoolSwitcher() && !school.tenant.slug.includes(".") ? (
+          <SchoolSwitcher current={school.tenant.slug} />
+        ) : undefined
+      }>
       <LoginForm />
     </AuthPage>
   );

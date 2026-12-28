@@ -10,11 +10,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sch
   if (result.kind !== "ok") return new Response(result.kind, { status: STATUS[result.kind] });
 
   const { tenant, branding } = result.school;
+  // On a school domain tenant.slug is the hostname: the host itself picks the
+  // school, so the start URL carries no ?school= slug.
+  const startUrl = tenant.slug.includes(".") ? "/" : `/?school=${tenant.slug}`;
   const manifest = {
-    id: `/?school=${tenant.slug}`,
+    id: startUrl,
     name: tenant.name,
     short_name: branding.short_name,
-    start_url: `/?school=${tenant.slug}`,
+    start_url: startUrl,
     scope: "/",
     display: "standalone",
     lang: "en",

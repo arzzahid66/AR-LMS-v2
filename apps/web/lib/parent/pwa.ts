@@ -43,6 +43,16 @@ export function installCardKind(input: {
   return null;
 }
 
+/** The school key inside a session owner: "<slug>:<user>" on shared hosts,
+ * "host:<hostname>:<user>" on a school domain (lib/auth/api.ts sessionOwner).
+ * Shell caches/dismissals are keyed by that slug-or-hostname. */
+export function ownerSchoolKey(owner: string | null | undefined): string | null {
+  if (!owner) return null;
+  const parts = owner.split(":");
+  const key = parts[0] === "host" && parts[1] ? parts[1] : parts[0];
+  return key || null;
+}
+
 /** Shell caches are public branding + static assets, keyed by school slug (see public/sw.js). */
 export const SHELL_CACHE = /^fss-shell-v\d+-/;
 export const isShellCache = (name: string): boolean => SHELL_CACHE.test(name);

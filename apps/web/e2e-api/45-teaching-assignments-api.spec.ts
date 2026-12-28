@@ -135,7 +135,7 @@ test("flag off: academics unchanged, no My classes page or link", async ({ page 
 test("flag on: office assigns a subject teacher; the other subject stays Not assigned", async ({ page }) => {
   flag("teaching_assignments", true);
   await signIn(page, "principal", PW);
-  await page.goto("/admin/academics");
+  await page.goto("/admin/academics?tab=teaching");
   await expect(row(page)).toContainText(SUB1);
   await expect(row(page)).toContainText("Not assigned");
   await row(page).getByRole("button", { name: "Assign teacher" }).click();
@@ -163,7 +163,7 @@ test("teacher sees own classes read-only, class-teacher badge and subject togeth
 test("office changes the teacher (confirm first); profile Teaches follows, first teacher loses the subject", async ({ page }) => {
   flag("staff_profile", true);
   await signIn(page, "principal", PW);
-  await page.goto("/admin/academics");
+  await page.goto("/admin/academics?tab=teaching");
   await row(page).getByRole("button", { name: "Change" }).click();
   await page.getByLabel(`Teacher for ${SUB1}`).selectOption(staff2);
   await row(page).getByRole("button", { name: "Save teacher" }).click();
@@ -185,7 +185,7 @@ test("office changes the teacher (confirm first); profile Teaches follows, first
 
 test("office removes the teacher (confirm first); flag off hides everything again", async ({ page }) => {
   await signIn(page, "principal", PW);
-  await page.goto("/admin/academics");
+  await page.goto("/admin/academics?tab=teaching");
   await row(page).getByRole("button", { name: "Remove" }).click();
   await expect(row(page).getByRole("alert")).toContainText(`Remove ${NAME2} as the ${SUB1} teacher?`);
   await row(page).getByRole("button", { name: "Yes, do it" }).click();

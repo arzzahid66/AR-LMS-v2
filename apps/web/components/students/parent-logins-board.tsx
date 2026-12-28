@@ -9,6 +9,7 @@ import { fullName } from "@/components/students/bits";
 import { Confirm, LoginSlip, useLeaveWarning, type School, type Slip } from "@/components/students/login-bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SecretValue } from "@/components/ui/password-input";
 import { getT } from "@/lib/i18n";
 import { runBatches, type BatchResult } from "@/lib/parent/batch";
 import { loadParentLogins, makeParentLogins, type ParentLoginList } from "@/lib/students/batch-actions";
@@ -155,7 +156,7 @@ export function ParentLoginsBoard({ sectionId, initial, school }: { sectionId: s
                   </span>
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="min-w-0 break-all">
-                      {t("pl.tempPassword")}: <span className="font-mono font-semibold" data-testid="temp-password">{s.password}</span>
+                      {t("pl.tempPassword")}: <SecretValue value={s.password} className="font-semibold" />
                     </span>
                     <CopyButton value={s.password} label={t("pl.copy")} />
                   </span>

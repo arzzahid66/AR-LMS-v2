@@ -3,7 +3,7 @@ import { currentClientIp } from "@/lib/client-ip-server";
 import { cookies } from "next/headers";
 import { platformInternalHeaders } from "@/lib/internal-tenant";
 import { PLATFORM_ACCESS_COOKIE } from "@/lib/platform/cookies";
-import { schoolHeaders } from "@/lib/tenant";
+import { schoolHeaders, type TenantSelection } from "@/lib/tenant";
 
 // The browser never calls the API directly (API_URL is server-only), so logo
 // bytes are proxied through the web server with the school headers that pick
@@ -11,10 +11,10 @@ import { schoolHeaders } from "@/lib/tenant";
 
 const PASS = ["content-type", "cache-control", "etag", "x-content-type-options", "content-security-policy"];
 
-export async function proxySchoolLogo(slug: string, apiPath: string, request: Request): Promise<Response> {
+export async function proxySchoolLogo(selection: string | TenantSelection, apiPath: string, request: Request): Promise<Response> {
   const apiUrl = process.env.API_URL;
   if (!apiUrl) return new Response("Not found", { status: 404 });
-  const headers = schoolHeaders(slug, await currentClientIp());
+  const headers = schoolHeaders(selection, await currentClientIp());
   if (!headers) return new Response("Not found", { status: 404 });
   const version = new URL(request.url).searchParams.get("v");
   const target = `${apiUrl.replace(/\/$/, "")}${apiPath}${version ? `?v=${encodeURIComponent(version)}` : ""}`;

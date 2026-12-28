@@ -83,7 +83,16 @@ export function ClassForm({ branches }: { branches: Option[] }) {
   );
 }
 
-export function SectionForm({ classId, className }: { classId: string; className: string }) {
+export function SectionForm({
+  classId,
+  className,
+  classes,
+}: {
+  classId: string;
+  className: string;
+  /** Sections tab: one Add button for every class, so the form picks the class. */
+  classes?: Option[];
+}) {
   const t = getT();
   const schema = useMemo(() => sectionSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createSection, schema);
@@ -93,7 +102,11 @@ export function SectionForm({ classId, className }: { classId: string; className
     <form ref={ref} action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-3 rounded-lg bg-muted/50 p-3" aria-label={`${t("acd.setup.addSection")} ${className}`}>
       <p className="text-sm font-medium">{t("acd.setup.addSection")}</p>
       <FormAlert message={formError} />
-      <input type="hidden" name="class_id" value={classId} />
+      {classes ? (
+        <Select id={`sec-${classId}-class`} name="class_id" label={t("acd.students.class")} options={classes} value={classId} error={errors.class_id} />
+      ) : (
+        <input type="hidden" name="class_id" value={classId} />
+      )}
       <div className="grid gap-3 md:grid-cols-2">
         <AuthInput name="name" id={`sec-${classId}-name`} label={t("acd.setup.sectionName")} defaultValue={v.name} error={errors.name} hint={t("acd.setup.sectionHint")} autoComplete="off" />
         <AuthInput name="capacity" id={`sec-${classId}-cap`} inputMode="numeric" label={t("acd.setup.capacity")} defaultValue={v.capacity} error={errors.capacity} hint={t("acd.setup.capacityHint")} autoComplete="off" />

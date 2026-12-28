@@ -59,3 +59,103 @@ export function platformInternalHeaders(
   if (!secret || secret.length < MIN_INTERNAL_SECRET_LENGTH || !clientIp) return {};
   return { "X-Internal-Tenant-Secret": secret, "X-Internal-Client-Ip": clientIp };
 }
+
+// ---- custom-host tenant picking (school domains slice) ---------------------------------------
+// A school may be visited on its platform subdomain (fatimaschool.fslms.com)
+// or its verified custom domain (portal.fatimaschool.com). On such a host the
+// HOST picks the school — the exact hostname is forwarded to the API with the
+// same shared secret, and the API routes only an exact active domain row (or
+// the platform pattern), so pending/verified/disabled/unknown hosts get
+// school-not-found and a ?school= link can never switch schools there.
+// Shared hosts keep the old behaviour (?school=<slug> cookie picks): local
+// dev, IP literals, shared-hosting suffixes that can never be a custom domain
+// (the API refuses them, e.g. *.vercel.app — today's ar-lms-web.vercel.app),
+// and any host listed in SCHOOL_WEB_HOSTS (comma-separated, e.g. the apex or
+// app host on an own deployment). The platform host is handled before this
+// (proxy.ts / lib/platform/host.ts) and never picks a school.
+
+export type TenantSelection = { kind: "slug"; slug: string } | { kind: "host"; host: string };
+
+/** "Portal.FatimaSchool.com:443" -> "portal.fatimaschool.com" ("" when unusable). */
+export function normalizeRequestHost(hostHeader: string | null | undefined): string {
+  const host = (hostHeader ?? "").trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
+  if (!host || host.length > 253 || /[\s/:@_\\*?#[\]]/.test(host) || host.includes("..")) return "";
+  return host;
+}
+
+// Mirrors the API's blocked custom-domain suffixes (domains.py): a host under
+// one of these can never be a school domain, so it is a shared web host and
+// ?school= keeps picking the school there (security S6).
+const SHARED_SUFFIXES = [
+  ".localhost", ".local", ".internal", ".home", ".lan", ".invalid", ".test", ".example", ".onion",
+  ".vercel.app", ".netlify.app", ".github.io", ".herokuapp.com", ".railway.app", ".onrender.com",
+  ".fly.dev", ".pages.dev", ".workers.dev", ".amazonaws.com", ".azurewebsites.net",
+];
+
+/** True when this host is a shared web host where ?school= picks the school. */
+export function isSharedWebHost(
+  hostHeader: string | null | undefined,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  const host = normalizeRequestHost(hostHeader);
+  if (!host) return true; // no usable host: keep the cookie behaviour, never guess a school
+  if (host === "localhost" || host.endsWith(".localhost")) return true;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || !host.includes(".")) return true; // IP literal / single label
+  if (SHARED_SUFFIXES.some((suffix) => host.endsWith(suffix))) return true;
+  const listed = (env.SCHOOL_WEB_HOSTS ?? "")
+    .split(",")
+    .map((entry) => normalizeRequestHost(entry))
+    .filter(Boolean);
+  return listed.includes(host);
+}
+
+/**
+ * Which school this request is for: the exact host on a school domain, else
+ * the slug cookie on a shared host. `platformHost` is never a school host.
+ */
+export function tenantSelectionFor(
+  hostHeader: string | null | undefined,
+  slug: string,
+  env: Record<string, string | undefined> = process.env,
+): TenantSelection {
+  const host = normalizeRequestHost(hostHeader);
+  const platform = normalizeRequestHost(env.PLATFORM_HOST);
+  if (host && host !== platform && !isSharedWebHost(host, env)) return { kind: "host", host };
+  return { kind: "slug", slug };
+}
+
+/** Stable identity key for kept data / refresh single-flight: slug, or host:<host>. */
+export const selectionKey = (selection: TenantSelection): string =>
+  selection.kind === "host" ? `host:${selection.host}` : selection.slug;
+
+/**
+ * Headers that pick the school for a selection. Host selection forwards the
+ * exact visited hostname, secret-guarded like slug forwarding. With no
+ * secret it fails closed (null): returning {} would make the API resolve
+ * its own deployment Host, which is never the visited school domain and
+ * could be the wrong school (security S5). Slug mode is unchanged: no
+ * secret there still means the API resolves from the real Host. A short
+ * secret fails closed (null) in both modes.
+ */
+export function schoolHeadersForSelection(
+  selection: TenantSelection,
+  env: Record<string, string | undefined> = process.env,
+  clientIp?: string,
+): Record<string, string> | null {
+  if (selection.kind === "slug") return schoolHeadersFor(selection.slug, env, clientIp);
+  // Host selection needs the secret forwarding below in every mode (the dev
+  // header can only name a slug): no secret = fail closed, never {} (S5).
+  const secret = env.INTERNAL_TENANT_SECRET;
+  if (!secret) return null;
+  if (secret.length < MIN_INTERNAL_SECRET_LENGTH) {
+    console.error("INTERNAL_TENANT_SECRET is too short; refusing to send tenant headers");
+    return null;
+  }
+  const host = normalizeRequestHost(selection.host);
+  if (!host || !BASE_DOMAIN.test(host)) return null;
+  return {
+    "X-Internal-Tenant-Host": host,
+    "X-Internal-Tenant-Secret": secret,
+    ...(clientIp ? { "X-Internal-Client-Ip": clientIp } : {}),
+  };
+}

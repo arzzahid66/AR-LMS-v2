@@ -1,0 +1,42 @@
+# Handoff: UI shell (grouped sidebar) + show-password eye
+
+- **Milestone:** Phase 2 (owner live feedback 2026-12-28: school portal dashboard looked unprofessional)
+- **Branch:** `feature/ui-shell-password-eye` from `develop` (`e2e5734`)
+- **Feature flag:** none — core shell/branding, no module/flag; existing permission + module/flag gating unchanged
+- **Goal (one line):** professional left sidebar with click-to-expand grouped sections on school admin/teacher/office + Super Admin console, and a show/hide eye on every password field.
+- **Scope / out of scope:** web only. No backend, no migration, no Neon. Platform domain settings UI untouched (separate branch) — only a disabled "Domains (coming soon)" placeholder inside the console Settings group. Parent portal keeps its bottom-nav PWA shell exactly.
+- **Status:** frontend ☑ · pwa-mobile ☑ (360px drawer, no overflow) · security ☑ (PASS S1–S6 re-review, see phase2-school-domains handoff) · qa ☑ (READY FOR OWNER) · owner ☐
+
+## Frontend
+
+- `lib/nav.ts`: group metadata for every route (`groupForHref`), ordered groups Overview / People / Attendance / Fees & finance / Academics / Exams & results / Communication / Settings (platform: Overview / Schools / Plans / Modules & flags / Settings / Audit), `groupMenuItems` (empty groups hidden), `searchMenuItems`, `breadcrumbsFor`, `activeGroupKey`. `navFor` gating (module/flag/apiOnly) unchanged, items now carry `group`.
+- `components/shell-nav.tsx` (new, client): desktop left sidebar (264px, collapse to 76px icon rail), mobile drawer with overlay + close + Escape + focus return, grouped sections with `aria-expanded`/`aria-controls`, active item gradient pill, active group auto-expands, unread badges on item + collapsed group, top bar (school name, menu/feature search with keyboard listbox, notifications bell, user initials/name/role, sign out), breadcrumbs under the top bar. Reduced-motion respected (`motion-safe:` only), focus rings, 44px targets.
+- `components/app-shell.tsx`: admin/teacher/office + platform use the new chrome with school logo/monogram + name + brand gradient; parent role (and any `bottomNav`) keeps the previous header + bottom bar untouched. Bell links to Messages (with unread badge) else Announcements, only when that item is allowed; no allowed item = no bell.
+- Nested features (API-mode layouts, same permission/flag checks as the pages): Students → All/Register/Import/Parent logins (`students.manage`), Attendance → Student/Staff/Leave requests (leave flag), Fees → Overview/Collect/Generate (`fees.manage`)/Defaulters/Reports/Discounts/Check challan/Online payments (flag)/Setup, Staff → All/Add (`staff.manage`), Messages → Moderation/Reports (`chat.moderate`)/Settings (`chat.manage`), Settings → Users/Roles/Branches/Sessions (per `settingsItems`) + Branding (`settings.manage`), My profile + Change password for office and teacher logins, teacher My leave (flag) + My classes (flag). Platform: Schools → All/Add a school, Settings placeholder → Domains (coming soon, disabled).
+- Search is labelled "Search menu and features" and only searches items the user may already open (no global student search exists to reuse).
+
+## Password eye
+
+- `components/ui/password-input.tsx`: `PasswordInput` (hidden by default, eye toggles `type` only — value never copied to state/logged, `name`/`autoComplete` preserved, `aria-label` Show/Hide password, `aria-pressed`, 44px target) + `SecretValue` for one-time temporary passwords (shown by default as before so the office can copy it once, eye hides it; `data-testid="temp-password"` kept).
+- Coverage: `AuthInput` routes every `type="password"` through `PasswordInput` — school login, Super Admin login, change password (current/new/confirm), reset password (new/confirm). `SecretValue` on create-school admin temp password, create-user temp password, parent login issue/reset, parent-logins batch slips.
+- Intentionally excluded: printed parent login slip (`login-bits.tsx` — paper copy must show the password), Super Admin 6-digit TOTP code field (numeric one-time-code entry, not a password/secret field; no TOTP secret-setup UI exists in the web app), copy buttons (unchanged).
+
+## Academics + Teachers/Staff (owner feedback, same slice)
+
+- Classes & subjects (`/admin/academics?tab=`): tabs Classes | Sections | Subjects | Teachers, guided setup stepper Session → Class → Section → Subject → Teacher (done ticks from live data, each step links to where it is done; Session links to Settings → Academic sessions when `sessions.view`), plain labels ("A class is a grade level…", Grade order (level) hint), one clear Add button per tab expanding the existing form, class cards (sections/students/subjects counts) open that class's sections (`?tab=sections&class=`), section filter chips, empty states with next-step buttons/links. Same routes/permissions/flags/APIs; SectionForm gained a class picker for the one Add-section button.
+- People nav: Students, Teachers (→ academics Teachers tab, `academics.view`), Staff (whole-row link + explicit View button; children All staff/Add staff).
+- Staff profile: Assigned classes section — class teacher of (add/remove via existing class-teacher API) + subject assignments (add/remove via existing teaching_assignments API, flag off = plain note, class teacher still works); edit needs `academics.manage`, never on masked profiles. Sections/Teachers tabs cross-link each other and the class teacher's profile (Assigned classes) for `staff.view` users.
+- e2e-api 09/11/45 updated to the tabs (not run here — need throwaway DB).
+
+## Tests
+
+- Unit: web suite 68 files / 520 tests passed (+7 nav grouping/gating/search/breadcrumb/teachers, +3 password eye, +2 assigned classes). `tsc --noEmit` clean, `eslint .` clean.
+- E2E: `e2e/60-ui-shell.spec.ts` (mock mode) + updated `shell.spec.ts` / `teacher-parent.spec.ts` helpers for drawer/groups. Full mock e2e suite 94 passed / 3 skipped. Screenshots 01–17 in `~/workspace/AR-LMS-v2-screenshots/ui-shell/` (admin desktop expanded/collapsed, admin 360 drawer + fees, teacher desktop, platform desktop, login eye hidden/shown, academics 4 tabs desktop + classes/sections 360, staff assigned classes desktop/360, staff list 360; API-mode shots via local tenant/API stub — mock mode has no password/academics screens).
+- Residuals: sidebar collapse/group-open state is per-page-load (not persisted); search is menu-only by design; API-mode nested children verified by unit/type checks, not a live backend run in this slice.
+
+## QA (2026-12-28, combined shell+domains final gate at `ea1c25f` + QA fixes below)
+
+- Verdict: **READY FOR OWNER** (same isolated 0045 stack as domains QA; Neon untouched, not merged/pushed/deployed). Counts: API 584, web unit 69 files/543, tsc/eslint clean, mock e2e 100 passed/3 skipped, e2e-api 09+11+45+60+61 31 passed.
+- New `e2e-api/60-ui-shell-api.spec.ts` (7 tests, API mode): password eye toggles on school login, reset (new+confirm), change-password (current+new+confirm), Super Admin login (spec 61) and temp-password display (create user); desktop grouped sidebar nested People→Students/Teachers/Staff children, active group auto-expand, topbar search navigates, bell (announcements module+flag on), breadcrumbs, collapse/expand; 360 drawer overlay + group expand + navigate closes + no overflow; academics tabs Classes/Sections/Subjects/Teachers, stepper Session→Class→Section→Subject→Teacher, one Add per tab, class card opens its sections; Teachers nav; staff list View easy-open, Assigned classes add/remove class-teacher + subject (confirm tap-again), flag-off plain note with class-teacher still working, parent kept out of office academics.
+- QA defect found + fixed: long subject/class assignment pill overflowed the staff profile at 360px (h-scroll) — `Pill` gained a `className` prop and assigned-classes pills now wrap (`min-w-0 shrink break-words`); re-verified no h-scroll + screenshot. Also breadcrumb duplicate dedupe + demo-switcher-on-school-domain hide (domains handoff QA).
+- Screenshots refreshed + visually verified: `~/workspace/AR-LMS-v2-screenshots/ui-shell/` 01–17 (+04 teachers 360) — expanded/collapsed sidebar, drawer, platform console, login eye hidden/shown, academics 4 tabs desktop + classes/sections 360, staff assigned desktop/360 (pill wraps), staff list 360. Cleanup: QA class/subject/staff/user rows deleted, teaching/staff-profile/announcements flags+module restored off, 0 QA rows.

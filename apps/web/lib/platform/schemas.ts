@@ -2,6 +2,7 @@
 // the API stays the real check. Used by the browser forms and again by the server actions.
 import { z } from "zod";
 import type { Translate } from "@/lib/i18n";
+import { DEPLOYMENT_STATUSES, SSL_STATUSES, isPlainHostname, isValidPattern, normalizeHostInput } from "@/lib/platform/domains";
 
 export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const HOST_RE = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -86,4 +87,58 @@ export const flagSchema = (t: Translate) =>
   z.object({
     key: z.string().trim().min(1, t("platform.err.flagKey")).max(60, t("platform.err.flagKey")).regex(FLAG_KEY_RE, t("platform.err.flagKey")),
     description: z.string().trim().max(300, t("platform.err.description")),
+  });
+
+// ---- domain settings + custom domains (Settings → Domains, school Domains card) ----------------
+// Mirrors apps/api/app/platform/domains.py; the API stays the real check (reserved labels,
+// platform namespace, duplicates and conflicts are only known server-side).
+
+const optionalHost = (message: string) =>
+  z
+    .string()
+    .trim()
+    .max(320, message)
+    .refine((v) => v === "" || isPlainHostname(v), message)
+    .transform((v) => (v === "" ? null : normalizeHostInput(v)));
+
+export const domainSettingsSchema = (t: Translate) =>
+  z.object({
+    base_domain: optionalHost(t("domains.err.base")),
+    subdomain_pattern: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(120, t("domains.err.pattern"))
+      .refine(isValidPattern, t("domains.err.pattern")),
+    custom_domains_enabled: z.string().optional(), // checkbox: "on" or missing
+    hosting_provider: z
+      .string()
+      .trim()
+      .max(80, t("domains.err.provider"))
+      .transform((v) => (v === "" ? null : v)),
+    web_host: optionalHost(t("domains.err.host")),
+    api_host: optionalHost(t("domains.err.host")),
+    admin_host: optionalHost(t("domains.err.host")),
+    deployment_status: z.enum(DEPLOYMENT_STATUSES),
+    ssl_status: z.enum(SSL_STATUSES),
+    deployment_notes: z
+      .string()
+      .trim()
+      .max(1000, t("domains.err.notes"))
+      .transform((v) => (v === "" ? null : v)),
+    ssl_notes: z
+      .string()
+      .trim()
+      .max(1000, t("domains.err.notes"))
+      .transform((v) => (v === "" ? null : v)),
+  });
+
+export const customDomainSchema = (t: Translate) =>
+  z.object({
+    host: z
+      .string()
+      .trim()
+      .max(320, t("domains.err.customHost"))
+      .refine(isPlainHostname, t("domains.err.customHost"))
+      .transform(normalizeHostInput),
   });
