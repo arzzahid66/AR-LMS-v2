@@ -5,7 +5,7 @@
 - **Feature flag:** module `lms` + flag `lms_basics` (off; pilot-first).
 - **Goal (one line):** teachers publish lessons (external video/PDF links) per class + subject, and parents/students of that class see the published ones.
 - **Scope / out of scope:** lesson CRUD + publish/unpublish/archive, parent view, student view. No frontend yet, no live classes, no file upload/object storage, no assessments/AI (later Phase 3 slices per PLAN.md §5), server never fetches a link.
-- **Status:** backend ☑ · frontend ☑ · pwa-mobile ☑ · security ☑ · qa ☑ READY FOR OWNER · owner ☐
+- **Status:** backend ☑ · frontend ☑ · pwa-mobile ☑ · security ☑ · qa ☑ READY FOR OWNER · merged/deployed ☑ (develop `eb33456`, Neon 0047, flag off) · owner pilot ☐
 
 ## Backend (2026-12-28)
 
@@ -61,3 +61,9 @@
 - Screenshots `docs/handoffs/screenshots/phase3-lms-basics/` 01–06 (office, sidebar drawer, add form, teacher, parent 360, parent desktop) re-shot by the spec and visually verified.
 - Cleanup verified on the QA DB: flag `lms_basics` off, 0 pilot tenants, 0 `lms` module rows, 0 lessons; QA servers stopped. Not merged/pushed/deployed; Neon untouched.
 - How to try (after coordinator merge/deploy + Neon 0047): Super Admin turns module `lms` on for the pilot school and flag `lms_basics` to pilot for it; principal/teacher → Academics → Lessons → Add a lesson (title EN/UR + YouTube/Drive https link) → Publish; parent login → Lessons tab sees it under the subject. Student screen still an owner decision (backend `/my-lessons` ready, no student-login area in web).
+
+## Release (2026-12-28)
+- Merged `feature/phase3-lms-basics` (4e858e9) into develop in release clone `~/workspace/AR-LMS-v2-release-lms` (merge 59cf1c0); snapshot-pushed 47 text files to GitHub `arzzahid66/AR-LMS-v2` develop `eb33456` only (PNG screenshots excluded); source AR-LMS/main untouched.
+- Neon 0047 applied (0046 → 0047): flag `lms_basics` off, 0 pilots, 0 `lms` module rows, 0 lessons, RLS enable+force, no DELETE grant for `fss_app`.
+- Live verified: API health/health-db 200, lessons/my-lessons/parent-lessons unauthenticated 401, web login + `/admin/lessons` 200, Super Admin root 307.
+- Owner next: pilot decision — Super Admin module `lms` on + flag `lms_basics` pilot for one school, then principal/teacher publish a lesson and parent checks Lessons tab. Student screen still owner decision.

@@ -6,6 +6,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Phase 3 LMS basics merged + deployed (`develop`)
+- Merged `feature/phase3-lms-basics` (4e858e9) into develop in release clone (merge 59cf1c0); snapshot-pushed 47 text files to GitHub AR-LMS-v2 develop `eb33456` (PNG screenshots excluded); source AR-LMS/main untouched
+- Neon migration 0047 applied (0046 -> 0047 head); flag `lms_basics` stage off, 0 pilot tenants, 0 `lms` module rows, 0 lessons, `lms_lessons` RLS enabled+forced, no DELETE grant
+- Live verified after Vercel deploy: API `/health` + `/health/db` 200, `GET /api/v1/lms/lessons` + `/my-lessons` + parent lessons unauthenticated 401 (routes deployed), web login + `/admin/lessons` 200, Super Admin root 307
+- Next owner: pilot decision (module `lms` on + flag `lms_basics` pilot for one school); student screen still owner decision; next Phase 3 slice Online Exams/Quiz backend started separately, flag off
+
 ### 2026-12-28: Phase 3 LMS basics pwa+security+QA READY FOR OWNER (`feature/phase3-lms-basics`)
 - PWA PASS: lessons never SW-cached/stored (explicit SW tests staff/parent nav+RSC+API+writes untouched, offline parent-lessons = branded offline page), no-store pages, offline writes plain-fail keep values; fix parent bottom-bar Lessons icon (was "more" dots); 360px + desktop 1280 no side scroll incl. long unbroken title
 - Security PASS after fixes: S1 link validation (IP literals any spelling/bad port/backslash/control/empty labels rejected API+web, uppercase HTTPS normalised not 500), S2 staff/student API no-store, S3 duplicate student login fail-closed 403 not 500, S4 search cap 100 + parent list LIMIT 500; parent guardian scope/teacher pen/branch scope verified; residuals: teacher publishes any https link without approval (v1 design), links not checked live
