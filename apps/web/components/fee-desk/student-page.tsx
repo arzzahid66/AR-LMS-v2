@@ -32,7 +32,7 @@ export async function ApiStudentFeesPage({ studentId }: { studentId: string }) {
   const klass = s.class_name ? `${s.class_name} - ${s.section_name}` : t("acd.students.notEnrolled");
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader title={s.name} description={`${s.admission_no} · ${klass}`} back={{ href: "/admin/fees", label: t("fd.backFees") }} />
       <Card className="flex flex-col gap-1">
         <dl className="flex flex-col gap-1">

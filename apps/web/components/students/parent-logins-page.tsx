@@ -29,7 +29,7 @@ export async function ApiParentLoginsPage({ params }: { params: { section_id?: s
   const sections = classes.data.flatMap((c) => c.sections.map((s) => ({ id: s.id, name: `${c.name} - ${s.name}` })));
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("plb.title")} description={t("plb.desc")} back={{ href: "/admin/students", label: t("acd.students.back") }} />
       <Card>
         {/* A plain GET form: choosing another section is a full page load, so a slip warning is asked first. */}

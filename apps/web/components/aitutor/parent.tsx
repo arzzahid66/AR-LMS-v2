@@ -5,7 +5,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { getT } from "@/lib/i18n";
 import { childTutorStatus } from "@/lib/aitutor/data";
 
-const shell = "flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 
 /** Parent AI tutor: ask about the selected child's class. Answers come
  *  only from that class's published lessons, syllabus topics and approved

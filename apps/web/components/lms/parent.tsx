@@ -5,7 +5,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { getT } from "@/lib/i18n";
 import { getChildLessons } from "@/lib/parent/data";
 
-const shell = "flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 
 /** Parent lessons: published video/PDF lessons of the selected child's
  *  class, grouped by subject. Drafts/archived never reach this screen. */

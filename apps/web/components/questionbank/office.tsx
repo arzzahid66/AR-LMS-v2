@@ -28,7 +28,7 @@ import { loadSyllabusPickers } from "@/lib/syllabus/pickers";
 import { scopePickers, type SyllabusPickers } from "@/lib/syllabus/rules";
 import { cn } from "@/lib/utils";
 
-const shell = "flex max-w-5xl flex-col gap-5 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-5 [overflow-wrap:anywhere]";
 const get = () => ({ cache: "no-store" as const, signal: signal() });
 export type QbBase = "/admin/questionbank" | "/teacher/questionbank";
 type View = "questions" | "review" | "papers" | "ai";

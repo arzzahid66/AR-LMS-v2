@@ -55,7 +55,7 @@ export async function OfficeDiaryPage({
     loadDiaryPickers(me),
   ]);
   const header = <PageHeader title={t("diary.title")} description={t("diary.office.desc")} />;
-  const shell = "flex max-w-2xl flex-col gap-4 [overflow-wrap:anywhere]";
+  const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
   if (result.kind !== "ok") {
     return (
       <div className={shell}>

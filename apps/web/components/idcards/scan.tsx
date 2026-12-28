@@ -27,7 +27,7 @@ export async function GateScanPage({ base }: { base: "/admin/idcards/scan" | "/t
   ]);
   if (scans && scans.kind !== "ok" && scans.kind !== "forbidden") return <LoadProblem result={scans} />;
   return (
-    <div className="flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]">
+    <div className="flex w-full flex-col gap-4 [overflow-wrap:anywhere]">
       <PageHeader
         title={t("id.scanTitle")}
         description={t("id.scanDesc")}

@@ -36,7 +36,7 @@ export async function ApiStudentDetailPage({ id }: { id: string }) {
   ]);
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4 [overflow-wrap:anywhere]">
+    <div className="flex w-full flex-col gap-4 [overflow-wrap:anywhere]">
       <PageHeader title={name} back={{ href: "/admin/students", label: t("acd.students.back") }} />
       <Card className="flex flex-col gap-4">
         <div className="flex items-center gap-3">

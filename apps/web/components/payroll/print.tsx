@@ -130,7 +130,7 @@ function PrintShell({
 }) {
   const t = getT();
   return (
-    <div className="flex max-w-4xl flex-col gap-4 [overflow-wrap:anywhere]">
+    <div className="flex w-full flex-col gap-4 [overflow-wrap:anywhere]">
       <div className="flex flex-col gap-3 print:hidden">
         <PageHeader title={t("pr.print")} description={t("pr.printHint")} back={{ href: backHref, label: backLabel }} />
         <div className="flex flex-wrap gap-2">

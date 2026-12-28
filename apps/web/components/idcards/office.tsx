@@ -26,7 +26,7 @@ import { can } from "@/lib/school/permissions";
 import { getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
 
-const shell = "flex max-w-5xl flex-col gap-6 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-6 [overflow-wrap:anywhere]";
 const get = () => ({ cache: "no-store" as const, signal: signal() });
 const PAGE_SIZE = 50;
 

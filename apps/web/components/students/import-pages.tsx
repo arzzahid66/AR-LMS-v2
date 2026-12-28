@@ -49,7 +49,7 @@ export async function ApiImportHomePage({ download }: { download?: string }) {
   const listed = imports.data.filter((i) => i.status === "checked" || i.status === "imported");
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("imp.title")} description={t("imp.desc")} back={{ href: "/admin/students", label: t("acd.students.back") }} />
       <DownloadFailed why={download} />
 
@@ -127,7 +127,7 @@ export async function ApiImportCheckPage({ id, download }: { id: string; downloa
   );
   if (report.kind === "busy") {
     return (
-      <div className="flex max-w-3xl flex-col gap-4">
+      <div className="flex w-full flex-col gap-4">
         <PageHeader title={t("imp.title")} back={{ href: "/admin/students/import", label: t("imp.back") }} />
         <Card role="alert" className="flex flex-col gap-3">
           <p className="text-sm">{t(`imp.busy.${report.why}`)}</p>
@@ -143,7 +143,7 @@ export async function ApiImportCheckPage({ id, download }: { id: string; downloa
   const data = compactReport(report.data);
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("imp.title")} back={{ href: "/admin/students/import", label: t("imp.back") }} />
       <DownloadFailed why={download} />
       {data.status === "imported" && data.summary ? <ImportSummary summary={data.summary} /> : <ImportCheck key={data.id} initial={data} />}

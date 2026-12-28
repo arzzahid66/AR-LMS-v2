@@ -52,7 +52,7 @@ export async function MonthReportPage({ params }: { params: MonthParams }) {
   const branches = new Set(sections.map((s) => s.branch_name)).size > 1;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <ReportHeader active="month" />
       <form key={period} action="/admin/fees/reports/month" className="flex items-end gap-2 print:hidden">
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">

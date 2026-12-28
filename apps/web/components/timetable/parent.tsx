@@ -20,7 +20,7 @@ export async function ParentTimetablePage({ childId }: { childId: string | undef
   if (!child) return stop;
   const result = await getChildTimetable(child.id);
   const header = <PageHeader title={t("tt.title")} description={t("tt.parent.desc", { name: childName(child) })} />;
-  const shell = "flex max-w-5xl flex-col gap-4 [overflow-wrap:anywhere]";
+  const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
   if (result.kind !== "ok") {
     return (
       <div className={shell}>

@@ -42,7 +42,7 @@ export async function MarksPage({
   const back = { href: `${base}/${examId}`, label: t("ex.backToExam") };
   if (exam.kind !== "ok" || marks.kind !== "ok") {
     return (
-      <div className="flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]">
+      <div className="flex w-full flex-col gap-4 [overflow-wrap:anywhere]">
         <PageHeader title={t("ex.marksTitle")} back={back} />
         {exam.kind !== "ok" ? <LoadProblem result={exam} /> : marks.kind !== "ok" ? <LoadProblem result={marks} /> : null}
       </div>
@@ -51,7 +51,7 @@ export async function MarksPage({
   const paper = marks.data.paper;
   const locked = exam.data.is_published;
   return (
-    <div className="flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]">
+    <div className="flex w-full flex-col gap-4 [overflow-wrap:anywhere]">
       <PageHeader
         title={`${t("ex.marksTitle")}: ${paper.subject_name}`}
         description={`${exam.data.name} · ${paper.class_name} - ${paper.section_name} · ${paperWhen(paper)} · ${t("ex.totalMarks")} ${formatMarks(paper.total_marks)} · ${t("ex.passMarks")} ${formatMarks(paper.pass_marks)}`}

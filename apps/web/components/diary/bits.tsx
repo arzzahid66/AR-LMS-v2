@@ -60,7 +60,7 @@ export function DiaryEmpty({ hint = true }: { hint?: boolean }) {
 export function DiarySkeleton() {
   const t = getT();
   return (
-    <div className="flex max-w-2xl flex-col gap-3" role="status" aria-label={t("app.loading")}>
+    <div className="flex w-full flex-col gap-3" role="status" aria-label={t("app.loading")}>
       <div className="h-7 w-48 animate-pulse rounded-md bg-muted" />
       {[0, 1, 2].map((i) => (
         <div key={i} className={cn("flex flex-col gap-2 rounded-xl border bg-card p-4 shadow-sm")}>

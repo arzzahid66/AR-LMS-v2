@@ -9,7 +9,7 @@ import { getT } from "@/lib/i18n";
 import { getChildCertificates } from "@/lib/parent/data";
 import { getCurrentTenant } from "@/lib/tenant";
 
-const shell = "flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 
 /** Parent certificates: issued certificates of the selected child, with print. */
 export async function ParentCertificatesPage({ childId }: { childId: string | undefined }) {

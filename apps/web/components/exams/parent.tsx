@@ -9,7 +9,7 @@ import { getT } from "@/lib/i18n";
 import { formatMarks, ordinal, uuidParam, type ParentExamSummary } from "@/lib/exams/rules";
 import { getChildExams, getChildResultCard } from "@/lib/parent/data";
 
-const shell = "flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 
 /** One published exam as a tappable card with the headline result. */
 function ParentExamCard({ exam, childId }: { exam: ParentExamSummary; childId: string }) {

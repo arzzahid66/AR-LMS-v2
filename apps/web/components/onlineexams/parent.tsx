@@ -12,7 +12,7 @@ import { uuidParam, type ChildQuiz } from "@/lib/onlineexams/rules";
 import { getChildOnlineQuizzes, getChildQuizAttempt } from "@/lib/parent/data";
 import { cn } from "@/lib/utils";
 
-const shell = "flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 
 /**
  * Parent quizzes for the selected child: published quizzes of the child's

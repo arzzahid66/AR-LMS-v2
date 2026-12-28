@@ -251,7 +251,7 @@ export function TimetableEmpty({ hint }: { hint?: string }) {
 export function TimetableSkeleton() {
   const t = getT();
   return (
-    <div className="flex max-w-5xl flex-col gap-3" role="status" aria-label={t("app.loading")}>
+    <div className="flex w-full flex-col gap-3" role="status" aria-label={t("app.loading")}>
       <div className="h-7 w-48 animate-pulse rounded-md bg-muted" />
       <div className="h-11 w-full max-w-sm animate-pulse rounded-md bg-muted" />
       <div className="grid grid-cols-3 gap-2 md:grid-cols-7">

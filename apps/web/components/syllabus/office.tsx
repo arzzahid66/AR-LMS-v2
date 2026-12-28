@@ -31,7 +31,7 @@ import {
   type SyllabusTopic,
 } from "@/lib/syllabus/rules";
 
-const shell = "flex max-w-4xl flex-col gap-5 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-5 [overflow-wrap:anywhere]";
 const get = () => ({ cache: "no-store" as const, signal: signal() });
 
 export type SyllabusQuery = { classId?: string; subjectId?: string; sectionId?: string };

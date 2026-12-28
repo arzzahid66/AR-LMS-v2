@@ -174,7 +174,7 @@ export function PayrollEmpty({ title, hint }: { title: string; hint?: string }) 
 /** Loading skeleton for payroll screens (route `loading.tsx`). */
 export function PayrollSkeleton() {
   return (
-    <div className="flex max-w-5xl flex-col gap-4" aria-busy="true">
+    <div className="flex w-full flex-col gap-4" aria-busy="true">
       <div className="h-7 w-56 animate-pulse rounded-md bg-muted" />
       <div className="h-4 w-80 max-w-full animate-pulse rounded-md bg-muted" />
       <div className="h-28 animate-pulse rounded-xl bg-muted" />

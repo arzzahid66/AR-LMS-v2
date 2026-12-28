@@ -211,7 +211,7 @@ export function RollSlipSheet({ school, slip }: { school: ShellTenant; slip: Rol
 function PrintShell({ title, backHref, backLabel, children }: { title: string; backHref: string; backLabel: string; children: ReactNode }) {
   const t = getT();
   return (
-    <div className="flex max-w-4xl flex-col gap-4 [overflow-wrap:anywhere]">
+    <div className="flex w-full flex-col gap-4 [overflow-wrap:anywhere]">
       <div className="flex flex-col gap-3 print:hidden">
         <PageHeader title={title} description={t("ex.printHint")} back={{ href: backHref, label: backLabel }} />
         <div className="flex flex-wrap gap-2">

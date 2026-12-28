@@ -38,7 +38,7 @@ export async function StaffMemberPage({ staffId, month, branchId, only }: { staf
   );
 
   return (
-    <div className="flex max-w-3xl flex-col gap-3">
+    <div className="flex w-full flex-col gap-3">
       <PageHeader
         title={m.name}
         description={[m.employee_no, m.designation, m.active ? null : t("acd.status.inactive")].filter(Boolean).join(" · ")}

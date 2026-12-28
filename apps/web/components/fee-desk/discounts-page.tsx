@@ -37,7 +37,7 @@ export async function ApiDiscountsPage({ params }: { params: DiscountParams }) {
   const href = (to: (typeof TABS)[number], n = 1) => `/admin/fees/discounts?tab=${to}${student ? `&student=${student}` : ""}${n > 1 ? `&page=${n}` : ""}`;
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("fd.disc.title")} description={t("fd.disc.desc")} back={{ href: "/admin/fees", label: t("fd.backFees") }} />
       {done ? (
         <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm font-medium">

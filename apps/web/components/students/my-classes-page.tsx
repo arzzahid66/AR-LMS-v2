@@ -14,7 +14,7 @@ export async function MyClassesPage({ base }: { base: "/teacher/my-classes" | "/
   const back =
     base === "/teacher/my-classes" ? { href: "/teacher", label: t("slv.backTeacher") } : { href: "/home", label: t("slv.backHome") };
   return (
-    <div className="flex max-w-3xl flex-col gap-2 [overflow-wrap:anywhere]">
+    <div className="flex w-full flex-col gap-2 [overflow-wrap:anywhere]">
       <Link href={back.href} className="inline-flex min-h-11 items-center self-start text-sm font-medium underline">
         {back.label}
       </Link>

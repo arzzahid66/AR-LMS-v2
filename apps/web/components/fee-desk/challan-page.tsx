@@ -33,7 +33,7 @@ export async function ApiChallanPage({ id }: { id: string }) {
   const voidable = c.status === "unpaid" || (c.status === "paid" && c.total_minor === 0);
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <div className="print:hidden">
         <PageHeader title={c.challan_no} description={`${formatMonth(c.period)} · ${t("fees.due", { date: formatDate(c.due_date) })}`} back={{ href: "/admin/fees", label: t("fd.backFees") }} />
       </div>

@@ -12,7 +12,7 @@ import { formatRupees } from "@/lib/money";
 import { uuidParam } from "@/lib/payroll/rules";
 import { scall, signal } from "@/lib/school/api";
 
-const shell = "flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 const get = () => ({ cache: "no-store" as const, signal: signal() });
 
 export type MyPayslipsBase = "/teacher/payslips" | "/admin/my-payslips";

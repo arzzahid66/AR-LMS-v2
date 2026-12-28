@@ -6,7 +6,7 @@ import { getT } from "@/lib/i18n";
 import { tutorUsage } from "@/lib/aitutor/data";
 import { canManageTutor, canViewTutor } from "@/lib/aitutor/rules";
 
-const shell = "flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 
 /**
  * Staff AI tutor screen (admin + teacher): aggregate usage only — counts

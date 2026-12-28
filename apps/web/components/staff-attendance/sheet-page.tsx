@@ -47,7 +47,7 @@ export async function StaffSheetPage({ params }: { params: SheetParams }) {
   }
   const data = sheet.data;
   return (
-    <div className="flex max-w-3xl flex-col gap-3">
+    <div className="flex w-full flex-col gap-3">
       {header}
       <StaffViewTabs active="sheet" branchId={branch.id} month={data.date.slice(0, 7)} />
       {staffLeaveEnabled(await getCurrentTenant()) ? <StaffLeaveCount /> : null}

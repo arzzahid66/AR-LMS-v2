@@ -27,7 +27,7 @@ export async function ApiFeeCheckPage({ page }: { page: number }) {
   const pages = Math.max(Math.ceil(total / page_size), 1);
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("fchk.title")} description={t("fchk.intro")} back={{ href: "/admin/fees", label: t("fd.backFees") }} />
       <LastChecked view={view} />
       {/* What to do about a failed or old check: a phone's banner leaves this to here. */}

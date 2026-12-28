@@ -31,7 +31,7 @@ export async function ApiCollectPage({ q, studentId }: { q?: string; studentId?:
     const today = s.payments.filter((p) => p.received_today && !p.reverses_payment_id);
     const owner = await sessionOwner(me.id);
     return (
-      <div className="flex max-w-2xl flex-col gap-4">
+      <div className="flex w-full flex-col gap-4">
         {header}
         <Card className="flex flex-col gap-2">
           <p className="break-words font-semibold">{s.name}</p>
@@ -107,7 +107,7 @@ export async function ApiCollectPage({ q, studentId }: { q?: string; studentId?:
   const found = query ? await scall((c) => c.GET("/api/v1/fees/students", { ...get, params: { query: { q: query } } })) : null;
   if (found && found.kind !== "ok") return <FeeProblem result={found} />;
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {header}
       <form key={query} className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">

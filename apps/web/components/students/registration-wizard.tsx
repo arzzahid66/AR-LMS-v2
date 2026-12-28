@@ -124,7 +124,7 @@ export function RegistrationWizard({ sections, family, familyNote, familyNo }: {
 
   const v = values;
   return (
-    <form ref={formRef} action={formAction} onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-4">
+    <form ref={formRef} action={formAction} onSubmit={onSubmit} noValidate className="flex w-full flex-col gap-4">
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{t("reg.stepOf", { step: String(step + 1), total: String(WIZARD_STEP_COUNT), name: t(STEP_KEYS[step]) })}</p>
         <ol className="flex flex-wrap gap-2">

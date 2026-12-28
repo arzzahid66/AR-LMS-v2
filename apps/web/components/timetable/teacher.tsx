@@ -54,7 +54,7 @@ export async function TeacherTimetablePage({ base }: { base: "/teacher/timetable
     <div className={shell}>
       {header}
 
-      <section aria-label={t("tt.today")} className="flex max-w-2xl flex-col gap-2">
+      <section aria-label={t("tt.today")} className="flex w-full flex-col gap-2">
         <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">
           {t("tt.today")}
           <span className="text-sm font-medium text-muted-foreground">{formatLongDate(today.data.date)}</span>

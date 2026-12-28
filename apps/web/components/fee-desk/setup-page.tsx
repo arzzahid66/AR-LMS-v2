@@ -25,7 +25,7 @@ export async function ApiFeeSetupPage() {
   const manage = can(me.permissions, "fees.manage");
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("fd.setup.title")} description={t("fd.setup.desc")} back={{ href: "/admin/fees", label: t("fd.backFees") }} />
 
       <h2 className="text-lg font-semibold">{t("fd.setup.heads")}</h2>

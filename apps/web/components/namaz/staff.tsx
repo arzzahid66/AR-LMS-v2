@@ -11,7 +11,7 @@ import {
   type NamazClassSummary,
 } from "@/lib/namaz/rules";
 
-const shell = "flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 
 /** Aggregate cards only: section totals, never a per-student row or ranking.
  * A section with too few families taking part arrives suppressed (null

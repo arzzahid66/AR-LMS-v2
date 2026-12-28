@@ -43,7 +43,7 @@ import {
 import { scall, signal } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 
-const shell = "flex max-w-5xl flex-col gap-6 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-6 [overflow-wrap:anywhere]";
 const get = () => ({ cache: "no-store" as const, signal: signal() });
 
 export type PayrollQuery = {

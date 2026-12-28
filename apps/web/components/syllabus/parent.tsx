@@ -7,7 +7,7 @@ import { getT } from "@/lib/i18n";
 import { getChildSyllabus } from "@/lib/parent/data";
 import { groupByChapter } from "@/lib/syllabus/rules";
 
-const shell = "flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 
 /** Parent syllabus: per-subject topics of the selected child's class, with
  *  covered status for the child's own section and a progress bar. */

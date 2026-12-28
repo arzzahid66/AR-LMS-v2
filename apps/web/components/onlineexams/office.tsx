@@ -28,7 +28,7 @@ import { scopePickers, type SyllabusPickers } from "@/lib/syllabus/rules";
 import { getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
 
-const shell = "flex max-w-4xl flex-col gap-5 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-5 [overflow-wrap:anywhere]";
 const get = () => ({ cache: "no-store" as const, signal: signal() });
 
 export type QuizzesBase = "/admin/quizzes" | "/teacher/quizzes";

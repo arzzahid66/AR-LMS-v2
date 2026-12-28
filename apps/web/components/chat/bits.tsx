@@ -95,7 +95,7 @@ export function ChatEmpty({ title, hint }: { title: string; hint?: string }) {
 
 export function ChatSkeleton() {
   return (
-    <div aria-busy="true" className="flex max-w-2xl flex-col gap-3">
+    <div aria-busy="true" className="flex w-full flex-col gap-3">
       {[0, 1, 2].map((i) => (
         <div key={i} className="h-20 animate-pulse rounded-xl border bg-muted" />
       ))}
@@ -244,7 +244,7 @@ export function FilterPills({ items }: { items: { href: string; label: string; a
 }
 
 export function ChatShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
-  return <div className={cn("flex flex-col gap-4 [overflow-wrap:anywhere]", wide ? "max-w-3xl" : "max-w-2xl")}>{children}</div>;
+  return <div className={cn("flex w-full flex-col gap-4 [overflow-wrap:anywhere]", wide && "xl:gap-5")}>{children}</div>;
 }
 
 /** The first failed read of a pair, for LoadProblem (keeps the narrowing honest). */

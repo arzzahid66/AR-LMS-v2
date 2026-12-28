@@ -29,7 +29,7 @@ export async function ApiStaffPage({ q: rawQ }: { q?: string }) {
   const shifts = enabledModules(school).includes("attendance");
   const profile = staffProfileEnabled(school);
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader title={t("acd.staff.title")} description={t("acd.staff.desc")} />
         {manage ? (

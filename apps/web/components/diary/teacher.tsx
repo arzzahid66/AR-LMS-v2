@@ -45,7 +45,7 @@ export async function TeacherDiaryPage({ base, date: dateParam }: { base: "/teac
     loadDiaryPickers(me),
   ]);
   const header = <PageHeader title={t("diary.title")} description={t("diary.teacher.desc")} />;
-  const shell = "flex max-w-2xl flex-col gap-4 [overflow-wrap:anywhere]";
+  const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
   const dayPicker = (
     <div className="flex flex-col gap-2">
       <form method="get" action={base} className="flex flex-wrap items-end gap-2">

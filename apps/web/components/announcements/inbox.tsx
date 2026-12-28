@@ -26,7 +26,7 @@ export async function AnnouncementsInboxPage({ base, page }: { base: "/teacher/a
       back={base === "/teacher/announcements" ? { href: "/teacher", label: t("slv.backTeacher") } : { href: "/home", label: t("slv.backHome") }}
     />
   );
-  const shell = "flex max-w-2xl flex-col gap-4 [overflow-wrap:anywhere]";
+  const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
   if (result.kind === "forbidden") {
     return (
       <div className={shell}>

@@ -51,7 +51,7 @@ export async function StaffLeaveOfficePage({ status, page }: { status?: string; 
   };
 
   return (
-    <div className="flex max-w-2xl flex-col gap-3 [overflow-wrap:anywhere]">
+    <div className="flex w-full flex-col gap-3 [overflow-wrap:anywhere]">
       {header}
       <p className="text-sm font-medium" data-testid="staff-leave-waiting">
         {waiting > 0 ? t("lv.school.waiting", { count: String(waiting) }) : t("lv.school.noneWaiting")}

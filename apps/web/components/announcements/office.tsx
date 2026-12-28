@@ -51,7 +51,7 @@ export async function OfficeAnnouncementsPage({ audience, branch, page }: { audi
   );
   if (result.kind !== "ok") {
     return (
-      <div className="flex max-w-2xl flex-col gap-3">
+      <div className="flex w-full flex-col gap-3">
         {header}
         <LoadProblem result={result} />
       </div>
@@ -69,7 +69,7 @@ export async function OfficeAnnouncementsPage({ audience, branch, page }: { audi
   };
 
   return (
-    <div className="flex max-w-2xl flex-col gap-3 [overflow-wrap:anywhere]">
+    <div className="flex w-full flex-col gap-3 [overflow-wrap:anywhere]">
       {header}
       <nav aria-label={t("ann.filter")} className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
@@ -140,7 +140,7 @@ export async function NewAnnouncementPage() {
   if (!can(me.permissions, "announcements.manage")) return <NoAccess />;
   const pickers = await loadPickers(me);
   return (
-    <div className="flex max-w-2xl flex-col gap-3 [overflow-wrap:anywhere]">
+    <div className="flex w-full flex-col gap-3 [overflow-wrap:anywhere]">
       <PageHeader title={t("ann.new")} back={{ href: PATH, label: t("ann.form.back") }} />
       <AnnouncementForm pickers={pickers} />
     </div>
@@ -162,7 +162,7 @@ export async function AnnouncementDetailPage({ id }: { id: string }) {
   const header = <PageHeader title={t("ann.title")} back={{ href: PATH, label: t("ann.form.back") }} />;
   if (result.kind !== "ok") {
     return (
-      <div className="flex max-w-2xl flex-col gap-3">
+      <div className="flex w-full flex-col gap-3">
         {header}
         <LoadProblem result={result} />
       </div>
@@ -173,7 +173,7 @@ export async function AnnouncementDetailPage({ id }: { id: string }) {
   // A branch-scoped manager can read a whole-school notice but never change it (the API 404s).
   const locked = item.branch_id === null && me.allowed_branch_ids !== null;
   return (
-    <div className="flex max-w-2xl flex-col gap-4 [overflow-wrap:anywhere]">
+    <div className="flex w-full flex-col gap-4 [overflow-wrap:anywhere]">
       {header}
       <AnnouncementCard item={item} roleNames={roleNames(pickers)} />
       <p className="text-xs text-muted-foreground">

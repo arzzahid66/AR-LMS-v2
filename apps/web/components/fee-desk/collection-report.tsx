@@ -74,7 +74,7 @@ export async function CollectionReportPage({ params }: { params: CollectionParam
   const dates = () => (range.from === range.to ? formatDate(range.from) : t("rep.coll.period", { from: formatDate(range.from), to: formatDate(range.to) }));
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <ReportHeader active="collection" />
 
       <div className="flex flex-col gap-3 print:hidden">

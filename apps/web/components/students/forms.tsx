@@ -283,7 +283,7 @@ export function NewStudentForm({ sections, family, familyNote }: { sections: Opt
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createStudent, schema);
   const v = state.values ?? {};
   return (
-    <form action={formAction} onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-4">
+    <form action={formAction} onSubmit={onSubmit} noValidate className="flex w-full flex-col gap-4">
       <FormAlert message={formError} />
       <input type="hidden" name="family_id" value={family?.id ?? ""} />
       <Card className="flex flex-col gap-3">

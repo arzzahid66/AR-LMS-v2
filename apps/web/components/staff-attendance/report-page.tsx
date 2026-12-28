@@ -62,7 +62,7 @@ export async function StaffReportPage({ params }: { params: ReportParams }) {
     p.markers.length > 0 ? [t("sta.markedBy", { name: p.markers.join(", ") }), p.self > 0 ? t("sta.selfDays", { count: String(p.self) }) : ""].filter(Boolean).join(" · ") : "";
 
   return (
-    <div className="flex max-w-3xl flex-col gap-3 md:max-w-5xl">
+    <div className="flex w-full flex-col gap-3 md:max-w-5xl">
       {header}
       <StaffViewTabs active="report" branchId={branch.id} month={shown} />
       <form key={`${branch.id}-${shown}-${only}`} action="/admin/attendance/staff/report" className="flex flex-col gap-2">

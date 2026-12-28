@@ -59,7 +59,7 @@ export async function StaffProfilePage({ staffId }: { staffId: string }) {
 
   if (!canEdit) {
     return (
-      <div className="flex max-w-3xl flex-col gap-4">
+      <div className="flex w-full flex-col gap-4">
         <PageHeader title={t("acd.staff.profile")} back={back} />
         <StaffProfileView profile={profile} showShift={showShift} showTeaching={showTeaching} />
         {assigned}
@@ -83,7 +83,7 @@ export async function StaffProfilePage({ staffId }: { staffId: string }) {
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("acd.staff.profile")} back={back} />
       <StaffProfileEditor profile={profile} branches={branchOptions} users={userList} showShift={showShift} showTeaching={showTeaching} />
       {assigned}
@@ -114,7 +114,7 @@ export async function MyStaffProfilePage({ base }: { base: "/admin/my-profile" |
   );
   if (r.kind === "forbidden") {
     return (
-      <div className="flex max-w-3xl flex-col gap-4">
+      <div className="flex w-full flex-col gap-4">
         {header}
         <Card role="alert">
           <CardDescription>{t("acd.staff.notLinked")}</CardDescription>
@@ -124,7 +124,7 @@ export async function MyStaffProfilePage({ base }: { base: "/admin/my-profile" |
   }
   if (r.kind !== "ok") {
     return (
-      <div className="flex max-w-3xl flex-col gap-4">
+      <div className="flex w-full flex-col gap-4">
         {header}
         <LoadProblem result={r} />
       </div>
@@ -133,7 +133,7 @@ export async function MyStaffProfilePage({ base }: { base: "/admin/my-profile" |
   const school = await getCurrentTenant();
   const showShift = enabledModules(school).includes("attendance");
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {header}
       <StaffProfileView profile={r.data} showShift={showShift} showTeaching={teachingAssignmentsEnabled(school)} self />
     </div>

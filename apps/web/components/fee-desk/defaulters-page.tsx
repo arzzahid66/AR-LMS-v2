@@ -24,7 +24,7 @@ export async function ApiDefaultersPage({ classId }: { classId?: string }) {
   if (r.kind !== "ok") return <FeeProblem result={r} />;
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("fd.defaulters.title")} description={t("fd.defaulters.desc")} back={{ href: "/admin/fees", label: t("fd.backFees") }} />
       {classes.kind === "ok" ? (
         <form key={class_id} className="flex items-end gap-2">

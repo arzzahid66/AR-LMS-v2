@@ -33,7 +33,7 @@ export async function ApiGeneratePage() {
     }));
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("fees.generate")} back={{ href: "/admin/fees", label: t("fd.backFees") }} />
       {choices.length === 0 ? (
         <Card>

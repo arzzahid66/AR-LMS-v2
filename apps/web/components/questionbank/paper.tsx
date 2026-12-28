@@ -21,7 +21,7 @@ import { getCurrentTenant, type ShellTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
 import type { QbBase } from "@/components/questionbank/office";
 
-const shell = "flex max-w-5xl flex-col gap-5 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-5 [overflow-wrap:anywhere]";
 const get = () => ({ cache: "no-store" as const, signal: signal() });
 
 /** One paper: details, composer (author, while drafting), finalize, print

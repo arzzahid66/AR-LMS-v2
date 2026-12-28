@@ -25,7 +25,7 @@ import {
 } from "@/lib/namaz/rules";
 import { cn } from "@/lib/utils";
 
-const shell = "flex max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 
 const href = (childId: string, period: NamazPeriod, date: string) =>
   `/parent/namaz?child=${childId}&period=${period}&date=${date}`;
