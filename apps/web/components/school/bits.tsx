@@ -14,7 +14,7 @@ export function PageHeader({ title, description, back }: { title: string; descri
           {back.label}
         </Link>
       ) : null}
-      <h1 className="break-words text-xl font-semibold leading-tight">{title}</h1>
+      <h1 className="break-words text-[22px] font-bold leading-tight tracking-tight">{title}</h1>
       {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
     </div>
   );
@@ -47,9 +47,9 @@ export function Pill({ children, tone = "muted", className }: { children: ReactN
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium",
-        tone === "good" && "bg-green-100 text-green-900",
-        tone === "warn" && "bg-amber-100 text-amber-900",
+        "inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ring-black/5",
+        tone === "good" && "bg-success text-success-foreground",
+        tone === "warn" && "bg-warning text-warning-foreground",
         tone === "muted" && "bg-muted text-foreground",
         className,
       )}
@@ -62,7 +62,7 @@ export function Pill({ children, tone = "muted", className }: { children: ReactN
 /** A list row that opens a detail page (whole row is the tap target, at least 44px tall). */
 export function RowLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="flex min-h-11 flex-col gap-1 rounded-xl border bg-card p-4 text-card-foreground shadow-sm hover:bg-muted">
+    <Link href={href} className="card-hover flex min-h-11 cursor-pointer flex-col gap-1 rounded-2xl border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] hover:bg-muted/40">
       {children}
     </Link>
   );

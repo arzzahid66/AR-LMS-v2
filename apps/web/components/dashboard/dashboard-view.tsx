@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import {
@@ -33,23 +33,24 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: {
   const { people, attendance_today: attendance, fees } = summary;
   const peopleCards = [
     people?.students_active != null
-      ? { testId: "dash-students", href: "/admin/students", label: t("dash.students"), value: people.students_active }
+      ? { testId: "dash-students", href: "/admin/students", label: t("dash.students"), value: people.students_active, icon: "students" }
       : null,
     people?.staff_active != null
-      ? { testId: "dash-staff", href: "/admin/staff", label: t("nav.staff"), value: people.staff_active }
+      ? { testId: "dash-staff", href: "/admin/staff", label: t("nav.staff"), value: people.staff_active, icon: "staff" }
       : null,
   ].filter((card) => card !== null);
   const wideCards = [attendance !== null, fees !== null].filter(Boolean).length;
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="admin-dashboard">
-      <header className="rounded-2xl border bg-[linear-gradient(135deg,color-mix(in_srgb,var(--gradient)_22%,var(--card)),color-mix(in_srgb,var(--primary)_10%,var(--card))_65%)] p-4 md:p-6">
-        <h1 ref={heading} tabIndex={-1} className="break-words text-2xl font-bold leading-tight outline-none">
+      <header className="relative overflow-hidden rounded-2xl border bg-[linear-gradient(135deg,color-mix(in_srgb,var(--gradient)_26%,var(--card)),color-mix(in_srgb,var(--primary)_10%,var(--card))_65%)] p-4 shadow-[var(--shadow-card)] md:p-6">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
+        <h1 ref={heading} tabIndex={-1} className="break-words text-2xl font-bold leading-tight tracking-tight outline-none">
           {t("nav.dashboard")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">{formatLongDate(summary.today)}</p>
         {summary.current_session ? (
-          <p className="mt-3 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border bg-background/70 px-3 py-2 text-sm sm:rounded-full sm:py-1.5">
+          <p className="mt-3 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border bg-card/85 px-3 py-2 text-sm shadow-sm sm:rounded-full sm:py-1.5">
             <span className="min-w-0 break-words font-medium">
               {t("dash.session")} <bdi>{summary.current_session.name}</bdi>
             </span>
@@ -66,18 +67,27 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: {
         <Card className="flex min-w-0 flex-col gap-2 rounded-2xl" data-testid="dash-setup">
           <CardTitle className="text-base">{t("dash.setup.title")}</CardTitle>
           <CardDescription>{t("dash.setup.desc")}</CardDescription>
+          <div
+            aria-hidden="true"
+            className="h-2 overflow-hidden rounded-full bg-muted shadow-[inset_0_1px_2px_color-mix(in_srgb,var(--primary)_14%,transparent)]"
+          >
+            <div
+              className="h-full rounded-full bg-primary bg-[image:var(--primary-gradient)] transition-[width] duration-500"
+              style={{ width: `${steps.length ? (steps.filter((step) => step.done).length / steps.length) * 100 : 0}%` }}
+            />
+          </div>
           <ol className="flex flex-col gap-1">
             {steps.map((step) => (
               <li key={step.key}>
                 <Link
                   href={step.href}
-                  className="flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm hover:bg-muted"
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 text-sm transition-colors duration-150 hover:bg-muted/70"
                   aria-label={`${t(`dash.setup.${step.key}`)}: ${t(step.done ? "dash.setup.done" : "dash.setup.todo")}`}
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold",
+                      "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold shadow-sm",
                       step.done ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/50 text-transparent",
                     )}
                   >
@@ -106,15 +116,14 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: {
                   key={card.testId}
                   href={card.href}
                   data-testid={card.testId}
-                  className="group flex min-h-11 flex-col gap-1 rounded-2xl border bg-card p-4 text-card-foreground shadow-sm transition-colors hover:border-primary/50 hover:bg-muted/40 md:p-5"
+                  className="card-hover group relative flex min-h-11 cursor-pointer flex-col gap-1 overflow-hidden rounded-2xl border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] hover:bg-muted/40 md:p-5"
                 >
+                  <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.label}</span>
-                    <span aria-hidden="true" className="text-muted-foreground transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100">
-                      →
-                    </span>
+                    <IconChip name={card.icon} />
                   </span>
-                  <span className="min-w-0 break-words text-3xl font-bold tabular-nums leading-none md:text-4xl">{formatCount(card.value)}</span>
+                  <span className="min-w-0 break-words text-3xl font-bold tabular-nums leading-none tracking-tight md:text-4xl">{formatCount(card.value)}</span>
                   <span className="text-sm text-muted-foreground">{t("dash.active")}</span>
                 </Link>
               ))}
@@ -128,12 +137,18 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: {
             </div>
           ) : null}
 
-          <nav aria-label={t("dash.quickLinks")} className="flex flex-wrap gap-2">
-            {people?.students_active != null ? <QuickLink href="/admin/students" label={t("nav.students")} /> : null}
-            {people?.staff_active != null ? <QuickLink href="/admin/staff" label={t("nav.staff")} /> : null}
-            {attendance ? <QuickLink href="/admin/attendance" label={t("nav.attendance")} /> : null}
-            {fees ? <QuickLink href="/admin/fees" label={t("nav.fees")} /> : null}
-          </nav>
+          <section aria-label={t("dash.quickLinks")} className="flex flex-col gap-2">
+            <div>
+              <h2 className="text-base font-bold tracking-tight">{t("dash.quickLinks")}</h2>
+              <p className="text-sm text-muted-foreground">{t("dash.quickLinksHint")}</p>
+            </div>
+            <nav aria-label={t("dash.quickLinks")} className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              {people?.students_active != null ? <QuickLink href="/admin/students" icon="students" label={t("nav.students")} /> : null}
+              {people?.staff_active != null ? <QuickLink href="/admin/staff" icon="staff" label={t("nav.staff")} /> : null}
+              {attendance ? <QuickLink href="/admin/attendance" icon="attendance" label={t("nav.attendance")} /> : null}
+              {fees ? <QuickLink href="/admin/fees" icon="fees" label={t("nav.fees")} /> : null}
+            </nav>
+          </section>
         </>
       )}
     </div>
@@ -151,11 +166,60 @@ export function DashboardRetryButton() {
   );
 }
 
-function QuickLink({ href, label }: { href: string; label: string }) {
+function QuickLink({ href, icon, label }: { href: string; icon: string; label: string }) {
   return (
-    <Link href={href} className={cn(buttonVariants({ variant: "outline" }), "min-h-11 rounded-full px-4")}>
-      {label}
+    <Link
+      href={href}
+      className="card-hover group flex min-h-14 cursor-pointer items-center gap-2.5 rounded-2xl border bg-card px-3 py-2.5 text-sm font-semibold shadow-[var(--shadow-card)] hover:bg-muted/40"
+    >
+      <IconChip name={icon} />
+      <span className="min-w-0 flex-1 break-words">{label}</span>
+      <span aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 rtl:-scale-x-100">
+        →
+      </span>
     </Link>
+  );
+}
+
+// Inline stroke icons (no icon library in this app), matching the shell nav set.
+const ICONS: Record<string, ReactNode> = {
+  students: (
+    <>
+      <path d="m12 4 10 4.5L12 13 2 8.5z" />
+      <path d="M6 10.8V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.2M22 8.5V15" />
+    </>
+  ),
+  staff: (
+    <>
+      <rect x="3.5" y="7" width="17" height="13" rx="2" />
+      <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3.5 13h17" />
+    </>
+  ),
+  attendance: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+      <path d="M3.5 9.5h17M8 3v4M16 3v4" />
+      <path d="m9 15 2 2 4-4" />
+    </>
+  ),
+  fees: (
+    <>
+      <path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z" />
+      <path d="M9 8h6M9 11.5h6" />
+    </>
+  ),
+};
+
+function IconChip({ name }: { name: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,color-mix(in_srgb,var(--gradient)_24%,var(--card)),color-mix(in_srgb,var(--primary)_12%,var(--card)))] text-primary ring-1 ring-inset ring-primary/20"
+    >
+      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        {ICONS[name]}
+      </svg>
+    </span>
   );
 }
 
@@ -186,7 +250,10 @@ function AttendanceCard({ t, attendance }: { t: Translate; attendance: Dashboard
   return (
     <Card className="flex min-w-0 flex-col gap-3 rounded-2xl" data-testid="dash-attendance">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <CardTitle className="text-base">{t("dash.attendanceToday")}</CardTitle>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <IconChip name="attendance" />
+          <CardTitle className="text-base">{t("dash.attendanceToday")}</CardTitle>
+        </span>
         <Link href="/admin/attendance" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
           {t("dash.openAttendance")}
         </Link>
@@ -207,7 +274,7 @@ function AttendanceCard({ t, attendance }: { t: Translate; attendance: Dashboard
           unmarked: formatCount(attendance.unmarked),
           total: formatCount(attendance.enrolled),
         })}
-        className="flex h-3.5 w-full overflow-hidden rounded-full bg-muted"
+        className="flex h-3.5 w-full overflow-hidden rounded-full bg-muted shadow-[inset_0_1px_3px_color-mix(in_srgb,var(--primary)_18%,transparent)]"
       >
         {attendanceSegments(attendance)
           .filter((segment) => segment.share > 0)
@@ -251,7 +318,10 @@ function FeesCard({ t, fees, canCollect }: { t: Translate; fees: DashboardFees; 
   return (
     <Card className="flex min-w-0 flex-col gap-3 rounded-2xl" data-testid="dash-fees">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <CardTitle className="text-base">{t("dash.feesMonth", { month: formatMonth(fees.period) })}</CardTitle>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <IconChip name="fees" />
+          <CardTitle className="text-base">{t("dash.feesMonth", { month: formatMonth(fees.period) })}</CardTitle>
+        </span>
         <Link href="/admin/fees/reports" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
           {t("rep.title")}
         </Link>
@@ -270,9 +340,9 @@ function FeesCard({ t, fees, canCollect }: { t: Translate; fees: DashboardFees; 
           aria-valuemax={100}
           // Over-collection can pass 100% (the label stays truthful); the bar value may not.
           aria-valuenow={Math.min(100, Math.max(0, collectedPercent))}
-          className="h-3.5 w-full overflow-hidden rounded-full bg-muted"
+          className="h-3.5 w-full overflow-hidden rounded-full bg-muted shadow-[inset_0_1px_3px_color-mix(in_srgb,var(--primary)_18%,transparent)]"
         >
-          <div className="h-full rounded-full bg-primary" style={{ width: `${share * 100}%` }} />
+          <div className="h-full rounded-full bg-primary bg-[image:var(--primary-gradient)] transition-[width] duration-500" style={{ width: `${share * 100}%` }} />
         </div>
       ) : null}
       <p className="min-w-0 break-words text-sm text-muted-foreground">
@@ -280,12 +350,12 @@ function FeesCard({ t, fees, canCollect }: { t: Translate; fees: DashboardFees; 
         {collectedPercent !== null ? <> · {t("dash.collectionProgress", { percent: String(collectedPercent) })}</> : null}
       </p>
       <div className="grid grid-cols-2 gap-3">
-        <div className="min-w-0 rounded-xl bg-muted/60 p-3">
+        <div className="min-w-0 rounded-xl border bg-muted/40 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("dash.collectedToday")}</p>
           <p className="mt-1 break-words text-lg font-bold tabular-nums leading-tight">{formatRupees(fees.collected_today_minor)}</p>
           <p className="text-xs text-muted-foreground">{t("dash.collectedTodayHint")}</p>
         </div>
-        <div className="min-w-0 rounded-xl bg-muted/60 p-3">
+        <div className="min-w-0 rounded-xl border bg-muted/40 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("dash.outstanding")}</p>
           <p className="mt-1 break-words text-lg font-bold tabular-nums leading-tight">{formatRupees(fees.outstanding_minor)}</p>
         </div>
@@ -293,7 +363,7 @@ function FeesCard({ t, fees, canCollect }: { t: Translate; fees: DashboardFees; 
       {overdue ? (
         <Link
           href="/admin/fees/defaulters"
-          className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-warning px-3 py-2 text-warning-foreground transition-opacity hover:opacity-90"
+          className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-warning px-3 py-2 text-warning-foreground ring-1 ring-inset ring-black/5 transition-[filter] duration-150 hover:brightness-[0.98]"
         >
           <span className="min-w-0 break-words text-sm font-medium">
             {t("dash.overdueAmount")}: <span className="font-bold tabular-nums">{formatRupees(fees.overdue_minor)}</span>

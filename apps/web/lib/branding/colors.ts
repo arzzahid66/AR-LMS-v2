@@ -73,8 +73,9 @@ export function themeVars(colors: BrandColors, primaryForeground: string = DEFAU
     "--warning": mix(c.warning_color, 22, "#ffffff"),
     "--warning-color": c.warning_color,
     "--warning-foreground": mix(c.warning_color, 45, "#000000"),
-    "--muted": mix(c.background_color, 55, "#ffffff"),
-    "--border": mix(c.primary_color, 14, c.background_color),
+    "--muted": mix(c.background_color, 48, "#ffffff"),
+    // 24% (was 14): card edges stay crisp against the tinted page background.
+    "--border": mix(c.primary_color, 24, c.background_color),
     "--ring": c.gradient_color,
   } as CSSProperties;
 }

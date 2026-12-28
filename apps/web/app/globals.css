@@ -4,19 +4,24 @@
    from tenant branding (see app/layout.tsx + lib/branding/colors.ts). */
 :root {
   --background: #eff6ff;
-  --foreground: #0a0a0a;
+  --foreground: #0f172a;
   --card: #ffffff;
-  --card-foreground: #0a0a0a;
+  --card-foreground: #0f172a;
   --primary: #1e40af;
   --primary-foreground: #ffffff;
   --gradient: #3b82f6;
   --gradient-color: #3b82f6;
   --primary-gradient: linear-gradient(135deg, #1e40af, #3b82f6);
   --muted: #dbeafe;
-  --muted-foreground: #475569;
-  --border: #bfdbfe;
-  --ring: #3b82f6;
+  --muted-foreground: #42526b;
+  --border: #a8c6f5;
+  --ring: #2563eb;
   --radius: 0.625rem;
+  /* Crisp elevation scale (UI/UX polish): tinted with the school's primary so
+     cards lift off the page in every tenant palette, never a flat grey blur. */
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--primary) 8%, transparent), 0 4px 14px -6px color-mix(in srgb, var(--primary) 18%, transparent);
+  --shadow-card-hover: 0 2px 4px color-mix(in srgb, var(--primary) 10%, transparent), 0 12px 28px -10px color-mix(in srgb, var(--primary) 32%, transparent);
+  --shadow-pop: 0 12px 32px -8px color-mix(in srgb, var(--primary) 35%, transparent), 0 2px 6px color-mix(in srgb, var(--primary) 14%, transparent);
   /* Status colours: soft tint + dark text derived from the school's success/warning colours. */
   --success: #d1fae5;
   --success-color: #10b981;
@@ -61,8 +66,74 @@
 
 body {
   background: var(--background);
+  /* A whisper of the school's gradient at the top of the page; the tenant
+     background colour stays the base everywhere (print resets to white). */
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--gradient) 10%, transparent), transparent 340px);
+  background-repeat: no-repeat;
   color: var(--foreground);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+/* Keyboard focus is always visible, even on plain links/summaries that carry
+   no ring utility of their own (components with focus-visible:ring keep theirs). */
+a:focus-visible:not([class*="focus-visible:ring"]),
+button:focus-visible:not([class*="focus-visible:ring"]),
+summary:focus-visible:not([class*="focus-visible:ring"]),
+[tabindex]:not([tabindex="-1"]):focus-visible:not([class*="focus-visible:ring"]) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Numbers that line up in columns (fees, counts, attendance). */
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Interactive cards/tiles: lift + tinted shadow on hover, press settles back. */
+@utility card-hover {
+  transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease, background-color 180ms ease;
+  &:hover {
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  }
+  &:active {
+    transform: translateY(1px);
+  }
+}
+
+/* Thin, theme-tinted scrollbars (sidebar, stepper row, tables). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary) 35%, transparent) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--primary) 35%, transparent);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Respect reduced motion everywhere, including animate-pulse skeletons. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* A sheet printed on its own (a parent's login slip): on paper it replaces the page, on screen it is not shown. */

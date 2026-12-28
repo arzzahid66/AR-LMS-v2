@@ -13,7 +13,16 @@ import { enabledModules, isApiMode, type ShellTenant } from "@/lib/tenant";
 import { SchoolLogo } from "@/components/branding/school-logo";
 
 // Platform console uses neutral colours, never a school's brand.
-const NEUTRAL_THEME = { "--primary": "#171717", "--primary-foreground": "#ffffff", "--primary-gradient": "linear-gradient(135deg, #171717, #404040)", "--background": "#ffffff" } as CSSProperties;
+const NEUTRAL_THEME = {
+  "--primary": "#171717",
+  "--primary-foreground": "#ffffff",
+  "--primary-gradient": "linear-gradient(135deg, #171717, #404040)",
+  "--background": "#fafafa",
+  "--border": "#d4d4d8",
+  "--muted": "#f4f4f5",
+  "--muted-foreground": "#525252",
+  "--ring": "#404040",
+} as CSSProperties;
 
 type ShellProps = {
   /** API-mode school area: a menu built from the user's permissions instead of the role menu. */
@@ -53,7 +62,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
   if (role === "parent" || bottomNav) {
     return (
       <div className="flex min-h-dvh flex-col" style={school ? undefined : NEUTRAL_THEME}>
-        <header className="flex h-14 items-center gap-3 bg-primary bg-[image:var(--primary-gradient)] px-4 text-primary-foreground print:hidden">
+        <header className="flex h-14 items-center gap-3 bg-primary bg-[image:var(--primary-gradient)] px-4 text-primary-foreground shadow-[0_10px_24px_-14px_var(--primary)] print:hidden">
           {school ? <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={32} /> : null}
           <div className="min-w-0 flex-1">
             <p className="truncate text-base font-semibold leading-tight">{title}</p>
@@ -161,12 +170,12 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
         brand={
           <>
             {school ? (
-              <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={42} className="rounded-lg" />
+              <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={42} className="rounded-xl shadow-[0_8px_18px_-8px_var(--primary)] ring-1 ring-primary/25" />
             ) : (
               <SchoolLogo name={title} logoUrl={null} size={42} primaryColor="#171717" gradientColor="#525252" className="rounded-lg" />
             )}
             <span className="shell-brand-text min-w-0">
-              <span className="block truncate text-[15px] font-bold leading-tight">{title}</span>
+              <span className="block truncate text-[15px] font-bold leading-tight tracking-tight">{title}</span>
               <span className="block truncate text-xs text-muted-foreground">{t(`role.${role}`)}</span>
             </span>
           </>

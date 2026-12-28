@@ -41,7 +41,7 @@ export function PasswordInput({ className, ...props }: Omit<InputHTMLAttributes<
         aria-pressed={visible}
         data-testid="password-eye"
         onClick={() => setVisible((v) => !v)}
-        className="absolute end-0 top-0 flex size-11 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute end-0 top-0 flex size-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors duration-150 hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <EyeIcon open={visible} />
       </button>

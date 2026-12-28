@@ -546,6 +546,8 @@ export const en = {
   "dash.defaulters": "Overdue fees",
   "dash.noDefaulters": "No overdue fees.",
   "dash.quickLinks": "Quick links",
+  "dash.quickLinksHint": "Everyday jobs, one tap away.",
+  "dash.defaultersHint": "Highest overdue amount first. Tap a student to open their record.",
   "dash.active": "Active",
   "dash.session": "Session",
   "dash.noSession": "No current session is set.",

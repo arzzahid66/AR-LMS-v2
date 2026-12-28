@@ -91,22 +91,22 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
   const shownClasses = filtered.length > 0 ? filtered : classes.data;
 
   return (
-    <div className="flex max-w-4xl flex-col gap-4">
+    <div className="flex w-full min-w-0 max-w-4xl flex-col gap-4">
       <PageHeader title={t("acd.setup.title")} description={t("acd.setup.desc")} />
-      <p className="rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">{t("acd.setup.gradeHelp")}</p>
+      <p className="rounded-2xl border bg-[linear-gradient(135deg,color-mix(in_srgb,var(--gradient)_14%,var(--card)),var(--card)_65%)] px-4 py-3 text-sm font-medium shadow-[var(--shadow-card)]">{t("acd.setup.gradeHelp")}</p>
 
       {/* Guided setup order: each step links to where it is done. */}
-      <nav aria-label={t("acd.setup.stepsTitle")} className="rounded-lg border bg-card p-3">
+      <nav aria-label={t("acd.setup.stepsTitle")} className="min-w-0 rounded-2xl border bg-card p-3 shadow-[var(--shadow-card)]">
         <p className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("acd.setup.stepsTitle")}</p>
-        <ol className="mt-2 flex flex-wrap items-stretch gap-1.5">
+        <ol className="mt-2 grid grid-cols-2 items-stretch gap-1.5 lg:grid-cols-5">
           {steps.map((step, i) => {
             const body = (
               <>
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                    step.done ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                    "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                    step.done ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_6px_14px_-6px_var(--primary)]" : "bg-card text-muted-foreground ring-1 ring-inset ring-border",
                   )}
                 >
                   {step.done ? "✓" : i + 1}
@@ -120,16 +120,11 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
                 </span>
               </>
             );
-            const className = "flex min-h-11 items-center gap-2 rounded-lg px-2.5 py-1.5";
+            const className = "flex h-full min-h-11 w-full items-center gap-2 rounded-xl border bg-muted/40 px-2.5 py-2";
             return (
-              <li key={step.key} className="flex items-center gap-1.5">
-                {i > 0 ? (
-                  <span aria-hidden="true" className="hidden text-muted-foreground sm:inline">
-                    →
-                  </span>
-                ) : null}
+              <li key={step.key} className={cn("flex min-w-0 items-center gap-1.5", i === steps.length - 1 && "col-span-2 lg:col-span-1")}>
                 {step.href ? (
-                  <Link href={step.href} className={cn(className, "outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring")}>
+                  <Link href={step.href} className={cn(className, "card-hover cursor-pointer outline-none hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring")}>
                     {body}
                   </Link>
                 ) : (
@@ -142,15 +137,15 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
       </nav>
 
       {/* One job per tab. Links (deep-linkable, ?tab=) styled as tabs. */}
-      <nav aria-label={t("acd.setup.tabsLabel")} className="flex flex-wrap gap-1 rounded-lg border bg-card p-1">
+      <nav aria-label={t("acd.setup.tabsLabel")} className="flex flex-wrap gap-1 rounded-2xl border bg-card p-1.5 shadow-[var(--shadow-card)]">
         {TABS.map((key) => (
           <Link
             key={key}
             href={`/admin/academics?tab=${key}`}
             aria-current={tab === key ? "page" : undefined}
             className={cn(
-              "flex min-h-11 flex-1 basis-[42%] items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring sm:basis-auto",
-              tab === key ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              "flex min-h-11 flex-1 basis-[42%] cursor-pointer items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold outline-none transition-[background-color,color,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-ring sm:basis-auto",
+              tab === key ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_8px_18px_-8px_var(--primary)]" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             {t(`acd.setup.tab.${key}`)}
@@ -174,7 +169,13 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
               const students = c.sections.reduce((sum, s) => sum + s.student_count, 0);
               return (
                 <li key={c.id}>
-                  <Card className="flex h-full flex-col gap-2">
+                  <Card
+                    className={cn(
+                      "card-hover relative flex h-full flex-col gap-2 overflow-hidden",
+                      c.sections.length === 0 && students === 0 && "gap-1.5 p-4 md:p-4",
+                    )}
+                  >
+                    <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <CardTitle>{c.name}</CardTitle>
                       {branchName.size > 1 && branchName.get(c.branch_id) ? <Pill>{branchName.get(c.branch_id)}</Pill> : null}
@@ -186,6 +187,9 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
                         {t(c.subject_ids.length === 1 ? "acd.setup.subjectsCountOne" : "acd.setup.subjectsCount", { count: String(c.subject_ids.length) })}
                       </Pill>
                     </p>
+                    {c.sections.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">{t("acd.setup.noSectionsNext")}</p>
+                    ) : null}
                     {c.sections.length > 0 ? (
                       <ul className="flex flex-wrap gap-1.5" aria-label={t("acd.setup.classTeacher")}>
                         {c.sections.map((s) => (
@@ -257,7 +261,7 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
                   {c.sections.length === 0 ? <p className="text-sm text-muted-foreground">{t("acd.setup.noSections")}</p> : null}
                   <ul className="flex flex-col gap-2">
                     {c.sections.map((s) => (
-                      <li key={s.id} className="flex flex-col gap-2 rounded-lg border p-3">
+                      <li key={s.id} className="flex flex-col gap-2 rounded-2xl border bg-muted/25 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="font-semibold">
                             {c.name} - {s.name}
@@ -318,7 +322,7 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
           <Card className="flex flex-col gap-3">
             <ul className="flex flex-wrap gap-2">
               {subjects.data.map((s) => (
-                <li key={s.id} className="flex items-center gap-1 rounded-full border bg-muted/50 ps-3 text-sm">
+                <li key={s.id} className="flex items-center gap-1 rounded-full border bg-muted/50 ps-3 text-sm font-medium shadow-sm">
                   <span>
                     {s.name}
                     {s.code ? <span className="ms-1.5 text-xs text-muted-foreground">({s.code})</span> : null}
@@ -371,7 +375,7 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
                 {c.sections.length === 0 ? <p className="text-sm text-muted-foreground">{t("acd.setup.noSections")}</p> : null}
                 <ul className="flex flex-col gap-2">
                   {c.sections.map((s) => (
-                    <li key={s.id} className="flex flex-col gap-2 rounded-lg border p-3">
+                    <li key={s.id} className="flex flex-col gap-2 rounded-2xl border bg-muted/25 p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-semibold">
                           {c.name} - {s.name}
@@ -439,8 +443,8 @@ function AddDetails({ label, open, children }: { label: string; open?: boolean; 
 
 function EmptyState({ text, href, linkLabel }: { text: string; href?: string; linkLabel?: string }) {
   return (
-    <Card className="flex flex-col items-start gap-3 border-dashed">
-      <p className="text-sm">{text}</p>
+    <Card className="flex flex-col items-start gap-2.5 border-dashed bg-muted/30 p-4 shadow-none md:p-4">
+      <p className="text-sm font-medium">{text}</p>
       {href && linkLabel ? (
         <Link href={href} className={buttonVariants({ variant: "outline" })}>
           {linkLabel} →
@@ -456,8 +460,8 @@ function FilterChip({ href, active, label }: { href: string; active: boolean; la
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-h-11 items-center rounded-full border px-3.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted",
+        "flex min-h-11 cursor-pointer items-center rounded-full border px-3.5 text-sm font-semibold shadow-sm outline-none transition-[background-color,color,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-ring",
+        active ? "border-primary bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_8px_18px_-8px_var(--primary)]" : "bg-card hover:border-primary/40 hover:bg-muted",
       )}
     >
       {label}

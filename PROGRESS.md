@@ -6,6 +6,13 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: UI/UX Pro Max crispy polish (`feature/uiux-pro-max-polish`)
+- Shared tokens first (tenant brand colours preserved): crisper foreground/border (tenant border mix 14%→24%), primary-tinted shadow scale, focus-visible ring, reduced-motion, `tnum`/`card-hover` utilities, thin tinted scrollbars, subtle gradient page wash; buttons/cards/inputs/switch cursor-pointer + 150-200ms transitions + focus ring (primary stays 44px)
+- Shell: gradient brand header, active-nav coloured shadow, group-label polish, topbar school name only on phones/collapsed rail (sidebar already shows it on desktop), avatar ring, search focus lift; single-crumb breadcrumb hidden (no more Dashboard/Dashboard)
+- Dashboard (real + mock): stat cards icon chips + accent bar + attendance/collection progress bars, quick links as icon tiles with arrow + section subtitle, overdue list avatar initials + hover, setup checklist progress bar; Academics: stepper clean grid (5 across desktop, 2-col wrap phone — a horizontal-scroll row inflated document scrollWidth at 360), tabs segmented polish, empty grade cards compact with next-step hint; login/Super Admin inherit tokens (neutral console border/muted/ring added)
+- Verified visually desktop + 360 (mock + API mode on throwaway `fss_uiux` DB, flag on locally only): screenshots `~/workspace/AR-LMS-v2-screenshots/uiux-pro-max/` 01-15, no horizontal scroll; fixed KPI label wrap, programmatic-focus outline box, stepper overflow; web unit 77 files/603, tsc/eslint clean, mock e2e spec 60 admin/teacher/phone pass (platform super-admin button failure pre-existing on base)
+- Next: merge `develop`, snapshot push, live verify; owner visual check on test school
+
 ### 2026-12-28: Phase 3 AI tutor merged + pushed live, Neon 0050 (`develop`)
 - Merged `feature/phase3-ai-tutor` (d966fc2) into develop (merge 5bc9daf, only PROGRESS conflict, both kept); merged-tree tests on fresh isolated `fss_release_aitutor` DB (full chain to 0050): API aitutor+aiquiz+onlineexams+questionbank+isolation+roles 53 passed, web unit aitutor/ai-rules/nav/tenant-map/sw 73 passed
 - Neon migration 0050 applied via Neon HTTP SQL batch transaction (offline-generated SQL + per-tenant role backfill): 0049 -> 0050, flag `ai_tutor` stage off, 0 pilot tenants, 0 `aitutor` module rows, 0 usage/settings rows, both ai_tutor tables RLS enabled+forced, aitutor.view/manage backfilled to admin/principal/teacher in both schools

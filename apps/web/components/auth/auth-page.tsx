@@ -22,10 +22,11 @@ export function AuthPage({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-4 p-4">
       <div className="flex flex-col items-center gap-3 text-center">
-        <SchoolLogo name={branding.short_name} logoUrl={branding.logo_url} size={72} className="rounded-xl" />
-        <h1 className="text-xl font-semibold">{tenant.name}</h1>
+        <SchoolLogo name={branding.short_name} logoUrl={branding.logo_url} size={72} className="rounded-2xl shadow-[0_14px_30px_-12px_var(--primary)] ring-1 ring-primary/25" />
+        <h1 className="text-[22px] font-bold leading-tight tracking-tight">{tenant.name}</h1>
       </div>
-      <Card>
+      <Card className="relative overflow-hidden">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
         <CardTitle>{title}</CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
         {children}
