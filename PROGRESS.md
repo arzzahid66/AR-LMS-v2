@@ -6,6 +6,10 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Phase 2 namaz tracker merged + deployed (`develop`)
+- Parent gentle prayer log (Fajr-Isha prayed/missed/qaza, week/month, streak, no shaming/ranking/ruling content), teacher aggregate-only summary school opt-in suppressed below 5 participating families, office settings; module `namaz` + flag `namaz_tracker` off pilot-first, audit redacts prayer/status/date, SW never caches
+- Pipeline backend->frontend->pwa PASS->security SEND BACK S1-S3->fix->security PASS->QA READY (API 569, web 508, e2e spec 59 4 passed); merged develop, pushed `a9bc840`, Neon 0044 applied, live verified flag off (namaz settings/class-summary 401 unauth, health/db + admin login 200)
+
 ### 2026-12-28: Phase 2 namaz tracker QA READY FOR OWNER (`feature/phase2-namaz-tracker`)
 - Full API 569 passed, web 66 files/508 passed, e2e-api spec 59 4 passed (360px) + desktop 1280px pass, screenshots 01-12 verified (gentle streak/summary no missed-shaming, week/month, teacher disabled + suppressed aggregate, office settings); flag off hidden/404 verified, cleanup flag off/0 pilots/0 QA rows on isolated `fss_namaz` DB, Neon untouched
 - QA fixes: prayer row shows only latest action's note (clear+re-mark stacked two "Saved"), spec 59 shot helper waits network-idle (skeleton capture); next coordinator merge/push + Neon 0044, owner pilot decision
