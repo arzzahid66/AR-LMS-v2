@@ -45,6 +45,7 @@ describe("fromPublicTenant", () => {
       { module_key: "timetable", enabled: false },
       { module_key: "exams", enabled: false },
       { module_key: "payroll", enabled: false },
+      { module_key: "idcards", enabled: false },
     ]);
     expect(shell.feature_flags).toEqual(["dashboard_v2"]);
   });

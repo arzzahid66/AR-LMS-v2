@@ -244,7 +244,16 @@ async def test_module_without_row_is_403(
 ) -> None:
     a, _ = two_schools  # test schools have rows only for students (on) and fees (off)
     assert (await client.get("/api/v1/students", headers=a.headers())).status_code == 200
-    for key in ("fees", "attendance", "announcements", "diary", "timetable", "exams", "payroll"):
+    for key in (
+        "fees",
+        "attendance",
+        "announcements",
+        "diary",
+        "timetable",
+        "exams",
+        "payroll",
+        "idcards",
+    ):
         resp = await client.get(f"/api/v1/{key}", headers=a.headers())
         assert resp.status_code == 403, key
 

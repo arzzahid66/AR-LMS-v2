@@ -628,7 +628,8 @@ async def test_app_role_cannot_rewrite_who_or_when(
 ) -> None:
     o = await _office(owner_engine, two_schools[0])
     await _put(client, o, _body(o, _rec(o.amir)))
-    for column in ("staff_id", "date", "branch_id", "shift_start", "shift_end", "source"):
+    # source is updatable since 0039: a QR scan correcting an absent mark rewrites it
+    for column in ("staff_id", "date", "branch_id", "shift_start", "shift_end"):
         with pytest.raises(DBAPIError, match="permission denied"):
             async with app_engine.begin() as conn:
                 await set_context(conn, o.school.id, TEST_USER_ID)

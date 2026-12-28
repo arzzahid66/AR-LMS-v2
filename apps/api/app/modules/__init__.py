@@ -10,6 +10,7 @@ from app.modules import (
     diary,
     exams,
     fees,
+    idcards,
     payroll,
     students,
     timetable,
@@ -24,4 +25,5 @@ REGISTRY: tuple[Module, ...] = (
     timetable.module,
     exams.module,
     payroll.module,
+    idcards.module,
 )

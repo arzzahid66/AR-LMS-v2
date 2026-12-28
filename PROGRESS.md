@@ -54,6 +54,18 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ## Log (current milestone)
 
+### 2026-12-28: Phase 2 ID cards + QR QA (`feature/phase2-id-cards-qr`)
+- QA **READY FOR OWNER** on head `bd73569` + 1 QA edge test (already-present keeps manual mark, exit-first no staff row, revoke idempotent, inactive refused): full API **533 passed**, web **59 files / 456 passed**, tsc/eslint/ruff clean, e2e-api spec 54 **6 passed** (360px, flag off → pilot → issue/bulk/print → gate duplicate/exit/regenerate/revoke → offline NOT-recorded → teacher/gate-role scan-only → flag off). Screenshots 01-09 verified, flag/module restored off (0 pilots/module rows/cards/scans), local DB only, Neon untouched. Handoff: `docs/handoffs/phase2-id-cards-qr.md`.
+- Next: owner merge/push + Neon 0039 + pilot decision. Owner notes: static bearer QR, any-hour entry correction, JWT_SECRET rotation invalidates cards, strict card branch, student late waits for start-time setting.
+
+### 2026-12-28: Phase 2 ID cards + QR, security SEND BACK fixes F1–F4 (`feature/phase2-id-cards-qr`)
+- Manual code now keyed HMAC at rest + audit trigger redacts both hashes (amended unapplied 0039); scan failure limiter 20/5 min per tenant+login (429 + Retry-After, plain frontend wording); regenerate needs manage scope on current branch, transferred staff scan refused with no write, staff entry clears check-out; scan-guarded `/idcards/pickers` for the gate, teacher seed/backfill scan-only. Handoff: `docs/handoffs/phase2-id-cards-qr.md`.
+- Tests: API idcards 10 + related 66 passed, web unit 456, tsc/eslint clean, e2e spec 54 6 passed (local DB only, Neon untouched, flag off). Next: security re-check → QA → owner merge/push + Neon 0039.
+
+### 2026-12-27: Phase 2 ID cards + QR attendance, backend (`feature/phase2-id-cards-qr`)
+- Backend slice done, flag/module OFF: module `idcards` + flag `id_cards_qr`, migration 0039 (`id_cards` hash-only signed tokens + manual code, append-only `qr_scan_log`, RLS/audit/composite FKs, permissions view/manage/scan backfilled). Gate scan marks student present in enrolled section (absent corrected, parent alert queued if alert flags on) and staff present with check-in/late minutes; exit logs/stamps check-out; 120 s duplicate guard. Handoff: `docs/handoffs/phase2-id-cards-qr.md`.
+- Next: frontend/PWA/security/QA pipeline steps; lead merges/pushes and applies Neon 0039. Student late (`L`) waits for a school start-time setting.
+
 ### 2026-12-27: Phase 2 salaries & expenses + school logo merged + deployed (`develop`)
 - Head `edd5ef1` (payroll QA READY `44773eb` + logo) fast-forward merged into `develop` and snapshot-pushed to GitHub `arzzahid66/AR-LMS-v2` `develop` (`6e64c28`, 91 files; untracked `apps/web/AGENTS.md` and PNG screenshots excluded) for the Vercel redeploy. `main`/source repo untouched.
 - Neon migrations 0037 + 0038 applied BEFORE the code deploy (offline-generated SQL over HTTPS, one transaction, guarded on 0036) and verified: `alembic_version` 0036 → 0038; `salary_structures`/`payslips`/`salary_payments`/`expense_categories`/`expenses`/`tenant_logo` RLS enabled+forced with `tenant_isolation` policy and audit triggers (guard triggers on payslips/payments/expenses, metadata-only `tenant_logo_audit()`), no DELETE grant on the five payroll tables (column-UPDATE only where the workflow needs it), `tenant_logo` SELECT/INSERT/UPDATE/DELETE for `fss_app` + `fss_platform`, payroll role backfill correct on both live schools (admin/principal view+manage+approve+reverse, accountant view+manage), 0 rows in all six tables.

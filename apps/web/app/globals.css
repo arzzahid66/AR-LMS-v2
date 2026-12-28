@@ -210,3 +210,44 @@ body {
   size: A4 portrait;
   margin: 12mm;
 }
+
+/* Browser-print ID cards (Phase 2, components/idcards/print-sheet.tsx): the
+   sheet appears inside the office page right after issue/bulk/regenerate
+   (the token is shown once); a body-level print copy replaces the page on
+   paper (the .print-slip pattern), CR80-ish cards (86 x 54 mm, 2 across on
+   A4) in the school's colours, cut along the dashed lines. */
+.idcard-sheet,
+.idcard-face {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.idcard-print-root {
+  display: none;
+}
+@media print {
+  body:has(> .idcard-print-root) > :not(.idcard-print-root) {
+    display: none !important;
+  }
+  body:has(> .idcard-print-root) {
+    background: #fff;
+  }
+  body > .idcard-print-root {
+    display: grid;
+    grid-template-columns: repeat(2, 86mm);
+    gap: 4mm;
+    justify-items: stretch;
+    page: idcards;
+  }
+  .idcard-face {
+    width: 86mm;
+    max-width: 86mm;
+    height: 54mm;
+    break-inside: avoid;
+    box-shadow: none;
+    content-visibility: visible; /* the screen preview skips off-screen faces; paper never does */
+  }
+}
+@page idcards {
+  size: A4 portrait;
+  margin: 10mm;
+}

@@ -17,6 +17,7 @@ MODULE_AREAS = (
     "timetable",
     "exams",
     "payroll",
+    "idcards",
 )
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
@@ -29,6 +30,8 @@ ACTIONS = ("view", "manage")
 # exams.marks is the subject teacher's pen: bulk entry only for their assigned
 # section + subject, while exams.manage is the office (Phase 2 exams).
 # fees.waive asks for a discount; fees.approve decides one above the limit and sets the limit.
+# idcards.scan is the gate pen: scan only; the card list/scan log stay
+# behind idcards.view (not seeded to teachers: staff numbers/arrival times).
 # payroll.approve decides expenses; payroll.reverse undoes salary money (reverse a
 # payment, cancel an approved expense). Neither is in the accountant's defaults:
 # the person entering money does not approve or reverse it.
@@ -40,6 +43,7 @@ EXTRA_PERMISSIONS = (
     "exams.marks",
     "payroll.approve",
     "payroll.reverse",
+    "idcards.scan",
 )
 
 PERMISSIONS: tuple[str, ...] = (
@@ -87,6 +91,7 @@ SYSTEM_ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
             "timetable.view",
             "exams.view",
             "exams.marks",
+            "idcards.scan",
         ),
     ),
     "parent": ("Parent", ()),

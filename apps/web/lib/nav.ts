@@ -23,6 +23,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "timetable", labelKey: "nav.timetable", module: "timetable", flag: "timetable" },
     { section: "exams", labelKey: "nav.exams", module: "exams", flag: "exams_results" },
     { section: "payroll", labelKey: "nav.payroll", module: "payroll", flag: "salaries_expenses" },
+    { section: "idcards", labelKey: "nav.idcards", module: "idcards", flag: "id_cards_qr" },
     { section: "settings", labelKey: "nav.settings" },
   ],
   accountant: [
@@ -39,6 +40,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "timetable", labelKey: "nav.timetable", module: "timetable", flag: "timetable" },
     { section: "exams", labelKey: "nav.exams", module: "exams", flag: "exams_results" },
     { section: "payslips", labelKey: "nav.myPayslips", module: "payroll", flag: "salaries_expenses" },
+    { section: "idcards/scan", labelKey: "nav.gateScan", module: "idcards", flag: "id_cards_qr" },
   ],
   parent: [
     { section: null, labelKey: "nav.home" },

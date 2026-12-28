@@ -14,6 +14,8 @@ import { timetableHref } from "@/lib/timetable/rules";
 import { examsEnabled } from "@/lib/exams/flags";
 import { payrollEnabled } from "@/lib/payroll/flags";
 import { payrollHref } from "@/lib/payroll/rules";
+import { idcardsEnabled } from "@/lib/idcards/flags";
+import { idcardsHref } from "@/lib/idcards/rules";
 import { examsHref } from "@/lib/exams/rules";
 import { adminDashboardEnabled } from "@/lib/dashboard/flags";
 import { canSeeDashboard } from "@/lib/dashboard/summary";
@@ -70,6 +72,10 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
     // Salaries & expenses (flag + module): office screens with payroll view/manage.
     ...(payrollEnabled(school) && payrollHref(me.permissions)
       ? [{ href: payrollHref(me.permissions) as string, label: t("nav.payroll") }]
+      : []),
+    // ID cards + QR gate (flag + module): office list with view/manage, else the gate screen.
+    ...(idcardsEnabled(school) && idcardsHref(me.permissions)
+      ? [{ href: idcardsHref(me.permissions) as string, label: t(idcardsHref(me.permissions) === "/admin/idcards" ? "nav.idcards" : "nav.gateScan") }]
       : []),
     ...(has("staff.view") ? [{ href: "/admin/staff", label: t("nav.staff") }] : []),
     ...(settingsItems(me.permissions).length > 0 || canManageBranding(me.permissions) ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),

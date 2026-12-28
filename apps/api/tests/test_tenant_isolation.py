@@ -62,6 +62,8 @@ ACADEMICS_TABLES = (
     "salary_payments",
     "expense_categories",
     "expenses",
+    "id_cards",
+    "qr_scan_log",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
 TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
@@ -328,6 +330,22 @@ async def test_academics_tables_are_isolated(
                 b=school.branch_ids[0],
                 c=cls,
                 sec=sec,
+            )
+            card = (
+                await q(
+                    "INSERT INTO id_cards (person_type, student_id, branch_id, token_hash,"
+                    " manual_code_hash) VALUES ('student', :s, :b, repeat('a', 64),"
+                    " repeat('b', 64)) RETURNING id",
+                    s=st,
+                    b=school.branch_ids[0],
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO qr_scan_log (card_id, branch_id, scanned_by, direction, method,"
+                " result) VALUES (:c, :b, :u, 'entry', 'qr', 'marked_present')",
+                c=card,
+                b=school.branch_ids[0],
+                u=school.user_id,
             )
     a, b = two_schools
     for table in ACADEMICS_TABLES:
