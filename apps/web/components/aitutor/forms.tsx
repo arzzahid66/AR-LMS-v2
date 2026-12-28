@@ -40,6 +40,8 @@ export function AskTutorForm({ studentId, status }: { studentId: string; status:
     setQuestion("");
   }
   const citations = parseCitations(state.data?.citations_json);
+  const usedToday = Math.max(status.questions_today, Number(state.data?.questions_today ?? 0));
+  const limitReached = usedToday >= status.student_daily_limit;
   const id = "tutor-ask";
   return (
     <div className="flex flex-col gap-4">
@@ -83,7 +85,16 @@ export function AskTutorForm({ studentId, status }: { studentId: string; status:
           />
         </FormField>
         <StateNote state={state} />
-        <Button type="submit" disabled={pending || question.trim().length < 3} className="min-h-11 self-start">
+        {limitReached && !state.error ? (
+          <p role="status" className="rounded-md bg-danger px-3 py-2 text-sm text-danger-foreground">
+            {t("tutor.err.limit")}
+          </p>
+        ) : null}
+        <Button
+          type="submit"
+          disabled={pending || limitReached || question.trim().length < 3}
+          className="min-h-11 self-start"
+        >
           {pending ? t("tutor.asking") : t("tutor.ask")}
         </Button>
       </form>

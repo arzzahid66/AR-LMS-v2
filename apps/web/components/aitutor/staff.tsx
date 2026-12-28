@@ -80,14 +80,19 @@ export async function StaffTutorPage({ base }: { base: "/admin/tutor" | "/teache
         </p>
         <p className="mt-1 text-sm text-muted-foreground">{t("tutor.costLine")}</p>
         {usage.by_subject.length > 0 ? (
-          <ul className="mt-3 flex flex-col gap-1 text-sm" data-testid="tutor-by-subject">
+          <>
+            <p className="mt-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              {t("tutor.bySubject")}
+            </p>
+            <ul className="mt-1 flex flex-col gap-1 text-sm" data-testid="tutor-by-subject">
             {usage.by_subject.map((row) => (
               <li key={row.subject_name} className="flex items-center justify-between gap-2">
                 <span>{row.subject_name}</span>
                 <span className="font-medium">{row.total}</span>
               </li>
             ))}
-          </ul>
+            </ul>
+          </>
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">{t("tutor.usageNone")}</p>
         )}
