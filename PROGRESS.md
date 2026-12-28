@@ -6,6 +6,13 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Phase 3 question bank + paper maker merged + deployed (`develop`)
+- Merged `feature/phase3-question-bank` (fb1b4c4) into develop with teacher-assign fix (only PROGRESS conflict, both kept); snapshot-pushed GitHub AR-LMS-v2 develop `425b023`; source AR-LMS/main untouched
+- Merged-tree tests: API questionbank+isolation+roles 42 passed (fresh isolated DB, migration 0046 from scratch), web unit questionbank/nav/tenant-map/sw/class-teacher 80 passed, tsc clean (QA full gate pre-merge: API 594, web 566, e2e spec 62 6 passed)
+- Neon migration 0046 applied (0045 -> 0046 head); flag `question_bank` stage off, 0 pilot tenants, 0 `questionbank` module rows, 0 qb rows
+- Live verified: API `/health` + `/health/db` 200, `GET /api/v1/questionbank/questions` + `/papers` unauthenticated 401 (routes deployed), web login 200, Super Admin login 200
+- Next owner: pilot decision (module on + flag pilot for one school); next Phase 3 slice LMS basics backend started separately, flag off
+
 ### 2026-12-28: Teacher-assign UX + principal demo merged, deployed, seeded live (`develop`)
 - Merged `feature/teacher-assign-ux` (fd352bd) into develop, snapshot-pushed GitHub AR-LMS-v2 develop `ed9a082` (+ demo-seed Tuition-fee case fix); source AR-LMS/main untouched; Vercel web/api/admin live verified (health/db ok, test-school login 200, name unchanged "Test School")
 - Test school only: modules students/attendance/fees/diary/timetable/exams/announcements on, flags teaching_assignments/staff_profile/daily_diary/timetable/exams_results/announcements/parent_portal pilot (all already on, verified in Neon 0045)
