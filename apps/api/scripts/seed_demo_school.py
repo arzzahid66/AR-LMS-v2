@@ -402,9 +402,9 @@ def main() -> None:
     # ---- fees: heads, structure, challans, one payment --------------------
     def fees() -> None:
         status, data = api.call("GET", "/fees/heads")
-        heads = {h["name"]: h for h in items(check(status, data, "fees"))}
-        if "Tuition Fee" not in heads:
-            heads["Tuition Fee"] = check(  # type: ignore[assignment]
+        heads = {h["name"].lower(): h for h in items(check(status, data, "fees"))}
+        if "tuition fee" not in heads:
+            heads["tuition fee"] = check(  # type: ignore[assignment]
                 *api.call(
                     "POST",
                     "/fees/heads",
@@ -420,7 +420,7 @@ def main() -> None:
                     {
                         "items": [
                             {
-                                "fee_head_id": heads["Tuition Fee"]["id"],
+                                "fee_head_id": heads["tuition fee"]["id"],
                                 "amount_minor": TUITION_PKR[class_name] * 100,
                             }
                         ]

@@ -6,6 +6,13 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Teacher-assign UX + principal demo merged, deployed, seeded live (`develop`)
+- Merged `feature/teacher-assign-ux` (fd352bd) into develop, snapshot-pushed GitHub AR-LMS-v2 develop `ed9a082` (+ demo-seed Tuition-fee case fix); source AR-LMS/main untouched; Vercel web/api/admin live verified (health/db ok, test-school login 200, name unchanged "Test School")
+- Test school only: modules students/attendance/fees/diary/timetable/exams/announcements on, flags teaching_assignments/staff_profile/daily_diary/timetable/exams_results/announcements/parent_portal pilot (all already on, verified in Neon 0045)
+- `seed_demo_school.py` run against live test-school DB: Grade 5/6 A, 6 subjects, Ayesha/Bilal/Fatima assigned class+subject, DEMO-001..006, tuition challans Dec 2026 + Rs 3,500 cash payment, today attendance, diary, Monday timetable, First Term Exam marks published, parents-meeting announcement, parent login demo.parent1; admin password reset easy for demo handover
+- Principal demo flows verified on live data: dashboard (8 students, 71% attendance, Rs 3,500 collected), students, teachers-assign chips, classes, staff, attendance, fees, diary, timetable, exams, announcements, parent view; screenshots ~/workspace/AR-LMS-v2-screenshots/demo-flow-live/ (Chromium egress to vercel.app blocked in VM, so UI verified via local web build against live Neon DB; live site HTTP-verified)
+- Next owner: principal demo with admin + demo.parent1 logins handed over on WhatsApp
+
 ### 2026-12-28: Teacher-assign UX fix + principal demo seed (`feature/teacher-assign-ux`)
 - Owner live test root cause: Teachers tab dead-end with `teaching_assignments` flag off, class-teacher assign only a bare Sections dropdown with no visible assigned chip, Classes cards/staff list showed no teacher/assign entry, Assigned-classes links 404 with `staff_profile` off
 - Fix (web only): visible chip "Class teacher: Name" / amber "No teacher assigned" + clear Assign/Change class teacher button in Teachers + Sections tabs (works flag-off; subject part stays flag-gated), Classes card teacher chips + Assign teachers, staff list Assign classes, staff profile Assign buttons/empty chips, plain labels
