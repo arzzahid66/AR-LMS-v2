@@ -22,6 +22,8 @@ import { staffUnread } from "@/lib/chat/data";
 import { canViewSyllabus } from "@/lib/syllabus/rules";
 import { questionBankEnabled } from "@/lib/questionbank/flags";
 import { canOpenQb } from "@/lib/questionbank/rules";
+import { lmsEnabled } from "@/lib/lms/flags";
+import { canOpenLessons } from "@/lib/lms/rules";
 import { offlineEnabled } from "@/lib/roll-call/flags";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
 import { teachingAssignmentsEnabled } from "@/lib/students/flags";
@@ -84,6 +86,10 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
     // Question bank (flag + module): own taught classes, staff only.
     ...(questionBankEnabled(school) && canOpenQb(me.permissions)
       ? [{ href: "/teacher/questionbank", label: t("nav.questionBank") }]
+      : []),
+    // Lessons (flag + module): own taught classes, staff only.
+    ...(lmsEnabled(school) && canOpenLessons(me.permissions)
+      ? [{ href: "/teacher/lessons", label: t("nav.lessons") }]
       : []),
     ...(chatEnabled(school) && can(me.permissions, "chat.view")
       ? [{ href: "/teacher/chat", label: t("nav.chat"), badge: chatBadge || undefined }]

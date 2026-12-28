@@ -101,3 +101,7 @@ export const getChildCertificates = (child: string) =>
 /** Syllabus with covered status for one child (flag `class_syllabus` + module). */
 export const getChildSyllabus = (child: string) =>
   scall((c) => c.GET("/api/v1/parent/children/{student_id}/syllabus", of(child)));
+
+/** Published lessons for one child (flag `lms_basics` + module; the API also needs `parent_portal`). */
+export const getChildLessons = (child: string) =>
+  scall((c) => c.GET("/api/v1/parent/children/{student_id}/lessons", of(child)));

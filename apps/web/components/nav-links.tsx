@@ -79,6 +79,12 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="m8.5 9 1.2 1.2L12 7.8M14 9h2M8.5 14l1.2 1.2L12 12.8M14 14h2" />
     </>
   ),
+  "/parent/lessons": (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m10.5 9.5 5 2.5-5 2.5z" />
+    </>
+  ),
 };
 const MORE_ICON = (
   <>

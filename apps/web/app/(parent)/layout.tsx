@@ -10,6 +10,7 @@ import { diaryEnabled } from "@/lib/diary/flags";
 import { timetableEnabled } from "@/lib/timetable/flags";
 import { certificatesEnabled } from "@/lib/certificates/flags";
 import { syllabusEnabled } from "@/lib/syllabus/flags";
+import { lmsEnabled } from "@/lib/lms/flags";
 import { parentChatEnabled } from "@/lib/chat/flags";
 import { parentNamazEnabled } from "@/lib/namaz/flags";
 import { parentUnread } from "@/lib/chat/data";
@@ -97,6 +98,9 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
           : []),
         ...(syllabusEnabled(school)
           ? [{ href: "/parent/syllabus", label: t("nav.syllabus"), shortLabel: t("nav.syllabusShort") }]
+          : []),
+        ...(lmsEnabled(school)
+          ? [{ href: "/parent/lessons", label: t("nav.lessons"), shortLabel: t("nav.lessonsShort") }]
           : []),
         { href: "/parent/more", label: t("pp.more") },
       ];

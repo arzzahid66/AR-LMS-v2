@@ -6,6 +6,22 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Phase 3 LMS basics pwa+security+QA READY FOR OWNER (`feature/phase3-lms-basics`)
+- PWA PASS: lessons never SW-cached/stored (explicit SW tests staff/parent nav+RSC+API+writes untouched, offline parent-lessons = branded offline page), no-store pages, offline writes plain-fail keep values; fix parent bottom-bar Lessons icon (was "more" dots); 360px + desktop 1280 no side scroll incl. long unbroken title
+- Security PASS after fixes: S1 link validation (IP literals any spelling/bad port/backslash/control/empty labels rejected API+web, uppercase HTTPS normalised not 500), S2 staff/student API no-store, S3 duplicate student login fail-closed 403 not 500, S4 search cap 100 + parent list LIMIT 500; parent guardian scope/teacher pen/branch scope verified; residuals: teacher publishes any https link without approval (v1 design), links not checked live
+- QA full gate fresh isolated `fss_qa_lms` DB (migration 0047 scratch + downgrade/upgrade, Neon untouched): API 598 passed, web unit 73 files/577, tsc/eslint/ruff/mypy clean, e2e-api spec 63 4 passed 360px+desktop (no-store asserted), mock e2e 100 passed/3 skipped; screenshots 01-06 verified; cleanup flag off/0 pilots/0 module rows/0 lessons
+- Next coordinator merge/push + Neon 0047 -> owner pilot decision (module on + flag pilot one school); student screen still owner decision; not merged/pushed (handoff `docs/handoffs/phase3-lms-basics.md`)
+
+### 2026-12-28: Phase 3 LMS basics frontend (`feature/phase3-lms-basics`)
+- Staff `/admin/lessons` + `/teacher/lessons`: class/subject/status/search/mine filters, add/edit EN+UR title/description with video/PDF https links, publish/unpublish/archive (two-tap confirm, archive final/locked), teacher pickers narrowed to own slots, office manage vs teacher own-lessons only; parent `/parent/lessons` published-only grouped by subject with child switcher; sidebar Academics entry + parent tab gated module `lms` + flag `lms_basics` (off), Super Admin can switch module on, role labels `lms.view/write/manage`, no-store lesson pages
+- Tests (isolated `fss_lms_basics` DB, Neon untouched, flag/module restored off, 0 lessons): web unit 73 files/577, tsc/eslint clean, e2e-api spec 63 4 passed at 360px (flag off, principal draft→publish→parent→edit→unpublish→archive, teacher own publish, accountant denied); screenshots `docs/handoffs/screenshots/phase3-lms-basics/` 01-05 verified, no side scroll
+- Next pwa-mobile -> security -> QA -> owner; student screen still owner decision (no student-login area in web); no merge/push/Neon yet (handoff `docs/handoffs/phase3-lms-basics.md`)
+
+### 2026-12-28: Phase 3 LMS basics backend (`feature/phase3-lms-basics`)
+- Lessons per class+subject with external video/PDF links (https only, no upload/fetch), English/Urdu title+description, draft->published->archived (archive locks, never deleted); teacher pen `lms.write` taught class+subject + own lessons only, office `lms.manage` branch scope, published = `lms.view` branch scope; module `lms` + flag `lms_basics` off pilot-first
+- Parent view (guardian link) + student view (own record, `/my-lessons`) see published lessons of the current class grouped by subject only; draft/archived never reach them
+- Migration 0047 on isolated `fss_lms_basics` DB only (full chain + downgrade/upgrade verified, Neon untouched); lms tests 4, related isolation/roles/modules-flags/openapi 55 passed, ruff/format/mypy clean, OpenAPI+TS regen; next frontend -> pwa -> security -> QA, no merge/push yet (handoff `docs/handoffs/phase3-lms-basics.md`)
+
 ### 2026-12-28: Phase 3 question bank + paper maker merged + deployed (`develop`)
 - Merged `feature/phase3-question-bank` (fb1b4c4) into develop with teacher-assign fix (only PROGRESS conflict, both kept); snapshot-pushed GitHub AR-LMS-v2 develop `425b023`; source AR-LMS/main untouched
 - Merged-tree tests: API questionbank+isolation+roles 42 passed (fresh isolated DB, migration 0046 from scratch), web unit questionbank/nav/tenant-map/sw/class-teacher 80 passed, tsc clean (QA full gate pre-merge: API 594, web 566, e2e spec 62 6 passed)

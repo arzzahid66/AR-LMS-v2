@@ -24,6 +24,11 @@ const nextConfig: NextConfig = {
       ...["/admin/questionbank", "/admin/questionbank/:path*", "/teacher/questionbank", "/teacher/questionbank/:path*"].map(
         (source) => ({ source, headers: [{ key: "Cache-Control", value: "no-store" }] }),
       ),
+      // Lessons (Phase 3): staff pages carry unpublished drafts and the
+      // parent page is one child's class list, so no cache stores them.
+      ...["/admin/lessons", "/admin/lessons/:path*", "/teacher/lessons", "/teacher/lessons/:path*", "/parent/lessons"].map(
+        (source) => ({ source, headers: [{ key: "Cache-Control", value: "no-store" }] }),
+      ),
       {
         source: "/sw.js",
         headers: [

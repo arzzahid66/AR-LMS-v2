@@ -51,6 +51,7 @@ const AREA_LABELS: Record<string, MessageKey> = {
   chat: "sch.area.chat",
   namaz: "sch.area.namaz",
   questionbank: "sch.area.questionbank",
+  lms: "sch.area.lms",
 };
 
 export type PermissionRow = { area: string; labelKey: MessageKey | null; view?: string; manage?: string };
@@ -68,6 +69,7 @@ const ACTION_LABELS: Record<string, MessageKey> = {
   "syllabus.write": "sch.perm.syllabus.write",
   "chat.moderate": "sch.perm.chat.moderate",
   "questionbank.approve": "sch.perm.questionbank.approve",
+  "lms.write": "sch.perm.lms.write",
 };
 
 /** `users.view` + `users.manage` -> one row per area (catalog order). Every other key is in `extraPermissions`. */

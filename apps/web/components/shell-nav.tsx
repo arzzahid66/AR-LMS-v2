@@ -172,6 +172,12 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M12 16.8h.01" />
     </>
   ),
+  lessons: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m10.5 9.5 5 2.5-5 2.5z" />
+    </>
+  ),
   payroll: (
     <>
       <rect x="2.5" y="6" width="19" height="13" rx="2" />

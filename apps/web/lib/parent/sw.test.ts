@@ -201,7 +201,7 @@ describe("service worker shell (pwa=1)", () => {
     const w = worker([], PWA);
     await w.fire("install", {});
     w.fetchFake.mockRejectedValue(new TypeError("offline"));
-    for (const path of ["/parent", "/parent/fees?child=x", "/parent/chat?child=x", "/parent/chat/abc?child=x", "/parent/namaz?child=x", "/"]) {
+    for (const path of ["/parent", "/parent/fees?child=x", "/parent/chat?child=x", "/parent/chat/abc?child=x", "/parent/namaz?child=x", "/parent/lessons?child=x", "/"]) {
       const res = (await w.fetchEvent(path, { mode: "navigate" })) as FakeResponse;
       expect(res.body).toBe("net:https://school.test/offline?school=al-noor");
     }
@@ -256,6 +256,19 @@ describe("service worker shell (pwa=1)", () => {
       ["/api/v1/questionbank/papers/abc/answer-key", {}],
       ["/admin/questionbank", { method: "POST" }],
       ["/api/v1/questionbank/questions/abc/approve", { method: "POST" }],
+      // Lessons: staff drafts and a child's published list are network-only —
+      // staff navigations, RSC payloads, API reads and writes stay untouched
+      // (offline parent navigation gets the offline page, tested above).
+      ["/admin/lessons", { mode: "navigate" }],
+      ["/teacher/lessons", { mode: "navigate" }],
+      ["/admin/lessons?_rsc=abc", {}],
+      ["/teacher/lessons?class=x&_rsc=abc", {}],
+      ["/parent/lessons?child=x&_rsc=abc", {}],
+      ["/api/v1/lms/lessons", {}],
+      ["/api/v1/lms/my-lessons", {}],
+      ["/api/v1/parent/children/abc/lessons", {}],
+      ["/admin/lessons", { method: "POST" }],
+      ["/api/v1/lms/lessons/abc/publish", { method: "POST" }],
       ["/_next/static/chunk.js", { method: "POST" }],
       ["https://evil.example/_next/static/chunk.js", {}],
       ["/manifest/city-grammar", {}],

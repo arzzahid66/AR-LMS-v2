@@ -7,6 +7,9 @@
 // Question bank is staff-only and network-only too: correct/model answers and
 // papers (print + answer key included) are never cached or stored on the phone;
 // staff navigations are not handled here at all (see the fetch allowlist).
+// Lessons likewise: staff drafts and a child's published list are network-only
+// (the parent lessons page gets the branded offline page when offline, never a
+// cached list; video/PDF links are external and never fetched or stored here).
 // Registered as /sw.js?o=<school>:<user>&n=<school name>&b=<fallback text>[&s=<slug>&pwa=1]
 // On a school domain (platform subdomain / verified custom domain) the school
 // key is the exact hostname instead of a slug: o=host:<hostname>:<user>, s=<hostname>.

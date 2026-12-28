@@ -23,6 +23,7 @@ MODULE_AREAS = (
     "chat",
     "namaz",
     "questionbank",
+    "lms",
 )
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
@@ -46,6 +47,8 @@ ACTIONS = ("view", "manage")
 # also enable it in namaz_settings); namaz.manage is the office switch.
 # questionbank.approve decides a pending question (never the author's own);
 # questionbank.manage is the teacher's pen (author + compose papers).
+# lms.write is the teacher's pen: lessons only for their assigned
+# class + subject, while lms.manage is the office (Phase 3 LMS basics).
 # payroll.approve decides expenses; payroll.reverse undoes salary money (reverse a
 # payment, cancel an approved expense). Neither is in the accountant's defaults:
 # the person entering money does not approve or reverse it.
@@ -61,6 +64,7 @@ EXTRA_PERMISSIONS = (
     "idcards.scan",
     "chat.moderate",
     "questionbank.approve",
+    "lms.write",
 )
 
 PERMISSIONS: tuple[str, ...] = (
@@ -115,6 +119,8 @@ SYSTEM_ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
             "namaz.view",
             "questionbank.view",
             "questionbank.manage",
+            "lms.view",
+            "lms.write",
         ),
     ),
     "parent": ("Parent", ()),

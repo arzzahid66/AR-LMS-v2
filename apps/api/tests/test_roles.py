@@ -67,6 +67,7 @@ def test_every_user_route_requires_a_permission() -> None:
                 perms
                 or hasattr(d.call, "permission")
                 or hasattr(d.call, "parent_only")
+                or hasattr(d.call, "student_only")  # own-record routes, e.g. my lessons
                 or hasattr(d.call, "staff_only")  # own-record routes, e.g. my leave
             )
             stack.extend(d.dependencies)
@@ -108,6 +109,7 @@ async def test_permission_matrix_per_seeded_role(
             "chat",
             "namaz",
             "questionbank",
+            "lms",
         ):
             await conn.execute(
                 text(

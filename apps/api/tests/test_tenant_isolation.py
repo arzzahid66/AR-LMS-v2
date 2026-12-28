@@ -83,6 +83,7 @@ ACADEMICS_TABLES = (
     "qb_papers",
     "qb_paper_sections",
     "qb_paper_questions",
+    "lms_lessons",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
 TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
@@ -517,6 +518,13 @@ async def test_academics_tables_are_isolated(
                 p=qb_paper,
                 sec=qb_section,
                 qq=qb_question,
+            )
+            await q(
+                "INSERT INTO lms_lessons (class_id, subject_id, title_en, video_url,"
+                " author_id) SELECT :c, id, 'Fractions video',"
+                " 'https://example.com/v', :u FROM subjects",
+                c=cls,
+                u=school.user_id,
             )
     a, b = two_schools
     for table in ACADEMICS_TABLES:

@@ -121,6 +121,16 @@ it("exams need the module and the flag", () => {
     expect(navFor("teacher", ["attendance"], false, ["question_bank"]).map((i) => i.href)).not.toContain("/teacher/questionbank");
   });
 
+  it("lessons need the module and the flag, staff and parents", () => {
+    const all = ["students", "attendance", "lms"] as const;
+    expect(navFor("admin", [...all]).map((i) => i.href)).not.toContain("/admin/lessons");
+    expect(navFor("admin", [...all], false, ["lms_basics"]).map((i) => i.href)).toContain("/admin/lessons");
+    expect(navFor("teacher", [...all], false, ["lms_basics"]).map((i) => i.href)).toContain("/teacher/lessons");
+    expect(navFor("parent", [...all], false, ["lms_basics"]).map((i) => i.href)).toContain("/parent/lessons");
+    expect(navFor("accountant", [...all], false, ["lms_basics"]).map((i) => i.href)).not.toContain("/admin/lessons");
+    expect(navFor("parent", ["attendance"], false, ["lms_basics"]).map((i) => i.href)).not.toContain("/parent/lessons");
+  });
+
   it("platform menu does not depend on school modules", () => {
     expect(navFor("super_admin", []).map((i) => i.href)).toEqual([
       "/platform",
@@ -160,6 +170,8 @@ describe("sidebar grouping", () => {
     expect(groupForHref("/admin/syllabus")).toBe("academics");
     expect(groupForHref("/admin/questionbank")).toBe("academics");
     expect(groupForHref("/teacher/questionbank/papers/x")).toBe("academics");
+    expect(groupForHref("/admin/lessons")).toBe("academics");
+    expect(groupForHref("/teacher/lessons")).toBe("academics");
     expect(groupForHref("/admin/certificates")).toBe("exams");
     expect(groupForHref("/admin/my-chat")).toBe("communication");
     expect(groupForHref("/admin/my-profile")).toBe("settings");
