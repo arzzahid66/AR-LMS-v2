@@ -93,3 +93,7 @@ export async function requireModule(key: "attendance" | "fees"): Promise<void> {
 /** Issued certificates for one child (flag `student_certificates` + module; revoked hidden). */
 export const getChildCertificates = (child: string) =>
   scall((c) => c.GET("/api/v1/parent/children/{student_id}/certificates", of(child)));
+
+/** Syllabus with covered status for one child (flag `class_syllabus` + module). */
+export const getChildSyllabus = (child: string) =>
+  scall((c) => c.GET("/api/v1/parent/children/{student_id}/syllabus", of(child)));

@@ -56,6 +56,18 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M7 9.5v5" />
     </>
   ),
+  "/parent/certificates": (
+    <>
+      <circle cx="12" cy="9" r="5.5" />
+      <path d="m8.8 13.5-1.8 7 5-2.8 5 2.8-1.8-7" />
+    </>
+  ),
+  "/parent/syllabus": (
+    <>
+      <rect x="5" y="3.5" width="14" height="17" rx="2" />
+      <path d="m8.5 9 1.2 1.2L12 7.8M14 9h2M8.5 14l1.2 1.2L12 12.8M14 14h2" />
+    </>
+  ),
 };
 const MORE_ICON = (
   <>
@@ -100,12 +112,17 @@ export function NavLinks({
   const kept = useSearchParams().get(keepParam ?? "");
   const navRef = useRef<HTMLElement>(null);
   // Phone menu row scrolls sideways: keep the current page's pill in view (e.g. "Settings" at the end).
+  // Same for a crowded bottom bar (>8 tabs scrolls, below); ≤8 tabs fit whole, nothing to scroll.
   useEffect(() => {
-    if (vertical || bottom) return;
+    if (vertical || (bottom && items.length <= 8)) return;
     navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [pathname, vertical, bottom]);
+  }, [pathname, vertical, bottom, items.length]);
 
   if (bottom) {
+    // Nine/ten sections (certificates + syllabus on top of exams) would get 40/36px each at
+    // 360px: under the 44px touch floor, labels clipped. The bar scrolls sideways instead,
+    // each tab ≥68px so "Certificates" stays whole; the active tab is scrolled into view.
+    const crowded = items.length > 8;
     return (
       <nav
         ref={navRef}
@@ -113,11 +130,14 @@ export function NavLinks({
         data-testid="parent-bottom-nav"
         className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgba(0,0,0,0.08)] backdrop-blur md:hidden print:hidden"
       >
-        <ul className="mx-auto grid max-w-md" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        <ul
+          className={cn("mx-auto max-w-md", crowded ? "flex overflow-x-auto" : "grid")}
+          style={crowded ? undefined : { gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+        >
           {items.map((item) => {
             const active = navActive(item.href, pathname);
             return (
-              <li key={item.href} className="min-w-0">
+              <li key={item.href} className={crowded ? "min-w-[4.25rem] flex-1" : "min-w-0"}>
                 <Link
                   href={navHref(item.href, keepParam, kept)}
                   aria-label={item.label}
@@ -127,8 +147,9 @@ export function NavLinks({
                     // Six sections (diary included) get 60px each at 360px: smaller labels, none clipped.
                     // Seven (timetable too) get ~51px: no side padding, so "Timetable" fits whole.
                     // Eight (exams too) get 45px: 9px labels keep "Timetable"/"Results" whole.
-                    items.length > 7 ? "text-[9px]" : items.length > 5 ? "text-[10px]" : "text-[11px]",
-                    items.length > 6 ? "px-0" : "px-0.5",
+                    // Crowded (9-10, scrolling, ≥64px each) goes back to 10px whole labels.
+                    crowded ? "text-[10px]" : items.length > 7 ? "text-[9px]" : items.length > 5 ? "text-[10px]" : "text-[11px]",
+                    !crowded && items.length > 6 ? "px-0" : "px-0.5",
                     active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -136,7 +157,7 @@ export function NavLinks({
                     className={cn(
                       "flex items-center justify-center rounded-full py-0.5 transition-colors",
                       // The 52px active pill would overflow a ~51px seven-tab cell (45px at eight).
-                      items.length > 7 ? "px-1.5" : items.length > 6 ? "px-2.5" : "px-3.5",
+                      crowded ? "px-3.5" : items.length > 7 ? "px-1.5" : items.length > 6 ? "px-2.5" : "px-3.5",
                       active ? "bg-primary text-primary-foreground" : "bg-transparent",
                     )}
                   >

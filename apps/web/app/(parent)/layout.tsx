@@ -9,6 +9,7 @@ import { announcementsEnabled } from "@/lib/announcements/flags";
 import { diaryEnabled } from "@/lib/diary/flags";
 import { timetableEnabled } from "@/lib/timetable/flags";
 import { certificatesEnabled } from "@/lib/certificates/flags";
+import { syllabusEnabled } from "@/lib/syllabus/flags";
 import { examsEnabled } from "@/lib/exams/flags";
 import { logout } from "@/lib/auth/actions";
 import { sessionOwner } from "@/lib/auth/api";
@@ -73,6 +74,9 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
         ...(examsEnabled(school) ? [{ href: "/parent/exams", label: t("nav.exams"), shortLabel: t("nav.examsShort") }] : []),
         ...(certificatesEnabled(school)
           ? [{ href: "/parent/certificates", label: t("nav.certificates"), shortLabel: t("nav.certificatesShort") }]
+          : []),
+        ...(syllabusEnabled(school)
+          ? [{ href: "/parent/syllabus", label: t("nav.syllabus"), shortLabel: t("nav.syllabusShort") }]
           : []),
         { href: "/parent/more", label: t("pp.more") },
       ];

@@ -66,6 +66,23 @@ it("exams need the module and the flag", () => {
     expect(navFor("admin", ["students"], false, ["id_cards_qr"]).map((i) => i.href)).not.toContain("/admin/idcards");
   });
 
+  it("syllabus needs the module and the flag", () => {
+    const all = ["students", "attendance", "syllabus"] as const;
+    expect(navFor("admin", [...all]).map((i) => i.href)).not.toContain("/admin/syllabus");
+    expect(navFor("admin", [...all], false, ["class_syllabus"]).map((i) => i.href)).toContain("/admin/syllabus");
+    expect(navFor("teacher", [...all], false, ["class_syllabus"]).map((i) => i.href)).toContain("/teacher/syllabus");
+    expect(navFor("parent", [...all], false, ["class_syllabus"]).map((i) => i.href)).toContain("/parent/syllabus");
+    expect(navFor("accountant", [...all], false, ["class_syllabus"]).map((i) => i.href)).not.toContain("/admin/syllabus");
+    expect(navFor("parent", ["attendance"], false, ["class_syllabus"]).map((i) => i.href)).not.toContain("/parent/syllabus");
+  });
+
+  it("certificates need the module and the flag", () => {
+    const all = ["students", "attendance", "certificates"] as const;
+    expect(navFor("admin", [...all]).map((i) => i.href)).not.toContain("/admin/certificates");
+    expect(navFor("admin", [...all], false, ["student_certificates"]).map((i) => i.href)).toContain("/admin/certificates");
+    expect(navFor("parent", [...all], false, ["student_certificates"]).map((i) => i.href)).toContain("/parent/certificates");
+  });
+
   it("platform menu does not depend on school modules", () => {
     expect(navFor("super_admin", []).map((i) => i.href)).toEqual([
       "/platform",

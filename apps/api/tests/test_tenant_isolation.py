@@ -66,6 +66,8 @@ ACADEMICS_TABLES = (
     "qr_scan_log",
     "certificate_templates",
     "issued_certificates",
+    "syllabus_topics",
+    "syllabus_coverage",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
 TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
@@ -356,6 +358,20 @@ async def test_academics_tables_are_isolated(
                     " RETURNING id"
                 )
             ).scalar_one()
+            topic = (
+                await q(
+                    "INSERT INTO syllabus_topics (class_id, subject_id, title)"
+                    " SELECT :c, id, 'Fractions' FROM subjects RETURNING id",
+                    c=cls,
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO syllabus_coverage (topic_id, section_id, covered_on,"
+                " covered_by_staff_id) VALUES (:t, :sec, current_date, :stf)",
+                t=topic,
+                sec=sec,
+                stf=staff,
+            )
             await q(
                 "INSERT INTO issued_certificates (template_id, student_id, branch_id,"
                 " serial_no, kind, title, body, student_name, admission_no, orientation,"

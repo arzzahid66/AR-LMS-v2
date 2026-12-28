@@ -29,6 +29,7 @@ from app.modules import (
     exams,
     fees,
     students,
+    syllabus,
     timetable,
 )
 
@@ -111,6 +112,7 @@ for module, parent_router in (
     (timetable.module, timetable.parent_router),
     (exams.module, exams.parent_router),
     (certificates.module, certificates.parent_router),
+    (syllabus.module, syllabus.parent_router),
 ):
     app.include_router(
         parent_router,

@@ -16,6 +16,8 @@ import { payrollEnabled } from "@/lib/payroll/flags";
 import { payrollHref } from "@/lib/payroll/rules";
 import { certificatesEnabled } from "@/lib/certificates/flags";
 import { certificatesHref } from "@/lib/certificates/rules";
+import { syllabusEnabled } from "@/lib/syllabus/flags";
+import { syllabusHref } from "@/lib/syllabus/rules";
 import { idcardsEnabled } from "@/lib/idcards/flags";
 import { idcardsHref } from "@/lib/idcards/rules";
 import { examsHref } from "@/lib/exams/rules";
@@ -82,6 +84,10 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
     // Certificates (flag + module): office page with view/manage.
     ...(certificatesEnabled(school) && certificatesHref(me.permissions)
       ? [{ href: certificatesHref(me.permissions) as string, label: t("nav.certificates") }]
+      : []),
+    // Syllabus (flag + module): shared office/teacher screen with view/manage.
+    ...(syllabusEnabled(school) && syllabusHref(me.permissions)
+      ? [{ href: syllabusHref(me.permissions) as string, label: t("nav.syllabus") }]
       : []),
     ...(has("staff.view") ? [{ href: "/admin/staff", label: t("nav.staff") }] : []),
     ...(settingsItems(me.permissions).length > 0 || canManageBranding(me.permissions) ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),

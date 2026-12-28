@@ -19,6 +19,7 @@ MODULE_AREAS = (
     "payroll",
     "idcards",
     "certificates",
+    "syllabus",
 )
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
@@ -26,6 +27,8 @@ AREA_MODULE = {"academics": "students", "staff": "students"}
 ACTIONS = ("view", "manage")
 # Beyond view/manage: fees.reverse undoes money (reverse a payment, void a challan), so it is
 # separate from fees.manage, which takes it. Not in the accountant's defaults.
+# syllabus.write is the teacher's pen: topics/coverage only for their assigned
+# class + subject, while syllabus.manage is the office (Phase 2 syllabus).
 # diary.write is the teacher's pen: assignment-checked writes, while diary.manage
 # is the office writing anywhere in branch scope (Phase 2 daily diary).
 # exams.marks is the subject teacher's pen: bulk entry only for their assigned
@@ -41,6 +44,7 @@ EXTRA_PERMISSIONS = (
     "fees.waive",
     "fees.approve",
     "diary.write",
+    "syllabus.write",
     "exams.marks",
     "payroll.approve",
     "payroll.reverse",
@@ -93,6 +97,8 @@ SYSTEM_ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
             "exams.view",
             "exams.marks",
             "idcards.scan",
+            "syllabus.view",
+            "syllabus.write",
         ),
     ),
     "parent": ("Parent", ()),
