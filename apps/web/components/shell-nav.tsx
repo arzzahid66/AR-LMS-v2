@@ -679,7 +679,7 @@ export function ShellChrome({
                 <path d="M9.5 4.5v15" />
               </svg>
             </button>
-            <div className="min-w-0 flex-1 sm:max-w-[240px] sm:flex-none">
+            <div className="min-w-0 flex-1 md:hidden">
               <p className="truncate text-[15px] font-semibold leading-tight">{title}</p>
               <p className="truncate text-xs text-muted-foreground xl:hidden">{userLabel}</p>
             </div>
@@ -710,7 +710,7 @@ export function ShellChrome({
                 onClick={() => setProfileOpen((o) => !o)}
                 className={cn("flex min-h-11 items-center gap-2 rounded-full border bg-card py-1 pe-2.5 ps-1 shadow-sm transition hover:bg-muted", focusRing)}>
                 <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-primary bg-[image:var(--primary-gradient)] text-sm font-bold text-primary-foreground ring-2 ring-primary/15">{userInitials}</span>
-                <span className="hidden max-w-[140px] truncate text-sm font-semibold lg:block">{userLabel}</span>
+                <span className="hidden max-w-[190px] truncate text-sm font-semibold lg:block">{userLabel}</span>
                 <svg aria-hidden="true" viewBox="0 0 24 24" className={cn("size-4 text-muted-foreground transition", profileOpen && "rotate-180")} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
               </button>
               {profileOpen ? (
