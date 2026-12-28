@@ -298,6 +298,20 @@ describe("service worker shell (pwa=1)", () => {
       ["/api/v1/parent/children/abc/online-quizzes/def/attempt", { method: "POST" }],
       ["/api/v1/parent/children/abc/online-quizzes/def/attempt/answers", { method: "PUT" }],
       ["/api/v1/parent/children/abc/online-quizzes/def/attempt/submit", { method: "POST" }],
+      // AI tutor: a child's questions/answers and staff usage are
+      // network-only — staff navigations, RSC payloads, API reads and
+      // every write (ask, settings switch) stay untouched.
+      ["/admin/tutor", { mode: "navigate" }],
+      ["/teacher/tutor", { mode: "navigate" }],
+      ["/admin/tutor?_rsc=abc", {}],
+      ["/parent/tutor?child=x&_rsc=abc", {}],
+      ["/api/v1/aitutor/usage", {}],
+      ["/api/v1/aitutor/settings", {}],
+      ["/api/v1/parent/children/abc/tutor", {}],
+      ["/parent/tutor", { method: "POST" }],
+      ["/api/v1/parent/children/abc/tutor/ask", { method: "POST" }],
+      ["/api/v1/aitutor/my-ask", { method: "POST" }],
+      ["/api/v1/aitutor/settings", { method: "PATCH" }],
       ["/_next/static/chunk.js", { method: "POST" }],
       ["https://evil.example/_next/static/chunk.js", {}],
       ["/manifest/city-grammar", {}],

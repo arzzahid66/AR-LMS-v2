@@ -6,6 +6,17 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Phase 3 AI tutor chatbot v1 frontend+pwa+security+QA READY FOR OWNER (`feature/phase3-ai-tutor`)
+- Parent `/parent/tutor`: plain how-it-works (school material only, source shown, no medical/religious/exam answers, question not stored), subject + EN/Roman-Urdu pickers, cited answer/not-in-material/safety-redirect, daily limit + count, school-off card; staff `/admin/tutor` + `/teacher/tutor`: aggregate usage only (never a child's question), Rs 0 cost, by-subject counts, teacher off/on switch (two-tap confirm off); nav/parent tab gated module+flag off, no-store pages
+- PWA PASS: questions/answers/usage never SW-cached/stored (explicit SW tests), offline plain-fail keeps typed question; security PASS no fixes (class-only scope, draft/inactive/unapproved excluded, bank key/model never selected, hash-only + audit redaction, advisory-locked limits); residuals: narrow guardrail spellings, 200-doc/source scan bound, school-wide aggregate counts, no student web screen yet
+- QA full gate isolated `fss_qa_aitutor` DB (migration 0050 scratch + downgrade/upgrade, Neon untouched): API 609, web unit 77/603, tsc/eslint/ruff/mypy clean, e2e-api spec 66 4 passed 360px + desktop, screenshots 01-10 verified; cleanup flag off/0 pilots/module disabled/0 QA rows
+- Next coordinator merge/push + Neon 0050 after AI-quiz release -> owner pilot decision (module `aitutor` on, flag `ai_tutor` pilot one school, parents need `parent_portal`); not merged/pushed (handoff `docs/handoffs/phase3-ai-tutor.md`)
+
+### 2026-12-28: Phase 3 AI tutor chatbot v1 backend, NO external AI key (`feature/phase3-ai-tutor`)
+- Parent/student ask only from own class's published lessons + active syllabus + approved question-bank topics (extractive cited answers, key/model never served, honest not-in-material fallback, medical/religious/personal/self-harm/cheating guardrails, EN/Roman-Urdu); module `aitutor` + flag `ai_tutor` off pilot-first, teacher aggregate usage + school off switch
+- Usage/cost ledger insert-only (question hash only, provider rule_based, 0 tokens/cost, ready for future provider); daily limits 20/student, 30/asker, 500/school -> 429
+- Migration 0050 on isolated `fss_aitutor` DB only (full chain + downgrade/upgrade, Neon untouched); aitutor tests 3, isolation+roles+modules 48 passed, ruff/format/mypy clean, OpenAPI+TS regen; next frontend -> pwa -> security -> QA, no merge/push yet (handoff `docs/handoffs/phase3-ai-tutor.md`)
+
 ### 2026-12-28: Phase 3 Online Exams pushed live + AI quiz generator merged, Neon 0049 (`develop`)
 - Online Exams snapshot push approved and done: 49 text files to GitHub AR-LMS-v2 develop `6fd7e75` (PNG screenshots excluded); live verified after Vercel deploy: API `/health` + `/health/db` 200, web login 200, `GET /api/v1/onlineexams/quizzes` unauthenticated 401 (route deployed, flag `online_exams` off); source AR-LMS/main untouched
 - Merged `feature/phase3-ai-quiz-generator` (ef89bfb) into develop (merge e5186da, only PROGRESS conflict, both kept); merged-tree tests on fresh isolated `fss_release_aiquiz` DB (full chain to 0049): API aiquiz+onlineexams+questionbank+isolation+roles 50 passed, web unit aiquiz/onlineexams/nav/tenant-map/sw 79 passed

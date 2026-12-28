@@ -22,6 +22,7 @@ from app.core.parents import FLAG as PARENT_FLAG
 from app.core.schemas import TENANT_ERRORS, UNAUTHORIZED
 from app.modules import (
     REGISTRY,
+    aitutor,
     announcements,
     attendance,
     certificates,
@@ -121,6 +122,7 @@ for module, parent_router in (
     (namaz.module, namaz.parent_router),
     (lms.module, lms.parent_router),
     (onlineexams.module, onlineexams.parent_router),
+    (aitutor.module, aitutor.parent_router),
 ):
     app.include_router(
         parent_router,

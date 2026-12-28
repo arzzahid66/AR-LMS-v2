@@ -25,6 +25,7 @@ MODULE_AREAS = (
     "questionbank",
     "lms",
     "onlineexams",
+    "aitutor",
 )
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
@@ -52,6 +53,9 @@ ACTIONS = ("view", "manage")
 # class + subject, while lms.manage is the office (Phase 3 LMS basics).
 # onlineexams.write is the teacher's pen: quizzes only for their assigned
 # class + subject, while onlineexams.manage is the office (Phase 3 online exams).
+# aitutor.view is aggregate usage only (never a child's question);
+# aitutor.manage is the school's tutor off/on switch (Phase 3 AI tutor).
+# Teachers hold both by default so a teacher can stop the tutor at once.
 # payroll.approve decides expenses; payroll.reverse undoes salary money (reverse a
 # payment, cancel an approved expense). Neither is in the accountant's defaults:
 # the person entering money does not approve or reverse it.
@@ -127,6 +131,8 @@ SYSTEM_ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
             "lms.write",
             "onlineexams.view",
             "onlineexams.write",
+            "aitutor.view",
+            "aitutor.manage",
         ),
     ),
     "parent": ("Parent", ()),

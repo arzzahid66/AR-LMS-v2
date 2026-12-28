@@ -834,6 +834,98 @@
         "title": "ApproveIn",
         "type": "object"
       },
+      "AskIn": {
+        "properties": {
+          "lang": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "ur"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lang"
+          },
+          "question": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Question",
+            "type": "string"
+          },
+          "subject_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Id"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AskIn",
+        "type": "object"
+      },
+      "AskOut": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "lang": {
+            "enum": [
+              "en",
+              "ur"
+            ],
+            "title": "Lang",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "answered",
+              "not_found",
+              "blocked"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "questions_today": {
+            "title": "Questions Today",
+            "type": "integer"
+          },
+          "student_daily_limit": {
+            "title": "Student Daily Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "outcome",
+          "lang",
+          "answer",
+          "citations",
+          "questions_today",
+          "student_daily_limit"
+        ],
+        "title": "AskOut",
+        "type": "object"
+      },
       "AssignRole": {
         "properties": {
           "branch_id": {
@@ -3440,6 +3532,41 @@
           "attempt_status"
         ],
         "title": "ChildQuizOut",
+        "type": "object"
+      },
+      "CitationOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "subject_name": {
+            "title": "Subject Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "subject_id",
+          "subject_name",
+          "title"
+        ],
+        "title": "CitationOut",
         "type": "object"
       },
       "ClassCreate": {
@@ -16309,6 +16436,32 @@
         "title": "Session",
         "type": "object"
       },
+      "SettingsIn": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "SettingsIn",
+        "type": "object"
+      },
+      "SettingsOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "SettingsOut",
+        "type": "object"
+      },
       "Sheet": {
         "properties": {
           "class_name": {
@@ -19183,6 +19336,25 @@
         "title": "SubjectLessons",
         "type": "object"
       },
+      "SubjectOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "SubjectOut",
+        "type": "object"
+      },
       "SubjectResult": {
         "properties": {
           "entered": {
@@ -19312,6 +19484,24 @@
           }
         },
         "title": "SubjectUpdate",
+        "type": "object"
+      },
+      "SubjectUsageOut": {
+        "properties": {
+          "subject_name": {
+            "title": "Subject Name",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "subject_name",
+          "total"
+        ],
+        "title": "SubjectUsageOut",
         "type": "object"
       },
       "SubmissionOut": {
@@ -20486,6 +20676,62 @@
         "title": "Totals",
         "type": "object"
       },
+      "TutorStatusOut": {
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "class_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Name"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "questions_today": {
+            "title": "Questions Today",
+            "type": "integer"
+          },
+          "student_daily_limit": {
+            "title": "Student Daily Limit",
+            "type": "integer"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "class_id",
+          "class_name",
+          "subjects",
+          "questions_today",
+          "student_daily_limit"
+        ],
+        "title": "TutorStatusOut",
+        "type": "object"
+      },
       "UnmarkCoveredIn": {
         "properties": {
           "section_id": {
@@ -20498,6 +20744,77 @@
           "section_id"
         ],
         "title": "UnmarkCoveredIn",
+        "type": "object"
+      },
+      "UsageOut": {
+        "properties": {
+          "asker_daily_limit": {
+            "title": "Asker Daily Limit",
+            "type": "integer"
+          },
+          "by_subject": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectUsageOut"
+            },
+            "title": "By Subject",
+            "type": "array"
+          },
+          "cost_minor_total": {
+            "title": "Cost Minor Total",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "last_7_days_total": {
+            "title": "Last 7 Days Total",
+            "type": "integer"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "school_daily_limit": {
+            "title": "School Daily Limit",
+            "type": "integer"
+          },
+          "student_daily_limit": {
+            "title": "Student Daily Limit",
+            "type": "integer"
+          },
+          "today_answered": {
+            "title": "Today Answered",
+            "type": "integer"
+          },
+          "today_blocked": {
+            "title": "Today Blocked",
+            "type": "integer"
+          },
+          "today_not_found": {
+            "title": "Today Not Found",
+            "type": "integer"
+          },
+          "today_total": {
+            "title": "Today Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "today_total",
+          "today_answered",
+          "today_not_found",
+          "today_blocked",
+          "last_7_days_total",
+          "cost_minor_total",
+          "provider",
+          "student_daily_limit",
+          "asker_daily_limit",
+          "school_daily_limit",
+          "by_subject"
+        ],
+        "title": "UsageOut",
         "type": "object"
       },
       "User": {
@@ -21122,6 +21439,353 @@
         "summary": "Set Current Session",
         "tags": [
           "core"
+        ]
+      }
+    },
+    "/api/v1/aitutor/my-ask": {
+      "post": {
+        "description": "A student asks about their own class's school material.",
+        "operationId": "aitutorMyAsk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also outside your scope)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Daily question limit reached; try tomorrow"
+          }
+        },
+        "summary": "My Ask",
+        "tags": [
+          "aitutor"
+        ]
+      }
+    },
+    "/api/v1/aitutor/my-tutor": {
+      "get": {
+        "description": "A student login's tutor status (own class subjects + today's count).",
+        "operationId": "aitutorMyStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also outside your scope)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Daily question limit reached; try tomorrow"
+          }
+        },
+        "summary": "My Status",
+        "tags": [
+          "aitutor"
+        ]
+      }
+    },
+    "/api/v1/aitutor/settings": {
+      "get": {
+        "operationId": "aitutorSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also outside your scope)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Daily question limit reached; try tomorrow"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "aitutor"
+        ]
+      },
+      "patch": {
+        "description": "The school's own off/on switch (module + flag still gate above it).",
+        "operationId": "aitutorUpdateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also outside your scope)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Daily question limit reached; try tomorrow"
+          }
+        },
+        "summary": "Update Settings",
+        "tags": [
+          "aitutor"
+        ]
+      }
+    },
+    "/api/v1/aitutor/usage": {
+      "get": {
+        "description": "Aggregate usage for teachers/office. Never a child's question\n(text is not stored) and no student names: counts only.",
+        "operationId": "aitutorUsage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also outside your scope)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Daily question limit reached; try tomorrow"
+          }
+        },
+        "summary": "Usage",
+        "tags": [
+          "aitutor"
         ]
       }
     },
@@ -38935,6 +39599,164 @@
         "summary": "Get Child Timetable",
         "tags": [
           "parent: timetable"
+        ]
+      }
+    },
+    "/api/v1/parent/children/{student_id}/tutor": {
+      "get": {
+        "description": "Tutor status for one linked child (404 for anyone else's).",
+        "operationId": "getChildTutor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "School suspended, password change required, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown school (host not registered)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Child Tutor",
+        "tags": [
+          "parent: aitutor"
+        ]
+      }
+    },
+    "/api/v1/parent/children/{student_id}/tutor/ask": {
+      "post": {
+        "description": "Ask about one linked child's class school material.",
+        "operationId": "askChildTutor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "School suspended, password change required, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown school (host not registered)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask Child Tutor",
+        "tags": [
+          "parent: aitutor"
         ]
       }
     },

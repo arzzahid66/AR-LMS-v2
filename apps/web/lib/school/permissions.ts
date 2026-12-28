@@ -53,6 +53,7 @@ const AREA_LABELS: Record<string, MessageKey> = {
   questionbank: "sch.area.questionbank",
   lms: "sch.area.lms",
   onlineexams: "sch.area.onlineexams",
+  aitutor: "sch.area.aitutor",
 };
 
 export type PermissionRow = { area: string; labelKey: MessageKey | null; view?: string; manage?: string };

@@ -16,6 +16,9 @@
 // Lessons likewise: staff drafts and a child's published list are network-only
 // (the parent lessons page gets the branded offline page when offline, never a
 // cached list; video/PDF links are external and never fetched or stored here).
+// AI tutor likewise: a child's questions/answers and staff usage are
+// network-only (offline parent navigation gets the branded offline page,
+// never a cached answer; asks are writes and are never touched).
 // Registered as /sw.js?o=<school>:<user>&n=<school name>&b=<fallback text>[&s=<slug>&pwa=1]
 // On a school domain (platform subdomain / verified custom domain) the school
 // key is the exact hostname instead of a slug: o=host:<hostname>:<user>, s=<hostname>.

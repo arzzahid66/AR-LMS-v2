@@ -37,6 +37,12 @@ const nextConfig: NextConfig = {
       ...["/admin/quizzes", "/admin/quizzes/:path*", "/teacher/quizzes", "/teacher/quizzes/:path*", "/parent/quizzes"].map(
         (source) => ({ source, headers: [{ key: "Cache-Control", value: "no-store" }] }),
       ),
+      // AI tutor (Phase 3): staff pages carry usage counts, the parent page
+      // is one child's ask screen, so no cache stores them (API no-store;
+      // questions/answers are never stored on the phone either).
+      ...["/admin/tutor", "/teacher/tutor", "/parent/tutor"].map(
+        (source) => ({ source, headers: [{ key: "Cache-Control", value: "no-store" }] }),
+      ),
       {
         source: "/sw.js",
         headers: [

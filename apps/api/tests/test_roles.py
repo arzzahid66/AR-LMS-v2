@@ -111,6 +111,7 @@ async def test_permission_matrix_per_seeded_role(
             "questionbank",
             "lms",
             "onlineexams",
+            "aitutor",
         ):
             await conn.execute(
                 text(

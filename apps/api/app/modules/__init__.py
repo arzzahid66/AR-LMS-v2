@@ -5,6 +5,7 @@ Keys match tenant_modules.module_key. Modules import only app.core, never each o
 
 from app.core.modules import Module
 from app.modules import (
+    aitutor,
     announcements,
     attendance,
     certificates,
@@ -40,4 +41,5 @@ REGISTRY: tuple[Module, ...] = (
     questionbank.module,
     lms.module,
     onlineexams.module,
+    aitutor.module,
 )

@@ -12,6 +12,7 @@ import { certificatesEnabled } from "@/lib/certificates/flags";
 import { syllabusEnabled } from "@/lib/syllabus/flags";
 import { lmsEnabled } from "@/lib/lms/flags";
 import { onlineExamsEnabled } from "@/lib/onlineexams/flags";
+import { parentAiTutorEnabled } from "@/lib/aitutor/flags";
 import { parentChatEnabled } from "@/lib/chat/flags";
 import { parentNamazEnabled } from "@/lib/namaz/flags";
 import { parentUnread } from "@/lib/chat/data";
@@ -105,6 +106,9 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
           : []),
         ...(onlineExamsEnabled(school)
           ? [{ href: "/parent/quizzes", label: t("nav.quizzes"), shortLabel: t("nav.quizzesShort") }]
+          : []),
+        ...(parentAiTutorEnabled(school)
+          ? [{ href: "/parent/tutor", label: t("nav.tutor"), shortLabel: t("nav.tutorShort") }]
           : []),
         { href: "/parent/more", label: t("pp.more") },
       ];

@@ -86,6 +86,8 @@ ACADEMICS_TABLES = (
     "lms_lessons",
     "ai_quiz_drafts",
     "ai_quiz_generations",
+    "ai_tutor_settings",
+    "ai_tutor_usage",
     "online_quizzes",
     "online_quiz_questions",
     "online_quiz_attempts",
@@ -588,6 +590,18 @@ async def test_academics_tables_are_isolated(
                 g=generation,
                 c=cls,
                 u=school.user_id,
+            )
+            await q(
+                "INSERT INTO ai_tutor_settings (enabled) VALUES (true)"
+            )
+            await q(
+                "INSERT INTO ai_tutor_usage (asker_id, asker_kind, student_id,"
+                " class_id, lang, outcome, source_kind, question_hash)"
+                " VALUES (:u, 'parent', :s, :c, 'en', 'not_found', 'none',"
+                " repeat('d', 64))",
+                u=school.user_id,
+                s=st,
+                c=cls,
             )
     a, b = two_schools
     for table in ACADEMICS_TABLES:
