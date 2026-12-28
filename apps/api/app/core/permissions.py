@@ -26,6 +26,7 @@ MODULE_AREAS = (
     "lms",
     "onlineexams",
     "aitutor",
+    "website",
 )
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
@@ -56,6 +57,9 @@ ACTIONS = ("view", "manage")
 # aitutor.view is aggregate usage only (never a child's question);
 # aitutor.manage is the school's tutor off/on switch (Phase 3 AI tutor).
 # Teachers hold both by default so a teacher can stop the tutor at once.
+# website.view/manage are the office's public-page settings + admission
+# inbox (parent phone numbers): admin/principal only by default, and
+# school-wide only (Phase 3 school website).
 # payroll.approve decides expenses; payroll.reverse undoes salary money (reverse a
 # payment, cancel an approved expense). Neither is in the accountant's defaults:
 # the person entering money does not approve or reverse it.

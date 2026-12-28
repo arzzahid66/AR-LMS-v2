@@ -36,6 +36,7 @@ from app.modules import (
     students,
     syllabus,
     timetable,
+    website,
 )
 
 logger = logging.getLogger("app")
@@ -138,6 +139,18 @@ app.include_router(
     prefix="/api/v1/parent",
     dependencies=[Depends(require_module(fees.module.key)), Depends(require_flag(PARENT_FLAG))],
     responses={**TENANT_ERRORS, **UNAUTHORIZED},
+)
+
+# Public school website + admission inquiry form: no login, on the
+# school's own host, behind the same module + flag (public guards).
+app.include_router(
+    website.public_router,
+    prefix="/api/v1/website",
+    dependencies=[
+        Depends(require_module_public(website.module.key)),
+        Depends(require_flag_public("school_website")),
+    ],
+    responses=TENANT_ERRORS,
 )
 
 # Public certificate QR verification: no login, on the school's own host,

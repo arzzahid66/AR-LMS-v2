@@ -22,6 +22,7 @@ from app.modules import (
     students,
     syllabus,
     timetable,
+    website,
 )
 
 REGISTRY: tuple[Module, ...] = (
@@ -42,4 +43,5 @@ REGISTRY: tuple[Module, ...] = (
     lms.module,
     onlineexams.module,
     aitutor.module,
+    website.module,
 )

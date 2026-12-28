@@ -19,6 +19,9 @@
 // AI tutor likewise: a child's questions/answers and staff usage are
 // network-only (offline parent navigation gets the branded offline page,
 // never a cached answer; asks are writes and are never touched).
+// School website likewise: the public page/admissions window and the
+// office inbox (parent phone numbers) are network-only; inquiry sends
+// are writes and are never touched.
 // Registered as /sw.js?o=<school>:<user>&n=<school name>&b=<fallback text>[&s=<slug>&pwa=1]
 // On a school domain (platform subdomain / verified custom domain) the school
 // key is the exact hostname instead of a slug: o=host:<hostname>:<user>, s=<hostname>.

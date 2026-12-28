@@ -267,7 +267,7 @@ function GroupedNav({
                 className={cn(
                   "relative flex size-11 items-center justify-center rounded-lg",
                   focusRing,
-                  active ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  active ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_8px_18px_-8px_var(--primary)]" : "text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground",
                 )}
               >
                 <Icon name={segmentOf(item.href) in PATHS ? segmentOf(item.href) : group.key} />
@@ -295,7 +295,7 @@ function GroupedNav({
               aria-controls={panelId}
               onClick={() => onToggleGroup(group.key)}
               className={cn(
-                "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-start text-[13px] font-semibold uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground",
+                "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-start text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground",
                 focusRing,
               )}
             >
@@ -392,10 +392,10 @@ function MenuItemLink({
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
-        "flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium motion-safe:transition-colors",
+        "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-150",
         focusRing,
         active
-          ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-sm"
+          ? "bg-primary bg-[image:var(--primary-gradient)] font-semibold text-primary-foreground shadow-[0_8px_18px_-8px_var(--primary)]"
           : "text-foreground/85 hover:bg-muted hover:text-foreground",
       )}
     >
@@ -466,14 +466,14 @@ function MenuSearch({ groups, strings }: { groups: ShellMenuGroup[]; strings: Sh
             setOpen(false);
           }
         }}
-        className="min-h-11 w-full rounded-lg border bg-background py-2 pe-3 ps-10 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-11 w-full rounded-xl border bg-muted/50 py-2 pe-3 ps-10 text-base shadow-[inset_0_1px_2px_color-mix(in_srgb,var(--primary)_6%,transparent)] outline-none transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-muted-foreground/80 hover:border-primary/40 focus-visible:border-primary/50 focus-visible:bg-card focus-visible:shadow-[var(--shadow-card)] focus-visible:ring-2 focus-visible:ring-ring"
       />
       {open && query.trim() !== "" ? (
         <ul
           id={listId}
           role="listbox"
           aria-label={strings.searchLabel}
-          className="absolute inset-x-0 top-full z-50 mt-1 max-h-80 overflow-y-auto rounded-lg border bg-card p-1 shadow-lg"
+          className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-xl border bg-card p-1.5 shadow-[var(--shadow-pop)]"
         >
           {hits.length === 0 ? (
             <li className="px-3 py-2.5 text-sm text-muted-foreground">{strings.searchNoResults}</li>
@@ -485,7 +485,7 @@ function MenuSearch({ groups, strings }: { groups: ShellMenuGroup[]; strings: Sh
                   onMouseEnter={() => setHighlight(i)}
                   onClick={() => go(hit.href)}
                   className={cn(
-                    "flex min-h-11 w-full flex-col items-start justify-center rounded-md px-3 py-1.5 text-start",
+                    "flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-lg px-3 py-1.5 text-start transition-colors duration-150",
                     i === highlight ? "bg-muted" : "",
                   )}
                 >
@@ -582,7 +582,7 @@ export function ShellChrome({
     <>
       <div
         className={cn(
-          "flex items-center gap-3 border-b px-4 py-4",
+          "flex items-center gap-3 border-b bg-[linear-gradient(135deg,color-mix(in_srgb,var(--gradient)_20%,var(--card)),color-mix(in_srgb,var(--primary)_8%,var(--card))_70%)] px-4 py-4 shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--primary)_18%,transparent)]",
           rail && "justify-center px-2 [&_.shell-brand-text]:hidden",
           inDrawer && "pe-14",
         )}
@@ -610,7 +610,7 @@ export function ShellChrome({
       <aside
         data-testid="shell-sidebar"
         className={cn(
-          "sticky top-0 hidden h-dvh shrink-0 flex-col border-e bg-card shadow-[1px_0_12px_rgba(0,0,0,0.04)] motion-safe:transition-[width] md:flex print:hidden",
+          "sticky top-0 hidden h-dvh shrink-0 flex-col border-e bg-card shadow-[8px_0_28px_-18px_color-mix(in_srgb,var(--primary)_45%,transparent)] motion-safe:transition-[width] md:flex print:hidden",
           collapsed ? "w-[76px]" : "w-[264px]",
         )}
       >
@@ -624,14 +624,14 @@ export function ShellChrome({
             type="button"
             aria-label={strings.closeMenu}
             onClick={() => setDrawer(false)}
-            className="absolute inset-0 bg-black/50"
+            className="absolute inset-0 cursor-pointer bg-black/50 backdrop-blur-[2px]"
           />
           <aside
             data-testid="shell-drawer"
             role="dialog"
             aria-modal="true"
             aria-label={strings.menu}
-            className="absolute inset-y-0 start-0 flex w-[284px] max-w-[86vw] flex-col bg-card shadow-xl"
+            className="absolute inset-y-0 start-0 flex w-[284px] max-w-[86vw] flex-col bg-card shadow-[var(--shadow-pop)]"
           >
             <button
               ref={closeButtonRef}
@@ -641,7 +641,7 @@ export function ShellChrome({
                 setDrawer(false);
                 menuButtonRef.current?.focus();
               }}
-              className={cn("absolute end-2 top-3 flex size-11 items-center justify-center rounded-lg hover:bg-muted", focusRing)}
+              className={cn("absolute end-2 top-3 flex size-11 items-center justify-center cursor-pointer rounded-lg transition-colors duration-150 hover:bg-muted", focusRing)}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="m6 6 12 12M18 6 6 18" />
@@ -653,7 +653,7 @@ export function ShellChrome({
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur print:hidden">
+        <header className="sticky top-0 z-30 border-b bg-card/90 shadow-[0_10px_28px_-22px_color-mix(in_srgb,var(--primary)_55%,transparent)] backdrop-blur-md print:hidden">
           <div className="flex min-h-16 flex-wrap items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 md:px-6">
             <button
               ref={menuButtonRef}
@@ -661,7 +661,7 @@ export function ShellChrome({
               aria-label={strings.openMenu}
               aria-expanded={drawer}
               onClick={() => setDrawer(true)}
-              className={cn("flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted md:hidden", focusRing)}
+              className={cn("flex size-11 shrink-0 items-center justify-center cursor-pointer rounded-lg transition-colors duration-150 hover:bg-muted md:hidden", focusRing)}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M4 7h16M4 12h16M4 17h16" />
@@ -672,7 +672,7 @@ export function ShellChrome({
               aria-label={collapsed ? strings.expandSidebar : strings.collapseSidebar}
               aria-expanded={!collapsed}
               onClick={() => setCollapsed((c) => !c)}
-              className={cn("hidden size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted md:flex", focusRing)}
+              className={cn("hidden size-11 shrink-0 items-center justify-center cursor-pointer rounded-lg transition-colors duration-150 hover:bg-muted md:flex", focusRing)}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
@@ -680,7 +680,7 @@ export function ShellChrome({
               </svg>
             </button>
             <div className="min-w-0 flex-1 md:hidden">
-              <p className="truncate text-[15px] font-semibold leading-tight">{title}</p>
+              <p className="truncate text-[15px] font-bold leading-tight tracking-tight">{title}</p>
               <p className="truncate text-xs text-muted-foreground xl:hidden">{userLabel}</p>
             </div>
             <MenuSearch groups={groups} strings={strings} />
@@ -692,7 +692,7 @@ export function ShellChrome({
                     ? `${strings.notifications} (${strings.unread.replace("{count}", String(notifications.badge))})`
                     : strings.notifications
                 }
-                className={cn("relative flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted", focusRing)}
+                className={cn("relative flex size-11 shrink-0 items-center justify-center cursor-pointer rounded-lg transition-colors duration-150 hover:bg-muted", focusRing)}
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z" />
@@ -709,7 +709,7 @@ export function ShellChrome({
               <button type="button" aria-haspopup="menu" aria-expanded={profileOpen} aria-label={userLabel}
                 onClick={() => setProfileOpen((o) => !o)}
                 className={cn("flex min-h-11 items-center gap-2 rounded-full border bg-card py-1 pe-2.5 ps-1 shadow-sm transition hover:bg-muted", focusRing)}>
-                <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-primary bg-[image:var(--primary-gradient)] text-sm font-bold text-primary-foreground ring-2 ring-primary/15">{userInitials}</span>
+                <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-primary bg-[image:var(--primary-gradient)] text-sm font-bold text-primary-foreground shadow-[0_6px_14px_-6px_var(--primary)] ring-2 ring-primary/35">{userInitials}</span>
                 <span className="hidden max-w-[190px] truncate text-sm font-semibold lg:block">{userLabel}</span>
                 <svg aria-hidden="true" viewBox="0 0 24 24" className={cn("size-4 text-muted-foreground transition", profileOpen && "rotate-180")} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
               </button>
@@ -729,8 +729,8 @@ export function ShellChrome({
           </div>
         </header>
 
-        {crumbs.length ? (
-          <nav aria-label={strings.breadcrumb} className="px-4 pt-4 md:px-6 print:hidden">
+        {crumbs.length > 1 ? (
+          <nav aria-label={strings.breadcrumb} className="px-4 pt-3 md:px-6 print:hidden">
             <ol className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {crumbs.map((crumb, i) => (
                 <li key={`${crumb.label}-${i}`} className="flex items-center gap-1.5">

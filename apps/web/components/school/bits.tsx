@@ -43,9 +43,20 @@ export function LoadProblem({ result }: { result: Exclude<SResult<unknown>, { ki
   );
 }
 
-export function Pill({ children, tone = "muted", className }: { children: ReactNode; tone?: "muted" | "good" | "warn"; className?: string }) {
+export function Pill({
+  children,
+  tone = "muted",
+  className,
+  "data-testid": testId,
+}: {
+  children: ReactNode;
+  tone?: "muted" | "good" | "warn";
+  className?: string;
+  "data-testid"?: string;
+}) {
   return (
     <span
+      data-testid={testId}
       className={cn(
         "inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ring-black/5",
         tone === "good" && "bg-success text-success-foreground",

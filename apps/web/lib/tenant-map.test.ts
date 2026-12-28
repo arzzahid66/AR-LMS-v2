@@ -54,6 +54,7 @@ describe("fromPublicTenant", () => {
       { module_key: "lms", enabled: false },
       { module_key: "onlineexams", enabled: false },
       { module_key: "aitutor", enabled: false },
+      { module_key: "website", enabled: false },
     ]);
     expect(shell.feature_flags).toEqual(["dashboard_v2"]);
   });

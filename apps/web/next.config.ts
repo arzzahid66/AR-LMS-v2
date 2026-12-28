@@ -43,6 +43,13 @@ const nextConfig: NextConfig = {
       ...["/admin/tutor", "/teacher/tutor", "/parent/tutor"].map(
         (source) => ({ source, headers: [{ key: "Cache-Control", value: "no-store" }] }),
       ),
+      // School website (Phase 3): the office page carries parent phone
+      // numbers and the public page must never show a stale admissions
+      // window, so no cache stores either (API already no-store; the
+      // service worker never touches these routes).
+      ...["/admin/website", "/school"].map(
+        (source) => ({ source, headers: [{ key: "Cache-Control", value: "no-store" }] }),
+      ),
       {
         source: "/sw.js",
         headers: [

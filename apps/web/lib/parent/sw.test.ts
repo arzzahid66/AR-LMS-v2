@@ -312,6 +312,17 @@ describe("service worker shell (pwa=1)", () => {
       ["/api/v1/parent/children/abc/tutor/ask", { method: "POST" }],
       ["/api/v1/aitutor/my-ask", { method: "POST" }],
       ["/api/v1/aitutor/settings", { method: "PATCH" }],
+      // School website: public page, office inbox (parent phones) and
+      // inquiry sends are network-only, never cached or stored.
+      ["/school", { mode: "navigate" }],
+      ["/admin/website", { mode: "navigate" }],
+      ["/school?_rsc=abc", {}],
+      ["/api/v1/website/public", {}],
+      ["/api/v1/website/inquiries", {}],
+      ["/api/v1/website/settings", {}],
+      ["/school", { method: "POST" }],
+      ["/api/v1/website/public/inquiries", { method: "POST" }],
+      ["/api/v1/website/settings", { method: "PUT" }],
       ["/_next/static/chunk.js", { method: "POST" }],
       ["https://evil.example/_next/static/chunk.js", {}],
       ["/manifest/city-grammar", {}],
