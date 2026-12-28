@@ -18,6 +18,9 @@ import { certificatesEnabled } from "@/lib/certificates/flags";
 import { certificatesHref } from "@/lib/certificates/rules";
 import { syllabusEnabled } from "@/lib/syllabus/flags";
 import { syllabusHref } from "@/lib/syllabus/rules";
+import { chatEnabled } from "@/lib/chat/flags";
+import { chatHref } from "@/lib/chat/rules";
+import { staffUnread } from "@/lib/chat/data";
 import { idcardsEnabled } from "@/lib/idcards/flags";
 import { idcardsHref } from "@/lib/idcards/rules";
 import { examsHref } from "@/lib/exams/rules";
@@ -54,6 +57,7 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
   const attendance = attendanceHref(me.permissions);
   const staffDay = has("staff.view") && enabledModules(school).includes("attendance");
   const dashboard = adminDashboardEnabled(school) && canSeeDashboard(me.permissions);
+  const chatBadge = chatEnabled(school) && chatHref(me.permissions) ? await staffUnread() : 0;
   const menu = [
     // Home and Dashboard are the same landing for office logins: show only one.
     ...(dashboard ? [{ href: "/admin", label: t("nav.dashboard") }] : [{ href: "/home", label: t("nav.home") }]),
@@ -88,6 +92,10 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
     // Syllabus (flag + module): shared office/teacher screen with view/manage.
     ...(syllabusEnabled(school) && syllabusHref(me.permissions)
       ? [{ href: syllabusHref(me.permissions) as string, label: t("nav.syllabus") }]
+      : []),
+    // Messages (flag + module): office inbox, else moderation, else own teacher inbox.
+    ...(chatEnabled(school) && chatHref(me.permissions)
+      ? [{ href: chatHref(me.permissions) as string, label: t("nav.chat"), badge: chatBadge || undefined }]
       : []),
     ...(has("staff.view") ? [{ href: "/admin/staff", label: t("nav.staff") }] : []),
     ...(settingsItems(me.permissions).length > 0 || canManageBranding(me.permissions) ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),

@@ -10,17 +10,17 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import HTTPException
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
 from app.core.tenancy import CurrentTenantDB, PublicTenantDB
 
 
-async def enabled_flags(session: AsyncSession) -> list[str]:
+async def enabled_flags(session: AsyncSession | AsyncConnection) -> list[str]:
     rows = await session.execute(text("SELECT enabled_feature_flags()"))
     return list(rows.scalars())
 
 
-async def is_enabled(session: AsyncSession, key: str) -> bool:
+async def is_enabled(session: AsyncSession | AsyncConnection, key: str) -> bool:
     return key in await enabled_flags(session)
 
 

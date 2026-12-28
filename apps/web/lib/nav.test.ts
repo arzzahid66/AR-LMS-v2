@@ -29,6 +29,16 @@ describe("navFor", () => {
     expect(navFor("parent", ["attendance"], false, ["daily_diary"]).map((i) => i.href)).not.toContain("/parent/diary");
   });
 
+  it("teacher-parent chat needs the module and the flag", () => {
+    const all = ["students", "attendance", "fees", "chat"] as const;
+    expect(navFor("admin", [...all]).map((i) => i.href)).not.toContain("/admin/chat");
+    expect(navFor("admin", [...all], false, ["teacher_parent_chat"]).map((i) => i.href)).toContain("/admin/chat");
+    expect(navFor("teacher", [...all], false, ["teacher_parent_chat"]).map((i) => i.href)).toContain("/teacher/chat");
+    expect(navFor("parent", [...all], false, ["teacher_parent_chat"]).map((i) => i.href)).toContain("/parent/chat");
+    expect(navFor("parent", ["attendance"], false, ["teacher_parent_chat"]).map((i) => i.href)).not.toContain("/parent/chat");
+    expect(navFor("accountant", [...all], false, ["teacher_parent_chat"]).map((i) => i.href)).not.toContain("/admin/chat");
+  });
+
   it("timetable needs the module and the flag", () => {
     const all = ["students", "attendance", "fees", "announcements", "diary", "timetable"] as const;
     expect(navFor("admin", [...all]).map((i) => i.href)).not.toContain("/admin/timetable");

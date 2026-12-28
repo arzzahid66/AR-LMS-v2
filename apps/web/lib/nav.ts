@@ -27,6 +27,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "idcards", labelKey: "nav.idcards", module: "idcards", flag: "id_cards_qr" },
     { section: "certificates", labelKey: "nav.certificates", module: "certificates", flag: "student_certificates" },
     { section: "syllabus", labelKey: "nav.syllabus", module: "syllabus", flag: "class_syllabus" },
+    { section: "chat", labelKey: "nav.chat", module: "chat", flag: "teacher_parent_chat" },
     { section: "settings", labelKey: "nav.settings" },
   ],
   accountant: [
@@ -46,6 +47,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "payslips", labelKey: "nav.myPayslips", module: "payroll", flag: "salaries_expenses" },
     { section: "syllabus", labelKey: "nav.syllabus", module: "syllabus", flag: "class_syllabus" },
     { section: "idcards/scan", labelKey: "nav.gateScan", module: "idcards", flag: "id_cards_qr" },
+    { section: "chat", labelKey: "nav.chat", module: "chat", flag: "teacher_parent_chat" },
   ],
   parent: [
     { section: null, labelKey: "nav.home" },
@@ -58,6 +60,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "exams", labelKey: "nav.exams", module: "exams", flag: "exams_results" },
     { section: "certificates", labelKey: "nav.certificates", module: "certificates", flag: "student_certificates" },
     { section: "syllabus", labelKey: "nav.syllabus", module: "syllabus", flag: "class_syllabus" },
+    { section: "chat", labelKey: "nav.chat", module: "chat", flag: "teacher_parent_chat" },
   ],
 };
 

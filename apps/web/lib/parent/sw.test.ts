@@ -135,6 +135,21 @@ describe("service worker", () => {
     }
   });
 
+  it("shows the generic chat alert and opens that child's messages, nothing else", async () => {
+    const chat = { v: 1, title: "Al Noor School", body: "You have a new message.", url: "/parent/chat?child=0192f0a1-1111-7222-8333-444455556666", tag: "chat-0192f0a1-1111-7222-8333-444455556666" };
+    const w = worker();
+    const [title, options] = await w.push(chat);
+    expect(title).toBe("Al Noor School");
+    expect(options).toMatchObject({ body: "You have a new message.", data: { url: chat.url }, tag: chat.tag, renotify: true });
+    expect((await w.click(chat.url))![0]).toBe(`https://school.test${chat.url}`);
+    // Staff chat URLs and unscoped chat URLs are not this worker's to open.
+    for (const url of ["/teacher/chat", "/admin/chat", "/parent/chat", "/parent/chat?child=abc", "/parent/chat/0192f0a1-1111-7222-8333-444455556666"]) {
+      const [, bad] = await worker().push({ ...chat, url });
+      expect(bad).toMatchObject({ body: "Open the app", data: { url: "/parent" } });
+      expect((await worker().click(url))![0]).toBe("https://school.test/parent");
+    }
+  });
+
   it("carries the school's one-colour badge", async () => {
     const [, options] = await worker().push(PAYLOAD);
     expect(options.badge).toBe("/manifest/al-noor/icon/badge");
@@ -186,7 +201,7 @@ describe("service worker shell (pwa=1)", () => {
     const w = worker([], PWA);
     await w.fire("install", {});
     w.fetchFake.mockRejectedValue(new TypeError("offline"));
-    for (const path of ["/parent", "/parent/fees?child=x", "/"]) {
+    for (const path of ["/parent", "/parent/fees?child=x", "/parent/chat?child=x", "/parent/chat/abc?child=x", "/"]) {
       const res = (await w.fetchEvent(path, { mode: "navigate" })) as FakeResponse;
       expect(res.body).toBe("net:https://school.test/offline?school=al-noor");
     }
@@ -206,6 +221,11 @@ describe("service worker shell (pwa=1)", () => {
       ["/parent?_rsc=abc", {}],
       ["/parent/fees?_rsc=abc", {}],
       ["/api/v1/parent/children", {}],
+      ["/parent/chat?_rsc=abc", {}],
+      ["/api/v1/parent/children/abc/chat/conversations", {}],
+      ["/api/v1/parent/children/abc/chat/conversations/def/messages", {}],
+      ["/api/v1/chat/conversations", {}],
+      ["/parent/chat/abc?child=x", { method: "POST" }],
       ["/parent/fees/pdf?challan=1", {}],
       ["/parent/attendance/leave", { method: "POST" }],
       ["/_next/static/chunk.js", { method: "POST" }],

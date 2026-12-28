@@ -71,6 +71,12 @@ ACADEMICS_TABLES = (
     "online_payment_proofs",
     "syllabus_topics",
     "syllabus_coverage",
+    "chat_settings",
+    "chat_conversations",
+    "chat_messages",
+    "chat_reads",
+    "chat_reports",
+    "chat_notifications",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
 TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
@@ -423,6 +429,47 @@ async def test_academics_tables_are_isolated(
                 "INSERT INTO online_payment_proofs (submission_id, content_type, byte_size,"
                 " sha256, data) VALUES (:s, 'image/png', 3, repeat('a', 64), '\\x89504e')",
                 s=submission,
+            )
+            await q("INSERT INTO chat_settings (quiet_enabled) VALUES (true)")
+            conversation = (
+                await q(
+                    "INSERT INTO chat_conversations (student_id, branch_id, parent_user_id,"
+                    " counterparty_type, staff_id) VALUES (:s, :b, :u, 'teacher', :stf)"
+                    " RETURNING id",
+                    s=st,
+                    b=school.branch_ids[0],
+                    u=school.user_id,
+                    stf=staff,
+                )
+            ).scalar_one()
+            message = (
+                await q(
+                    "INSERT INTO chat_messages (conversation_id, seq, sender_user_id,"
+                    " sender_kind, body) VALUES (:c, 1, :u, 'parent', 'hello') RETURNING id",
+                    c=conversation,
+                    u=school.user_id,
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO chat_reads (conversation_id, user_id, last_read_seq)"
+                " VALUES (:c, :u, 1)",
+                c=conversation,
+                u=school.user_id,
+            )
+            await q(
+                "INSERT INTO chat_reports (conversation_id, message_id, reported_by, reason)"
+                " VALUES (:c, :m, :u, 'please check')",
+                c=conversation,
+                m=message,
+                u=school.user_id,
+            )
+            await q(
+                "INSERT INTO chat_notifications (conversation_id, message_id,"
+                " recipient_user_id, recipient_kind, due_at)"
+                " VALUES (:c, :m, :u, 'parent', now())",
+                c=conversation,
+                m=message,
+                u=school.user_id,
             )
     a, b = two_schools
     for table in ACADEMICS_TABLES:

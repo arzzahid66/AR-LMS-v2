@@ -27,7 +27,7 @@ export function AppShell({
   children,
 }: {
   /** API-mode school area: a menu built from the user's permissions instead of the role menu. */
-  menu?: { href: string; label: string; shortLabel?: string }[];
+  menu?: { href: string; label: string; shortLabel?: string; badge?: number }[];
   /** Carried from the address bar into every menu link (the parent's chosen child). */
   keepParam?: string;
   /** Parent PWA (M5): bottom thumb bar on phones instead of the pill row. Default off = today. */
@@ -84,7 +84,9 @@ export function AppShell({
           className={cn(
             "flex min-w-0 flex-1 flex-col",
             // Nothing hides behind the fixed bottom bar (incl. the home-indicator inset).
-            bottomNav && items.length > 0 && "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0 print:pb-0",
+            bottomNav &&
+              items.length > 0 &&
+              "pb-[calc(4rem+env(safe-area-inset-bottom))] [--fss-bottom-nav:4rem] md:pb-0 md:[--fss-bottom-nav:0px] print:pb-0",
           )}
         >
           <main className="flex-1 p-4 md:p-6">{children}</main>

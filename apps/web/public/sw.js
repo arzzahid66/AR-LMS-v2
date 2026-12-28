@@ -2,6 +2,7 @@
 // pushsubscriptionchange always; the fetch handler and caches exist ONLY when registered
 // with pwa=1 (flag parent_pwa on). Nothing about a child is ever kept on the phone: the
 // shell cache holds the branded offline page, the manifest/icons and hashed static files.
+// Chat is network-only like every parent page: message text is never cached or stored.
 // Registered as /sw.js?o=<school>:<user>&n=<school name>&b=<fallback text>[&s=<slug>&pwa=1]
 // (lib/parent/push.ts builds the one address for both halves).
 
@@ -11,7 +12,7 @@ const slug = owner.split(":")[0];
 const schoolIcon = (name) => (/^[a-z0-9-]+$/.test(slug) ? `/manifest/${slug}/icon/${name}` : undefined);
 const SCHOOL_ICON = schoolIcon("192");
 const SCHOOL_BADGE = schoolIcon("badge"); // Android status bar: a one-colour shape on a clear background
-const CHILD_URL = /^\/parent\/attendance\?child=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CHILD_URL = /^\/parent\/(?:attendance|chat)\?child=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 self.skipWaiting(); // nothing is cached, so a new version can take over at once
 
@@ -38,7 +39,7 @@ self.addEventListener("push", (event) => {
   // A push must always show something (userVisibleOnly), so a bad one shows the school's plain text.
   const title = d ? d.title.slice(0, 120) : params.get("n") || "";
   const options = { body: d ? d.body.slice(0, 300) : params.get("b") || "", icon: iconFor(d && d.icon), badge: SCHOOL_BADGE, data: { url: d ? d.url : "/parent" } };
-  if (d && typeof d.tag === "string" && /^attendance-[0-9a-z-]{1,100}$/i.test(d.tag)) {
+  if (d && typeof d.tag === "string" && /^(?:attendance|chat)-[0-9a-z-]{1,100}$/i.test(d.tag)) {
     options.tag = d.tag;
     options.renotify = true; // a correction replaces the earlier alert and still rings
   }

@@ -105,6 +105,7 @@ async def test_permission_matrix_per_seeded_role(
             "idcards",
             "certificates",
             "syllabus",
+            "chat",
         ):
             await conn.execute(
                 text(

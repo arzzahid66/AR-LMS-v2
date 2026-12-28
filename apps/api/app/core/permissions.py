@@ -20,6 +20,7 @@ MODULE_AREAS = (
     "idcards",
     "certificates",
     "syllabus",
+    "chat",
 )
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
@@ -36,6 +37,9 @@ ACTIONS = ("view", "manage")
 # fees.waive asks for a discount; fees.approve decides one above the limit and sets the limit.
 # idcards.scan is the gate pen: scan only; the card list/scan log stay
 # behind idcards.view (not seeded to teachers: staff numbers/arrival times).
+# chat.moderate is the office safety view: every conversation in branch
+# scope, block/unblock, report queue. chat.view is the teacher's own
+# inbox (send included); chat.manage is the office inbox + settings.
 # payroll.approve decides expenses; payroll.reverse undoes salary money (reverse a
 # payment, cancel an approved expense). Neither is in the accountant's defaults:
 # the person entering money does not approve or reverse it.
@@ -49,6 +53,7 @@ EXTRA_PERMISSIONS = (
     "payroll.approve",
     "payroll.reverse",
     "idcards.scan",
+    "chat.moderate",
 )
 
 PERMISSIONS: tuple[str, ...] = (
@@ -99,6 +104,7 @@ SYSTEM_ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
             "idcards.scan",
             "syllabus.view",
             "syllabus.write",
+            "chat.view",
         ),
     ),
     "parent": ("Parent", ()),

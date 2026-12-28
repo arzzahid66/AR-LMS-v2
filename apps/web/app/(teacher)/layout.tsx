@@ -16,6 +16,8 @@ import { payrollEnabled } from "@/lib/payroll/flags";
 import { idcardsEnabled } from "@/lib/idcards/flags";
 import { canScanCards } from "@/lib/idcards/rules";
 import { syllabusEnabled } from "@/lib/syllabus/flags";
+import { chatEnabled } from "@/lib/chat/flags";
+import { staffUnread } from "@/lib/chat/data";
 import { canViewSyllabus } from "@/lib/syllabus/rules";
 import { offlineEnabled } from "@/lib/roll-call/flags";
 import { can } from "@/lib/school/permissions";
@@ -45,6 +47,7 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
   if (isParentOnly(me.roles)) redirect("/parent");
   if (!can(me.permissions, "attendance.view")) redirect("/home");
   const school = await getCurrentTenant();
+  const chatBadge = chatEnabled(school) && can(me.permissions, "chat.view") ? await staffUnread() : 0;
   const menu = [
     { href: "/home", label: t("nav.home") },
     { href: "/teacher", label: t("nav.attendance") },
@@ -67,6 +70,9 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
     // Syllabus (flag + module): own classes only, narrowed by the API.
     ...(syllabusEnabled(school) && canViewSyllabus(me.permissions)
       ? [{ href: "/teacher/syllabus", label: t("nav.syllabus") }]
+      : []),
+    ...(chatEnabled(school) && can(me.permissions, "chat.view")
+      ? [{ href: "/teacher/chat", label: t("nav.chat"), badge: chatBadge || undefined }]
       : []),
     ...(can(me.permissions, "students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
   ];

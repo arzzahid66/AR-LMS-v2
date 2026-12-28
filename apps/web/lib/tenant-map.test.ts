@@ -48,6 +48,7 @@ describe("fromPublicTenant", () => {
       { module_key: "idcards", enabled: false },
       { module_key: "certificates", enabled: false },
       { module_key: "syllabus", enabled: false },
+      { module_key: "chat", enabled: false },
     ]);
     expect(shell.feature_flags).toEqual(["dashboard_v2"]);
   });

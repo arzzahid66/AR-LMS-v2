@@ -5,7 +5,7 @@ import { DEFAULT_COLORS, DEFAULT_PRIMARY_FOREGROUND as FG, pickColors, safeColor
 import type { ModuleKey, TenantContext } from "@/mocks/tenants";
 
 /** Module keys the web knows about. API keys outside this list are ignored (no menu for them yet). */
-export const MODULE_KEYS: readonly ModuleKey[] = ["students", "attendance", "fees", "announcements", "diary", "timetable", "exams", "payroll", "idcards", "certificates", "syllabus"];
+export const MODULE_KEYS: readonly ModuleKey[] = ["students", "attendance", "fees", "announcements", "diary", "timetable", "exams", "payroll", "idcards", "certificates", "syllabus", "chat"];
 
 /** Platform default theme (owner palette, same values as app/globals.css), used when a school has no branding. */
 export const DEFAULT_PRIMARY = DEFAULT_COLORS.primary_color;

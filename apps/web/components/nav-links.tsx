@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { navActive, navHref } from "@/lib/parent/pwa";
 import { cn } from "@/lib/utils";
 
-type Item = { href: string; label: string; shortLabel?: string };
+type Item = { href: string; label: string; shortLabel?: string; badge?: number };
 
 // Inline stroke icons for the parent bottom bar (no icon library). Keyed by section href;
 // anything unknown gets the "more" dots.
@@ -60,6 +60,12 @@ const ICONS: Record<string, React.ReactNode> = {
     <>
       <circle cx="12" cy="9" r="5.5" />
       <path d="m8.8 13.5-1.8 7 5-2.8 5 2.8-1.8-7" />
+    </>
+  ),
+  "/parent/chat": (
+    <>
+      <path d="M4 5.5h16v11H9l-5 4z" />
+      <path d="M8 9.5h8M8 12.5h5" />
     </>
   ),
   "/parent/syllabus": (
@@ -119,9 +125,10 @@ export function NavLinks({
   }, [pathname, vertical, bottom, items.length]);
 
   if (bottom) {
-    // Nine/ten sections (certificates + syllabus on top of exams) would get 40/36px each at
-    // 360px: under the 44px touch floor, labels clipped. The bar scrolls sideways instead,
-    // each tab ≥68px so "Certificates" stays whole; the active tab is scrolled into view.
+    // Nine to eleven sections (certificates + syllabus + messages on top of exams) would get
+    // 40/36/33px each at 360px: under the 44px touch floor, labels clipped. The bar scrolls
+    // sideways instead, each tab ≥68px so "Certificates" stays whole; the active tab is
+    // scrolled into view, and Messages is ordered early so its badge shows unscrolled.
     const crowded = items.length > 8;
     return (
       <nav
@@ -155,13 +162,21 @@ export function NavLinks({
                 >
                   <span
                     className={cn(
-                      "flex items-center justify-center rounded-full py-0.5 transition-colors",
+                      "relative flex items-center justify-center rounded-full py-0.5 transition-colors",
                       // The 52px active pill would overflow a ~51px seven-tab cell (45px at eight).
                       crowded ? "px-3.5" : items.length > 7 ? "px-1.5" : items.length > 6 ? "px-2.5" : "px-3.5",
                       active ? "bg-primary text-primary-foreground" : "bg-transparent",
                     )}
                   >
                     <BottomIcon href={item.href} />
+                    {item.badge ? (
+                      <span
+                        data-testid="nav-unread-badge"
+                        className="absolute -end-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-danger-foreground ring-2 ring-background"
+                      >
+                        {item.badge > 99 ? "99+" : item.badge}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="max-w-full truncate">{item.shortLabel ?? item.label}</span>
                 </Link>
@@ -190,6 +205,14 @@ export function NavLinks({
                 )}
               >
                 {item.label}
+                {item.badge ? (
+                  <span
+                    data-testid="nav-unread-badge"
+                    className="ms-2 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-danger-foreground"
+                  >
+                    {item.badge > 99 ? "99+" : item.badge}
+                  </span>
+                ) : null}
               </Link>
             </li>
           );

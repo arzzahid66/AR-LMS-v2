@@ -20,6 +20,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.core.db import create_engine
 from app.core.monitoring import init_monitoring
 from app.modules.attendance.alerts import deliver_all, purge_old
+from app.modules.chat.notifications import deliver_all as deliver_chat
 from app.modules.fees.integrity import check_all
 from app.modules.students.imports import purge_expired
 
@@ -72,10 +73,15 @@ async def attendance_alerts(ctx: dict[Any, Any]) -> dict[str, int]:
     return await deliver_all(ctx["engine"])
 
 
+async def chat_notifications(ctx: dict[Any, Any]) -> dict[str, int]:
+    return await deliver_chat(ctx["engine"])
+
+
 class WorkerSettings:
     # cron jobs are unique per scheduled time, so two workers do not both run it
     cron_jobs = [
         cron(attendance_alerts, second={0, 30}, timeout=600, max_tries=1),
+        cron(chat_notifications, second={15, 45}, timeout=600, max_tries=1),
         cron(fee_integrity_check, hour=settings.fee_check_hour, minute=0, timeout=3600),
         cron(student_import_cleanup, hour=settings.fee_check_hour, minute=30, timeout=600),
     ]
