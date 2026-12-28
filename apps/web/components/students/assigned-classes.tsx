@@ -62,7 +62,10 @@ export function AssignedClasses({
       <div className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">{t("acd.assigned.classTeacher")}</h3>
         {classTeacherOf.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("acd.assigned.none")}</p>
+          <p className="text-sm text-muted-foreground">
+            <Pill tone="warn">{t("acd.setup.noTeacher")}</Pill>{" "}
+            {t("acd.assigned.noneClass")}
+          </p>
         ) : (
           <ul className="flex flex-col gap-1.5">
             {classTeacherOf.map((row) => (
@@ -107,8 +110,8 @@ export function AssignedClasses({
                   </select>
                 </FormField>
               </div>
-              <Button type="submit" disabled={ctPending}>
-                {t("acd.assigned.add")}
+              <Button type="submit" disabled={ctPending} className="min-h-11">
+                {t("acd.assigned.assignClass")}
               </Button>
               <FormAlert message={ctState.error} />
               <SavedNote done={ctState.done} />
@@ -124,7 +127,9 @@ export function AssignedClasses({
         ) : (
           <>
             {teaching.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("acd.assigned.none")}</p>
+              <p className="text-sm text-muted-foreground">
+                <Pill tone="warn">{t("acd.setup.noTeacher")}</Pill> {t("acd.assigned.noneSubject")}
+              </p>
             ) : (
               <ul className="flex flex-col gap-1.5">
                 {teaching.map((row) => (
@@ -181,8 +186,8 @@ export function AssignedClasses({
                     </select>
                   </FormField>
                 </div>
-                <Button type="submit" disabled={subPending || sectionSubjects.length === 0}>
-                  {t("acd.assigned.add")}
+                <Button type="submit" disabled={subPending || sectionSubjects.length === 0} className="min-h-11">
+                  {t("acd.assigned.assignSubject")}
                 </Button>
                 <FormAlert message={subState.error} />
                 <SavedNote done={subState.done} />

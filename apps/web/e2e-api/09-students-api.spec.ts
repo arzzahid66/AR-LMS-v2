@@ -48,8 +48,11 @@ test("admin sees the seeded students, classes and staff", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Classes and subjects", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Sections", exact: true }).click();
   await expect(page.getByText("Grade 5 - A").first()).toBeVisible();
+  // Assigned class teacher is a visible chip; picker opens from Change.
+  await expect(page.getByText("Class teacher: Nadia Iqbal").first()).toBeVisible();
+  await page.getByRole("button", { name: /Change class teacher/ }).first().click();
   await expect(page.getByLabel("Class teacher").first()).toHaveValue(/.+/);
-  await expect(page.getByRole("option", { name: "Nadia Iqbal" }).first()).toBeAttached();
+  await expect(page.getByRole("option", { name: /Nadia Iqbal/ }).first()).toBeAttached();
 
   await page.goto("/admin/staff");
   await expect(page.getByText("Nadia Iqbal")).toBeVisible();

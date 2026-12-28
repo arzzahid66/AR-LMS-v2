@@ -109,9 +109,20 @@ export async function ApiStaffPage({ q: rawQ }: { q?: string }) {
                     <ShiftForm staffId={s.id} start={hhmm(s.shift_start)} end={hhmm(s.shift_end)} />
                   </details>
                 ) : null}
-                {manage ? (
-                  <ActionButton action={setStaffStatus} fields={{ staff_id: s.id, status: s.status === "active" ? "inactive" : "active" }} label={s.status === "active" ? t("acd.staff.deactivate") : t("acd.staff.activate")} variant="ghost" confirm />
-                ) : null}
+                <p className="flex flex-wrap items-center gap-2">
+                  {can(me.permissions, "academics.view") && s.status === "active" ? (
+                    <Link
+                      href={profile ? `/admin/staff/${s.id}` : "/admin/academics?tab=teaching"}
+                      aria-label={`${t("acd.staff.assignClasses")}: ${s.name}`}
+                      className={buttonVariants({ variant: "outline" })}
+                    >
+                      {t("acd.staff.assignClasses")} →
+                    </Link>
+                  ) : null}
+                  {manage ? (
+                    <ActionButton action={setStaffStatus} fields={{ staff_id: s.id, status: s.status === "active" ? "inactive" : "active" }} label={s.status === "active" ? t("acd.staff.deactivate") : t("acd.staff.activate")} variant="ghost" confirm />
+                  ) : null}
+                </p>
               </Card>
             </li>
           ))}

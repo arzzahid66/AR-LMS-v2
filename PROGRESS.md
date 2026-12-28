@@ -6,6 +6,13 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Teacher-assign UX fix + principal demo seed (`feature/teacher-assign-ux`)
+- Owner live test root cause: Teachers tab dead-end with `teaching_assignments` flag off, class-teacher assign only a bare Sections dropdown with no visible assigned chip, Classes cards/staff list showed no teacher/assign entry, Assigned-classes links 404 with `staff_profile` off
+- Fix (web only): visible chip "Class teacher: Name" / amber "No teacher assigned" + clear Assign/Change class teacher button in Teachers + Sections tabs (works flag-off; subject part stays flag-gated), Classes card teacher chips + Assign teachers, staff list Assign classes, staff profile Assign buttons/empty chips, plain labels
+- Demo seed `apps/api/scripts/seed_demo_school.py`: API-driven idempotent, school name unchanged; Grade 5/6 + sections, 6 subjects, 3 teachers assigned class+subject, 6 students DEMO-001..006, fees/challans/payment, attendance, diary, timetable, exam+marks published, announcement, parent login demo.parent1; module/flag-off flows SKIP and re-run completes them
+- Tests (isolated `fss_assign_fix` DB, Neon/live untouched): web 70 files/546, tsc/eslint clean, API relevant 25, e2e-api 62 full owner flow 3 passed, 09+11+45+60 passed, principal demo walkthrough 13 screens PASS; screenshots teacher-assign-fix/ + demo-flow/
+- Next coordinator: merge/deploy, enable demo modules/flags for test school only, run seed script (handoff `docs/handoffs/teacher-assign-ux-demo.md`), hand Abdul admin + demo.parent1 temp password; not merged/pushed
+
 ### 2026-12-28: Owner feedback build merged + deployed (`develop`)
 - Professional left sidebar nested groups + top bar/breadcrumbs school portal + Super Admin, password eye every field, academics tabs Classes/Sections/Subjects/Teachers + guided stepper, Teachers nav, Staff easy-open + Assigned classes, school domains (Super Admin Settings dynamic base/pattern/custom verify, auto subdomain, custom host resolution, ?school= preserved)
 - Pipeline frontend->pwa PASS->security SEND BACK S1-S6->fix->security PASS->QA READY (API 584, web 543, mock e2e 100, e2e-api 31); merged develop pushed `b3467a7`, Neon 0045 applied (base unset, custom switch off), live verified health/db + domains settings 401 + logins 200; test-school admin password reset easy for owner retest

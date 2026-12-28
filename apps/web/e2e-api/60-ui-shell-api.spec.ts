@@ -346,7 +346,7 @@ test("staff easy-open + Assigned classes add/remove (class teacher + subject)", 
   await page.getByLabel("Make class teacher of a section").selectOption(sectionId);
   await page
     .locator("form", { has: page.getByLabel("Make class teacher of a section") })
-    .getByRole("button", { name: "Add", exact: true })
+    .getByRole("button", { name: "Assign class teacher", exact: true })
     .click();
   await expect(page.locator("main")).toContainText(`${CLASS} - QA`, { timeout: 30_000 });
 
@@ -355,7 +355,7 @@ test("staff easy-open + Assigned classes add/remove (class teacher + subject)", 
   await page.getByLabel("Subject", { exact: true }).selectOption(subjectId);
   await page
     .locator("form", { has: page.getByLabel("Subject", { exact: true }) })
-    .getByRole("button", { name: "Add", exact: true })
+    .getByRole("button", { name: "Assign subject teacher", exact: true })
     .click();
   await expect(page.locator("main")).toContainText(`${SUBJECT} · ${CLASS} - QA`, {
     timeout: 30_000,

@@ -135,15 +135,21 @@ test("admin adds a section, sets the class teacher, adds a staff member", async 
   const row = page.locator("li").filter({ hasText: SEC });
   await expect(row).toBeVisible({ timeout: 15_000 });
 
-  await row.getByLabel("Class teacher").selectOption({ label: "Farhan Siddiqui" });
-  await row.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(row.getByText("No teacher assigned")).toBeVisible();
+  await row.getByRole("button", { name: /Assign class teacher/ }).click();
+  const farhan = await row
+    .getByLabel("Class teacher")
+    .locator("option", { hasText: "Farhan Siddiqui" })
+    .getAttribute("value");
+  await row.getByLabel("Class teacher").selectOption(farhan!);
+  await row.getByRole("button", { name: "Save class teacher" }).click();
   await expect(row.getByText("Saved.")).toBeVisible({ timeout: 15_000 });
-  await expect(row.getByLabel("Class teacher").locator("option:checked")).toHaveText("Farhan Siddiqui"); // before any reload
+  await expect(row.getByText("Class teacher: Farhan Siddiqui")).toBeVisible(); // chip, before any reload
   const h = await login(request, "al-noor", "admin");
   const section = async () => (await get(request, h, "/classes") as Json[]).flatMap((c) => c.sections).find((s: Json) => s.name === SEC);
   expect((await section())?.class_teacher_name).toBe("Farhan Siddiqui");
   await page.reload();
-  await expect(row.getByLabel("Class teacher").locator("option:checked")).toHaveText("Farhan Siddiqui");
+  await expect(row.getByText("Class teacher: Farhan Siddiqui")).toBeVisible();
   expect(await noSideScroll(page)).toBe(true);
 
   // an empty section can be deleted again (two taps), which also keeps the dev data clean

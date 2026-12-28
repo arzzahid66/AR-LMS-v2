@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import Link from "next/link";
 import { FormAlert } from "@/components/auth/form-bits";
 import { Pill } from "@/components/school/bits";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,12 @@ export function SubjectTeachers({
         ) : null}
       </div>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("acd.teach.noSubjects")}</p>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {t("acd.teach.noSubjects")}
+          <Link href="/admin/academics?tab=subjects" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+            {t("acd.setup.goSubjects")} →
+          </Link>
+        </p>
       ) : (
         <ul className="flex flex-col gap-1.5">
           {rows.map((row) => (
@@ -55,7 +61,12 @@ export function SubjectTeachers({
       )}
       {manage && rows.length > 0 && pickerUnavailable ? <p className="text-sm text-muted-foreground">{t("acd.teach.noPicker")}</p> : null}
       {manage && rows.length > 0 && !pickerUnavailable && teachers.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("acd.teach.noStaff")}</p>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {t("acd.teach.noStaff")}
+          <Link href="/admin/staff/new" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+            {t("acd.staff.add")} →
+          </Link>
+        </p>
       ) : null}
     </div>
   );

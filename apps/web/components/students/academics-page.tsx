@@ -11,7 +11,7 @@ import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { branchChoices, can } from "@/lib/school/permissions";
 import { deleteClass, deleteSection, deleteSubject } from "@/lib/students/actions";
-import { teachingAssignmentsEnabled } from "@/lib/students/flags";
+import { staffProfileEnabled, teachingAssignmentsEnabled } from "@/lib/students/flags";
 import { sectionSubjectRows } from "@/lib/students/teaching";
 import { getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
@@ -31,13 +31,12 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
   const me = await settingsUser("/admin/academics");
   if (!can(me.permissions, "academics.view")) return <NoAccess />;
   const manage = can(me.permissions, "academics.manage");
-  const teaching = teachingAssignmentsEnabled(await getCurrentTenant());
-  const [classes, subjects, staff, branches, assignments, sessions] = await Promise.all([
+  const tenant = await getCurrentTenant();
+  const teaching = teachingAssignmentsEnabled(tenant);
+  const staffProfile = staffProfileEnabled(tenant);
+  const [classes, subjects, branches, assignments, sessions] = await Promise.all([
     scall((c) => c.GET("/api/v1/students/classes", { cache: "no-store", signal: signal() })),
     scall((c) => c.GET("/api/v1/students/subjects", { cache: "no-store", signal: signal() })),
-    manage && can(me.permissions, "staff.view")
-      ? scall((c) => c.GET("/api/v1/students/staff", { params: { query: { status: "active", page_size: 200 } }, cache: "no-store", signal: signal() }))
-      : null,
     manage && can(me.permissions, "branches.view") ? scall((c) => c.GET("/api/v1/branches", { cache: "no-store", signal: signal() })) : null,
     teaching ? scall((c) => c.GET("/api/v1/students/teaching-assignments", { cache: "no-store", signal: signal() })) : null,
     can(me.permissions, "sessions.view") ? scall((c) => c.GET("/api/v1/academic-sessions", { cache: "no-store", signal: signal() })) : null,
@@ -45,11 +44,10 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
   if (classes.kind !== "ok") return <LoadProblem result={classes} />;
   if (subjects.kind !== "ok") return <LoadProblem result={subjects} />;
   if (assignments && assignments.kind !== "ok") return <LoadProblem result={assignments} />;
-  const staffList = staff?.kind === "ok" ? staff.data.items : [];
-  // Subject-teacher picker: active staff of the section's own branch only, fetched per
+  // Teacher picker (class + subject): active staff of the section's own branch only, fetched per
   // branch so a big school never truncates one branch behind another's 200 rows.
   const pickerByBranch = new Map<string, { id: string; name: string }[]>();
-  if (teaching && manage && can(me.permissions, "staff.view")) {
+  if (manage && can(me.permissions, "staff.view")) {
     const branchIds = [...new Set(classes.data.map((c) => c.branch_id))];
     const lists = await Promise.all(
       branchIds.map((branch_id) =>
@@ -188,10 +186,31 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
                         {t(c.subject_ids.length === 1 ? "acd.setup.subjectsCountOne" : "acd.setup.subjectsCount", { count: String(c.subject_ids.length) })}
                       </Pill>
                     </p>
+                    {c.sections.length > 0 ? (
+                      <ul className="flex flex-wrap gap-1.5" aria-label={t("acd.setup.classTeacher")}>
+                        {c.sections.map((s) => (
+                          <li key={s.id}>
+                            <Pill tone={s.class_teacher_name ? "good" : "warn"} className="min-w-0 shrink whitespace-normal break-words">
+                              <bdi>
+                                {t("acd.setup.sectionTeacherChip", {
+                                  section: `${c.name} - ${s.name}`,
+                                  name: s.class_teacher_name ?? t("acd.setup.noTeacher"),
+                                })}
+                              </bdi>
+                            </Pill>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                     <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
                       <Link href={`/admin/academics?tab=sections&class=${c.id}`} className={buttonVariants()}>
                         {t("acd.setup.openSections")} →
                       </Link>
+                      {c.sections.length > 0 ? (
+                        <Link href={`/admin/academics?tab=teaching&class=${c.id}`} className={buttonVariants({ variant: "outline" })}>
+                          {t("acd.setup.assignTeachers")} →
+                        </Link>
+                      ) : null}
                       {manage && c.sections.length === 0 ? (
                         <ActionButton action={deleteClass} fields={{ class_id: c.id }} label={t("acd.setup.deleteClass")} variant="ghost" confirm />
                       ) : null}
@@ -249,23 +268,22 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
                               : t(s.student_count === 1 ? "acd.setup.studentsOne" : "acd.setup.students", { count: String(s.student_count) })}
                           </Pill>
                         </div>
-                        {manage && staffList.length > 0 ? (
-                          <ClassTeacherForm
-                            sectionId={s.id}
-                            teachers={staffList.filter((x) => x.branch_id === c.branch_id).map((x) => ({ id: x.id, name: x.name }))}
-                            current={s.class_teacher_id}
-                            currentName={s.class_teacher_name}
-                          />
-                        ) : (
-                          <p className="text-sm text-muted-foreground">
-                            {t("acd.setup.classTeacher")}: {s.class_teacher_name ?? t("acd.setup.noTeacher")}
-                          </p>
-                        )}
+                        <ClassTeacherForm
+                          sectionId={s.id}
+                          sectionLabel={`${c.name} - ${s.name}`}
+                          teachers={pickerByBranch.get(c.branch_id) ?? []}
+                          current={s.class_teacher_id}
+                          currentName={s.class_teacher_name}
+                          manage={manage && can(me.permissions, "staff.view")}
+                        />
+                        {manage && !can(me.permissions, "staff.view") ? (
+                          <p className="text-sm text-muted-foreground">{t("acd.teach.noPicker")}</p>
+                        ) : null}
                         <p className="flex flex-wrap gap-2">
-                          <Link href="/admin/academics?tab=teaching" className={buttonVariants({ variant: "outline" })}>
-                            {t("acd.setup.tab.teaching")} →
+                          <Link href={`/admin/academics?tab=teaching&class=${c.id}`} className={buttonVariants({ variant: "outline" })}>
+                            {t("acd.setup.assignTeachers")} →
                           </Link>
-                          {s.class_teacher_id && can(me.permissions, "staff.view") ? (
+                          {s.class_teacher_id && staffProfile && can(me.permissions, "staff.view") ? (
                             <Link href={`/admin/staff/${s.class_teacher_id}`} className={buttonVariants({ variant: "ghost" })}>
                               {t("acd.assigned.title")} →
                             </Link>
@@ -333,14 +351,24 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
       {tab === "teaching" ? (
         <section aria-label={t("acd.setup.tab.teaching")} className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">{t("acd.setup.teachingIntro")}</p>
+          {classes.data.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5" aria-label={t("acd.setup.allClasses")}>
+              <FilterChip href="/admin/academics?tab=teaching" active={!classId} label={t("acd.setup.allClasses")} />
+              {classes.data.map((c) => (
+                <FilterChip key={c.id} href={`/admin/academics?tab=teaching&class=${c.id}`} active={classId === c.id} label={c.name} />
+              ))}
+            </div>
+          ) : null}
           {!teaching ? (
-            <EmptyState text={t("acd.setup.teachingOff")} href="/admin/academics?tab=sections" linkLabel={t("acd.setup.goSections")} />
-          ) : allSections.length === 0 ? (
+            <p className="rounded-lg border border-dashed bg-card px-4 py-3 text-sm text-muted-foreground">{t("acd.setup.teachingOff")}</p>
+          ) : null}
+          {allSections.length === 0 ? (
             <EmptyState text={t("acd.setup.noSectionsNext")} href="/admin/academics?tab=sections" linkLabel={t("acd.setup.goSections")} />
           ) : (
-            classes.data.map((c) => (
+            shownClasses.map((c) => (
               <Card key={c.id} className="flex flex-col gap-3">
                 <CardTitle>{c.name}</CardTitle>
+                {c.sections.length === 0 ? <p className="text-sm text-muted-foreground">{t("acd.setup.noSections")}</p> : null}
                 <ul className="flex flex-col gap-2">
                   {c.sections.map((s) => (
                     <li key={s.id} className="flex flex-col gap-2 rounded-lg border p-3">
@@ -348,31 +376,40 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
                         <p className="font-semibold">
                           {c.name} - {s.name}
                         </p>
-                        <Link href={`/admin/academics?tab=sections&class=${c.id}`} className={buttonVariants({ variant: "ghost" })}>
-                          {t("acd.setup.tab.sections")} →
-                        </Link>
+                        <Pill tone="good">
+                          {t(s.student_count === 1 ? "acd.setup.studentsOne" : "acd.setup.students", { count: String(s.student_count) })}
+                        </Pill>
                       </div>
-                      <p className="text-sm text-muted-foreground">
-                        {t("acd.setup.classTeacher")}: {s.class_teacher_name ?? t("acd.setup.noTeacher")}
-                        {s.class_teacher_id && can(me.permissions, "staff.view") ? (
-                          <>
-                            {" · "}
-                            <Link href={`/admin/staff/${s.class_teacher_id}`} className="inline-flex min-h-8 items-center underline underline-offset-4">
-                              {t("acd.assigned.title")}
-                            </Link>
-                          </>
-                        ) : null}
-                      </p>
-                      <SubjectTeachers
+                      <ClassTeacherForm
                         sectionId={s.id}
-                        rows={sectionSubjectRows(
-                          c.subject_ids.flatMap((id) => (subjectName.has(id) ? [{ id, name: subjectName.get(id)! }] : [])),
-                          assignmentRows.filter((a) => a.section_id === s.id),
-                        )}
+                        sectionLabel={`${c.name} - ${s.name}`}
                         teachers={pickerByBranch.get(c.branch_id) ?? []}
-                        manage={manage}
-                        pickerUnavailable={manage && !can(me.permissions, "staff.view")}
+                        current={s.class_teacher_id}
+                        currentName={s.class_teacher_name}
+                        manage={manage && can(me.permissions, "staff.view")}
                       />
+                      {manage && !can(me.permissions, "staff.view") ? (
+                        <p className="text-sm text-muted-foreground">{t("acd.teach.noPicker")}</p>
+                      ) : null}
+                      {s.class_teacher_id && staffProfile && can(me.permissions, "staff.view") ? (
+                        <p>
+                          <Link href={`/admin/staff/${s.class_teacher_id}`} className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
+                            {t("acd.assigned.title")} →
+                          </Link>
+                        </p>
+                      ) : null}
+                      {teaching ? (
+                        <SubjectTeachers
+                          sectionId={s.id}
+                          rows={sectionSubjectRows(
+                            c.subject_ids.flatMap((id) => (subjectName.has(id) ? [{ id, name: subjectName.get(id)! }] : [])),
+                            assignmentRows.filter((a) => a.section_id === s.id),
+                          )}
+                          teachers={pickerByBranch.get(c.branch_id) ?? []}
+                          manage={manage}
+                          pickerUnavailable={manage && !can(me.permissions, "staff.view")}
+                        />
+                      ) : null}
                     </li>
                   ))}
                 </ul>

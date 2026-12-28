@@ -132,12 +132,12 @@ test("flag off: academics unchanged, no My classes page or link", async ({ page 
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
-test("flag on: office assigns a subject teacher; the other subject stays Not assigned", async ({ page }) => {
+test("flag on: office assigns a subject teacher; the other subject stays unassigned", async ({ page }) => {
   flag("teaching_assignments", true);
   await signIn(page, "principal", PW);
   await page.goto("/admin/academics?tab=teaching");
   await expect(row(page)).toContainText(SUB1);
-  await expect(row(page)).toContainText("Not assigned");
+  await expect(row(page)).toContainText("No teacher assigned");
   await row(page).getByRole("button", { name: "Assign teacher" }).click();
   await page.getByLabel(`Teacher for ${SUB1}`).selectOption(staff1);
   await row(page).getByRole("button", { name: "Save teacher" }).click();
@@ -189,7 +189,7 @@ test("office removes the teacher (confirm first); flag off hides everything agai
   await row(page).getByRole("button", { name: "Remove" }).click();
   await expect(row(page).getByRole("alert")).toContainText(`Remove ${NAME2} as the ${SUB1} teacher?`);
   await row(page).getByRole("button", { name: "Yes, do it" }).click();
-  await expect(row(page)).toContainText("Not assigned");
+  await expect(row(page)).toContainText("No teacher assigned");
   await noSideScroll(page);
 
   flag("teaching_assignments", false);

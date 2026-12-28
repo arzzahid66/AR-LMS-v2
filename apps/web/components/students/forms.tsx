@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { SavedNote } from "@/components/school/action-button";
+import { Pill } from "@/components/school/bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
@@ -159,18 +161,101 @@ export function ClassSubjectsForm({ classId, subjects, chosen }: { classId: stri
   );
 }
 
-export function ClassTeacherForm({ sectionId, teachers, current, currentName }: { sectionId: string; teachers: Option[]; current: string | null; currentName?: string | null }) {
+/**
+ * Assign the class teacher of one section (owner live test 2026-12-28: the old
+ * bare dropdown was not found, and who was assigned was not visible). Always
+ * shows a chip — "Class teacher: Name" or "No teacher assigned" — with one
+ * clear Assign/Change button that opens the picker. Used in the Teachers tab
+ * and the Sections tab; same API and permissions as before.
+ */
+export function ClassTeacherForm({
+  sectionId,
+  sectionLabel,
+  teachers,
+  current,
+  currentName,
+  manage = true,
+}: {
+  sectionId: string;
+  /** e.g. "Grade 5 - A", names the button for screen readers when many sections are listed. */
+  sectionLabel?: string;
+  teachers: Option[];
+  current: string | null;
+  currentName?: string | null;
+  manage?: boolean;
+}) {
   const t = getT();
   const [state, formAction, pending] = useActionState(setClassTeacher, initialAuthState);
+  const [open, setOpen] = useState(false);
+  const [seenDone, setSeenDone] = useState(false);
+  // Close the picker once the save lands (adjust state during render, React docs pattern).
+  if (state.done && !seenDone) {
+    setSeenDone(true);
+    setOpen(false);
+  }
+  if (!state.done && seenDone) setSeenDone(false);
   const options = classTeacherOptions(teachers, current, currentName);
+  const assignedName = current ? (currentName ?? options.find((o) => o.id === current)?.name ?? null) : null;
+  const buttonLabel = assignedName ? t("acd.setup.changeClassTeacher") : t("acd.setup.assignClassTeacher");
   return (
-    <form action={formAction} className="flex flex-col gap-2">
-      <FormAlert message={state.error} />
-      <input type="hidden" name="section_id" value={sectionId} />
-      <Select id={`ct-${sectionId}`} name="staff_id" label={t("acd.setup.classTeacher")} options={options} value={state.values?.staff_id ?? current ?? ""} blank={t("acd.setup.noTeacher")} />
-      <SavedNote done={state.done} />
-      <Submit pending={pending} label={t("acd.setup.saveTeacher")} busy={t("sch.saving")} />
-    </form>
+    <div className="flex flex-col gap-2" data-testid={`class-teacher-${sectionId}`}>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="text-sm font-semibold">{t("acd.setup.classTeacher")}</span>
+        {assignedName ? (
+          <Pill tone="good" className="min-w-0 shrink whitespace-normal break-words">
+            ✓ <bdi>{t("acd.setup.classTeacherChip", { name: assignedName })}</bdi>
+          </Pill>
+        ) : (
+          <Pill tone="warn" className="min-w-0 shrink whitespace-normal break-words">
+            {t("acd.setup.noTeacher")}
+          </Pill>
+        )}
+        {manage && !open ? (
+          <Button
+            type="button"
+            variant={assignedName ? "outline" : "default"}
+            className="ms-auto min-h-11 px-3"
+            aria-label={sectionLabel ? `${buttonLabel}: ${sectionLabel}` : buttonLabel}
+            onClick={() => setOpen(true)}
+          >
+            {buttonLabel}
+          </Button>
+        ) : null}
+      </div>
+      <SavedNote done={state.done && !open} />
+      {manage && open ? (
+        teachers.length === 0 && !current ? (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {t("acd.setup.noStaffToAssign")}
+            <Link href="/admin/staff/new" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+              {t("acd.staff.add")} →
+            </Link>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+              {t("acd.teach.cancel")}
+            </Button>
+          </p>
+        ) : (
+          <form action={formAction} className="flex flex-col gap-2 rounded-lg bg-muted/50 p-3">
+            <FormAlert message={state.error} />
+            <input type="hidden" name="section_id" value={sectionId} />
+            <Select
+              id={`ct-${sectionId}`}
+              name="staff_id"
+              label={t("acd.setup.classTeacher")}
+              options={options}
+              value={state.values?.staff_id ?? current ?? ""}
+              blank={assignedName ? t("acd.setup.removeClassTeacher") : t("acd.setup.chooseTeacher")}
+            />
+            <span className="flex flex-wrap gap-2">
+              <Submit pending={pending} label={t("acd.setup.saveTeacher")} busy={t("sch.saving")} />
+              <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
+                {t("acd.teach.cancel")}
+              </Button>
+            </span>
+          </form>
+        )
+      ) : null}
+    </div>
   );
 }
 
