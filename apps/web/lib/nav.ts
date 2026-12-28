@@ -18,6 +18,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "students", labelKey: "nav.students", module: "students" },
     { section: "attendance", labelKey: "nav.attendance", module: "attendance" },
     { section: "fees", labelKey: "nav.fees", module: "fees" },
+    { section: "fees/online", labelKey: "nav.onlineFees", module: "fees", flag: "online_fees" },
     { section: "announcements", labelKey: "nav.announcements", module: "announcements", flag: "announcements" },
     { section: "diary", labelKey: "nav.diary", module: "diary", flag: "daily_diary" },
     { section: "timetable", labelKey: "nav.timetable", module: "timetable", flag: "timetable" },
@@ -31,6 +32,7 @@ const NAV: Record<Role, NavEntry[]> = {
   accountant: [
     { section: null, labelKey: "nav.dashboard" },
     { section: "fees", labelKey: "nav.fees", module: "fees" },
+    { section: "fees/online", labelKey: "nav.onlineFees", module: "fees", flag: "online_fees" },
     { section: "payroll", labelKey: "nav.payroll", module: "payroll", flag: "salaries_expenses" },
     { section: "students", labelKey: "nav.students", module: "students" },
   ],
@@ -49,6 +51,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: null, labelKey: "nav.home" },
     { section: "attendance", labelKey: "nav.attendance", module: "attendance" },
     { section: "fees", labelKey: "nav.fees", module: "fees" },
+    { section: "fees/online", labelKey: "nav.payOnline", module: "fees", flag: "online_fees" },
     { section: "announcements", labelKey: "nav.announcements", module: "announcements", flag: "announcements" },
     { section: "diary", labelKey: "nav.diary", module: "diary", flag: "daily_diary" },
     { section: "timetable", labelKey: "nav.timetable", module: "timetable", flag: "timetable" },

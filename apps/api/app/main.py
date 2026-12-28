@@ -121,6 +121,15 @@ for module, parent_router in (
         responses={**TENANT_ERRORS, **UNAUTHORIZED},
     )
 
+# Online-fee payment claims ride the fees module + parent portal gating;
+# the online_fees flag itself is required inside the router.
+app.include_router(
+    fees.parent_online_router,
+    prefix="/api/v1/parent",
+    dependencies=[Depends(require_module(fees.module.key)), Depends(require_flag(PARENT_FLAG))],
+    responses={**TENANT_ERRORS, **UNAUTHORIZED},
+)
+
 # Public certificate QR verification: no login, on the school's own host,
 # behind the same module + flag (public guard variants).
 app.include_router(

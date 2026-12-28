@@ -17,6 +17,7 @@ from app.modules.fees import (
     challans,
     discounts,
     integrity,
+    online,
     parent,
     payments,
     pdf,
@@ -39,7 +40,10 @@ router.include_router(payments.router)
 router.include_router(discounts.router)
 router.include_router(reports.router)
 router.include_router(integrity.router)
+router.include_router(online.office_router)  # flag online_fees, inside fees
 
 module = Module(key="fees", router=router)
 # The parent's own view of this module's data: mounted by app.main at /api/v1/parent.
 parent_router = parent.router
+# Online-fee claims: same module/parent gating, own router (body read first).
+parent_online_router = online.parent_router

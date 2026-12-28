@@ -66,6 +66,9 @@ ACADEMICS_TABLES = (
     "qr_scan_log",
     "certificate_templates",
     "issued_certificates",
+    "online_payment_accounts",
+    "online_payment_submissions",
+    "online_payment_proofs",
     "syllabus_topics",
     "syllabus_coverage",
 )
@@ -380,6 +383,46 @@ async def test_academics_tables_are_isolated(
                 tpl=template,
                 s=st,
                 b=school.branch_ids[0],
+            )
+            await q(
+                "INSERT INTO online_payment_accounts (method, account_title, account_number)"
+                " VALUES ('jazzcash', 'School', '03001234567')"
+            )
+            head = (
+                await q("INSERT INTO fee_heads (name) VALUES ('Tuition') RETURNING id")
+            ).scalar_one()
+            challan = (
+                await q(
+                    "INSERT INTO fee_challans (challan_no, student_id, session_id, section_id,"
+                    " period, issue_date, due_date, total_minor)"
+                    " SELECT 'CH-1', :s, id, :sec, '2026-12', current_date, current_date, 100000"
+                    " FROM academic_sessions RETURNING id",
+                    s=st,
+                    sec=sec,
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO fee_challan_items (challan_id, fee_head_id, description,"
+                " amount_minor) VALUES (:c, :h, 'Tuition', 100000)",
+                c=challan,
+                h=head,
+            )
+            submission = (
+                await q(
+                    "INSERT INTO online_payment_submissions (student_id, challan_id, branch_id,"
+                    " submitted_by, method, amount_minor, reference, paid_on, idempotency_key)"
+                    " VALUES (:s, :c, :b, :u, 'jazzcash', 100000, 'TXN-1', current_date,"
+                    " gen_random_uuid()) RETURNING id",
+                    s=st,
+                    c=challan,
+                    b=school.branch_ids[0],
+                    u=school.user_id,
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO online_payment_proofs (submission_id, content_type, byte_size,"
+                " sha256, data) VALUES (:s, 'image/png', 3, repeat('a', 64), '\\x89504e')",
+                s=submission,
             )
     a, b = two_schools
     for table in ACADEMICS_TABLES:

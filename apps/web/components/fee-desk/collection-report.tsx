@@ -137,7 +137,7 @@ export async function CollectionReportPage({ params }: { params: CollectionParam
           ) : (
             <>
               <Groups title={t("rep.coll.byDay")} items={data.by_day.map((d) => ({ key: d.date, label: formatDate(d.date), sum: d }))} />
-              <Groups title={t("rep.coll.byMethod")} items={data.by_method.map((m) => ({ key: m.method, label: t(m.method === "cash" ? "fd.method.cash" : "fd.method.bank"), sum: m }))} />
+              <Groups title={t("rep.coll.byMethod")} items={data.by_method.map((m) => ({ key: m.method, label: t(`fd.method.${m.method}` as "fd.method.cash"), sum: m }))} />
               <Groups title={t("rep.coll.byCashier")} items={data.by_cashier.map((c) => ({ key: c.cashier_id, label: c.cashier_name, sum: c }))} />
               <Lines data={data} filters={filters} />
             </>
@@ -176,7 +176,7 @@ function Lines({ data, filters }: { data: components["schemas"]["CollectionRepor
                 {l.student_name} · {l.admission_no}
               </span>
               <span className="break-words text-xs text-muted-foreground">
-                {formatDateTime(l.received_at)} · {t(l.method === "cash" ? "fd.method.cash" : "fd.method.bank")}
+                {formatDateTime(l.received_at)} · {t(`fd.method.${l.method}` as "fd.method.cash")}
                 {l.reference ? ` ${l.reference}` : ""} · {l.cashier_name}
               </span>
               {l.reverses_receipt_no ? <span className="break-words text-xs">{t("fees.reversalOf", { receipt: l.reverses_receipt_no, reason: l.reason ?? "" })}</span> : null}

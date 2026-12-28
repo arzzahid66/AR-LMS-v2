@@ -34,7 +34,7 @@ from app.modules.fees.common import (
 
 router = APIRouter(tags=["fees"], responses=ERRORS)
 
-Method = Literal["cash", "bank"]
+Method = Literal["cash", "bank", "jazzcash", "easypaisa"]  # online methods: verified claims
 SEARCH_LIMIT = 20
 
 
@@ -540,7 +540,7 @@ async def get_today_collection(
             text(
                 "SELECT"
                 " coalesce(sum(p.amount_minor) FILTER (WHERE p.method = 'cash'), 0) AS cash,"
-                " coalesce(sum(p.amount_minor) FILTER (WHERE p.method = 'bank'), 0) AS bank,"
+                " coalesce(sum(p.amount_minor) FILTER (WHERE p.method <> 'cash'), 0) AS bank,"
                 " count(*) FILTER (WHERE p.reverses_payment_id IS NULL) AS paid,"
                 " count(p.reverses_payment_id) AS reversed"
                 " FROM payments p JOIN students st ON st.id = p.student_id"

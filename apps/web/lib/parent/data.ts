@@ -91,6 +91,10 @@ export async function requireModule(key: "attendance" | "fees"): Promise<void> {
 }
 
 /** Issued certificates for one child (flag `student_certificates` + module; revoked hidden). */
+/** Online-fee accounts + own payment claims (flag `online_fees` + fees module). */
+export const getOnlineFees = (child: string) =>
+  scall((c) => c.GET("/api/v1/parent/children/{student_id}/online-fees", of(child)));
+
 export const getChildCertificates = (child: string) =>
   scall((c) => c.GET("/api/v1/parent/children/{student_id}/certificates", of(child)));
 
