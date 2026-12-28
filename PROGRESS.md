@@ -6,6 +6,10 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Owner feedback build merged + deployed (`develop`)
+- Professional left sidebar nested groups + top bar/breadcrumbs school portal + Super Admin, password eye every field, academics tabs Classes/Sections/Subjects/Teachers + guided stepper, Teachers nav, Staff easy-open + Assigned classes, school domains (Super Admin Settings dynamic base/pattern/custom verify, auto subdomain, custom host resolution, ?school= preserved)
+- Pipeline frontend->pwa PASS->security SEND BACK S1-S6->fix->security PASS->QA READY (API 584, web 543, mock e2e 100, e2e-api 31); merged develop pushed `b3467a7`, Neon 0045 applied (base unset, custom switch off), live verified health/db + domains settings 401 + logins 200; test-school admin password reset easy for owner retest
+
 ### 2026-12-28: Combined shell+domains QA READY FOR OWNER (`feature/phase2-school-domains-ui`)
 - Full gate on isolated `fss_qa_shell_domains` DB (portable Postgres 5433, migration 0045 fresh + downgrade/upgrade, Neon untouched): API 584 passed, web unit 69 files/543, tsc/eslint clean, mock e2e 100 passed/3 skipped, e2e-api 09+11+45+60+61 31 passed (new API-mode specs 60 shell/eye/academics/staff + 61 domains/settings/custom-host with stubbed DNS)
 - Verified: nested sidebar/active/collapse/drawer, topbar search/bell/breadcrumbs, Super Admin shell, password eye all fields, academics tabs/stepper/Add/class→sections, Teachers nav, staff View + Assigned classes add/remove, domains base/pattern/example/backfill, auto subdomain, custom pending TXT/verify/activate, duplicate/reserved blocked, ?school= unchanged + cannot switch on school domain, custom/platform host resolution + manifest, flag/permission gating; screenshots ui-shell 01-17 + domains 01-05 desktop/360 visually verified
