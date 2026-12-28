@@ -201,7 +201,7 @@ describe("service worker shell (pwa=1)", () => {
     const w = worker([], PWA);
     await w.fire("install", {});
     w.fetchFake.mockRejectedValue(new TypeError("offline"));
-    for (const path of ["/parent", "/parent/fees?child=x", "/parent/chat?child=x", "/parent/chat/abc?child=x", "/parent/namaz?child=x", "/parent/lessons?child=x", "/"]) {
+    for (const path of ["/parent", "/parent/fees?child=x", "/parent/chat?child=x", "/parent/chat/abc?child=x", "/parent/namaz?child=x", "/parent/lessons?child=x", "/parent/quizzes?child=x", "/"]) {
       const res = (await w.fetchEvent(path, { mode: "navigate" })) as FakeResponse;
       expect(res.body).toBe("net:https://school.test/offline?school=al-noor");
     }
@@ -269,6 +269,24 @@ describe("service worker shell (pwa=1)", () => {
       ["/api/v1/parent/children/abc/lessons", {}],
       ["/admin/lessons", { method: "POST" }],
       ["/api/v1/lms/lessons/abc/publish", { method: "POST" }],
+      // Online quizzes: staff drafts/results and a child's questions, saved
+      // answers and score are network-only — staff navigations, RSC payloads,
+      // API reads and every write (start/save/submit) stay untouched
+      // (offline parent navigation gets the offline page, tested above).
+      ["/admin/quizzes", { mode: "navigate" }],
+      ["/teacher/quizzes", { mode: "navigate" }],
+      ["/admin/quizzes/abc", { mode: "navigate" }],
+      ["/admin/quizzes?_rsc=abc", {}],
+      ["/teacher/quizzes/abc?_rsc=abc", {}],
+      ["/parent/quizzes?child=x&quiz=y&_rsc=abc", {}],
+      ["/api/v1/onlineexams/quizzes", {}],
+      ["/api/v1/onlineexams/quizzes/abc/attempts", {}],
+      ["/api/v1/parent/children/abc/online-quizzes", {}],
+      ["/api/v1/parent/children/abc/online-quizzes/def/attempt", {}],
+      ["/admin/quizzes", { method: "POST" }],
+      ["/api/v1/parent/children/abc/online-quizzes/def/attempt", { method: "POST" }],
+      ["/api/v1/parent/children/abc/online-quizzes/def/attempt/answers", { method: "PUT" }],
+      ["/api/v1/parent/children/abc/online-quizzes/def/attempt/submit", { method: "POST" }],
       ["/_next/static/chunk.js", { method: "POST" }],
       ["https://evil.example/_next/static/chunk.js", {}],
       ["/manifest/city-grammar", {}],

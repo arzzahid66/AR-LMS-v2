@@ -29,6 +29,13 @@ const nextConfig: NextConfig = {
       ...["/admin/lessons", "/admin/lessons/:path*", "/teacher/lessons", "/teacher/lessons/:path*", "/parent/lessons"].map(
         (source) => ({ source, headers: [{ key: "Cache-Control", value: "no-store" }] }),
       ),
+      // Online quizzes (Phase 3): staff pages carry draft quizzes and
+      // results, the parent page carries one child's questions, saved
+      // answers and score, so no cache stores them (API already no-store;
+      // the service worker never touches these routes).
+      ...["/admin/quizzes", "/admin/quizzes/:path*", "/teacher/quizzes", "/teacher/quizzes/:path*", "/parent/quizzes"].map(
+        (source) => ({ source, headers: [{ key: "Cache-Control", value: "no-store" }] }),
+      ),
       {
         source: "/sw.js",
         headers: [

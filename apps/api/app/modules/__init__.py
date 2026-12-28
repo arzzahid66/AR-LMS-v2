@@ -15,6 +15,7 @@ from app.modules import (
     idcards,
     lms,
     namaz,
+    onlineexams,
     payroll,
     questionbank,
     students,
@@ -38,4 +39,5 @@ REGISTRY: tuple[Module, ...] = (
     namaz.module,
     questionbank.module,
     lms.module,
+    onlineexams.module,
 )

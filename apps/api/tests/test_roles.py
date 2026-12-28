@@ -110,6 +110,7 @@ async def test_permission_matrix_per_seeded_role(
             "namaz",
             "questionbank",
             "lms",
+            "onlineexams",
         ):
             await conn.execute(
                 text(

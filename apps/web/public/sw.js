@@ -7,6 +7,10 @@
 // Question bank is staff-only and network-only too: correct/model answers and
 // papers (print + answer key included) are never cached or stored on the phone;
 // staff navigations are not handled here at all (see the fetch allowlist).
+// Online quizzes likewise: staff drafts/results and a child's questions,
+// saved answers and score are network-only (parent quiz page gets the
+// branded offline page when offline, never a cached attempt; answer
+// saves/submits are writes and are never touched).
 // Lessons likewise: staff drafts and a child's published list are network-only
 // (the parent lessons page gets the branded offline page when offline, never a
 // cached list; video/PDF links are external and never fetched or stored here).

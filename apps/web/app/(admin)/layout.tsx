@@ -22,6 +22,8 @@ import { questionBankEnabled } from "@/lib/questionbank/flags";
 import { questionBankHref } from "@/lib/questionbank/rules";
 import { lmsEnabled } from "@/lib/lms/flags";
 import { lessonsHref } from "@/lib/lms/rules";
+import { onlineExamsEnabled } from "@/lib/onlineexams/flags";
+import { quizzesHref } from "@/lib/onlineexams/rules";
 import { chatEnabled } from "@/lib/chat/flags";
 import { namazEnabled } from "@/lib/namaz/flags";
 import { namazHref } from "@/lib/namaz/rules";
@@ -164,6 +166,10 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
     // Lessons (flag + module): shared office/teacher screen, staff only.
     ...(lmsEnabled(school) && lessonsHref(me.permissions)
       ? [{ href: lessonsHref(me.permissions) as string, label: t("nav.lessons") }]
+      : []),
+    // Online quizzes (flag + module): shared office/teacher screen, staff only.
+    ...(onlineExamsEnabled(school) && quizzesHref(me.permissions)
+      ? [{ href: quizzesHref(me.permissions) as string, label: t("nav.quizzes") }]
       : []),
     // Messages (flag + module): office inbox, else moderation, else own teacher inbox.
     ...(chatEnabled(school) && chatHref(me.permissions)

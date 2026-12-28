@@ -11,6 +11,7 @@ import { timetableEnabled } from "@/lib/timetable/flags";
 import { certificatesEnabled } from "@/lib/certificates/flags";
 import { syllabusEnabled } from "@/lib/syllabus/flags";
 import { lmsEnabled } from "@/lib/lms/flags";
+import { onlineExamsEnabled } from "@/lib/onlineexams/flags";
 import { parentChatEnabled } from "@/lib/chat/flags";
 import { parentNamazEnabled } from "@/lib/namaz/flags";
 import { parentUnread } from "@/lib/chat/data";
@@ -101,6 +102,9 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
           : []),
         ...(lmsEnabled(school)
           ? [{ href: "/parent/lessons", label: t("nav.lessons"), shortLabel: t("nav.lessonsShort") }]
+          : []),
+        ...(onlineExamsEnabled(school)
+          ? [{ href: "/parent/quizzes", label: t("nav.quizzes"), shortLabel: t("nav.quizzesShort") }]
           : []),
         { href: "/parent/more", label: t("pp.more") },
       ];

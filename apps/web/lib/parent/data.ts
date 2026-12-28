@@ -105,3 +105,16 @@ export const getChildSyllabus = (child: string) =>
 /** Published lessons for one child (flag `lms_basics` + module; the API also needs `parent_portal`). */
 export const getChildLessons = (child: string) =>
   scall((c) => c.GET("/api/v1/parent/children/{student_id}/lessons", of(child)));
+
+/** Published online quizzes for one child (flag `online_exams` + module; the API also needs `parent_portal`). */
+export const getChildOnlineQuizzes = (child: string) =>
+  scall((c) => c.GET("/api/v1/parent/children/{student_id}/online-quizzes", of(child)));
+
+/** The child's one attempt at a quiz (questions without the key + saved answers). */
+export const getChildQuizAttempt = (child: string, quiz_id: string) =>
+  scall((c) =>
+    c.GET("/api/v1/parent/children/{student_id}/online-quizzes/{quiz_id}/attempt", {
+      ...init(),
+      params: { path: { student_id: child, quiz_id } },
+    }),
+  );

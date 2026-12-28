@@ -178,6 +178,13 @@ const PATHS: Record<string, ReactNode> = {
       <path d="m10.5 9.5 5 2.5-5 2.5z" />
     </>
   ),
+  quizzes: (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4.5V3h6v1.5" />
+      <path d="m9 13 2 2 4-4.5" />
+    </>
+  ),
   payroll: (
     <>
       <rect x="2.5" y="6" width="19" height="13" rx="2" />

@@ -84,6 +84,10 @@ ACADEMICS_TABLES = (
     "qb_paper_sections",
     "qb_paper_questions",
     "lms_lessons",
+    "online_quizzes",
+    "online_quiz_questions",
+    "online_quiz_attempts",
+    "online_quiz_answers",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
 TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
@@ -525,6 +529,42 @@ async def test_academics_tables_are_isolated(
                 " 'https://example.com/v', :u FROM subjects",
                 c=cls,
                 u=school.user_id,
+            )
+            quiz = (
+                await q(
+                    "INSERT INTO online_quizzes (class_id, subject_id, title_en,"
+                    " duration_minutes, author_id)"
+                    " SELECT :c, id, 'Fractions quiz', 10, :u FROM subjects RETURNING id",
+                    c=cls,
+                    u=school.user_id,
+                )
+            ).scalar_one()
+            quiz_q = (
+                await q(
+                    "INSERT INTO online_quiz_questions (quiz_id, question_id, sort_order,"
+                    " qtype, text_en, options, correct_option, marks)"
+                    " VALUES (:quiz, :qq, 0, 'mcq', 'Half of 10?',"
+                    ' \'[{"key": "A", "text_en": "5"}]\'::jsonb, \'A\', 1) RETURNING id',
+                    quiz=quiz,
+                    qq=qb_question,
+                )
+            ).scalar_one()
+            attempt = (
+                await q(
+                    "INSERT INTO online_quiz_attempts (quiz_id, student_id, started_by,"
+                    " started_at, expires_at, total_marks)"
+                    " VALUES (:quiz, :s, :u, now(), now() + interval '10 minutes', 1)"
+                    " RETURNING id",
+                    quiz=quiz,
+                    s=st,
+                    u=school.user_id,
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO online_quiz_answers (attempt_id, quiz_question_id,"
+                " selected_option) VALUES (:a, :qq, 'A')",
+                a=attempt,
+                qq=quiz_q,
             )
     a, b = two_schools
     for table in ACADEMICS_TABLES:

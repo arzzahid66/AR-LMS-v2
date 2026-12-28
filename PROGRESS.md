@@ -6,6 +6,23 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Phase 3 Online Exams merged + Neon 0048; snapshot push BLOCKED on approval (`develop`)
+- Merged `feature/phase3-online-exams` (6fb8a1a) into develop (merge f8c3079); snapshot push of 49 text files to GitHub AR-LMS-v2 develop NOT done: egress approval card timed out (not performed, needs Abdul approval); source AR-LMS/main untouched
+- Neon 0048 applied via Neon HTTP SQL batch (direct PG egress intercepted): 0047 -> 0048, flag `online_exams` off, 0 module rows, 0 quizzes, 4 tables RLS enabled+forced
+- Live: API health/db 200, web login 200, admin 307, onlineexams route 404 until push approved + Vercel deploy, then verify 401
+- Next owner: approve snapshot push -> live verify -> pilot decision (modules questionbank+onlineexams, flags pilot one school)
+
+### 2026-12-28: Phase 3 Online Exams/Quiz frontend+pwa+security+QA READY FOR OWNER (`feature/phase3-online-exams`)
+- Staff `/admin/quizzes` + `/teacher/quizzes`: builder ticks approved MCQ/true-false only (key stripped server-side, live count/marks, EN/UR, duration/window), detail publish/unpublish/close + draft edit + author/office results; parent `/parent/quizzes`: window/status list, start warning, countdown from server expiry, save-on-tap + offline retry, submit confirm, score-only result; module key/nav/role labels wired, flag off
+- PWA PASS: questions/answers/scores never SW-cached/stored (explicit SW tests, no-store pages+API, prefetch off, no browser storage), offline = branded page/plain retry, timer keeps running; security PASS after S1 finished attempt score-only (no questions/answers served again) + S2 parent-list expiry finalise scoped to own child
+- QA full gate isolated `fss_qa_onlineexams` DB (migration 0048 + downgrade/upgrade, Neon untouched): API 602, web unit 74/587, tsc/eslint/ruff/mypy clean, e2e-api spec 64 5 passed 360px, mock e2e 100/3 skipped; screenshots 01-11 verified; cleanup flags off/0 pilots/0 module rows/0 quizzes
+- Next coordinator merge/push + Neon 0048 -> owner pilot decision (modules questionbank+onlineexams on, flags pilot one school); student-login attempt still owner decision; not merged/pushed (handoff `docs/handoffs/phase3-online-exams.md`)
+
+### 2026-12-28: Phase 3 Online Exams/Quiz backend (`feature/phase3-online-exams`)
+- Quiz per class+subject built only from approved MCQ/true-false question-bank questions, snapshotted (text/options/key/marks, key audit-redacted and never served staff or parent); draft->published->closed, published frozen, unpublish only before any attempt; teacher pen `onlineexams.write` taught class+subject + own quizzes/results only, office `onlineexams.manage` branch scope; module `onlineexams` + flag `online_exams` off pilot-first
+- Parent phone: published quizzes of child's current class (upcoming/open/closed window), ONE attempt per child (DB-unique, second start 409), server time limit (expiry = start + duration, capped by close time), save answers during attempt, submit auto-marks; expiry auto-marks saved answers (late payload ignored), result score/total only, no answer key
+- Migration 0048 on isolated `fss_online_exams` DB only (full chain + downgrade/upgrade verified, Neon untouched, flag off/0 pilots/0 module rows/0 quizzes after); onlineexams tests 4, related isolation/roles/modules-flags 50, lms+questionbank+openapi 22 passed, ruff/format/mypy clean, OpenAPI+TS regen; next frontend -> pwa -> security -> QA, no merge/push yet (handoff `docs/handoffs/phase3-online-exams.md`)
+
 ### 2026-12-28: Phase 3 LMS basics merged + deployed (`develop`)
 - Merged `feature/phase3-lms-basics` (4e858e9) into develop in release clone (merge 59cf1c0); snapshot-pushed 47 text files to GitHub AR-LMS-v2 develop `eb33456` (PNG screenshots excluded); source AR-LMS/main untouched
 - Neon migration 0047 applied (0046 -> 0047 head); flag `lms_basics` stage off, 0 pilot tenants, 0 `lms` module rows, 0 lessons, `lms_lessons` RLS enabled+forced, no DELETE grant

@@ -31,6 +31,7 @@ from app.modules import (
     fees,
     lms,
     namaz,
+    onlineexams,
     students,
     syllabus,
     timetable,
@@ -119,6 +120,7 @@ for module, parent_router in (
     (chat.module, chat.parent_router),
     (namaz.module, namaz.parent_router),
     (lms.module, lms.parent_router),
+    (onlineexams.module, onlineexams.parent_router),
 ):
     app.include_router(
         parent_router,
