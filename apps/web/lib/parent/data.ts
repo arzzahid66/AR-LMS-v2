@@ -89,3 +89,7 @@ export const getChildRollSlip = (child: string, exam_id: string) =>
 export async function requireModule(key: "attendance" | "fees"): Promise<void> {
   if (!enabledModules(await getCurrentTenant()).includes(key)) notFound();
 }
+
+/** Issued certificates for one child (flag `student_certificates` + module; revoked hidden). */
+export const getChildCertificates = (child: string) =>
+  scall((c) => c.GET("/api/v1/parent/children/{student_id}/certificates", of(child)));

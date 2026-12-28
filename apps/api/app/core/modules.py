@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from sqlalchemy import text
 
 from app.core.schemas import TENANT_ERRORS, UNAUTHORIZED
-from app.core.tenancy import CurrentTenantDB
+from app.core.tenancy import CurrentTenantDB, PublicTenantDB
 
 
 @dataclass(frozen=True)
@@ -35,6 +35,24 @@ def require_module(key: str) -> ModuleGuard:
     """Dependency: 403 unless the module is enabled for the current school."""
 
     async def module_guard(db: CurrentTenantDB) -> None:
+        enabled = (
+            await db.session.execute(
+                text("SELECT enabled FROM tenant_modules WHERE module_key = :key"),
+                {"key": key},
+            )
+        ).scalar_one_or_none()
+        if not enabled:  # missing row or disabled
+            raise HTTPException(status_code=403, detail="module not enabled")
+
+    module_guard.module_key = key  # type: ignore[attr-defined]  # lets tests find the guard
+    return module_guard
+
+
+def require_module_public(key: str) -> Callable[[PublicTenantDB], Awaitable[None]]:
+    """`require_module` for a public (no-login) route on the school's host,
+    e.g. certificate QR verification. Same 403, no auth transaction."""
+
+    async def module_guard(db: PublicTenantDB) -> None:
         enabled = (
             await db.session.execute(
                 text("SELECT enabled FROM tenant_modules WHERE module_key = :key"),

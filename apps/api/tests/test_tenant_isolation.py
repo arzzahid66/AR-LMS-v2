@@ -64,6 +64,8 @@ ACADEMICS_TABLES = (
     "expenses",
     "id_cards",
     "qr_scan_log",
+    "certificate_templates",
+    "issued_certificates",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
 TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
@@ -346,6 +348,22 @@ async def test_academics_tables_are_isolated(
                 c=card,
                 b=school.branch_ids[0],
                 u=school.user_id,
+            )
+            template = (
+                await q(
+                    "INSERT INTO certificate_templates (name, kind, title, body)"
+                    " VALUES ('Character', 'character', 'Character Certificate', 'Body')"
+                    " RETURNING id"
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO issued_certificates (template_id, student_id, branch_id,"
+                " serial_no, kind, title, body, student_name, admission_no, orientation,"
+                " issued_on) VALUES (:tpl, :s, :b, 'CERT-2026-000001', 'character',"
+                " 'Character Certificate', 'Body', 'Ali', 'A-1', 'landscape', current_date)",
+                tpl=template,
+                s=st,
+                b=school.branch_ids[0],
             )
     a, b = two_schools
     for table in ACADEMICS_TABLES:

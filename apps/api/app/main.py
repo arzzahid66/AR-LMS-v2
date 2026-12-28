@@ -15,12 +15,22 @@ from app import api_v1, auth, dashboard, health, iam
 from app.core.body import MAX_BODY_BYTES
 from app.core.config import get_settings
 from app.core.db import create_engine
-from app.core.flags import require_flag
-from app.core.modules import mount_modules, require_module
+from app.core.flags import require_flag, require_flag_public
+from app.core.modules import mount_modules, require_module, require_module_public
 from app.core.monitoring import init_monitoring
 from app.core.parents import FLAG as PARENT_FLAG
 from app.core.schemas import TENANT_ERRORS, UNAUTHORIZED
-from app.modules import REGISTRY, announcements, attendance, diary, exams, fees, students, timetable
+from app.modules import (
+    REGISTRY,
+    announcements,
+    attendance,
+    certificates,
+    diary,
+    exams,
+    fees,
+    students,
+    timetable,
+)
 
 logger = logging.getLogger("app")
 
@@ -100,6 +110,7 @@ for module, parent_router in (
     (diary.module, diary.parent_router),
     (timetable.module, timetable.parent_router),
     (exams.module, exams.parent_router),
+    (certificates.module, certificates.parent_router),
 ):
     app.include_router(
         parent_router,
@@ -107,3 +118,15 @@ for module, parent_router in (
         dependencies=[Depends(require_module(module.key)), Depends(require_flag(PARENT_FLAG))],
         responses={**TENANT_ERRORS, **UNAUTHORIZED},
     )
+
+# Public certificate QR verification: no login, on the school's own host,
+# behind the same module + flag (public guard variants).
+app.include_router(
+    certificates.verify_router,
+    prefix="/api/v1/certificates",
+    dependencies=[
+        Depends(require_module_public(certificates.module.key)),
+        Depends(require_flag_public("student_certificates")),
+    ],
+    responses=TENANT_ERRORS,
+)

@@ -8,6 +8,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { announcementsEnabled } from "@/lib/announcements/flags";
 import { diaryEnabled } from "@/lib/diary/flags";
 import { timetableEnabled } from "@/lib/timetable/flags";
+import { certificatesEnabled } from "@/lib/certificates/flags";
 import { examsEnabled } from "@/lib/exams/flags";
 import { logout } from "@/lib/auth/actions";
 import { sessionOwner } from "@/lib/auth/api";
@@ -70,6 +71,9 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
         ...(diaryEnabled(school) ? [{ href: "/parent/diary", label: t("nav.diary"), shortLabel: t("nav.diaryShort") }] : []),
         ...(timetableEnabled(school) ? [{ href: "/parent/timetable", label: t("nav.timetable"), shortLabel: t("nav.timetableShort") }] : []),
         ...(examsEnabled(school) ? [{ href: "/parent/exams", label: t("nav.exams"), shortLabel: t("nav.examsShort") }] : []),
+        ...(certificatesEnabled(school)
+          ? [{ href: "/parent/certificates", label: t("nav.certificates"), shortLabel: t("nav.certificatesShort") }]
+          : []),
         { href: "/parent/more", label: t("pp.more") },
       ];
   return (

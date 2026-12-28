@@ -577,6 +577,7 @@ PUBLIC_ROUTES = {
     "/api/v1/auth/refresh",
     "/api/v1/auth/forgot-password",
     "/api/v1/auth/reset-password",
+    "/api/v1/certificates/verify",  # QR check on the school host, printed facts only
 }
 MUST_CHANGE_OK_ROUTES = {"/api/v1/auth/me", "/api/v1/auth/change-password", "/api/v1/auth/logout"}
 

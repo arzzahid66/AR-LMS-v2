@@ -24,6 +24,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "exams", labelKey: "nav.exams", module: "exams", flag: "exams_results" },
     { section: "payroll", labelKey: "nav.payroll", module: "payroll", flag: "salaries_expenses" },
     { section: "idcards", labelKey: "nav.idcards", module: "idcards", flag: "id_cards_qr" },
+    { section: "certificates", labelKey: "nav.certificates", module: "certificates", flag: "student_certificates" },
     { section: "settings", labelKey: "nav.settings" },
   ],
   accountant: [
@@ -50,6 +51,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "diary", labelKey: "nav.diary", module: "diary", flag: "daily_diary" },
     { section: "timetable", labelKey: "nav.timetable", module: "timetable", flag: "timetable" },
     { section: "exams", labelKey: "nav.exams", module: "exams", flag: "exams_results" },
+    { section: "certificates", labelKey: "nav.certificates", module: "certificates", flag: "student_certificates" },
   ],
 };
 

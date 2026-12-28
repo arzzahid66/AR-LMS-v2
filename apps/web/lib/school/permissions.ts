@@ -46,6 +46,7 @@ const AREA_LABELS: Record<string, MessageKey> = {
   exams: "sch.area.exams",
   payroll: "sch.area.payroll",
   idcards: "sch.area.idcards",
+  certificates: "sch.area.certificates",
 };
 
 export type PermissionRow = { area: string; labelKey: MessageKey | null; view?: string; manage?: string };

@@ -18,6 +18,7 @@ MODULE_AREAS = (
     "exams",
     "payroll",
     "idcards",
+    "certificates",
 )
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
