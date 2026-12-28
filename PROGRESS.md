@@ -6,6 +6,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Phase 3 AI tutor merged + pushed live, Neon 0050 (`develop`)
+- Merged `feature/phase3-ai-tutor` (d966fc2) into develop (merge 5bc9daf, only PROGRESS conflict, both kept); merged-tree tests on fresh isolated `fss_release_aitutor` DB (full chain to 0050): API aitutor+aiquiz+onlineexams+questionbank+isolation+roles 53 passed, web unit aitutor/ai-rules/nav/tenant-map/sw 73 passed
+- Neon migration 0050 applied via Neon HTTP SQL batch transaction (offline-generated SQL + per-tenant role backfill): 0049 -> 0050, flag `ai_tutor` stage off, 0 pilot tenants, 0 `aitutor` module rows, 0 usage/settings rows, both ai_tutor tables RLS enabled+forced, aitutor.view/manage backfilled to admin/principal/teacher in both schools
+- AI tutor snapshot-pushed 45 text files to GitHub AR-LMS-v2 develop `5320a22` (PNG screenshots excluded); live verified after Vercel deploy: API `/health` + `/health/db` 200, web login 200, `GET /api/v1/aitutor/usage` + `/settings` + `/my-tutor` unauthenticated 401 (routes deployed, flag off); source AR-LMS/main untouched
+- Next owner: pilot decision (module `aitutor` on, flag `ai_tutor` pilot one school; parents also need `parent_portal`)
+
 ### 2026-12-28: Phase 3 AI tutor chatbot v1 frontend+pwa+security+QA READY FOR OWNER (`feature/phase3-ai-tutor`)
 - Parent `/parent/tutor`: plain how-it-works (school material only, source shown, no medical/religious/exam answers, question not stored), subject + EN/Roman-Urdu pickers, cited answer/not-in-material/safety-redirect, daily limit + count, school-off card; staff `/admin/tutor` + `/teacher/tutor`: aggregate usage only (never a child's question), Rs 0 cost, by-subject counts, teacher off/on switch (two-tap confirm off); nav/parent tab gated module+flag off, no-store pages
 - PWA PASS: questions/answers/usage never SW-cached/stored (explicit SW tests), offline plain-fail keeps typed question; security PASS no fixes (class-only scope, draft/inactive/unapproved excluded, bank key/model never selected, hash-only + audit redaction, advisory-locked limits); residuals: narrow guardrail spellings, 200-doc/source scan bound, school-wide aggregate counts, no student web screen yet
