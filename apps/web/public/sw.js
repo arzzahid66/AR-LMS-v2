@@ -4,6 +4,9 @@
 // shell cache holds the branded offline page, the manifest/icons and hashed static files.
 // Chat and namaz are network-only like every parent page: message text and prayer
 // records (sensitive religious data) are never cached or stored on the phone.
+// Question bank is staff-only and network-only too: correct/model answers and
+// papers (print + answer key included) are never cached or stored on the phone;
+// staff navigations are not handled here at all (see the fetch allowlist).
 // Registered as /sw.js?o=<school>:<user>&n=<school name>&b=<fallback text>[&s=<slug>&pwa=1]
 // On a school domain (platform subdomain / verified custom domain) the school
 // key is the exact hostname instead of a slug: o=host:<hostname>:<user>, s=<hostname>.

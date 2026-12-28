@@ -85,6 +85,22 @@ def test_limiter_failure_counting() -> None:
     assert limiter.check("x") is False
 
 
+def test_limiter_weighted_hits() -> None:
+    # Bulk writes cost more than 1 so they cannot amplify past the
+    # limit (question-bank composition, security S3).
+    now = [1000.0]
+    limiter = FixedWindowLimiter(limit=10, window_seconds=60, clock=lambda: now[0])
+    assert limiter.allow("a", weight=7) is True
+    assert limiter.allow("a", weight=4) is False  # 7 + 4 > 10, not recorded
+    assert limiter.check("a", weight=3) is True
+    assert limiter.allow("a", weight=3) is True
+    assert limiter.allow("a") is False
+    assert 0 < limiter.retry_after("a", weight=4) <= 61
+    assert limiter.allow("b", weight=11) is False  # heavier than the limit: never fits
+    now[0] += 61
+    assert limiter.allow("a", weight=10) is True  # fresh window, exact fit
+
+
 # ---- trusted client IP ----
 
 

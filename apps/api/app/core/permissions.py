@@ -22,6 +22,7 @@ MODULE_AREAS = (
     "syllabus",
     "chat",
     "namaz",
+    "questionbank",
 )
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
@@ -43,6 +44,8 @@ ACTIONS = ("view", "manage")
 # inbox (send included); chat.manage is the office inbox + settings.
 # namaz.view is the teacher's aggregate-only class summary (office must
 # also enable it in namaz_settings); namaz.manage is the office switch.
+# questionbank.approve decides a pending question (never the author's own);
+# questionbank.manage is the teacher's pen (author + compose papers).
 # payroll.approve decides expenses; payroll.reverse undoes salary money (reverse a
 # payment, cancel an approved expense). Neither is in the accountant's defaults:
 # the person entering money does not approve or reverse it.
@@ -57,6 +60,7 @@ EXTRA_PERMISSIONS = (
     "payroll.reverse",
     "idcards.scan",
     "chat.moderate",
+    "questionbank.approve",
 )
 
 PERMISSIONS: tuple[str, ...] = (
@@ -109,6 +113,8 @@ SYSTEM_ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
             "syllabus.write",
             "chat.view",
             "namaz.view",
+            "questionbank.view",
+            "questionbank.manage",
         ),
     ),
     "parent": ("Parent", ()),

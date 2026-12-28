@@ -240,6 +240,22 @@ describe("service worker shell (pwa=1)", () => {
       ["/api/v1/namaz/class-summary", {}],
       ["/parent/namaz", { method: "POST" }],
       ["/parent/attendance/leave", { method: "POST" }],
+      // Question bank: answers and papers are staff-only and network-only —
+      // list/review/composer/print/answer-key navigations, RSC payloads, API
+      // reads and every write stay untouched, so nothing is ever shell-cached.
+      ["/admin/questionbank", { mode: "navigate" }],
+      ["/admin/questionbank?view=review", { mode: "navigate" }],
+      ["/teacher/questionbank?view=papers", { mode: "navigate" }],
+      ["/admin/questionbank/papers/abc", { mode: "navigate" }],
+      ["/admin/questionbank/papers/abc/print", { mode: "navigate" }],
+      ["/teacher/questionbank/papers/abc/answer-key", { mode: "navigate" }],
+      ["/admin/questionbank?_rsc=abc", {}],
+      ["/admin/questionbank/papers/abc/answer-key?_rsc=abc", {}],
+      ["/api/v1/questionbank/questions", {}],
+      ["/api/v1/questionbank/papers/abc/print", {}],
+      ["/api/v1/questionbank/papers/abc/answer-key", {}],
+      ["/admin/questionbank", { method: "POST" }],
+      ["/api/v1/questionbank/questions/abc/approve", { method: "POST" }],
       ["/_next/static/chunk.js", { method: "POST" }],
       ["https://evil.example/_next/static/chunk.js", {}],
       ["/manifest/city-grammar", {}],

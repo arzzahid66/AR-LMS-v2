@@ -44,15 +44,20 @@ class FixedWindowLimiter:
             oldest = min(self._hits, key=lambda k: self._hits[k][0])
             del self._hits[oldest]
 
-    def check(self, key: str) -> bool:
-        """True when one more hit for this key would be within the limit (records nothing).
-        For failure-only counting: check before the attempt, `record` only on failure."""
+    def check(self, key: str, weight: int = 1) -> bool:
+        """True when `weight` more hits for this key would be within the limit
+        (records nothing). For failure-only counting: check before the attempt,
+        `record` only on failure. A weight above the limit never fits."""
+        if weight < 1:
+            raise ValueError("weight must be at least 1")
         start, count = self._hits.get(_hash_key(key), (0.0, 0))
         if self._clock() - start >= self.window:
-            return True
-        return count < self.limit
+            count = 0
+        return count + weight <= self.limit
 
-    def record(self, key: str) -> None:
+    def record(self, key: str, weight: int = 1) -> None:
+        if weight < 1:
+            raise ValueError("weight must be at least 1")
         now = self._clock()
         hashed = _hash_key(key)
         start, count = self._hits.get(hashed, (now, 0))
@@ -60,23 +65,25 @@ class FixedWindowLimiter:
             start, count = now, 0
         if hashed not in self._hits:
             self._prune(now)
-        self._hits[hashed] = (start, count + 1)
+        self._hits[hashed] = (start, count + weight)
 
-    def allow(self, key: str) -> bool:
-        """Record one hit; True when it is within the limit, False when over.
+    def allow(self, key: str, weight: int = 1) -> bool:
+        """Record `weight` hits; True when within the limit, False when over.
 
         Over-limit hits are NOT recorded, so a flood cannot extend its own window:
-        the window always ends `window_seconds` after the first hit in it.
+        the window always ends `window_seconds` after the first hit in it. A
+        bulk write passes a weight above 1 so it cannot amplify past the limit
+        (question-bank composition, security S3).
         """
-        if not self.check(key):
+        if not self.check(key, weight):
             return False
-        self.record(key)
+        self.record(key, weight)
         return True
 
-    def retry_after(self, key: str) -> int:
-        """Seconds until this key's window resets (0 when not limited)."""
+    def retry_after(self, key: str, weight: int = 1) -> int:
+        """Seconds until `weight` more hits fit (0 when they already do)."""
         start, count = self._hits.get(_hash_key(key), (0.0, 0))
-        if count < self.limit:
+        if self.check(key, weight):
             return 0
         return max(1, int(self.window - (self._clock() - start)) + 1)
 

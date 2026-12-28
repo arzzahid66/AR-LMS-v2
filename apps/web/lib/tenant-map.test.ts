@@ -50,6 +50,7 @@ describe("fromPublicTenant", () => {
       { module_key: "syllabus", enabled: false },
       { module_key: "chat", enabled: false },
       { module_key: "namaz", enabled: false },
+      { module_key: "questionbank", enabled: false },
     ]);
     expect(shell.feature_flags).toEqual(["dashboard_v2"]);
   });

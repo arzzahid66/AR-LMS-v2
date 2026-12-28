@@ -164,6 +164,14 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   namaz: <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />,
+  questionbank: (
+    <>
+      <path d="M6 3.5h9L19 7.5V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20z" />
+      <path d="M14.5 3.5v4.5H19" />
+      <path d="M9.8 10.2a2.3 2.3 0 1 1 3.1 2.1c-.7.3-.9.7-.9 1.5" />
+      <path d="M12 16.8h.01" />
+    </>
+  ),
   payroll: (
     <>
       <rect x="2.5" y="6" width="19" height="13" rx="2" />

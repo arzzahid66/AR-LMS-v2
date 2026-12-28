@@ -19,6 +19,36 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 - Demo seed `apps/api/scripts/seed_demo_school.py`: API-driven idempotent, school name unchanged; Grade 5/6 + sections, 6 subjects, 3 teachers assigned class+subject, 6 students DEMO-001..006, fees/challans/payment, attendance, diary, timetable, exam+marks published, announcement, parent login demo.parent1; module/flag-off flows SKIP and re-run completes them
 - Tests (isolated `fss_assign_fix` DB, Neon/live untouched): web 70 files/546, tsc/eslint clean, API relevant 25, e2e-api 62 full owner flow 3 passed, 09+11+45+60 passed, principal demo walkthrough 13 screens PASS; screenshots teacher-assign-fix/ + demo-flow/
 - Next coordinator: merge/deploy, enable demo modules/flags for test school only, run seed script (handoff `docs/handoffs/teacher-assign-ux-demo.md`), hand Abdul admin + demo.parent1 temp password; not merged/pushed
+### 2026-12-28: Phase 3 question bank + paper maker QA READY FOR OWNER (`feature/phase3-question-bank`)
+- Full gate on fresh isolated `fss_qa_qb` DB (portable Postgres 5433, migration 0046 from scratch + downgrade/upgrade, Neon untouched): API 594 passed, web unit 71 files/566, tsc/eslint/api-client clean, ruff/format/mypy clean touched, e2e-api spec 62 6 passed (360px + desktop, no-store print/key assertions), mock e2e 75 passed/3 skipped
+- Linked-teacher pass done: Grade 5 pen 201 / Grade 6 untaught 404, submit, own-approve 403, paper compose/finalize/print-no-answers, UI picker narrowed to Grade 5, screenshot 09; screenshots 01-09 re-shot + visually verified
+- QA fix: answer-key table 360px column squeeze (Marks/Section wrapped fragments) fixed, spec 62 re-run 6 passed; cleanup flag off/0 pilots/0 module rows/0 qb rows, not merged/pushed
+- Next coordinator merge/push + Neon 0046 -> owner pilot decision (module on + flag pilot one school)
+
+### 2026-12-28: Phase 3 question bank security re-review PASS S1-S3 (`feature/phase3-question-bank`)
+- S1 draft key author/approver-in-branch only (non-author manage 404), final manage/approve-in-branch, view-only 403, approve-only works, web link mirrors; S2 one paper-row `FOR UPDATE` lock order (metadata/composition/finalize, re-read under lock) + status-guarded writes + question PATCH 409 on 0 rows; S3 composition weighted `1+(sections+questions)//10` of 60/min (max 53, 20th 20-section replace 429) — all verified in code, no regression/new hole
+- Re-ran limiter/weight probes + web rules 17 passed; API DB suite not re-run (fix reported questionbank 9 + related 84 isolated DB); docs only, flag stays off, not merged/pushed, Neon untouched
+- Residuals for QA/owner: S3 counts new rows only (emptying pre-built max drafts = 1 credit each, one-minute delete burst possible, sustained ~1k audit rows/min; follow-up `max(old,new)`); approve-only final key by id without detail/list (intentional); earlier residuals stand
+- Next QA (spec 62 incl. no-store assertions, linked-teacher pass if possible) -> owner
+
+### 2026-12-28: Phase 3 question bank security fixes S1-S3 (`feature/phase3-question-bank`)
+- S1 draft answer key now author/approver-in-branch only (non-author manage 404), final key manage/approve-in-branch, view-only 403, approve-only allowed; web key link mirrors API
+- S2 paper-row `FOR UPDATE` lock first in metadata/composition/finalize (re-read under lock, finalize judges locked composition), status-guarded metadata update, question PATCH 409 on 0 rows; held-lock race tests (finalize vs replace, empty vs finalize, submit vs edit)
+- S3 composition PUT weighted `1+(sections+questions)//10` of 60/min write budget (max paper 53, fits fresh window; repeated 20-section replaces 429 on 20th) via weighted `FixedWindowLimiter`
+- Tests isolated `fss_questionbank` DB only (Neon untouched, flag off/0 pilots/0 qb rows after): questionbank 9, related isolation/flags/roles/openapi/hardening 84, namaz+hardening 30, web rules 17, tsc/eslint/ruff/mypy clean touched, OpenAPI+TS regen; next security re-review -> QA, no merge/push
+
+### 2026-12-28: Phase 3 question bank + paper maker pwa-mobile PASS (`feature/phase3-question-bank`)
+- Answers/papers never cached/stored: SW allowlist verified + explicit tests (admin/teacher list/review/composer/print/answer-key nav, RSC, API, POST all untouched), `Cache-Control: no-store` headers for both question-bank areas (incl. print/key/RSC), `prefetch={false}` on every question-bank link so answers are not pulled into router cache unvisited, no local/session/IndexedDB storage; offline writes plain-fail on same screen (keepOnFailure, values kept, nothing queued)
+- 360px/print fixes: composer reorder buttons 44x44, `.qb-sheet` overflow-wrap anywhere (long unbroken word/model answer cannot push sheet sideways/off page; 30-question harness 360 no h-scroll, A4 PDF 3 pages clean breaks); touch targets/16px fields already 44px, print shell hidden A4 portrait
+- Web 71 files/565 tests, tsc/eslint clean; e2e spec 62 gained no-store assertions on print/answer-key for QA run (not re-run here, isolated DB stack); next security -> QA, no merge/push, Neon untouched
+
+### 2026-12-28: Phase 3 question bank + paper maker frontend (`feature/phase3-question-bank`)
+- Academics sidebar (module+flag gated, staff only), questions list/filter class/subject/topic/difficulty/status, create/edit EN/UR MCQ/true-false/short/long with correct/model answer, submit/withdraw, approve/reject queue (never own), papers list/create, composition picker approved-only with sections/reorder/marks override/live total, finalize lock, A4 student print with school logo/colours and no answers, separate staff answer-key print; 360px + translatable
+- Web 70 files/560 tests, tsc/eslint clean, e2e-api spec 62 **6 passed** on isolated `fss_questionbank` DB (flag/module restored off, 0 qb rows, Neon untouched), screenshots `~/workspace/AR-LMS-v2-screenshots/phase3-question-bank/` 01-08; next pwa-mobile -> security -> QA, no merge/push yet
+
+### 2026-12-28: Phase 3 question bank + paper maker backend (`feature/phase3-question-bank`)
+- English/Urdu questions (MCQ/short/long/true-false, topic/difficulty/marks, options + staff-only correct/model answer, audit-redacted), approval draft->pending->approved/rejected (author never approves own, DB check too), duplicate guard (normalised-text hash unique per class+subject), papers composed in sections from approved questions only, total/section marks computed, print data carries no answers, separate staff answer key; module `questionbank` + flag `question_bank` off pilot-first, no parent/student route
+- Migration 0046 on isolated `fss_questionbank` DB only (full chain + downgrade/upgrade verified, Neon untouched); questionbank tests 6, related isolation/flags/roles/openapi 58 passed; next frontend -> pwa -> security -> QA, no merge/push yet
 
 ### 2026-12-28: Owner feedback build merged + deployed (`develop`)
 - Professional left sidebar nested groups + top bar/breadcrumbs school portal + Super Admin, password eye every field, academics tabs Classes/Sections/Subjects/Teachers + guided stepper, Teachers nav, Staff easy-open + Assigned classes, school domains (Super Admin Settings dynamic base/pattern/custom verify, auto subdomain, custom host resolution, ?school= preserved)

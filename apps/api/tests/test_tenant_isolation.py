@@ -79,6 +79,10 @@ ACADEMICS_TABLES = (
     "chat_notifications",
     "namaz_settings",
     "namaz_logs",
+    "qb_questions",
+    "qb_papers",
+    "qb_paper_sections",
+    "qb_paper_questions",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
 TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
@@ -479,6 +483,40 @@ async def test_academics_tables_are_isolated(
                 " recorded_by) VALUES (:s, current_date, 'fajr', 'prayed', :u)",
                 s=st,
                 u=school.user_id,
+            )
+            qb_question = (
+                await q(
+                    "INSERT INTO qb_questions (class_id, subject_id, topic, qtype,"
+                    " difficulty, marks, text_en, options, correct_option, status,"
+                    " author_id, dup_hash)"
+                    " SELECT :c, id, 'Fractions', 'mcq', 'easy', 1, 'Half of 10?',"
+                    ' \'[{"key": "A", "text_en": "5"}]\'::jsonb, \'A\','
+                    " 'draft', :u, repeat('a', 64) FROM subjects RETURNING id",
+                    c=cls,
+                    u=school.user_id,
+                )
+            ).scalar_one()
+            qb_paper = (
+                await q(
+                    "INSERT INTO qb_papers (class_id, subject_id, title, author_id)"
+                    " SELECT :c, id, 'Term paper', :u FROM subjects RETURNING id",
+                    c=cls,
+                    u=school.user_id,
+                )
+            ).scalar_one()
+            qb_section = (
+                await q(
+                    "INSERT INTO qb_paper_sections (paper_id, title_en, sort_order)"
+                    " VALUES (:p, 'Section A', 0) RETURNING id",
+                    p=qb_paper,
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO qb_paper_questions (paper_id, section_id, question_id,"
+                " sort_order) VALUES (:p, :sec, :qq, 0)",
+                p=qb_paper,
+                sec=qb_section,
+                qq=qb_question,
             )
     a, b = two_schools
     for table in ACADEMICS_TABLES:

@@ -294,3 +294,37 @@ body {
   size: A4 portrait;
   margin: 10mm;
 }
+
+/* Browser-print question-bank paper / answer key (Phase 3,
+   components/questionbank/paper.tsx): A4 portrait sheets in the school's
+   colours, exact on paper; questions never split across pages. The student
+   sheet and the staff key are separate routes, never one document. */
+.qb-sheet {
+  /* A long unbroken word/URL in a question or model answer wraps instead of
+     pushing the sheet sideways at 360px or off the printed page. */
+  overflow-wrap: anywhere;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+@media print {
+  .qb-sheet {
+    page: qb-paper;
+  }
+  .qb-print-question {
+    break-inside: avoid;
+  }
+  .qb-print-section > div:first-child {
+    break-after: avoid;
+  }
+  /* The sheet is the whole page: no shell padding around it. */
+  main:has(.qb-sheet) {
+    padding: 0 !important;
+  }
+  body:has(.qb-sheet) {
+    background: #fff;
+  }
+}
+@page qb-paper {
+  size: A4 portrait;
+  margin: 12mm;
+}

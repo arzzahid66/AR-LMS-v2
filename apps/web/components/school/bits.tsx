@@ -6,11 +6,11 @@ import { getT } from "@/lib/i18n";
 import type { SResult } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 
-export function PageHeader({ title, description, back }: { title: string; description?: string; back?: { href: string; label: string } }) {
+export function PageHeader({ title, description, back }: { title: string; description?: string; back?: { href: string; label: string; prefetch?: boolean } }) {
   return (
     <div className="mb-4 flex flex-col gap-1">
       {back ? (
-        <Link href={back.href} className="inline-flex min-h-11 items-center text-sm font-medium underline">
+        <Link href={back.href} prefetch={back.prefetch} className="inline-flex min-h-11 items-center text-sm font-medium underline">
           {back.label}
         </Link>
       ) : null}
