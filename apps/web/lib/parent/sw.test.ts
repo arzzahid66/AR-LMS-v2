@@ -256,6 +256,17 @@ describe("service worker shell (pwa=1)", () => {
       ["/api/v1/questionbank/papers/abc/answer-key", {}],
       ["/admin/questionbank", { method: "POST" }],
       ["/api/v1/questionbank/questions/abc/approve", { method: "POST" }],
+      // AI quiz drafts live in the same staff area: draft questions with
+      // correct/model answers, usage and every write stay untouched.
+      ["/admin/questionbank?view=ai", { mode: "navigate" }],
+      ["/teacher/questionbank?view=ai&astatus=all", { mode: "navigate" }],
+      ["/admin/questionbank?view=ai&_rsc=abc", {}],
+      ["/api/v1/questionbank/ai-drafts", {}],
+      ["/api/v1/questionbank/ai-drafts/usage", {}],
+      ["/admin/questionbank?view=ai", { method: "POST" }],
+      ["/api/v1/questionbank/ai-drafts/generate", { method: "POST" }],
+      ["/api/v1/questionbank/ai-drafts/abc/accept", { method: "POST" }],
+      ["/api/v1/questionbank/ai-drafts/abc/reject", { method: "POST" }],
       // Lessons: staff drafts and a child's published list are network-only —
       // staff navigations, RSC payloads, API reads and writes stay untouched
       // (offline parent navigation gets the offline page, tested above).

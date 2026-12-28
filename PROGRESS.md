@@ -6,11 +6,28 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Phase 3 Online Exams pushed live + AI quiz generator merged, Neon 0049 (`develop`)
+- Online Exams snapshot push approved and done: 49 text files to GitHub AR-LMS-v2 develop `6fd7e75` (PNG screenshots excluded); live verified after Vercel deploy: API `/health` + `/health/db` 200, web login 200, `GET /api/v1/onlineexams/quizzes` unauthenticated 401 (route deployed, flag `online_exams` off); source AR-LMS/main untouched
+- Merged `feature/phase3-ai-quiz-generator` (ef89bfb) into develop (merge e5186da, only PROGRESS conflict, both kept); merged-tree tests on fresh isolated `fss_release_aiquiz` DB (full chain to 0049): API aiquiz+onlineexams+questionbank+isolation+roles 50 passed, web unit aiquiz/onlineexams/nav/tenant-map/sw 79 passed
+- Neon migration 0049 applied via Neon HTTP SQL batch transaction (offline-generated SQL): 0048 -> 0049, flag `ai_quiz_generator` stage off, 0 pilot tenants, 0 `questionbank` module rows, 0 drafts/generations, both ai_quiz tables RLS enabled+forced
+- Next: snapshot-push AI quiz files to GitHub develop, live verify `GET /api/v1/questionbank/ai-drafts` 401 unauthenticated; owner pilot decision (module questionbank+onlineexams on, flags question_bank + ai_quiz_generator + online_exams pilot one school)
+
+### 2026-12-28: Phase 3 AI quiz generator frontend+pwa+security+QA READY FOR OWNER (`feature/phase3-ai-quiz-generator`)
+- "AI quiz drafts" tab inside Question bank (admin+teacher, module + both flags + teacher pen only, flag off hides tab and `view=ai` falls back): plain copy (server-made drafts, no outside AI, pasted text not stored, nothing auto-approved), daily limits plain (10/teacher, 20/school, 200 drafts) + usage meter, paste text (200-20,000, live count, cleared after success) or pick a lesson of the class+subject, count/types/difficulty/marks, own draft cards with source sentence, edit, accept into bank as normal draft question / reject (two-tap, plain consequences), status filters
+- PWA PASS: no-store pages/API (asserted), SW never touches `?view=ai`/drafts API/writes (explicit tests), prefetch off, no browser storage, offline writes plain-fail keeping typed text; security PASS after S1 audit redaction extended to model answers + source sentence in migration 0049 (not deployed anywhere) + deterministic draft order; residuals: no generate idempotency (retry can spend a second daily generation, copy warns), generator CPU before limit check (bounded)
+- QA full gate isolated `fss_qa_aiquiz` DB (migration 0049 scratch + downgrade/upgrade, Neon untouched): API 606, web unit 75/595, tsc/eslint/ruff/mypy clean, e2e-api spec 65 6 passed 360px + desktop, screenshots 01-09 verified; cleanup flags off/0 pilots/modules disabled/0 QA rows
+- Next coordinator merge/push + Neon 0049 -> owner pilot decision (module questionbank on, flags question_bank + ai_quiz_generator pilot one school; lesson picker also needs lms module+flag, paste works without); not merged/pushed (handoff `docs/handoffs/phase3-ai-quiz-generator.md`)
+
+### 2026-12-28: Phase 3 AI quiz generator backend, NO external AI key (`feature/phase3-ai-quiz-generator`)
+- Rule-based templates on our server (definition/cloze MCQ, true/false, short with source-sentence model answer) from pasted lesson/topic text or an LMS lesson; zero per-question cost, text never leaves the school, deterministic; drafts author-private, teacher edits then accepts into question bank as normal draft (bank submit/approve still applies), reject path; flag `ai_quiz_generator` off on top of questionbank module+flag
+- Usage limits (Asia/Karachi day, insert-only ledger, advisory-locked): 10 generations/teacher, 20/school, 200 drafts/school -> 429; pasted source text never stored (hash + per-draft source sentence only)
+- Migration 0049 on isolated `fss_aiquiz` DB only (full chain + downgrade/upgrade, Neon untouched); aiquiz tests 4, questionbank 9, isolation+roles 33 passed, ruff/format/mypy clean, OpenAPI+TS regen; next frontend -> pwa -> security -> QA, no merge/push yet (handoff `docs/handoffs/phase3-ai-quiz-generator.md`)
+
 ### 2026-12-28: Phase 3 Online Exams merged + Neon 0048; snapshot push BLOCKED on approval (`develop`)
-- Merged `feature/phase3-online-exams` (6fb8a1a) into develop (merge f8c3079); snapshot push of 49 text files to GitHub AR-LMS-v2 develop NOT done: egress approval card timed out (not performed, needs Abdul approval); source AR-LMS/main untouched
-- Neon 0048 applied via Neon HTTP SQL batch (direct PG egress intercepted): 0047 -> 0048, flag `online_exams` off, 0 module rows, 0 quizzes, 4 tables RLS enabled+forced
-- Live: API health/db 200, web login 200, admin 307, onlineexams route 404 until push approved + Vercel deploy, then verify 401
-- Next owner: approve snapshot push -> live verify -> pilot decision (modules questionbank+onlineexams, flags pilot one school)
+- Merged `feature/phase3-online-exams` (6fb8a1a) into develop in release clone `AR-LMS-v2-release-exams` (merge f8c3079); snapshot push of 49 text files to GitHub AR-LMS-v2 develop NOT done: egress approval card timed out (action not performed, needs Abdul approval, do not retry unasked); source AR-LMS/main untouched
+- Neon migration 0048 applied via Neon HTTP SQL batch transaction (direct Postgres egress intercepted in VM; offline-generated SQL + equivalent per-tenant role backfill): 0047 -> 0048, flag `online_exams` stage off, 0 `onlineexams` module rows, 0 quizzes, all 4 online_quiz tables RLS enabled+forced
+- Live check: API `/health` + `/health/db` 200, web login 200, Super Admin 307, but `GET /api/v1/onlineexams/quizzes` 404 = code NOT deployed until snapshot push is approved and Vercel deploys; then re-verify route 401 unauthenticated
+- Next owner: approve snapshot push -> live verify -> pilot decision (modules questionbank+onlineexams on, flags pilot one school)
 
 ### 2026-12-28: Phase 3 Online Exams/Quiz frontend+pwa+security+QA READY FOR OWNER (`feature/phase3-online-exams`)
 - Staff `/admin/quizzes` + `/teacher/quizzes`: builder ticks approved MCQ/true-false only (key stripped server-side, live count/marks, EN/UR, duration/window), detail publish/unpublish/close + draft edit + author/office results; parent `/parent/quizzes`: window/status list, start warning, countdown from server expiry, save-on-tap + offline retry, submit confirm, score-only result; module key/nav/role labels wired, flag off

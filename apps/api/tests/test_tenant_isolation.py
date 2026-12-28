@@ -84,6 +84,8 @@ ACADEMICS_TABLES = (
     "qb_paper_sections",
     "qb_paper_questions",
     "lms_lessons",
+    "ai_quiz_drafts",
+    "ai_quiz_generations",
     "online_quizzes",
     "online_quiz_questions",
     "online_quiz_attempts",
@@ -565,6 +567,27 @@ async def test_academics_tables_are_isolated(
                 " selected_option) VALUES (:a, :qq, 'A')",
                 a=attempt,
                 qq=quiz_q,
+            )
+            generation = (
+                await q(
+                    "INSERT INTO ai_quiz_generations (class_id, subject_id, topic,"
+                    " source_kind, source_hash, requested_count, generated_count,"
+                    " author_id) SELECT :c, id, 'Fractions', 'text', repeat('b', 64),"
+                    " 1, 1, :u FROM subjects RETURNING id",
+                    c=cls,
+                    u=school.user_id,
+                )
+            ).scalar_one()
+            await q(
+                "INSERT INTO ai_quiz_drafts (generation_id, class_id, subject_id,"
+                " topic, qtype, difficulty, marks, text_en, options,"
+                " correct_option, source_sentence, author_id)"
+                " SELECT :g, :c, id, 'Fractions', 'mcq', 'easy', 1, 'Half of 10?',"
+                ' \'[{"key": "A", "text_en": "5"}]\'::jsonb, \'A\','
+                " 'Half of ten is five.', :u FROM subjects",
+                g=generation,
+                c=cls,
+                u=school.user_id,
             )
     a, b = two_schools
     for table in ACADEMICS_TABLES:

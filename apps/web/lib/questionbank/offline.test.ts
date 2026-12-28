@@ -58,6 +58,18 @@ describe("question bank offline plain fail", () => {
     for (const source of [forms, compose, read("../../lib/questionbank/actions.ts")]) {
       expect(source).not.toMatch(/localStorage|sessionStorage|indexedDB|caches\./);
     }
+    // AI quiz drafts: generate + edit wrapped the same way, accept/reject go
+    // through ActionButton's lostMessage, pasted text/drafts/answers are
+    // never stored on the phone, and draft-filter links never prefetch.
+    const aiForms = read("../../components/questionbank/ai-forms.tsx");
+    const aiView = read("../../components/questionbank/ai.tsx");
+    expect(aiForms.match(/keepOnFailure\(\w+, "qb\.ai\.err\.lost"\)/g)).toHaveLength(2);
+    expect(aiForms.match(/lostMessage="qb\.ai\.err\.lost"/g)).toHaveLength(2);
+    expect(aiView).toContain("prefetch={false}");
+    expect(aiView).not.toMatch(/<Link(?!\s+prefetch=\{false\})/);
+    for (const source of [aiForms, aiView, read("../../lib/questionbank/ai-actions.ts")]) {
+      expect(source).not.toMatch(/localStorage|sessionStorage|indexedDB|caches\./);
+    }
   });
 
   it("question-bank pages (list, composer, print, answer key) answer no-store", async () => {

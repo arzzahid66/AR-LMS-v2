@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AiQuizView } from "@/components/questionbank/ai";
 import { PStatusPill, QStatusPill, QuestionBody, QuestionMeta } from "@/components/questionbank/bits";
 import { PaperForm, QuestionForm, ReviewForm, TransitionForm } from "@/components/questionbank/forms";
 import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
@@ -30,7 +31,7 @@ import { cn } from "@/lib/utils";
 const shell = "flex max-w-5xl flex-col gap-5 [overflow-wrap:anywhere]";
 const get = () => ({ cache: "no-store" as const, signal: signal() });
 export type QbBase = "/admin/questionbank" | "/teacher/questionbank";
-type View = "questions" | "review" | "papers";
+type View = "questions" | "review" | "papers" | "ai";
 
 /**
  * Office/teacher question bank (`base` = the area this login came from):
@@ -42,9 +43,12 @@ type View = "questions" | "review" | "papers";
 export async function QuestionBankPage({
   base,
   query,
+  aiEnabled = false,
 }: {
   base: QbBase;
   query: Record<string, string | undefined>;
+  /** Module + both flags on (page checks); the tab also needs the pen. */
+  aiEnabled?: boolean;
 }) {
   const t = getT();
   const me = await requireUser(base);
@@ -52,7 +56,15 @@ export async function QuestionBankPage({
   const manage = canManageQb(me.permissions);
   const approve = canApproveQb(me.permissions);
   const scoped = isTeacherScopedQb(me.permissions);
-  const view: View = query.view === "papers" ? "papers" : query.view === "review" && approve ? "review" : "questions";
+  const ai = aiEnabled && manage;
+  const view: View =
+    query.view === "papers"
+      ? "papers"
+      : query.view === "ai" && ai
+        ? "ai"
+        : query.view === "review" && approve
+          ? "review"
+          : "questions";
   const filters = parseFilters(query);
   const header = <PageHeader title={t("qb.title")} description={t("qb.desc")} />;
 
@@ -94,6 +106,7 @@ export async function QuestionBankPage({
     { view: "questions", label: t("qb.tab.questions") },
     ...(approve ? [{ view: "review" as View, label: t("qb.tab.review") }] : []),
     { view: "papers", label: t("qb.tab.papers") },
+    ...(ai ? [{ view: "ai" as View, label: t("qb.tab.ai") }] : []),
   ];
 
   return (
@@ -124,12 +137,14 @@ export async function QuestionBankPage({
         <Card>
           <CardDescription>{t("qb.noPickers")}</CardDescription>
         </Card>
+      ) : view === "ai" ? (
+        <AiQuizView base={base} pickers={allPickers} writePickers={writePickers} query={query} />
       ) : view === "papers" ? (
         <PapersView base={base} pickers={allPickers} writePickers={writePickers} manage={manage} query={query} filters={filters} />
       ) : (
         <QuestionsView
           base={base}
-          view={view}
+          view={view === "review" ? "review" : "questions"}
           pickers={allPickers}
           writePickers={writePickers}
           manage={manage}

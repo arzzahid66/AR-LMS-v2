@@ -4,8 +4,10 @@
 // shell cache holds the branded offline page, the manifest/icons and hashed static files.
 // Chat and namaz are network-only like every parent page: message text and prayer
 // records (sensitive religious data) are never cached or stored on the phone.
-// Question bank is staff-only and network-only too: correct/model answers and
-// papers (print + answer key included) are never cached or stored on the phone;
+// Question bank is staff-only and network-only too: correct/model answers,
+// papers (print + answer key included) and AI quiz drafts (draft questions
+// with their answers; pasted lesson text is never stored anywhere) are never
+// cached or stored on the phone;
 // staff navigations are not handled here at all (see the fetch allowlist).
 // Online quizzes likewise: staff drafts/results and a child's questions,
 // saved answers and score are network-only (parent quiz page gets the

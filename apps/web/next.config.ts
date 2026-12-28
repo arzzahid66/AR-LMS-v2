@@ -17,8 +17,9 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
-      // Question bank (Phase 3): pages carry correct/model answers and whole
-      // papers, so the HTML/RSC itself is never stored by any cache (the API
+      // Question bank (Phase 3): pages carry correct/model answers, whole
+      // papers and AI quiz drafts, so the HTML/RSC itself is never stored by
+      // any cache (the API
       // already answers no-store; the service worker is allowlist-only and
       // never touches these routes). Exact + wildcard: both spellings.
       ...["/admin/questionbank", "/admin/questionbank/:path*", "/teacher/questionbank", "/teacher/questionbank/:path*"].map(

@@ -7,3 +7,10 @@ import { enabledModules } from "@/lib/tenant";
 export function questionBankEnabled(school: ShellTenant): boolean {
   return school.feature_flags.includes("question_bank") && enabledModules(school).includes("questionbank");
 }
+
+/** AI quiz drafts sit on top of the question bank: module + `question_bank`
+ *  + `ai_quiz_generator` (Phase 3, off / pilot-first). Any one off = no tab,
+ *  and the API answers 403. */
+export function aiQuizEnabled(school: ShellTenant): boolean {
+  return questionBankEnabled(school) && school.feature_flags.includes("ai_quiz_generator");
+}

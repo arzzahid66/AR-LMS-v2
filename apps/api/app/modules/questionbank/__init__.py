@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, Response
 
 from app.core.flags import require_flag
 from app.core.modules import Module
-from app.modules.questionbank import papers, questions
+from app.modules.questionbank import aiquiz, papers, questions
 from app.modules.questionbank.common import FLAG
 
 
@@ -29,5 +29,6 @@ async def _no_store(response: Response) -> None:
 router = APIRouter(dependencies=[Depends(require_flag(FLAG)), Depends(_no_store)])
 router.include_router(questions.router)
 router.include_router(papers.router)
+router.include_router(aiquiz.router)
 
 module = Module(key="questionbank", router=router)
