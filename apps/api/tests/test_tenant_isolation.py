@@ -77,6 +77,8 @@ ACADEMICS_TABLES = (
     "chat_reads",
     "chat_reports",
     "chat_notifications",
+    "namaz_settings",
+    "namaz_logs",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
 TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
@@ -469,6 +471,13 @@ async def test_academics_tables_are_isolated(
                 " VALUES (:c, :m, :u, 'parent', now())",
                 c=conversation,
                 m=message,
+                u=school.user_id,
+            )
+            await q("INSERT INTO namaz_settings (teacher_summary_enabled) VALUES (false)")
+            await q(
+                "INSERT INTO namaz_logs (student_id, log_date, prayer, status,"
+                " recorded_by) VALUES (:s, current_date, 'fajr', 'prayed', :u)",
+                s=st,
                 u=school.user_id,
             )
     a, b = two_schools

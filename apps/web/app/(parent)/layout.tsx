@@ -11,6 +11,7 @@ import { timetableEnabled } from "@/lib/timetable/flags";
 import { certificatesEnabled } from "@/lib/certificates/flags";
 import { syllabusEnabled } from "@/lib/syllabus/flags";
 import { parentChatEnabled } from "@/lib/chat/flags";
+import { parentNamazEnabled } from "@/lib/namaz/flags";
 import { parentUnread } from "@/lib/chat/data";
 import { examsEnabled } from "@/lib/exams/flags";
 import { logout } from "@/lib/auth/actions";
@@ -79,6 +80,11 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
         // visible without scrolling.
         ...(parentChatEnabled(school)
           ? [{ href: "/parent/chat", label: t("nav.chat"), shortLabel: t("nav.chatShort"), badge: chatBadge || undefined }]
+          : []),
+        // Namaz is a daily tab too: at the end it sat off-screen in a crowded
+        // (>8, scrolling) bottom bar at 360px, so families would not find it.
+        ...(parentNamazEnabled(school)
+          ? [{ href: "/parent/namaz", label: t("nav.namaz"), shortLabel: t("nav.namazShort") }]
           : []),
         ...(announcementsEnabled(school)
           ? [{ href: "/parent/announcements", label: t("nav.announcements"), shortLabel: t("nav.announcementsShort") }]

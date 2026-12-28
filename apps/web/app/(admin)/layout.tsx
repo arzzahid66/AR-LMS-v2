@@ -19,6 +19,8 @@ import { certificatesHref } from "@/lib/certificates/rules";
 import { syllabusEnabled } from "@/lib/syllabus/flags";
 import { syllabusHref } from "@/lib/syllabus/rules";
 import { chatEnabled } from "@/lib/chat/flags";
+import { namazEnabled } from "@/lib/namaz/flags";
+import { namazHref } from "@/lib/namaz/rules";
 import { chatHref } from "@/lib/chat/rules";
 import { staffUnread } from "@/lib/chat/data";
 import { idcardsEnabled } from "@/lib/idcards/flags";
@@ -96,6 +98,10 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
     // Messages (flag + module): office inbox, else moderation, else own teacher inbox.
     ...(chatEnabled(school) && chatHref(me.permissions)
       ? [{ href: chatHref(me.permissions) as string, label: t("nav.chat"), badge: chatBadge || undefined }]
+      : []),
+    // Namaz tracker (flag + module): teacher-summary switch with view/manage.
+    ...(namazEnabled(school) && namazHref(me.permissions)
+      ? [{ href: namazHref(me.permissions) as string, label: t("nav.namaz") }]
       : []),
     ...(has("staff.view") ? [{ href: "/admin/staff", label: t("nav.staff") }] : []),
     ...(settingsItems(me.permissions).length > 0 || canManageBranding(me.permissions) ? [{ href: "/admin/settings", label: t("nav.settings") }] : []),

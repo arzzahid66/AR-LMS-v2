@@ -2,7 +2,8 @@
 // pushsubscriptionchange always; the fetch handler and caches exist ONLY when registered
 // with pwa=1 (flag parent_pwa on). Nothing about a child is ever kept on the phone: the
 // shell cache holds the branded offline page, the manifest/icons and hashed static files.
-// Chat is network-only like every parent page: message text is never cached or stored.
+// Chat and namaz are network-only like every parent page: message text and prayer
+// records (sensitive religious data) are never cached or stored on the phone.
 // Registered as /sw.js?o=<school>:<user>&n=<school name>&b=<fallback text>[&s=<slug>&pwa=1]
 // (lib/parent/push.ts builds the one address for both halves).
 

@@ -68,6 +68,11 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M8 9.5h8M8 12.5h5" />
     </>
   ),
+  "/parent/namaz": (
+    <>
+      <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
+    </>
+  ),
   "/parent/syllabus": (
     <>
       <rect x="5" y="3.5" width="14" height="17" rx="2" />
@@ -125,7 +130,7 @@ export function NavLinks({
   }, [pathname, vertical, bottom, items.length]);
 
   if (bottom) {
-    // Nine to eleven sections (certificates + syllabus + messages on top of exams) would get
+    // Nine to twelve sections (certificates + syllabus + messages + namaz on top of exams) would get
     // 40/36/33px each at 360px: under the 44px touch floor, labels clipped. The bar scrolls
     // sideways instead, each tab ≥68px so "Certificates" stays whole; the active tab is
     // scrolled into view, and Messages is ordered early so its badge shows unscrolled.
@@ -154,7 +159,7 @@ export function NavLinks({
                     // Six sections (diary included) get 60px each at 360px: smaller labels, none clipped.
                     // Seven (timetable too) get ~51px: no side padding, so "Timetable" fits whole.
                     // Eight (exams too) get 45px: 9px labels keep "Timetable"/"Results" whole.
-                    // Crowded (9-10, scrolling, ≥64px each) goes back to 10px whole labels.
+                    // Crowded (9-12, scrolling, ≥68px each) goes back to 10px whole labels.
                     crowded ? "text-[10px]" : items.length > 7 ? "text-[9px]" : items.length > 5 ? "text-[10px]" : "text-[11px]",
                     !crowded && items.length > 6 ? "px-0" : "px-0.5",
                     active ? "text-primary" : "text-muted-foreground hover:text-foreground",

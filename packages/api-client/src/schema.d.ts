@@ -2255,6 +2255,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/namaz/class-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Class Summary
+         * @description Aggregate-only weekly summary for the caller's own section(s).
+         *
+         *     403 while the office has the teacher summary switched off (the
+         *     default). With `section_id`, that one section: the caller's own,
+         *     or any section in branch scope for a namaz.manage holder; anything
+         *     else is 404. Without it, every own section (possibly none).
+         */
+        get: operations["getNamazClassSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/namaz/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["getNamazSettings"];
+        /**
+         * Update Settings
+         * @description Whole-school switch: namaz.manage school-wide only, never a
+         *     branch-scoped grant (chat-settings precedent).
+         */
+        put: operations["updateNamazSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parent/alerts": {
         parameters: {
             query?: never;
@@ -2745,6 +2792,79 @@ export interface paths {
          * @description Safe to repeat.
          */
         post: operations["withdrawMyChildLeaveRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{student_id}/namaz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Child Namaz Log
+         * @description Week or month log for one linked child (404 for anyone else's).
+         *
+         *     `anchor` picks the week/month (default: the current one); a future
+         *     anchor is refused rather than showing an empty future calendar.
+         */
+        get: operations["getChildNamazLog"];
+        /**
+         * Put Child Namaz Day
+         * @description Upsert one day's entries (today and the past 7 days only).
+         *
+         *     Prayers not named keep their stored entry; re-logging a cleared
+         *     prayer revives its tombstone row.
+         */
+        put: operations["putChildNamazDay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{student_id}/namaz/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Child Namaz Entries
+         * @description Clear entries (soft clear: status scrubbed to NULL, row kept).
+         *
+         *     Idempotent, and allowed for any past day: a parent removing their
+         *     child's sensitive data is never time-barred. Future dates 422.
+         */
+        post: operations["clearChildNamazEntries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{student_id}/namaz/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Child Namaz Summary
+         * @description This week's gentle counts and the current streak for one child.
+         */
+        get: operations["getChildNamazSummary"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7768,6 +7888,177 @@ export interface components {
             entries: components["schemas"]["TimetableEntry"][];
             /** Weekday */
             weekday: number;
+        };
+        /** NamazClassSummaryOut */
+        NamazClassSummaryOut: {
+            /** Sections */
+            sections: components["schemas"]["NamazSectionSummary"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /** NamazClearIn */
+        NamazClearIn: {
+            /**
+             * Log Date
+             * Format: date
+             */
+            log_date: string;
+            /** Prayers */
+            prayers: ("fajr" | "zuhr" | "asr" | "maghrib" | "isha")[];
+        };
+        /** NamazDayIn */
+        NamazDayIn: {
+            /** Entries */
+            entries: components["schemas"]["NamazEntryIn"][];
+            /**
+             * Log Date
+             * Format: date
+             */
+            log_date: string;
+        };
+        /** NamazDayOut */
+        NamazDayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Entries */
+            entries: components["schemas"]["NamazEntryOut"][];
+        };
+        /** NamazEntryIn */
+        NamazEntryIn: {
+            /**
+             * Prayer
+             * @enum {string}
+             */
+            prayer: "fajr" | "zuhr" | "asr" | "maghrib" | "isha";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "prayed" | "missed" | "qaza";
+        };
+        /** NamazEntryOut */
+        NamazEntryOut: {
+            /**
+             * Prayer
+             * @enum {string}
+             */
+            prayer: "fajr" | "zuhr" | "asr" | "maghrib" | "isha";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "prayed" | "missed" | "qaza";
+        };
+        /** NamazLogOut */
+        NamazLogOut: {
+            /** Days */
+            days: components["schemas"]["NamazDayOut"][];
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "week" | "month";
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
+        /** NamazSectionSummary */
+        NamazSectionSummary: {
+            /** Average Prayed Per Participating Student */
+            average_prayed_per_participating_student: number | null;
+            /** Class Name */
+            class_name: string;
+            /** Enrolled Students */
+            enrolled_students: number | null;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Section Name */
+            section_name: string;
+            /** Students Participating */
+            students_participating: number | null;
+            /** Suppressed */
+            suppressed: boolean;
+            /** Total Prayed This Week */
+            total_prayed_this_week: number | null;
+        };
+        /** NamazSettingsIn */
+        NamazSettingsIn: {
+            /** Teacher Summary Enabled */
+            teacher_summary_enabled: boolean;
+        };
+        /** NamazSettingsOut */
+        NamazSettingsOut: {
+            /** Teacher Summary Enabled */
+            teacher_summary_enabled: boolean;
+        };
+        /** NamazSummaryOut */
+        NamazSummaryOut: {
+            /** Complete Days This Week */
+            complete_days_this_week: number;
+            /** Current Streak Days */
+            current_streak_days: number;
+            /** Days Logged This Week */
+            days_logged_this_week: number;
+            /** Prayed This Week */
+            prayed_this_week: number;
+            /** Qaza This Week */
+            qaza_this_week: number;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** NewLogin */
         NewLogin: {
@@ -20455,6 +20746,183 @@ export interface operations {
             };
         };
     };
+    getNamazClassSummary: {
+        parameters: {
+            query?: {
+                section_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamazClassSummaryOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found (also outside your scope / not your child) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid date or entries */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests; wait a minute and retry */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getNamazSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamazSettingsOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found (also outside your scope / not your child) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid date or entries */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests; wait a minute and retry */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateNamazSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamazSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamazSettingsOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found (also outside your scope / not your child) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid date or entries */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests; wait a minute and retry */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMyAlertSettings: {
         parameters: {
             query?: never;
@@ -22338,6 +22806,253 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    getChildNamazLog: {
+        parameters: {
+            query?: {
+                period?: "week" | "month";
+                anchor?: string | null;
+            };
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamazLogOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found (also outside your scope / not your child) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid date or entries */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests; wait a minute and retry */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    putChildNamazDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamazDayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamazDayOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found (also outside your scope / not your child) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid date or entries */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests; wait a minute and retry */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    clearChildNamazEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamazClearIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamazDayOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found (also outside your scope / not your child) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid date or entries */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests; wait a minute and retry */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getChildNamazSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamazSummaryOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found (also outside your scope / not your child) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid date or entries */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests; wait a minute and retry */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

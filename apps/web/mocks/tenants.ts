@@ -4,7 +4,7 @@
 
 export type TenantStatus = "trial" | "active" | "suspended";
 
-export type ModuleKey = "students" | "attendance" | "fees" | "announcements" | "diary" | "timetable" | "exams" | "payroll" | "idcards" | "certificates" | "syllabus" | "chat";
+export type ModuleKey = "students" | "attendance" | "fees" | "announcements" | "diary" | "timetable" | "exams" | "payroll" | "idcards" | "certificates" | "syllabus" | "chat" | "namaz";
 
 export type Tenant = {
   id: string;
@@ -75,6 +75,7 @@ export const mockTenants: TenantContext[] = [
       { tenant_id: AL_NOOR_ID, module_key: "idcards", enabled: false, limits: {} },
       { tenant_id: AL_NOOR_ID, module_key: "certificates", enabled: false, limits: {} },
       { tenant_id: AL_NOOR_ID, module_key: "syllabus", enabled: false, limits: {} },
+      { tenant_id: AL_NOOR_ID, module_key: "namaz", enabled: false, limits: {} },
     ],
   },
   {
@@ -106,6 +107,7 @@ export const mockTenants: TenantContext[] = [
       { tenant_id: CITY_GRAMMAR_ID, module_key: "idcards", enabled: false, limits: {} },
       { tenant_id: CITY_GRAMMAR_ID, module_key: "certificates", enabled: false, limits: {} },
       { tenant_id: CITY_GRAMMAR_ID, module_key: "syllabus", enabled: false, limits: {} },
+      { tenant_id: CITY_GRAMMAR_ID, module_key: "namaz", enabled: false, limits: {} },
     ],
   },
 ];

@@ -6,6 +6,34 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-28: Phase 2 namaz tracker QA READY FOR OWNER (`feature/phase2-namaz-tracker`)
+- Full API 569 passed, web 66 files/508 passed, e2e-api spec 59 4 passed (360px) + desktop 1280px pass, screenshots 01-12 verified (gentle streak/summary no missed-shaming, week/month, teacher disabled + suppressed aggregate, office settings); flag off hidden/404 verified, cleanup flag off/0 pilots/0 QA rows on isolated `fss_namaz` DB, Neon untouched
+- QA fixes: prayer row shows only latest action's note (clear+re-mark stacked two "Saved"), spec 59 shot helper waits network-idle (skeleton capture); next coordinator merge/push + Neon 0044, owner pilot decision
+
+### 2026-12-28: Phase 2 namaz tracker security re-review PASS S1-S3 (`feature/phase2-namaz-tracker`)
+- S1 suppression >=5 participating incl. enrolled null + truthful copy, S2 write/summary limiters + no-op audit, S3 log_date body-only all verified at 405e1b2; no regression/new hole; residuals: threshold differencing, per-instance limiter, student_id/anchor-date in URLs
+- Docs only, flag stays off, not merged/pushed, Neon untouched; next QA (spec 59 suppressed state) -> owner
+
+### 2026-12-28: Phase 2 namaz tracker security fix S1-S3 (`feature/phase2-namaz-tracker`)
+- S1 teacher aggregate suppressed whole (nulls + `suppressed`) below 5 participating families, plain "too few families" card + truthful office/teacher copy; S2 per-(tenant,user) rate limits (writes 30/min shared, class-summary 60/min, plain 429 + web copy) and no-op upserts write no audit row; S3 `log_date` moved from URL path into PUT/clear request bodies, OpenAPI/TS client regenerated, web actions + spec 59 updated (suppressed-state expectation)
+- Tests: namaz 7 + related API 83 passed (isolated `fss_namaz` DB), web 508 passed, tsc/eslint/ruff/format/mypy clean on touched; flag stays off, not merged/pushed, Neon untouched; next security re-check -> QA
+
+### 2026-12-28: Phase 2 namaz tracker security SEND BACK (`feature/phase2-namaz-tracker`)
+- S1 High small-cohort teacher aggregate re-identification (participating=1 = exact child count; suppress below 5), S2 Medium no write rate limit (audit-log flood), S3 Low log_date+student_id in URL path leak to access logs; tenant/RLS, guardian-link, gating, audit redaction/clear-scrub, no-store/SW, window, accountant-none all checked OK
+- Docs only, flag stays off, not merged/pushed, Neon untouched; next backend/frontend fix S1-S3 -> security re-check -> QA
+
+### 2026-12-28: Phase 2 namaz tracker pwa-mobile PASS (`feature/phase2-namaz-tracker`)
+- 360px/offline fixes: Namaz bottom tab moved into the daily cluster (was off-screen in a crowded 12-tab bar), day-dots no longer squish, prayer/clear/settings writes fail plainly offline on the same screen (keepOnFailure, nothing queued/stored, no optimistic mark) with a Saving note; SW verified network-only for namaz (RSC/API/POST untouched, offline nav → branded offline page) with explicit tests; manifest/install untouched
+- Web 508 passed (66 files, +3 namaz offline), tsc/eslint clean on touched; flag stays off, not merged/pushed, Neon untouched; next security → QA
+
+### 2026-12-28: Phase 2 namaz tracker frontend (`feature/phase2-namaz-tracker`)
+- Parent `/parent/namaz` (child picker, gentle summary/streak, week+month grids, 5-prayer Prayed/Missed/Qaza toggles + clear, 7-day edit window, older view-only), teacher aggregate-only summary (plain disabled message when off), office teacher-summary switch at `/admin/namaz`; module+flag gated nav/routes (parent also `parent_portal`), `namaz` in web MODULE_KEYS, translatable `namaz.*` copy, no shaming/ranking
+- Web 505 passed (namaz rules 11 + nav 1 new), tsc/eslint clean on touched; e2e-api spec 59 written for QA (not run); flag stays off, not merged/pushed, Neon untouched; next pwa-mobile → security → QA
+
+### 2026-12-28: Phase 2 namaz tracker backend (`feature/phase2-namaz-tracker`)
+- Parent prayer log for linked child (today + past 7 days, gentle weekly counts + streak, no ranking/shaming); office switch gates teacher aggregate-only class summary (default off); module `namaz` + flag `namaz_tracker` off, migration 0044, audit redacts prayer/status/day, clear scrubs status
+- Backend done on isolated local DB `fss_namaz` (Neon untouched, not merged/pushed): namaz tests 6, related isolation/flags/roles/guards/openapi 71 passed; next frontend → pwa → security → QA (see docs/handoffs/phase2-namaz-tracker.md)
+
 ### 2026-12-28: Phase 2 teacher-parent chat merged + deployed (`develop`)
 - In-app chat parent↔class/subject teacher/office about linked child only, unread/Seen, quiet hours, report/block/moderation, push queue; module `chat` + flag `teacher_parent_chat` off pilot-first, no student chat, text-only v1
 - Pipeline backend→frontend→pwa PASS→security SEND BACK S1-S7→fix→security PASS→QA READY (API 562, web 493, e2e spec 58 6 passed); merged develop, pushed `dff6e56`, Neon 0043 applied, live verified flag off

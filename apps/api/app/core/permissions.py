@@ -21,6 +21,7 @@ MODULE_AREAS = (
     "certificates",
     "syllabus",
     "chat",
+    "namaz",
 )
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
@@ -40,6 +41,8 @@ ACTIONS = ("view", "manage")
 # chat.moderate is the office safety view: every conversation in branch
 # scope, block/unblock, report queue. chat.view is the teacher's own
 # inbox (send included); chat.manage is the office inbox + settings.
+# namaz.view is the teacher's aggregate-only class summary (office must
+# also enable it in namaz_settings); namaz.manage is the office switch.
 # payroll.approve decides expenses; payroll.reverse undoes salary money (reverse a
 # payment, cancel an approved expense). Neither is in the accountant's defaults:
 # the person entering money does not approve or reverse it.
@@ -105,6 +108,7 @@ SYSTEM_ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
             "syllabus.view",
             "syllabus.write",
             "chat.view",
+            "namaz.view",
         ),
     ),
     "parent": ("Parent", ()),

@@ -201,7 +201,7 @@ describe("service worker shell (pwa=1)", () => {
     const w = worker([], PWA);
     await w.fire("install", {});
     w.fetchFake.mockRejectedValue(new TypeError("offline"));
-    for (const path of ["/parent", "/parent/fees?child=x", "/parent/chat?child=x", "/parent/chat/abc?child=x", "/"]) {
+    for (const path of ["/parent", "/parent/fees?child=x", "/parent/chat?child=x", "/parent/chat/abc?child=x", "/parent/namaz?child=x", "/"]) {
       const res = (await w.fetchEvent(path, { mode: "navigate" })) as FakeResponse;
       expect(res.body).toBe("net:https://school.test/offline?school=al-noor");
     }
@@ -227,6 +227,14 @@ describe("service worker shell (pwa=1)", () => {
       ["/api/v1/chat/conversations", {}],
       ["/parent/chat/abc?child=x", { method: "POST" }],
       ["/parent/fees/pdf?challan=1", {}],
+      // Namaz is sensitive religious data: page payloads, API reads and writes
+      // are network-only, never shell-cached (offline nav gets the offline page).
+      ["/parent/namaz?_rsc=abc", {}],
+      ["/parent/namaz?child=x&period=month&_rsc=abc", {}],
+      ["/api/v1/parent/children/abc/namaz", {}],
+      ["/api/v1/parent/children/abc/namaz/summary", {}],
+      ["/api/v1/namaz/class-summary", {}],
+      ["/parent/namaz", { method: "POST" }],
       ["/parent/attendance/leave", { method: "POST" }],
       ["/_next/static/chunk.js", { method: "POST" }],
       ["https://evil.example/_next/static/chunk.js", {}],

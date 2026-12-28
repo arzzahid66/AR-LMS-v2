@@ -28,6 +28,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "certificates", labelKey: "nav.certificates", module: "certificates", flag: "student_certificates" },
     { section: "syllabus", labelKey: "nav.syllabus", module: "syllabus", flag: "class_syllabus" },
     { section: "chat", labelKey: "nav.chat", module: "chat", flag: "teacher_parent_chat" },
+    { section: "namaz", labelKey: "nav.namaz", module: "namaz", flag: "namaz_tracker" },
     { section: "settings", labelKey: "nav.settings" },
   ],
   accountant: [
@@ -48,6 +49,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "syllabus", labelKey: "nav.syllabus", module: "syllabus", flag: "class_syllabus" },
     { section: "idcards/scan", labelKey: "nav.gateScan", module: "idcards", flag: "id_cards_qr" },
     { section: "chat", labelKey: "nav.chat", module: "chat", flag: "teacher_parent_chat" },
+    { section: "namaz", labelKey: "nav.namaz", module: "namaz", flag: "namaz_tracker" },
   ],
   parent: [
     { section: null, labelKey: "nav.home" },
@@ -61,6 +63,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "certificates", labelKey: "nav.certificates", module: "certificates", flag: "student_certificates" },
     { section: "syllabus", labelKey: "nav.syllabus", module: "syllabus", flag: "class_syllabus" },
     { section: "chat", labelKey: "nav.chat", module: "chat", flag: "teacher_parent_chat" },
+    { section: "namaz", labelKey: "nav.namaz", module: "namaz", flag: "namaz_tracker" },
   ],
 };
 

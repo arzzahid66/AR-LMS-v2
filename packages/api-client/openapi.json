@@ -8526,6 +8526,386 @@
         "title": "MyToday",
         "type": "object"
       },
+      "NamazClassSummaryOut": {
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/NamazSectionSummary"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "week_end": {
+            "format": "date",
+            "title": "Week End",
+            "type": "string"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "week_start",
+          "week_end",
+          "sections"
+        ],
+        "title": "NamazClassSummaryOut",
+        "type": "object"
+      },
+      "NamazClearIn": {
+        "properties": {
+          "log_date": {
+            "format": "date",
+            "title": "Log Date",
+            "type": "string"
+          },
+          "prayers": {
+            "items": {
+              "enum": [
+                "fajr",
+                "zuhr",
+                "asr",
+                "maghrib",
+                "isha"
+              ],
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Prayers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "log_date",
+          "prayers"
+        ],
+        "title": "NamazClearIn",
+        "type": "object"
+      },
+      "NamazDayIn": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/NamazEntryIn"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          },
+          "log_date": {
+            "format": "date",
+            "title": "Log Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "log_date",
+          "entries"
+        ],
+        "title": "NamazDayIn",
+        "type": "object"
+      },
+      "NamazDayOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/NamazEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "entries"
+        ],
+        "title": "NamazDayOut",
+        "type": "object"
+      },
+      "NamazEntryIn": {
+        "properties": {
+          "prayer": {
+            "enum": [
+              "fajr",
+              "zuhr",
+              "asr",
+              "maghrib",
+              "isha"
+            ],
+            "title": "Prayer",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "prayed",
+              "missed",
+              "qaza"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prayer",
+          "status"
+        ],
+        "title": "NamazEntryIn",
+        "type": "object"
+      },
+      "NamazEntryOut": {
+        "properties": {
+          "prayer": {
+            "enum": [
+              "fajr",
+              "zuhr",
+              "asr",
+              "maghrib",
+              "isha"
+            ],
+            "title": "Prayer",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "prayed",
+              "missed",
+              "qaza"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prayer",
+          "status"
+        ],
+        "title": "NamazEntryOut",
+        "type": "object"
+      },
+      "NamazLogOut": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/NamazDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "period": {
+            "enum": [
+              "week",
+              "month"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "period",
+          "start_date",
+          "end_date",
+          "today",
+          "days"
+        ],
+        "title": "NamazLogOut",
+        "type": "object"
+      },
+      "NamazSectionSummary": {
+        "properties": {
+          "average_prayed_per_participating_student": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Prayed Per Participating Student"
+          },
+          "class_name": {
+            "title": "Class Name",
+            "type": "string"
+          },
+          "enrolled_students": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrolled Students"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "section_name": {
+            "title": "Section Name",
+            "type": "string"
+          },
+          "students_participating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Students Participating"
+          },
+          "suppressed": {
+            "title": "Suppressed",
+            "type": "boolean"
+          },
+          "total_prayed_this_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Prayed This Week"
+          }
+        },
+        "required": [
+          "section_id",
+          "section_name",
+          "class_name",
+          "suppressed",
+          "enrolled_students",
+          "students_participating",
+          "total_prayed_this_week",
+          "average_prayed_per_participating_student"
+        ],
+        "title": "NamazSectionSummary",
+        "type": "object"
+      },
+      "NamazSettingsIn": {
+        "properties": {
+          "teacher_summary_enabled": {
+            "title": "Teacher Summary Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "teacher_summary_enabled"
+        ],
+        "title": "NamazSettingsIn",
+        "type": "object"
+      },
+      "NamazSettingsOut": {
+        "properties": {
+          "teacher_summary_enabled": {
+            "title": "Teacher Summary Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "teacher_summary_enabled"
+        ],
+        "title": "NamazSettingsOut",
+        "type": "object"
+      },
+      "NamazSummaryOut": {
+        "properties": {
+          "complete_days_this_week": {
+            "title": "Complete Days This Week",
+            "type": "integer"
+          },
+          "current_streak_days": {
+            "title": "Current Streak Days",
+            "type": "integer"
+          },
+          "days_logged_this_week": {
+            "title": "Days Logged This Week",
+            "type": "integer"
+          },
+          "prayed_this_week": {
+            "title": "Prayed This Week",
+            "type": "integer"
+          },
+          "qaza_this_week": {
+            "title": "Qaza This Week",
+            "type": "integer"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "week_end": {
+            "format": "date",
+            "title": "Week End",
+            "type": "string"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "today",
+          "week_start",
+          "week_end",
+          "prayed_this_week",
+          "qaza_this_week",
+          "days_logged_this_week",
+          "complete_days_this_week",
+          "current_streak_days"
+        ],
+        "title": "NamazSummaryOut",
+        "type": "object"
+      },
       "NewLogin": {
         "properties": {
           "username": {
@@ -30039,6 +30419,164 @@
         ]
       }
     },
+    "/api/v1/namaz/class-summary": {
+      "get": {
+        "description": "Aggregate-only weekly summary for the caller's own section(s).\n\n403 while the office has the teacher summary switched off (the\ndefault). With `section_id`, that one section: the caller's own,\nor any section in branch scope for a namaz.manage holder; anything\nelse is 404. Without it, every own section (possibly none).",
+        "operationId": "getNamazClassSummary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "section_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Section Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamazClassSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / not your child)"
+          },
+          "422": {
+            "description": "Invalid date or entries"
+          },
+          "429": {
+            "description": "Too many requests; wait a minute and retry"
+          }
+        },
+        "summary": "Get Class Summary",
+        "tags": [
+          "namaz"
+        ]
+      }
+    },
+    "/api/v1/namaz/settings": {
+      "get": {
+        "operationId": "getNamazSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamazSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / not your child)"
+          },
+          "422": {
+            "description": "Invalid date or entries"
+          },
+          "429": {
+            "description": "Too many requests; wait a minute and retry"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "namaz"
+        ]
+      },
+      "put": {
+        "description": "Whole-school switch: namaz.manage school-wide only, never a\nbranch-scoped grant (chat-settings precedent).",
+        "operationId": "updateNamazSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamazSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamazSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / not your child)"
+          },
+          "422": {
+            "description": "Invalid date or entries"
+          },
+          "429": {
+            "description": "Too many requests; wait a minute and retry"
+          }
+        },
+        "summary": "Update Settings",
+        "tags": [
+          "namaz"
+        ]
+      }
+    },
     "/api/v1/parent/alerts": {
       "get": {
         "operationId": "getMyAlertSettings",
@@ -32507,6 +33045,279 @@
         "summary": "Withdraw My Child Leave Request",
         "tags": [
           "parent"
+        ]
+      }
+    },
+    "/api/v1/parent/children/{student_id}/namaz": {
+      "get": {
+        "description": "Week or month log for one linked child (404 for anyone else's).\n\n`anchor` picks the week/month (default: the current one); a future\nanchor is refused rather than showing an empty future calendar.",
+        "operationId": "getChildNamazLog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "week",
+              "enum": [
+                "week",
+                "month"
+              ],
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "anchor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Anchor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamazLogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / not your child)"
+          },
+          "422": {
+            "description": "Invalid date or entries"
+          },
+          "429": {
+            "description": "Too many requests; wait a minute and retry"
+          }
+        },
+        "summary": "Get Child Namaz Log",
+        "tags": [
+          "parent: namaz"
+        ]
+      },
+      "put": {
+        "description": "Upsert one day's entries (today and the past 7 days only).\n\nPrayers not named keep their stored entry; re-logging a cleared\nprayer revives its tombstone row.",
+        "operationId": "putChildNamazDay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamazDayIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamazDayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / not your child)"
+          },
+          "422": {
+            "description": "Invalid date or entries"
+          },
+          "429": {
+            "description": "Too many requests; wait a minute and retry"
+          }
+        },
+        "summary": "Put Child Namaz Day",
+        "tags": [
+          "parent: namaz"
+        ]
+      }
+    },
+    "/api/v1/parent/children/{student_id}/namaz/clear": {
+      "post": {
+        "description": "Clear entries (soft clear: status scrubbed to NULL, row kept).\n\nIdempotent, and allowed for any past day: a parent removing their\nchild's sensitive data is never time-barred. Future dates 422.",
+        "operationId": "clearChildNamazEntries",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamazClearIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamazDayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / not your child)"
+          },
+          "422": {
+            "description": "Invalid date or entries"
+          },
+          "429": {
+            "description": "Too many requests; wait a minute and retry"
+          }
+        },
+        "summary": "Clear Child Namaz Entries",
+        "tags": [
+          "parent: namaz"
+        ]
+      }
+    },
+    "/api/v1/parent/children/{student_id}/namaz/summary": {
+      "get": {
+        "description": "This week's gentle counts and the current streak for one child.",
+        "operationId": "getChildNamazSummary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamazSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / not your child)"
+          },
+          "422": {
+            "description": "Invalid date or entries"
+          },
+          "429": {
+            "description": "Too many requests; wait a minute and retry"
+          }
+        },
+        "summary": "Get Child Namaz Summary",
+        "tags": [
+          "parent: namaz"
         ]
       }
     },

@@ -29,6 +29,7 @@ from app.modules import (
     diary,
     exams,
     fees,
+    namaz,
     students,
     syllabus,
     timetable,
@@ -115,6 +116,7 @@ for module, parent_router in (
     (certificates.module, certificates.parent_router),
     (syllabus.module, syllabus.parent_router),
     (chat.module, chat.parent_router),
+    (namaz.module, namaz.parent_router),
 ):
     app.include_router(
         parent_router,

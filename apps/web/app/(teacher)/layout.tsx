@@ -17,6 +17,7 @@ import { idcardsEnabled } from "@/lib/idcards/flags";
 import { canScanCards } from "@/lib/idcards/rules";
 import { syllabusEnabled } from "@/lib/syllabus/flags";
 import { chatEnabled } from "@/lib/chat/flags";
+import { namazEnabled } from "@/lib/namaz/flags";
 import { staffUnread } from "@/lib/chat/data";
 import { canViewSyllabus } from "@/lib/syllabus/rules";
 import { offlineEnabled } from "@/lib/roll-call/flags";
@@ -73,6 +74,10 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
       : []),
     ...(chatEnabled(school) && can(me.permissions, "chat.view")
       ? [{ href: "/teacher/chat", label: t("nav.chat"), badge: chatBadge || undefined }]
+      : []),
+    // Namaz tracker (flag + module): aggregate-only class summary, view permission.
+    ...(namazEnabled(school) && can(me.permissions, "namaz.view")
+      ? [{ href: "/teacher/namaz", label: t("nav.namaz") }]
       : []),
     ...(can(me.permissions, "students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
   ];
