@@ -59,7 +59,7 @@ def process_background(data: bytes) -> ProcessedBackground:
     try:
         with Image.open(io.BytesIO(data)) as probe:
             width, height = probe.size
-            if probe.format not in ("PNG", "JPEG", "WEBP"):
+            if probe.format not in ("PNG", "JPEG", "WEBP", "MPO"):  # MPO = multi-frame JPEG (Facebook/phone downloads)
                 raise BackgroundError("use a JPG, PNG or WebP photo")
             if width < MIN_WIDTH or height < MIN_HEIGHT:
                 raise BackgroundError(

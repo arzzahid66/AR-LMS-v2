@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Background photo upload promises 8 MB; server actions default to 1 MB.
+  experimental: { serverActions: { bodySizeLimit: "9mb" } },
   // The generated API client is a workspace package shipped as TypeScript source.
   transpilePackages: ["@fss/api-client"],
   // The parent alerts service worker (public/sw.js): always the newest one, and nothing it may load

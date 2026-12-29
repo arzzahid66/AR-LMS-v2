@@ -27,6 +27,14 @@ def test_photo_compressed_and_validated() -> None:
     for bad in (b"", b"not an image", b"<svg xmlns='http://www.w3.org/2000/svg'/>"):
         with pytest.raises(BackgroundError):
             process_background(bad)
+    # MPO (multi-frame JPEG from Facebook/phone downloads) is a JPEG: accept
+    # frame 0. Owner bug 2026-12-29: his Fatima School photo was MPO and the
+    # upload was rejected while the toggles saved, so nothing showed.
+    mpo = io.BytesIO()
+    Image.new("RGB", (2048, 1152), (70, 120, 80)).save(
+        mpo, "MPO", save_all=True, append_images=[Image.new("RGB", (640, 360))]
+    )
+    assert process_background(mpo.getvalue()).width == 1920
     with pytest.raises(BackgroundError):  # too small for a backdrop
         process_background(_jpeg(320, 200))
 

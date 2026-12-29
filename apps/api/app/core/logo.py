@@ -75,7 +75,7 @@ def _process_raster(data: bytes, kind: str) -> ProcessedLogo:
     try:
         with Image.open(io.BytesIO(data)) as probe:
             width, height = probe.size
-            if probe.format not in ("PNG", "JPEG", "WEBP"):
+            if probe.format not in ("PNG", "JPEG", "WEBP", "MPO"):  # MPO = multi-frame JPEG (Facebook/phone downloads)
                 raise LogoError("use a PNG, JPG, WebP or SVG logo")
             _check_dimensions(width, height)
             probe.verify()  # structure check; a fresh open below decodes pixels

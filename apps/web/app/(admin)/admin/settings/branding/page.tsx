@@ -5,8 +5,7 @@ import { Card } from "@/components/ui/card";
 import {
   removeSchoolBackground,
   removeSchoolLogo,
-  updateBackgroundToggles,
-  uploadSchoolBackground,
+  saveSchoolBackground,
   uploadSchoolLogo,
 } from "@/lib/school/actions";
 import { BackgroundUpload } from "@/components/branding/background-upload";
@@ -52,9 +51,8 @@ export default async function Page() {
           hasBackground={Boolean(bg.has_background)}
           onLogin={Boolean(bg.background_on_login)}
           onApp={Boolean(bg.background_on_app)}
-          uploadAction={uploadSchoolBackground}
+          saveAction={saveSchoolBackground}
           removeAction={removeSchoolBackground}
-          togglesAction={updateBackgroundToggles}
         />
       </Card>
       <SchoolBrandingForm initial={pickColors(school.branding)} defaultLocale={school.branding.default_locale} />

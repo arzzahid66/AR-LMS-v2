@@ -12,31 +12,28 @@ const MAX_BYTES = 8 * 1024 * 1024;
 
 /**
  * School background photo (Settings → Branding, school's own setting, never
- * Super Admin): upload one HD building photo, then two switches decide where
- * it shows — login background and/or app background after login. Both off (or
- * no photo) = neutral colour.
+ * Super Admin): ONE form, ONE save button for the photo + both switches.
+ * Owner bug 2026-12-29: separate Upload / Save-choices buttons let the
+ * switches save "successfully" while the picked photo was never uploaded.
  */
 export function BackgroundUpload({
   backgroundUrl,
   hasBackground,
   onLogin,
   onApp,
-  uploadAction,
+  saveAction,
   removeAction,
-  togglesAction,
 }: {
   backgroundUrl: string | null;
   hasBackground: boolean;
   onLogin: boolean;
   onApp: boolean;
-  uploadAction: Action;
+  saveAction: Action;
   removeAction: Action;
-  togglesAction: Action;
 }) {
   const t = getT();
-  const [uploadState, uploadFormAction, uploading] = useActionState(uploadAction, initialAuthState);
+  const [saveState, saveFormAction, saving] = useActionState(saveAction, initialAuthState);
   const [removeState, removeFormAction, removing] = useActionState(removeAction, initialAuthState);
-  const [toggleState, toggleFormAction, saving] = useActionState(togglesAction, initialAuthState);
   const [preview, setPreview] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | undefined>();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -52,15 +49,19 @@ export function BackgroundUpload({
   };
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     const file = fileRef.current?.files?.[0];
-    if (!file) {
-      event.preventDefault();
-      setLocalError(t("brand.bgErrPick"));
-    } else if (file.size > MAX_BYTES) {
+    const form = event.currentTarget;
+    const wantsShow =
+      (form.elements.namedItem("background_on_login") as HTMLInputElement)?.checked ||
+      (form.elements.namedItem("background_on_app") as HTMLInputElement)?.checked;
+    if (file && file.size > MAX_BYTES) {
       event.preventDefault();
       setLocalError(t("brand.bgErrSize"));
-    } else if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+    } else if (file && !/^image\/(jpeg|png|webp)$/.test(file.type)) {
       event.preventDefault();
       setLocalError(t("brand.bgErrType"));
+    } else if (!file && !hasBackground && wantsShow) {
+      event.preventDefault();
+      setLocalError(t("brand.bgErrNoPhoto"));
     }
   };
   const shown = preview ?? backgroundUrl;
@@ -77,8 +78,9 @@ export function BackgroundUpload({
       ) : (
         <p className="text-sm text-muted-foreground">{t("brand.bgNone")}</p>
       )}
-      <FormAlert message={localError ?? uploadState.error ?? removeState.error ?? toggleState.error} />
-      <form action={uploadFormAction} onSubmit={onSubmit} noValidate className="flex flex-wrap items-center gap-2">
+      <FormAlert message={localError ?? saveState.error ?? removeState.error} />
+      <form action={saveFormAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-2">
+        <input type="hidden" name="has_background" value={hasBackground ? "1" : "0"} />
         <input
           ref={fileRef}
           type="file"
@@ -88,11 +90,6 @@ export function BackgroundUpload({
           onChange={onPick}
           className="min-h-11 max-w-full text-sm file:mr-3 file:min-h-11 file:rounded-md file:border file:bg-muted file:px-3 file:text-sm file:font-medium"
         />
-        <Button type="submit" disabled={uploading} className="min-h-11">
-          {hasBackground ? t("brand.bgReplace") : t("brand.bgUpload")}
-        </Button>
-      </form>
-      <form action={toggleFormAction} className="flex flex-col gap-2">
         <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2">
           <span className="text-sm font-medium">{t("brand.bgOnLogin")}</span>
           <input type="checkbox" name="background_on_login" defaultChecked={onLogin} className="h-6 w-6 shrink-0 accent-[var(--primary)]" />
@@ -102,7 +99,7 @@ export function BackgroundUpload({
           <input type="checkbox" name="background_on_app" defaultChecked={onApp} className="h-6 w-6 shrink-0 accent-[var(--primary)]" />
         </label>
         <div>
-          <Button type="submit" variant="outline" disabled={saving} className="min-h-11">
+          <Button type="submit" disabled={saving} className="min-h-11">
             {t("brand.bgSaveToggles")}
           </Button>
         </div>
@@ -114,8 +111,7 @@ export function BackgroundUpload({
           </Button>
         </form>
       ) : null}
-      {uploadState.done ? <p role="status" className="text-sm text-success-foreground">{t("brand.bgSaved")}</p> : null}
-      {toggleState.done ? <p role="status" className="text-sm text-success-foreground">{t("brand.bgTogglesSaved")}</p> : null}
+      {saveState.done ? <p role="status" className="text-sm text-success-foreground">{t("brand.bgSaved")}</p> : null}
       {removeState.done ? <p role="status" className="text-sm text-success-foreground">{t("brand.bgRemoved")}</p> : null}
     </div>
   );

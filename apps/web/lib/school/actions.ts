@@ -345,6 +345,28 @@ export async function removeSchoolBackground(_prev: AuthFormState, _formData: Fo
   return { done: true };
 }
 
+/**
+ * ONE save for photo + both display switches (owner bug 2026-12-29: separate
+ * Upload / Save-choices buttons let the switches save "successfully" while
+ * the picked photo was never uploaded, so nothing showed). If a file is
+ * picked it uploads first; switches pointing at no photo are refused.
+ */
+export async function saveSchoolBackground(prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const t = getT();
+  const onLogin = formData.get("background_on_login") === "on";
+  const onApp = formData.get("background_on_app") === "on";
+  const file = formData.get("background");
+  const hasNewFile = file instanceof File && file.size > 0;
+  if (hasNewFile) {
+    const uploaded = await uploadSchoolBackground(prev, formData);
+    if (uploaded.error) return uploaded;
+  } else if ((onLogin || onApp) && formData.get("has_background") !== "1") {
+    return { error: t("brand.bgErrNoPhoto") };
+  }
+  return updateBackgroundToggles(prev, formData);
+}
+
 /** The two display switches: login background and/or app background. */
 export async function updateBackgroundToggles(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   void _prev;

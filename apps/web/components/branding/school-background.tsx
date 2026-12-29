@@ -20,8 +20,8 @@ export function SchoolBackground({
       <div
         className={
           variant === "login"
-            ? "absolute inset-0 bg-[linear-gradient(180deg,rgb(247_248_250/0.55),rgb(247_248_250/0.82)_55%,rgb(247_248_250/0.94))]"
-            : "absolute inset-0 bg-[rgb(247_248_250/0.9)]"
+            ? "absolute inset-0 bg-[linear-gradient(180deg,rgb(247_248_250/0.28),rgb(247_248_250/0.58)_55%,rgb(247_248_250/0.82))]"
+            : "absolute inset-0 bg-[rgb(247_248_250/0.8)]"
         }
       />
     </div>
