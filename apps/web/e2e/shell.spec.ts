@@ -95,9 +95,10 @@ test("school switcher shows the new school straight away and sign-in lands there
   await page.getByRole("button", { name: "School admin", exact: true }).click();
   await expect(page.locator("header")).toContainText(SCHOOLS["city-grammar"]);
 
-  // Sign out lives in the profile menu in the top bar.
-  await page.getByRole("button", { name: "Signed in as School admin" }).click();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  // Sign out lives in the pinned sidebar footer (drawer on phones).
+  const openMenu = page.getByRole("button", { name: "Open menu" });
+  if (await openMenu.isVisible()) await openMenu.click();
+  await page.getByTestId("shell-sidebar-footer").filter({ visible: true }).getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByRole("link", { name: SCHOOLS["al-noor"] }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(SCHOOLS["al-noor"]);

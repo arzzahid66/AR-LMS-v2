@@ -71,3 +71,38 @@ test("desktop 1440: full sidebar, no bottom bar @desktop", async ({ page }) => {
   await expect(page.getByTestId("shell-bottom-nav")).toBeHidden();
   expect(await noHorizontalScroll(page)).toBe(true);
 });
+
+test("desktop 1440: sidebar footer pinned with user, help and sign out @desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, "School admin");
+  const footer = page.getByTestId("shell-sidebar-footer");
+  await expect(footer).toBeVisible();
+  await expect(footer).toContainText("Need help?");
+  await expect(footer.getByRole("button", { name: "Sign out" })).toBeVisible();
+  const box = await footer.boundingBox();
+  // Pinned: the footer ends at the bottom of the viewport-height sidebar.
+  expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - 900)).toBeLessThanOrEqual(2);
+  // Collapsed rail keeps an icon sign-out (44px) in the pinned footer.
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  const railSignOut = footer.getByRole("button", { name: "Sign out" });
+  await expect(railSignOut).toBeVisible();
+  const railBox = await railSignOut.boundingBox();
+  expect(railBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+test("phone drawer: footer pinned with help and sign out", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, "phone drawer");
+  await signIn(page, "School admin");
+  await page.getByTestId("shell-bottom-nav").getByRole("button", { name: "More" }).click();
+  const drawer = page.getByTestId("shell-drawer");
+  const footer = drawer.getByTestId("shell-sidebar-footer");
+  await expect(footer).toBeVisible();
+  await expect(footer).toContainText("Need help?");
+  const signOut = footer.getByRole("button", { name: "Sign out" });
+  await expect(signOut).toBeVisible();
+  expect((await signOut.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  const viewport = page.viewportSize();
+  const box = await footer.boundingBox();
+  expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - (viewport?.height ?? 0))).toBeLessThanOrEqual(2);
+});

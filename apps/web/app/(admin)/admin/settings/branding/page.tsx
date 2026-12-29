@@ -8,6 +8,7 @@ import { getT } from "@/lib/i18n";
 import { settingsUser } from "@/lib/school/access";
 import { canManageBranding } from "@/lib/school/permissions";
 import { getCurrentTenant } from "@/lib/tenant";
+import { SettingsLayout } from "@/components/school/settings-layout";
 
 /** Settings → Branding & colours (API mode): this school's five white-label colours. */
 export default async function Page() {
@@ -16,7 +17,7 @@ export default async function Page() {
   if (!canManageBranding(me.permissions)) return <NoAccess />;
   const school = await getCurrentTenant();
   return (
-    <>
+    <SettingsLayout section="branding">
       <PageHeader title={t("brand.title")} description={t("brand.desc")} back={{ href: "/admin/settings", label: t("sch.back") }} />
       <Card className="mb-4 max-w-2xl">
         <LogoUpload
@@ -28,6 +29,6 @@ export default async function Page() {
         />
       </Card>
       <SchoolBrandingForm initial={pickColors(school.branding)} defaultLocale={school.branding.default_locale} />
-    </>
+    </SettingsLayout>
   );
 }

@@ -6,6 +6,7 @@ import { getT } from "@/lib/i18n";
 import { scall, signal } from "@/lib/school/api";
 import { settingsUser } from "@/lib/school/access";
 import { can } from "@/lib/school/permissions";
+import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const t = getT();
@@ -21,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
     : r.data;
   const back = { href: "/admin/settings", label: t("sch.back") };
   return (
-    <>
+    <SettingsLayout section="users">
       <PageHeader title={t("sch.users.title")} description={t("sch.users.desc")} back={back} />
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end">
         <form role="search" className="flex flex-1 gap-2">
@@ -65,6 +66,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
           ))}
         </ul>
       )}
-    </>
+    </SettingsLayout>
   );
 }

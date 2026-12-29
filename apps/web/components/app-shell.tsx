@@ -72,11 +72,14 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             <p className="hidden truncate text-xs opacity-90 sm:block">{userLabel}</p>
           </div>
           <LanguageSwitcher locale={locale} className="border-white/25 bg-white/10 shadow-none" />
-          <SignOutForm action={signOutAction ?? signOut} owner={owner}>
-            <Button type="submit" variant="ghost" className="whitespace-nowrap px-2 text-primary-foreground hover:bg-white/15 sm:px-3">
-              {t("shell.signOut")}
-            </Button>
-          </SignOutForm>
+          {/* Desktop parent sidebar footer carries sign out; header keeps it on phones. */}
+          <div className={items.length > 0 ? "md:hidden" : undefined}>
+            <SignOutForm action={signOutAction ?? signOut} owner={owner}>
+              <Button type="submit" variant="ghost" className="whitespace-nowrap px-2 text-primary-foreground hover:bg-white/15 sm:px-3">
+                {t("shell.signOut")}
+              </Button>
+            </SignOutForm>
+          </div>
         </header>
 
         {items.length > 0 && !bottomNav ? (
@@ -87,8 +90,28 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
 
         <div className="flex flex-1">
           {items.length > 0 ? (
-            <aside className="hidden w-52 shrink-0 border-e p-3 md:block lg:w-64 print:hidden">
-              <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} vertical />
+            <aside
+              data-testid="parent-sidebar"
+              className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-52 shrink-0 flex-col border-e md:flex lg:w-64 print:hidden"
+            >
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+                <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} vertical />
+              </div>
+              <div data-testid="parent-sidebar-footer" className="shrink-0 border-t px-3 pb-3 pt-3">
+                <p className="truncate px-1 text-sm font-semibold leading-tight">{title}</p>
+                <p className="truncate px-1 text-xs text-muted-foreground">{userLabel}</p>
+                <p className="mt-2.5 rounded-xl bg-muted/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                  <span className="block font-semibold text-foreground">{t("shell.help")}</span>
+                  {t("shell.helpHint")}
+                </p>
+                <div className="mt-2.5 [&_button]:flex [&_button]:min-h-11 [&_button]:w-full [&_button]:items-center [&_button]:justify-center">
+                  <SignOutForm action={signOutAction ?? signOut} owner={owner}>
+                    <Button type="submit" variant="outline" className="px-3">
+                      {t("shell.signOut")}
+                    </Button>
+                  </SignOutForm>
+                </div>
+              </div>
             </aside>
           ) : null}
           <div
@@ -100,7 +123,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
                 "pb-[calc(4rem+env(safe-area-inset-bottom))] [--fss-bottom-nav:4rem] md:pb-0 md:[--fss-bottom-nav:0px] print:pb-0",
             )}
           >
-            <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-5 md:p-6 lg:p-8">{children}</main>
+            <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-5 md:p-6 lg:max-w-[1440px] lg:p-8">{children}</main>
             {school?.branding.show_powered_by ? <PoweredBy /> : null}
           </div>
         </div>
@@ -173,6 +196,9 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
           home: t("nav.home"),
           more: t("nav.more"),
           quickMenu: t("nav.quickMenu"),
+          help: t("shell.help"),
+          helpHint: t(school ? "shell.helpHint" : "shell.helpHintPlatform"),
+          signOut: t("shell.signOut"),
         }}
         brand={
           <>

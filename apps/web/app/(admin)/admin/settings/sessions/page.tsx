@@ -4,6 +4,7 @@ import { getT } from "@/lib/i18n";
 import { scall, signal } from "@/lib/school/api";
 import { settingsUser } from "@/lib/school/access";
 import { can } from "@/lib/school/permissions";
+import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page() {
   const t = getT();
@@ -13,7 +14,7 @@ export default async function Page() {
   if (r.kind !== "ok") return <LoadProblem result={r} />;
   const sessions = [...r.data].sort((a, b) => b.starts_on.localeCompare(a.starts_on));
   return (
-    <div className="flex max-w-xl flex-col gap-4">
+    <SettingsLayout section="sessions">
       <PageHeader title={t("sch.sessions.title")} description={t("sch.sessions.desc")} back={{ href: "/admin/settings", label: t("sch.back") }} />
       {can(me.permissions, "sessions.manage") ? <SessionForm /> : null}
       {sessions.length === 0 ? <p className="text-sm">{t("sch.sessions.empty")}</p> : null}
@@ -30,6 +31,6 @@ export default async function Page() {
           </li>
         ))}
       </ul>
-    </div>
+    </SettingsLayout>
   );
 }

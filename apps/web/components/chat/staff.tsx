@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BlockedNotice, ChatEmpty, ChatShell, ConversationRow, firstFailure, FilterPills, MessageList, ModerationNotice, QuietNotice, officeHoursText } from "@/components/chat/bits";
+import { BlockedNotice, ChatEmpty, ChatSelectPrompt, ChatShell, ChatTwoPane, ConversationRow, firstFailure, FilterPills, MessageList, ModerationNotice, QuietNotice, officeHoursText } from "@/components/chat/bits";
 import { MarkRead, ReportForm, SendForm } from "@/components/chat/forms";
 import { requireUser } from "@/lib/auth/api";
 import { LoadProblem, PageHeader } from "@/components/school/bits";
@@ -43,31 +43,39 @@ export async function StaffInboxPage({
   return (
     <ChatShell wide>
       {header}
-      <ModerationNotice />
-      {settings ? <QuietNotice settings={settings} /> : null}
-      {settings ? <p className="text-sm text-muted-foreground">{officeHoursText(settings)}</p> : null}
-      <FilterPills
-        items={[
-          { href: base, label: t("chat.all"), active: !unreadOnly },
-          { href: `${base}?unread=1`, label: t("chat.unreadOnly"), active: unreadOnly },
-        ]}
-      />
-      {result.data.length === 0 ? (
-        <ChatEmpty title={t(unreadOnly ? "chat.noUnread" : "chat.noConversations")} hint={unreadOnly ? undefined : t("chat.noConversationsHint")} />
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {result.data.map((conversation) => (
-            <li key={conversation.id}>
-              <ConversationRow
-                href={`${base}/${conversation.id}`}
-                title={conversation.parent_name}
-                subtitle={t("chat.about", { student: conversation.student_name })}
-                conversation={conversation}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ChatTwoPane
+        list={
+          <>
+            <ModerationNotice />
+            {settings ? <QuietNotice settings={settings} /> : null}
+            {settings ? <p className="text-sm text-muted-foreground">{officeHoursText(settings)}</p> : null}
+            <FilterPills
+              items={[
+                { href: base, label: t("chat.all"), active: !unreadOnly },
+                { href: `${base}?unread=1`, label: t("chat.unreadOnly"), active: unreadOnly },
+              ]}
+            />
+            {result.data.length === 0 ? (
+              <ChatEmpty title={t(unreadOnly ? "chat.noUnread" : "chat.noConversations")} hint={unreadOnly ? undefined : t("chat.noConversationsHint")} />
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {result.data.map((conversation) => (
+                  <li key={conversation.id}>
+                    <ConversationRow
+                      href={`${base}/${conversation.id}`}
+                      title={conversation.parent_name}
+                      subtitle={t("chat.about", { student: conversation.student_name })}
+                      conversation={conversation}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        }
+      >
+        <ChatSelectPrompt />
+      </ChatTwoPane>
     </ChatShell>
   );
 }
@@ -83,10 +91,12 @@ export async function StaffThreadPage({
 }) {
   const t = getT();
   await requireUser(base);
-  const [conversationResult, messagesResult, settingsResult] = await Promise.all([
+  const [conversationResult, messagesResult, settingsResult, listResult] = await Promise.all([
     staffConversation(conversationId),
     staffMessages(conversationId, beforeSeq),
     chatSettings(),
+    // Desktop list pane only; a failed list read never blocks the thread.
+    staffConversations(base === "/admin/chat" ? "office" : undefined, false),
   ]);
   if (conversationResult.kind !== "ok" || messagesResult.kind !== "ok") {
     return (
@@ -100,13 +110,34 @@ export async function StaffThreadPage({
   const settings = settingsResult.kind === "ok" ? settingsResult.data : null;
   const older = olderBeforeSeq(messages, CHAT_PAGE);
   const hidden = { conversation_id: conversationId, return_to: `${base}/${conversationId}` };
+  const list =
+    listResult.kind === "ok" && listResult.data.length > 0 ? (
+      <ul className="flex flex-col gap-2">
+        {listResult.data.map((item) => (
+          <li key={item.id}>
+            <ConversationRow
+              href={`${base}/${item.id}`}
+              title={item.parent_name}
+              subtitle={t("chat.about", { student: item.student_name })}
+              conversation={item}
+              active={item.id === conversationId}
+            />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <ChatEmpty title={t("chat.noConversations")} />
+    );
   return (
-    <ChatShell>
-      <PageHeader
-        title={conversation.parent_name}
-        description={t("chat.about", { student: conversation.student_name })}
-        back={{ href: base, label: t("chat.title") }}
-      />
+    <ChatShell wide>
+      <ChatTwoPane list={list} hideListOnMobile>
+      <div className="[&>div>a]:lg:hidden">
+        <PageHeader
+          title={conversation.parent_name}
+          description={t("chat.about", { student: conversation.student_name })}
+          back={{ href: base, label: t("chat.title") }}
+        />
+      </div>
       <ModerationNotice />
       <MarkRead conversationId={conversationId} />
       {settings ? <QuietNotice settings={settings} /> : null}
@@ -131,6 +162,7 @@ export async function StaffThreadPage({
         </p>
       )}
       <ReportForm hidden={hidden} parent={false} />
+      </ChatTwoPane>
     </ChatShell>
   );
 }

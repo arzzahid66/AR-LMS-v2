@@ -8,6 +8,7 @@ import { removeRole, setUserStatus } from "@/lib/school/actions";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { settingsUser } from "@/lib/school/access";
 import { branchChoices, can } from "@/lib/school/permissions";
+import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const t = getT();
@@ -32,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const when = u.last_login_at ? new Date(u.last_login_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
 
   return (
-    <div className="flex max-w-xl flex-col gap-4">
+    <SettingsLayout section="users">
       <PageHeader title={u.username} back={{ href: "/admin/settings/users", label: t("sch.users.title") }} />
       <Card className="flex flex-col gap-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">
@@ -88,6 +89,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       ) : (
         <p className="text-sm text-muted-foreground">{t("sch.viewOnly")}</p>
       )}
-    </div>
+    </SettingsLayout>
   );
 }

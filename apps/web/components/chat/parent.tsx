@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BlockedNotice, ChatEmpty, ChatShell, ConversationRow, firstFailure, MessageList, ModerationNotice, QuietNotice, UnreadBadge, officeHoursText } from "@/components/chat/bits";
+import { BlockedNotice, ChatEmpty, ChatSelectPrompt, ChatShell, ChatTwoPane, ConversationRow, firstFailure, MessageList, ModerationNotice, QuietNotice, UnreadBadge, officeHoursText } from "@/components/chat/bits";
 import { MarkRead, ReportForm, SendForm, StartChatButton } from "@/components/chat/forms";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
 import { LoadProblem, PageHeader, Pill } from "@/components/school/bits";
@@ -28,9 +28,12 @@ export async function ParentChatPage({ childId, error }: { childId: string | und
   const { contacts, settings, class_name, section_name } = contactsResult.data;
   const conversations = conversationsResult.data;
   return (
-    <ChatShell>
+    <ChatShell wide>
       {header}
       <ChildSwitch items={items} current={child.id} path="/parent/chat" />
+      <ChatTwoPane
+        list={
+          <>
       <ModerationNotice />
       {error ? (
         <p role="alert" className="rounded-xl bg-danger px-3 py-2.5 text-sm text-danger-foreground">
@@ -124,6 +127,11 @@ export async function ParentChatPage({ childId, error }: { childId: string | und
           </ul>
         )}
       </section>
+          </>
+        }
+      >
+        <ChatSelectPrompt />
+      </ChatTwoPane>
     </ChatShell>
   );
 }
@@ -141,10 +149,12 @@ export async function ParentThreadPage({
   const t = getT();
   const { stop, child } = await loadChild("/parent/chat", childId);
   if (!child) return stop;
-  const [conversationResult, messagesResult, contactsResult] = await Promise.all([
+  const [conversationResult, messagesResult, contactsResult, listResult] = await Promise.all([
     childConversation(child.id, conversationId),
     childMessages(child.id, conversationId, beforeSeq),
     childContacts(child.id),
+    // Desktop list pane only; a failed list read never blocks the thread.
+    childConversations(child.id),
   ]);
   if (conversationResult.kind !== "ok" || messagesResult.kind !== "ok") {
     return (
@@ -158,13 +168,34 @@ export async function ParentThreadPage({
   const settings = contactsResult.kind === "ok" ? contactsResult.data.settings : null;
   const older = olderBeforeSeq(messages, CHAT_PAGE);
   const hidden = { student_id: child.id, conversation_id: conversationId, return_to: `/parent/chat/${conversationId}?child=${child.id}` };
+  const list =
+    listResult.kind === "ok" && listResult.data.length > 0 ? (
+      <ul className="flex flex-col gap-2">
+        {listResult.data.map((item) => (
+          <li key={item.id}>
+            <ConversationRow
+              href={`/parent/chat/${item.id}?child=${child.id}`}
+              title={item.counterparty_name}
+              subtitle={t("chat.about", { student: item.student_name })}
+              conversation={item}
+              active={item.id === conversationId}
+            />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <ChatEmpty title={t("chat.noConversations")} />
+    );
   return (
-    <ChatShell>
-      <PageHeader
-        title={conversation.counterparty_name}
-        description={t("chat.about", { student: conversation.student_name })}
-        back={{ href: `/parent/chat?child=${child.id}`, label: t("chat.title") }}
-      />
+    <ChatShell wide>
+      <ChatTwoPane list={list} hideListOnMobile>
+      <div className="[&>div>a]:lg:hidden">
+        <PageHeader
+          title={conversation.counterparty_name}
+          description={t("chat.about", { student: conversation.student_name })}
+          back={{ href: `/parent/chat?child=${child.id}`, label: t("chat.title") }}
+        />
+      </div>
       <ModerationNotice />
       <MarkRead studentId={child.id} conversationId={conversationId} />
       {settings ? <QuietNotice settings={settings} /> : null}
@@ -186,6 +217,7 @@ export async function ParentThreadPage({
         </p>
       )}
       <ReportForm hidden={hidden} parent />
+      </ChatTwoPane>
     </ChatShell>
   );
 }

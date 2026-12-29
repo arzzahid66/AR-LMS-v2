@@ -8,6 +8,7 @@ import { setBranchActive } from "@/lib/school/actions";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { settingsUser } from "@/lib/school/access";
 import { can } from "@/lib/school/permissions";
+import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const t = getT();
@@ -20,7 +21,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const b = r.data;
   const manage = can(me.permissions, "branches.manage");
   return (
-    <div className="flex max-w-xl flex-col gap-4">
+    <SettingsLayout section="branches">
       <PageHeader title={b.name} back={{ href: "/admin/settings/branches", label: t("sch.branches.title") }} />
       <div className="flex gap-1">
         {b.is_main ? <Pill>{t("sch.badge.main")}</Pill> : null}
@@ -48,6 +49,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <p className="text-sm text-muted-foreground">{t("sch.viewOnly")}</p>
         </>
       )}
-    </div>
+    </SettingsLayout>
   );
 }

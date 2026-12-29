@@ -109,11 +109,14 @@ export function ConversationRow({
   title,
   subtitle,
   conversation,
+  active = false,
 }: {
   href: string;
   title: string;
   subtitle: string;
   conversation: ChatConversation;
+  /** The open thread in the desktop two-pane view. */
+  active?: boolean;
 }) {
   const t = getT();
   return (
@@ -121,7 +124,11 @@ export function ConversationRow({
       href={href}
       prefetch={false}
       data-testid="chat-conversation-row"
-      className="flex min-h-11 items-center gap-3 rounded-xl border bg-card p-3.5 text-card-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex min-h-11 items-center gap-3 rounded-xl border bg-card p-3.5 text-card-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        active && "border-primary/60 bg-primary/5 shadow-[0_8px_20px_-12px_var(--primary)] ring-1 ring-inset ring-primary/35 hover:bg-primary/10",
+      )}
     >
       <span
         aria-hidden="true"
@@ -251,4 +258,68 @@ export function ChatShell({ children, wide = false }: { children: ReactNode; wid
 export function firstFailure(...results: SResult<unknown>[]): Exclude<SResult<unknown>, { kind: "ok" }> | null {
   for (const result of results) if (result.kind !== "ok") return result;
   return null;
+}
+
+/**
+ * Desktop two-pane chat (>=1024px): conversation list on the start side,
+ * thread (or the select-a-conversation prompt) beside it. Below lg it is a
+ * single column exactly as before — the inbox shows the list, a thread page
+ * hides the list (`hideListOnMobile`) so phones keep list -> thread with the
+ * bottom tab bar clear. Grid + logical flow mirrors in Urdu RTL. The list
+ * pane sticks under the top bar and scrolls on its own; the thread keeps
+ * the page scroll so the sticky composer/bottom-nav offsets stay untouched.
+ * No caching changes: rows keep prefetch={false}, pages stay no-store.
+ */
+export function ChatTwoPane({
+  list,
+  hideListOnMobile = false,
+  children,
+}: {
+  list: ReactNode;
+  hideListOnMobile?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      data-testid="chat-two-pane"
+      className="grid items-start gap-4 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-5 xl:grid-cols-[400px_minmax(0,1fr)]"
+    >
+      <section
+        aria-label={getT()("chat.listLabel")}
+        data-testid="chat-list-pane"
+        className={cn(
+          "min-w-0 flex-col gap-3 lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:pe-1 lg:pb-1",
+          hideListOnMobile ? "hidden" : "flex",
+        )}
+      >
+        {list}
+      </section>
+      <section data-testid="chat-thread-pane" className="flex min-w-0 flex-col gap-4">
+        {children}
+      </section>
+    </div>
+  );
+}
+
+/** Desktop inbox right pane before a conversation is picked (hidden on phones). */
+export function ChatSelectPrompt() {
+  const t = getT();
+  return (
+    <div
+      data-testid="chat-select-prompt"
+      className="hidden min-h-[420px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed bg-card/60 px-8 py-12 text-center lg:flex"
+    >
+      <span
+        aria-hidden="true"
+        className="flex size-16 items-center justify-center rounded-full bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_14px_28px_-12px_var(--primary)]"
+      >
+        <svg viewBox="0 0 24 24" className="size-8 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 5.5h16v11H9l-5 4z" />
+          <path d="M8 9.5h8M8 12.5h5" />
+        </svg>
+      </span>
+      <h2 className="text-lg font-bold tracking-tight">{t("chat.selectTitle")}</h2>
+      <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{t("chat.selectHint")}</p>
+    </div>
+  );
 }

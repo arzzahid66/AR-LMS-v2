@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
 import { canManageBranding, settingsItems } from "@/lib/school/permissions";
 import { isApiMode } from "@/lib/tenant";
+import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page() {
   // Mock mode (prototype): the placeholder, as before. API mode: the real settings menu.
@@ -15,7 +16,7 @@ export default async function Page() {
   const items = settingsItems(me.permissions);
   const branding = canManageBranding(me.permissions);
   return (
-    <>
+    <SettingsLayout section="index">
       <PageHeader title={t("nav.settings")} description={t("sch.settings.intro")} />
       {items.length === 0 && !branding ? <p className="text-sm text-muted-foreground">{t("sch.settings.none")}</p> : null}
       <ul className="grid gap-3 md:grid-cols-2">
@@ -40,6 +41,6 @@ export default async function Page() {
           </li>
         ))}
       </ul>
-    </>
+    </SettingsLayout>
   );
 }

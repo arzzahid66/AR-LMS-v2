@@ -31,6 +31,9 @@ export type ShellStrings = {
   home: string; // phone bottom bar first tab
   more: string; // phone bottom bar drawer tab
   quickMenu: string; // phone bottom bar landmark (distinct from the main menu)
+  help: string; // sidebar footer help heading
+  helpHint: string; // sidebar footer help line (school office / platform wording)
+  signOut: string; // sidebar footer sign-out label (icon rail tooltip)
 };
 
 // Inline stroke icons (no icon library in this app), keyed by group, then by route segment.
@@ -619,7 +622,7 @@ export function ShellChrome({
       >
         {brand}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {mode === "drawer" ? (
           <GroupedNav
             groups={groups}
@@ -655,6 +658,69 @@ export function ShellChrome({
             </div>
           </>
         )}
+      </div>
+      {/* Pinned footer: school/user, help and sign out stay at the bottom of
+          the desktop sidebar, tablet/collapsed rail and phone drawer while
+          the menu scrolls above them. One sign-out only (the profile menu
+          no longer duplicates it); the rail shows avatar + icon sign out. */}
+      <div
+        data-testid="shell-sidebar-footer"
+        className={cn(
+          "shrink-0 border-t bg-[linear-gradient(180deg,transparent,color-mix(in_srgb,var(--primary)_7%,var(--card)))] px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3",
+          mode === "responsive" && "px-2 lg:px-3",
+        )}
+      >
+        <div className={cn("flex flex-col gap-2.5", mode === "responsive" && "items-center", mode === "responsive" && !collapsed && "lg:items-stretch")}>
+          <div className={cn("flex min-w-0 items-center gap-2.5", mode === "drawer" && "px-1", mode === "responsive" && !collapsed && "lg:px-1")}>
+            <span
+              aria-hidden="true"
+              title={`${userLabel} · ${title}`}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary bg-[image:var(--primary-gradient)] text-sm font-bold text-primary-foreground shadow-[0_6px_14px_-6px_var(--primary)] ring-2 ring-primary/30"
+            >
+              {userInitials}
+            </span>
+            <span className={cn("min-w-0 flex-1", mode === "responsive" && (collapsed ? "hidden" : "hidden lg:block"))}>
+              <span className="block truncate text-sm font-semibold leading-tight">{userLabel}</span>
+              <span className="block truncate text-xs text-muted-foreground">{title}</span>
+            </span>
+          </div>
+          <p className={cn("items-start gap-2 rounded-xl bg-muted/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground", mode === "drawer" ? "flex" : collapsed ? "hidden" : "hidden lg:flex")}>
+            <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary ring-1 ring-inset ring-primary/25">?</span>
+            <span className="min-w-0">
+              <span className="block font-semibold text-foreground">{strings.help}</span>
+              {strings.helpHint}
+            </span>
+          </p>
+          <div
+            title={strings.signOut}
+            className={cn(
+              "relative",
+              mode === "drawer" && "[&_button]:flex [&_button]:min-h-11 [&_button]:w-full [&_button]:items-center [&_button]:justify-center",
+              mode === "responsive" &&
+                "[&_button]:flex [&_button]:size-11 [&_button]:items-center [&_button]:justify-center [&_button]:rounded-xl [&_button]:p-0 [&_button]:text-[0px] [&_button]:leading-none",
+              mode === "responsive" &&
+                !collapsed &&
+                "lg:[&_button]:min-h-11 lg:[&_button]:w-full lg:[&_button]:px-3 lg:[&_button]:py-2 lg:[&_button]:text-sm lg:[&_button]:leading-normal",
+            )}
+          >
+            {signOut}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className={cn(
+                "pointer-events-none absolute inset-0 m-auto size-5 rtl:-scale-x-100",
+                mode === "drawer" ? "hidden" : !collapsed && "lg:hidden",
+              )}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9" />
+            </svg>
+          </div>
+        </div>
       </div>
     </>
   );
@@ -783,7 +849,10 @@ export function ShellChrome({
                       <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary bg-[image:var(--primary-gradient)] font-bold text-primary-foreground">{userInitials}</span>
                       <div className="min-w-0"><p className="truncate font-semibold">{userLabel}</p><p className="truncate text-xs text-muted-foreground">{title}</p></div>
                     </div>
-                    <div className="p-2 [&_button]:flex [&_button]:min-h-11 [&_button]:w-full [&_button]:items-center [&_button]:rounded-xl [&_button]:px-3 [&_button]:text-start [&_button]:font-medium [&_button]:hover:bg-muted">{signOut}</div>
+                    <p className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+                      <span className="block font-semibold text-foreground">{strings.help}</span>
+                      {strings.helpHint}
+                    </p>
                   </div>
                 </>
               ) : null}

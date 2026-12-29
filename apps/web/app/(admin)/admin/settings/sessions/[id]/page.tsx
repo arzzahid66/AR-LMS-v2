@@ -8,6 +8,7 @@ import { setCurrentSession } from "@/lib/school/actions";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { settingsUser } from "@/lib/school/access";
 import { can } from "@/lib/school/permissions";
+import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const t = getT();
@@ -22,7 +23,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!s) notFound();
   const manage = can(me.permissions, "sessions.manage");
   return (
-    <div className="flex max-w-xl flex-col gap-4">
+    <SettingsLayout section="sessions">
       <PageHeader title={s.name} back={{ href: "/admin/settings/sessions", label: t("sch.sessions.title") }} />
       {s.is_current ? (
         <div>
@@ -41,6 +42,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       ) : (
         <p className="text-sm text-muted-foreground">{t("sch.sessions.range", { from: s.starts_on, to: s.ends_on })}</p>
       )}
-    </div>
+    </SettingsLayout>
   );
 }

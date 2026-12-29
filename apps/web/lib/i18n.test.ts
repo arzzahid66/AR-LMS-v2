@@ -19,10 +19,16 @@ describe("getT", () => {
     expect(t("dash.presentOf", { present: "12", total: "30" })).not.toContain("{");
   });
 
-  it("falls back to English for keys not translated yet", () => {
-    const untranslated = (Object.keys(en) as (keyof typeof en)[]).find((key) => !(key in ur));
-    expect(untranslated).toBeDefined();
-    expect(getT("ur")(untranslated!)).toBe(en[untranslated!]);
+  it("deep screens are translated, not English fallback", () => {
+    // feature/i18n-deep: question bank, shop, payroll, online exams, AI
+    // quiz/tutor, LMS, website, certificates, ID cards, syllabus, namaz.
+    for (const key of ["qb.title", "shop.desc", "pr.title", "oe.desc", "tutor.parentDesc",
+      "lms.desc", "website.title", "cert.desc", "id.desc", "syl.desc", "namaz.parentDesc"] as const) {
+      expect(getT("ur")(key), key).not.toBe(en[key]);
+      expect(getT("roman")(key), key).not.toBe(en[key]);
+    }
+    expect(getT("ur")("qb.marksLine", { marks: "5" })).toContain("5");
+    expect(getT("roman")("qb.marksLine", { marks: "5" })).not.toContain("{");
   });
 });
 
@@ -52,27 +58,27 @@ describe("locale resolution (Urdu is opt-in, English is the default)", () => {
   });
 });
 
-describe("ur.ts parity with en.ts", () => {
-  it("every Urdu key is a real English key (no invented keys)", () => {
-    for (const key of Object.keys(ur)) {
-      expect(en).toHaveProperty(key);
-    }
+describe("ur.ts and roman.ts parity with en.ts", () => {
+  it("every translated key is a real English key (no invented keys)", () => {
+    for (const key of Object.keys(ur)) expect(en).toHaveProperty(key);
+    for (const key of Object.keys(roman)) expect(en).toHaveProperty(key);
   });
 
   it("placeholders match the English string exactly", () => {
     const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-    for (const [key, value] of Object.entries(ur)) {
-      expect(placeholders(value), key).toEqual(placeholders(en[key as keyof typeof en]));
+    for (const dict of [ur, roman]) {
+      for (const [key, value] of Object.entries(dict)) {
+        expect(placeholders(value), key).toEqual(placeholders(en[key as keyof typeof en]));
+      }
     }
   });
 
-  it("no empty translations, and the core surface is covered", () => {
-    for (const value of Object.values(ur)) expect(value.trim().length).toBeGreaterThan(0);
-    const core = ["nav.", "shell.", "auth.", "login.", "schoolCode.", "dash.", "att.", "fees.", "collect."];
-    for (const prefix of core) {
-      const keys = Object.keys(en).filter((key) => key.startsWith(prefix) && !key.startsWith("att.short."));
-      const done = keys.filter((key) => key in ur);
-      expect(done.length, prefix).toBe(keys.length);
+  it("full coverage: every English key is translated in both, none empty", () => {
+    // scripts/i18n-diff.mjs reports the same counts from the shell.
+    for (const dict of [ur, roman]) {
+      expect(Object.keys(dict).length).toBe(Object.keys(en).length);
+      for (const key of Object.keys(en)) expect(dict).toHaveProperty(key);
+      for (const value of Object.values(dict)) expect(value.trim().length).toBeGreaterThan(0);
     }
   });
 });

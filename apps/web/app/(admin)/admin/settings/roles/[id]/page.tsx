@@ -9,6 +9,7 @@ import { deleteRole } from "@/lib/school/actions";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { settingsUser } from "@/lib/school/access";
 import { can } from "@/lib/school/permissions";
+import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const t = getT();
@@ -26,7 +27,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const manage = can(me.permissions, "roles.manage");
   const isAdmin = r.is_system && r.key === "admin";
   return (
-    <div className="flex max-w-xl flex-col gap-4">
+    <SettingsLayout section="roles">
       <PageHeader title={r.name} back={{ href: "/admin/settings/roles", label: t("sch.roles.title") }} />
       <div>
         <Pill>{r.is_system ? t("sch.badge.system") : t("sch.badge.custom")}</Pill>
@@ -40,6 +41,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <ActionButton action={deleteRole} fields={{ role_id: r.id }} label={t("sch.roles.delete")} confirm />
         </Card>
       ) : null}
-    </div>
+    </SettingsLayout>
   );
 }
