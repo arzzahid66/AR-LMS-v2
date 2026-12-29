@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { TenantStatusPage } from "@/components/tenant-status";
 import { getDir, getLocale, getT } from "@/lib/i18n";
 import { isPlatformRequest } from "@/lib/platform/request";
-import { getTenantResult } from "@/lib/tenant";
+import { currentTenantSelection, getTenantResult } from "@/lib/tenant";
 import { themeVars } from "@/lib/branding/colors";
 import { DEFAULT_PRIMARY } from "@/lib/tenant-map";
 import "./globals.css";
@@ -11,7 +11,19 @@ import "./globals.css";
 export async function generateMetadata(): Promise<Metadata> {
   if (await isPlatformRequest()) return { title: getT()("shell.platformConsole"), manifest: null, icons: null }; // never a school's identity
   const result = await getTenantResult();
-  if (result.kind !== "ok") return { title: getT()(`tenantStatus.${result.kind}.title`), manifest: null };
+  if (result.kind !== "ok") {
+    // Bare link / unknown code on a shared host: the neutral manifest, so the
+    // code-entry page is installable before a school is chosen. A paused or
+    // unreachable school (or a school domain) gets no manifest at all.
+    const selection = await currentTenantSelection();
+    const codeEntry = selection.kind === "slug" && (result.kind === "no_school" || result.kind === "not_found");
+    return {
+      title: getT()(`tenantStatus.${result.kind}.title`),
+      manifest: codeEntry ? "/manifest" : null,
+      icons: codeEntry ? { icon: "/manifest/icon/192", apple: "/manifest/icon/180" } : null,
+      appleWebApp: codeEntry ? { capable: true, title: "School", statusBarStyle: "default" as const } : null,
+    };
+  }
   const { tenant, branding } = result.school;
   return {
     title: tenant.name,
@@ -44,12 +56,22 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // White-label theme: the school's colours become CSS variables (RULES R5.4).
   const theme: CSSProperties | undefined =
     result.kind === "ok" ? themeVars(result.school.branding, result.school.branding.primary_foreground_color) : undefined;
+  const selection = result.kind === "ok" ? null : await currentTenantSelection();
 
   return (
     <html lang={locale} dir={getDir(locale)} style={theme}>
       <body className="min-h-dvh antialiased">
-        {/* Unknown / suspended school or API down: a neutral page, never another school's portal. */}
-        {result.kind === "ok" ? children : <TenantStatusPage kind={result.kind} />}
+        {/* No school chosen / unknown code: the code-entry screen. Suspended or
+            API down: a neutral page, never another school's portal. */}
+        {result.kind === "ok" ? (
+          children
+        ) : (
+          <TenantStatusPage
+            kind={result.kind}
+            allowSchoolCode={selection?.kind === "slug"}
+            attemptedCode={selection?.kind === "slug" && selection.slug ? selection.slug : undefined}
+          />
+        )}
       </body>
     </html>
   );

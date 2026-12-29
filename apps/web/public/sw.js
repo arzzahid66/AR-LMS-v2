@@ -22,6 +22,8 @@
 // School website likewise: the public page/admissions window and the
 // office inbox (parent phone numbers) are network-only; inquiry sends
 // are writes and are never touched.
+// School shop likewise: counter prices/stock/customer names and every
+// sale/stock write are network-only, never cached or stored.
 // Registered as /sw.js?o=<school>:<user>&n=<school name>&b=<fallback text>[&s=<slug>&pwa=1]
 // On a school domain (platform subdomain / verified custom domain) the school
 // key is the exact hostname instead of a slug: o=host:<hostname>:<user>, s=<hostname>.

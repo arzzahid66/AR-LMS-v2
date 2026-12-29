@@ -90,6 +90,7 @@ const GROUP_BY_SEGMENT: Record<string, NavGroupKey> = {
   quizzes: "exams",
   tutor: "academics",
   website: "communication",
+  shop: "fees",
   "my-classes": "academics",
   exams: "exams",
   "my-exams": "exams",
@@ -250,6 +251,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "quizzes", labelKey: "nav.quizzes", module: "onlineexams", flag: "online_exams" },
     { section: "tutor", labelKey: "nav.tutor", module: "aitutor", flag: "ai_tutor" },
     { section: "website", labelKey: "nav.website", module: "website", flag: "school_website" },
+    { section: "shop", labelKey: "nav.shop", module: "shop", flag: "school_shop" },
     { section: "chat", labelKey: "nav.chat", module: "chat", flag: "teacher_parent_chat" },
     { section: "namaz", labelKey: "nav.namaz", module: "namaz", flag: "namaz_tracker" },
     { section: "settings", labelKey: "nav.settings" },
@@ -259,6 +261,7 @@ const NAV: Record<Role, NavEntry[]> = {
     { section: "fees", labelKey: "nav.fees", module: "fees" },
     { section: "fees/online", labelKey: "nav.onlineFees", module: "fees", flag: "online_fees" },
     { section: "payroll", labelKey: "nav.payroll", module: "payroll", flag: "salaries_expenses" },
+    { section: "shop", labelKey: "nav.shop", module: "shop", flag: "school_shop" },
     { section: "students", labelKey: "nav.students", module: "students" },
   ],
   teacher: [

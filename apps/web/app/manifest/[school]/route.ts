@@ -1,6 +1,6 @@
 import { resolveTenant } from "@/lib/tenant";
 
-const STATUS = { not_found: 404, suspended: 403, unavailable: 503 } as const;
+const STATUS = { no_school: 404, not_found: 404, suspended: 403, unavailable: 503 } as const;
 
 // Per-school PWA manifest (RULES R5.4). The school is in the URL so the browser
 // does not need cookies to fetch it. Same tenant source as the shell (API or mocks).

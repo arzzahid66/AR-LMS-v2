@@ -323,6 +323,17 @@ describe("service worker shell (pwa=1)", () => {
       ["/school", { method: "POST" }],
       ["/api/v1/website/public/inquiries", { method: "POST" }],
       ["/api/v1/website/settings", { method: "PUT" }],
+      // School shop: counter page, products/stock/sales reads and every
+      // sale/stock/reverse write are network-only, never cached or stored.
+      ["/admin/shop", { mode: "navigate" }],
+      ["/admin/shop?_rsc=abc", {}],
+      ["/api/v1/shop/products", {}],
+      ["/api/v1/shop/sales", {}],
+      ["/api/v1/shop/summary", {}],
+      ["/admin/shop", { method: "POST" }],
+      ["/api/v1/shop/sales", { method: "POST" }],
+      ["/api/v1/shop/products/abc/stock", { method: "POST" }],
+      ["/api/v1/shop/sales/abc/reverse", { method: "POST" }],
       ["/_next/static/chunk.js", { method: "POST" }],
       ["https://evil.example/_next/static/chunk.js", {}],
       ["/manifest/city-grammar", {}],

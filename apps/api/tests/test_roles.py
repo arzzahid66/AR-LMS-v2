@@ -113,6 +113,7 @@ async def test_permission_matrix_per_seeded_role(
             "onlineexams",
             "aitutor",
             "website",
+            "shop",
         ):
             await conn.execute(
                 text(

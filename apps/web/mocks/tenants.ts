@@ -4,7 +4,7 @@
 
 export type TenantStatus = "trial" | "active" | "suspended";
 
-export type ModuleKey = "students" | "attendance" | "fees" | "announcements" | "diary" | "timetable" | "exams" | "payroll" | "idcards" | "certificates" | "syllabus" | "chat" | "namaz" | "questionbank" | "lms" | "onlineexams" | "aitutor" | "website";
+export type ModuleKey = "students" | "attendance" | "fees" | "announcements" | "diary" | "timetable" | "exams" | "payroll" | "idcards" | "certificates" | "syllabus" | "chat" | "namaz" | "questionbank" | "lms" | "onlineexams" | "aitutor" | "website" | "shop";
 
 export type Tenant = {
   id: string;

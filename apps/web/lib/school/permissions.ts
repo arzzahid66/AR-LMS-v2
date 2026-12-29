@@ -55,6 +55,7 @@ const AREA_LABELS: Record<string, MessageKey> = {
   onlineexams: "sch.area.onlineexams",
   aitutor: "sch.area.aitutor",
   website: "sch.area.website",
+  shop: "sch.area.shop",
 };
 
 export type PermissionRow = { area: string; labelKey: MessageKey | null; view?: string; manage?: string };
@@ -74,6 +75,7 @@ const ACTION_LABELS: Record<string, MessageKey> = {
   "questionbank.approve": "sch.perm.questionbank.approve",
   "lms.write": "sch.perm.lms.write",
   "onlineexams.write": "sch.perm.onlineexams.write",
+  "shop.reverse": "sch.perm.shop.reverse",
 };
 
 /** `users.view` + `users.manage` -> one row per area (catalog order). Every other key is in `extraPermissions`. */

@@ -27,6 +27,7 @@ MODULE_AREAS = (
     "onlineexams",
     "aitutor",
     "website",
+    "shop",
 )
 # Permission areas that live inside a module: area -> the module that must be on.
 # (`students.*` is both an area and the module key; academics and staff ride on it.)
@@ -63,6 +64,9 @@ ACTIONS = ("view", "manage")
 # payroll.approve decides expenses; payroll.reverse undoes salary money (reverse a
 # payment, cancel an approved expense). Neither is in the accountant's defaults:
 # the person entering money does not approve or reverse it.
+# shop.reverse undoes a POS sale (stock back, reason required); shop.manage runs
+# the counter. Not in the accountant's defaults: the seller does not reverse
+# their own sale (Phase 3 school shop).
 EXTRA_PERMISSIONS = (
     "fees.reverse",
     "fees.waive",
@@ -77,6 +81,7 @@ EXTRA_PERMISSIONS = (
     "questionbank.approve",
     "lms.write",
     "onlineexams.write",
+    "shop.reverse",
 )
 
 PERMISSIONS: tuple[str, ...] = (
@@ -110,6 +115,8 @@ SYSTEM_ROLES: dict[str, tuple[str, tuple[str, ...]]] = {
             "academics.view",
             "payroll.view",
             "payroll.manage",
+            "shop.view",
+            "shop.manage",
         ),
     ),
     "teacher": (

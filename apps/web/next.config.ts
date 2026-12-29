@@ -50,6 +50,12 @@ const nextConfig: NextConfig = {
       ...["/admin/website", "/school"].map(
         (source) => ({ source, headers: [{ key: "Cache-Control", value: "no-store" }] }),
       ),
+      // School shop (Phase 3): the counter page carries prices, stock and
+      // customer names, so no cache stores it (API already no-store; the
+      // service worker never touches these routes).
+      ...["/admin/shop", "/admin/shop/:path*"].map(
+        (source) => ({ source, headers: [{ key: "Cache-Control", value: "no-store" }] }),
+      ),
       {
         source: "/sw.js",
         headers: [

@@ -9,14 +9,26 @@ import { showDemoSchoolSwitcher } from "@/lib/demo-switcher";
 import { getT } from "@/lib/i18n";
 import type { Role } from "@/lib/roles";
 import { getSession } from "@/lib/auth/api";
-import { getCurrentTenant, isApiMode, type ShellTenant } from "@/lib/tenant";
+import { currentTenantSelection, getCurrentTenant, isApiMode, type ShellTenant } from "@/lib/tenant";
+import { TenantStatusPage } from "@/components/tenant-status";
 import { mockTenants } from "@/mocks/tenants";
 import { SchoolLogo } from "@/components/branding/school-logo";
+import { InstallBanner } from "@/components/pwa/install-banner";
 
 const SCHOOL_ROLES: Role[] = ["admin", "accountant", "teacher", "parent"];
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const t = getT();
+  // "Not your school?" escape hatch: the code-entry screen again (shared hosts
+  // only — on a school domain the host picks the school). Entering a code
+  // switches school and signs the old school out (proxy.ts).
+  if ((await searchParams).change !== undefined && (await currentTenantSelection()).kind === "slug") {
+    return <TenantStatusPage kind="no_school" allowSchoolCode />;
+  }
   const school = await getCurrentTenant();
   if (isApiMode()) return <ApiLogin school={school} />;
   const { tenant, branding } = school;
@@ -70,6 +82,10 @@ export default async function LoginPage() {
       ) : null}
 
       {branding.show_powered_by ? <PoweredBy /> : null}
+      <a href="/login?change=1" className="flex min-h-11 items-center justify-center text-center text-sm text-muted-foreground underline underline-offset-4">
+        {t("schoolCode.change")}
+      </a>
+      <InstallBanner slug={tenant.slug} schoolName={tenant.name} />
     </main>
   );
 }
@@ -81,13 +97,21 @@ async function ApiLogin({ school }: { school: ShellTenant }) {
   if (session.kind === "user") redirect(session.me.must_change_password ? "/change-password" : "/home");
   return (
     <AuthPage school={school} title={t("login.title")} footer={
-        // On a school domain (slug is the hostname) ?school= cannot switch
-        // schools, so the demo switcher would be dead links: hide it there.
-        showDemoSchoolSwitcher() && !school.tenant.slug.includes(".") ? (
-          <SchoolSwitcher current={school.tenant.slug} />
-        ) : undefined
+        <>
+          {/* On a school domain (slug is the hostname) ?school= cannot switch
+              schools, so the demo switcher would be dead links: hide it there. */}
+          {showDemoSchoolSwitcher() && !school.tenant.slug.includes(".") ? (
+            <SchoolSwitcher current={school.tenant.slug} />
+          ) : null}
+          {!school.tenant.slug.includes(".") ? (
+            <a href="/login?change=1" className="flex min-h-11 items-center justify-center text-center text-sm text-muted-foreground underline underline-offset-4">
+              {t("schoolCode.change")}
+            </a>
+          ) : null}
+        </>
       }>
       <LoginForm />
+      <InstallBanner slug={school.tenant.slug} schoolName={school.tenant.name} />
     </AuthPage>
   );
 }

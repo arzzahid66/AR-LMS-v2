@@ -55,6 +55,7 @@ describe("fromPublicTenant", () => {
       { module_key: "onlineexams", enabled: false },
       { module_key: "aitutor", enabled: false },
       { module_key: "website", enabled: false },
+      { module_key: "shop", enabled: false },
     ]);
     expect(shell.feature_flags).toEqual(["dashboard_v2"]);
   });

@@ -20,6 +20,9 @@ export const SCHOOL_COOKIE = "fss_school";
 export type { ShellTenant } from "@/lib/tenant-map";
 export type TenantResult =
   | { kind: "ok"; school: ShellTenant }
+  // Bare link on a shared host, no school chosen yet: the code-entry screen,
+  // never a guess at some other school (and no API call is made for it).
+  | { kind: "no_school" }
   | { kind: "not_found" }
   | { kind: "suspended" }
   | { kind: "unavailable" };
@@ -53,7 +56,10 @@ export type { TenantSelection };
  * platform host (proxy.ts isolates it; tenantSelectionFor also excludes it).
  */
 export async function currentTenantSelection(): Promise<TenantSelection> {
-  const slug = schoolSlug((await cookies()).get(SCHOOL_COOKIE)?.value);
+  const cookie = (await cookies()).get(SCHOOL_COOKIE)?.value;
+  // API mode with no school cookie is the bare link: no school chosen yet (""
+  // slug -> the code-entry screen). Mock mode keeps the prototype default.
+  const slug = isApiMode() ? (cookie ?? "") : schoolSlug(cookie);
   if (!isApiMode()) return { kind: "slug", slug };
   let host: string | null = null;
   try {
@@ -83,6 +89,7 @@ export async function resolveTenant(slug: string | undefined): Promise<TenantRes
 
 /** The school for one selection (slug cookie or exact visited host). */
 export async function resolveTenantForSelection(selection: TenantSelection): Promise<TenantResult> {
+  if (selection.kind === "slug" && !selection.slug) return { kind: "no_school" };
   const slug = selection.kind === "slug" ? selection.slug : selection.host;
   const apiUrl = process.env.API_URL;
   if (!apiUrl) {
@@ -110,7 +117,7 @@ export async function resolveTenantForSelection(selection: TenantSelection): Pro
 
 /** The current request's school (deduplicated per request). */
 export const getTenantResult = cache(async (): Promise<TenantResult> => {
-  // No school chosen yet: the first demo school, in both modes (prototype default, dev only).
+  // No school chosen yet (bare link, API mode): "no_school", the code-entry screen.
   return resolveTenantForSelection(await currentTenantSelection());
 });
 
@@ -126,7 +133,7 @@ export class TenantUnavailableError extends Error {
  */
 export async function getCurrentTenant(): Promise<ShellTenant> {
   const result = await getTenantResult();
-  if (result.kind === "not_found") notFound(); // no error log; the visible page is still the layout's status page
+  if (result.kind === "not_found" || result.kind === "no_school") notFound(); // no error log; the visible page is still the layout's status page
   if (result.kind !== "ok") throw new TenantUnavailableError(result.kind);
   return result.school;
 }
