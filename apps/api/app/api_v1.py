@@ -59,7 +59,7 @@ class PublicTenant(BaseModel):
     warning_color: str
     primary_foreground_color: str | None
     show_powered_by: bool
-    default_locale: str = "en"
+    default_locale: str
     modules: list[str]  # enabled module keys that exist in the code registry
     feature_flags: list[str]  # flag keys on for this school (no stages, no pilot lists)
 

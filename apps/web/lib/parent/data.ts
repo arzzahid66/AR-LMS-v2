@@ -118,3 +118,8 @@ export const getChildQuizAttempt = (child: string, quiz_id: string) =>
       params: { path: { student_id: child, quiz_id } },
     }),
   );
+
+/** Upcoming live classes for one child (flag `lms_live_classes` + module;
+ *  the meeting link arrives only inside the join window). */
+export const getChildLiveClasses = (child: string) =>
+  scall((c) => c.GET("/api/v1/parent/children/{student_id}/live-classes", of(child)));

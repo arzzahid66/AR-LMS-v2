@@ -21,8 +21,9 @@ import { syllabusEnabled } from "@/lib/syllabus/flags";
 import { syllabusHref } from "@/lib/syllabus/rules";
 import { questionBankEnabled } from "@/lib/questionbank/flags";
 import { questionBankHref } from "@/lib/questionbank/rules";
-import { lmsEnabled } from "@/lib/lms/flags";
+import { liveClassesEnabled, lmsEnabled } from "@/lib/lms/flags";
 import { lessonsHref } from "@/lib/lms/rules";
+import { liveClassesHref } from "@/lib/lms/live-rules";
 import { onlineExamsEnabled } from "@/lib/onlineexams/flags";
 import { quizzesHref } from "@/lib/onlineexams/rules";
 import { chatEnabled } from "@/lib/chat/flags";
@@ -168,6 +169,10 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
     // Lessons (flag + module): shared office/teacher screen, staff only.
     ...(lmsEnabled(school) && lessonsHref(me.permissions)
       ? [{ href: lessonsHref(me.permissions) as string, label: t("nav.lessons") }]
+      : []),
+    // Live classes (own flag + module): shared office/teacher screen, staff only.
+    ...(liveClassesEnabled(school) && liveClassesHref(me.permissions)
+      ? [{ href: liveClassesHref(me.permissions) as string, label: t("nav.liveClasses") }]
       : []),
     // Online quizzes (flag + module): shared office/teacher screen, staff only.
     ...(onlineExamsEnabled(school) && quizzesHref(me.permissions)

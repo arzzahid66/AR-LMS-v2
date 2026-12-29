@@ -23,7 +23,7 @@ import { staffUnread } from "@/lib/chat/data";
 import { canViewSyllabus } from "@/lib/syllabus/rules";
 import { questionBankEnabled } from "@/lib/questionbank/flags";
 import { canOpenQb } from "@/lib/questionbank/rules";
-import { lmsEnabled } from "@/lib/lms/flags";
+import { liveClassesEnabled, lmsEnabled } from "@/lib/lms/flags";
 import { canOpenLessons } from "@/lib/lms/rules";
 import { onlineExamsEnabled } from "@/lib/onlineexams/flags";
 import { canOpenQuizzes } from "@/lib/onlineexams/rules";
@@ -94,6 +94,10 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
     // Lessons (flag + module): own taught classes, staff only.
     ...(lmsEnabled(school) && canOpenLessons(me.permissions)
       ? [{ href: "/teacher/lessons", label: t("nav.lessons") }]
+      : []),
+    // Live classes (own flag + module): own sessions, staff only.
+    ...(liveClassesEnabled(school) && canOpenLessons(me.permissions)
+      ? [{ href: "/teacher/live-classes", label: t("nav.liveClasses") }]
       : []),
     // Online quizzes (flag + module): own taught classes, staff only.
     ...(onlineExamsEnabled(school) && canOpenQuizzes(me.permissions)

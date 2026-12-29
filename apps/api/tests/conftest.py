@@ -158,6 +158,7 @@ async def _drop_school(owner: AsyncEngine, school: School) -> None:
             "online_quiz_attempts",
             "online_quiz_questions",
             "online_quizzes",
+            "live_class_sessions",
             "lms_lessons",
             "qb_paper_questions",
             "qb_paper_sections",

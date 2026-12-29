@@ -84,6 +84,7 @@ ACADEMICS_TABLES = (
     "qb_paper_sections",
     "qb_paper_questions",
     "lms_lessons",
+    "live_class_sessions",
     "ai_quiz_drafts",
     "ai_quiz_generations",
     "ai_tutor_settings",
@@ -533,6 +534,14 @@ async def test_academics_tables_are_isolated(
                 " 'https://example.com/v', :u FROM subjects",
                 c=cls,
                 u=school.user_id,
+            )
+            await q(
+                "INSERT INTO live_class_sessions (section_id, subject_id, teacher_id,"
+                " title, meeting_url, starts_at, ends_at)"
+                " SELECT :sec, id, :stf, 'Fractions live', 'https://meet.google.com/abc',"
+                " now() + interval '1 hour', now() + interval '2 hours' FROM subjects",
+                sec=sec,
+                stf=staff,
             )
             quiz = (
                 await q(

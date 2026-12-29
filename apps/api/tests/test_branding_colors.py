@@ -14,6 +14,7 @@ DEFAULTS = {
     "background_color": "#EFF6FF",
     "success_color": "#10B981",
     "warning_color": "#F59E0B",
+    "default_locale": "en",
 }
 
 

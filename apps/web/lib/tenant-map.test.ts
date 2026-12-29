@@ -18,6 +18,7 @@ const alNoor: PublicTenant = {
   show_powered_by: true,
   modules: ["attendance", "fees", "students"],
   feature_flags: ["dashboard_v2"],
+  default_locale: "en",
 };
 
 describe("fromPublicTenant", () => {

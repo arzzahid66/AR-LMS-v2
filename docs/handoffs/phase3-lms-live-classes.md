@@ -1,0 +1,35 @@
+# Handoff: Phase 3 LMS live classes (scheduled online classes per section)
+
+- **Milestone:** Phase 3 (after LMS basics; owner said YES to liveclass build 2026-12-29)
+- **Branch:** `feature/lms-live-classes` in clone `~/workspace/AR-LMS-v2-liveclass` (from `develop` c6f0e36, migration head 0053)
+- **Feature flag:** module `lms` + flag `lms_live_classes` (off; pilot-first; `lms_basics` NOT required).
+- **Goal (one line):** a teacher schedules an online class for their section with a Meet/Zoom/Teams link, and parents/students join from 15 minutes before it starts.
+- **Scope / out of scope:** schedule/edit/cancel, office list with filters, parent + student views, join window. No built-in video, no recording, no attendance-from-join, no reminders/push, no recurring series (v1).
+- **Status:** backend ☑ · frontend ☑ · pwa-mobile ☑ · security ☑ · qa ☑ · merged/pushed/Neon: see QA section · owner pilot ☐
+
+## Backend (2026-12-29)
+
+- Migration `0054_lms_live_classes` (revises `0053`, additive): `live_class_sessions` — tenant_id + composite PK/FKs (section, subject, teacher=staff) + RLS enable/force + audit cols/trigger; no DELETE grant, column-UPDATE only (section/subject/teacher immutable; cancel + re-create to move). Title 1–200, `meeting_url` https check, starts/ends with ends>starts and ≤12h checks, status scheduled/cancelled ("completed"/"live" derived in API), notes optional. Exclusion constraint: one teacher cannot hold overlapping scheduled sessions (btree_gist). Meeting link + notes redacted from audit_log (`audit_log_row('tenant_id','meeting_url,notes')` — one comma-separated arg; a test caught the two-arg form leaking). Flag `lms_live_classes` seeded `off`. No new permission: existing `lms.view/write/manage`.
+- Staff `/api/v1/lms/live-classes`: list (section/subject/teacher/status filters; write-only teacher sees only own, office/view branch scope, view-only never gets meeting links), create 201 (teacher: own assigned section+subject only, hosts self; office: names any active teacher in branch scope; subject not taught = 422; past start = 422 with 1-min grace; overlap = 409, advisory-lock serialised + DB constraint backstop; out of scope = 404), get, PATCH (host teacher or office only; cancelled/completed = 409; start cannot move into the past), POST cancel (scheduled/live → cancelled, frees the slot). Meeting link validation reuses the lessons https validator (no http/javascript/credentials/IP literals).
+- Parent `GET /api/v1/parent/children/{student_id}/live-classes` (module + `parent_portal` + `lms_live_classes`, guardian link, no-store): child's section upcoming/live + today's cancellations; **meeting_url present only inside the join window (15 min before start until end)** — outside it the answer carries no link at all; cancelled never joinable. Student `GET /api/v1/lms/my-live-classes`: same rules for own section.
+- Tests: `tests/test_lms_live.py` 5 (gating incl. no-lms_basics-needed, teacher pen/office/validation, overlap/edit/cancel/visibility incl. view-only link hiding + cross-tenant, parent/student join window + other-section/stranger 404, audit redaction). Leak test: `live_class_sessions` in `test_tenant_isolation.py`; conftest teardown updated. Migration from scratch + downgrade 0053 → upgrade head verified on isolated `fss_liveclass` DB. OpenAPI + TS client regenerated (also picked up stale `default_locale` from 0053; tenant-map test fixture fixed).
+
+## Frontend (2026-12-29)
+
+- Routes: `/admin/live-classes` + `/teacher/live-classes` (shared screen), `/parent/live-classes`; nav entries admin/teacher/parent gated module `lms` + flag `lms_live_classes`, Academics group, parent short label "Live" for the bottom bar. Flag off = no menu, routes 404, API 403. Pages/API no-store; SW comment + tests: live-class pages/API/meeting links never cached.
+- Staff screen: section/subject/status filters, status pill (Scheduled/Live now/Completed/Cancelled) + live pulse, countdown ("Starts in 1h 58m", ticks 30s), Open meeting link (host/office), edit + two-tap cancel with plain hints, schedule form (teacher: own assigned slot picker; office: section/subject/teacher pickers; title, meeting link, start/end as Pakistan wall time, notes). View-only notice; teacher with no assignment gets a plain empty state.
+- Parent screen: child switcher, class/section line, cards with subject/teacher/time/countdown; Join class button only when the API sent the link (join window), otherwise "Join button opens 15 minutes before the class starts."; cancelled/completed notes; empty states.
+- i18n: 60 new keys EN + Roman Urdu + Urdu (`nav.liveClasses*`, `live.*`), `scripts/i18n-diff.mjs` 4056/4056 = 100% both locales, 0 placeholder mismatch.
+- Tests: unit `lib/lms/live-rules.test.ts` 8 (menu/edit rights, countdown, PKT conversion, schema, error mapping) + sw/nav/i18n targeted pass; tsc clean; eslint clean on touched files. E2E `e2e-api/69-lms-live-classes-api.spec.ts` 4 passed (flag off; office schedule → parent no-join-early + join-in-window → cancel → parent cancelled; teacher own; accountant no access; flag off again) at 360px + desktop 1440, no side scroll. Screenshots 01–07 in `~/workspace/AR-LMS-v2-screenshots/phase3-lms-live-classes/`, visually verified (office schedule/list 360+desktop, parent 360+desktop, teacher 360+desktop).
+
+## Security (2026-12-29)
+
+- PASS after one fix found by test: audit redaction arg form (above) — meeting link/notes no longer reach audit_log.
+- Checked: tenant isolation (RLS forced, composite FKs, leak test row), branch scope (far-branch office/teacher 404), teacher pen (assigned section+subject or class teacher; cannot name another teacher; cannot edit/cancel others'), view-only link hiding, parent guardian-link + own-section only, student own-record only, join-window link absence in the API payload itself (not just UI), cancelled never joinable, https link validation, no-store on staff/parent answers, SW never caches pages/API/links, overlap race (advisory lock + exclusion constraint), past/bad-window 422s.
+- Residuals: meeting link is a bearer secret once revealed — anyone a parent forwards it to can join; the school's Meet/Zoom settings (waiting room/host controls) are the real gate. No rate limit on live-class writes beyond auth (lessons have 60/min; add if abused). Office teacher picker lists first 200 active staff (branch filter not applied in UI; API refuses wrong-branch teacher with 404). Times are Pakistan wall time in the form (display zone app-wide); a school outside PKT would need tenant-timezone form handling.
+
+## QA (2026-12-29)
+
+- Counts, merge/push/Neon/live results: see PROGRESS.md entry for this slice (kept there so this file does not go stale).
+- Owner pilot: Super Admin → module `lms` on for one school + flag `lms_live_classes` pilot that school (parents also need `parent_portal`); office/teacher schedules a class with a real Meet link; parent checks Join appears 15 minutes before.
+- Known gaps: no recurring classes, no reminders, no join attendance, student web screen none (API `/my-live-classes` ready, same as lessons), "1 live classes" count wording follows the lessons pattern.

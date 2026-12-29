@@ -7,3 +7,10 @@ import { enabledModules } from "@/lib/tenant";
 export function lmsEnabled(school: ShellTenant): boolean {
   return school.feature_flags.includes("lms_basics") && enabledModules(school).includes("lms");
 }
+
+/** Live classes exist for a school only with their own flag and the
+ *  lms module (the lessons flag is not required). Either off = no
+ *  menu entry, no page, and the API answers 403. */
+export function liveClassesEnabled(school: ShellTenant): boolean {
+  return school.feature_flags.includes("lms_live_classes") && enabledModules(school).includes("lms");
+}

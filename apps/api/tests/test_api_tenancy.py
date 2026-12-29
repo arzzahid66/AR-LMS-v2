@@ -44,6 +44,7 @@ async def test_tenant_context_by_host(
         "warning_color": "#F59E0B",
         "primary_foreground_color": "#ffffff",
         "show_powered_by": True,
+        "default_locale": "en",
         "modules": ["students"],
     }
 

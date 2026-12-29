@@ -201,7 +201,7 @@ describe("service worker shell (pwa=1)", () => {
     const w = worker([], PWA);
     await w.fire("install", {});
     w.fetchFake.mockRejectedValue(new TypeError("offline"));
-    for (const path of ["/parent", "/parent/fees?child=x", "/parent/chat?child=x", "/parent/chat/abc?child=x", "/parent/namaz?child=x", "/parent/lessons?child=x", "/parent/quizzes?child=x", "/"]) {
+    for (const path of ["/parent", "/parent/fees?child=x", "/parent/chat?child=x", "/parent/chat/abc?child=x", "/parent/namaz?child=x", "/parent/lessons?child=x", "/parent/live-classes?child=x", "/parent/quizzes?child=x", "/"]) {
       const res = (await w.fetchEvent(path, { mode: "navigate" })) as FakeResponse;
       expect(res.body).toBe("net:https://school.test/offline?school=al-noor");
     }
@@ -278,6 +278,13 @@ describe("service worker shell (pwa=1)", () => {
       ["/api/v1/lms/lessons", {}],
       ["/api/v1/lms/my-lessons", {}],
       ["/api/v1/parent/children/abc/lessons", {}],
+      ["/admin/live-classes", { mode: "navigate" }],
+      ["/teacher/live-classes", { mode: "navigate" }],
+      ["/parent/live-classes?child=x&_rsc=abc", {}],
+      ["/api/v1/lms/live-classes", {}],
+      ["/api/v1/lms/my-live-classes", {}],
+      ["/api/v1/parent/children/abc/live-classes", {}],
+      ["/admin/live-classes", { method: "POST" }],
       ["/admin/lessons", { method: "POST" }],
       ["/api/v1/lms/lessons/abc/publish", { method: "POST" }],
       // Online quizzes: staff drafts/results and a child's questions, saved
