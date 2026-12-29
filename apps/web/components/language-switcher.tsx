@@ -36,12 +36,12 @@ export function LanguageSwitcher({
         className,
       )}
     >
-      {(["en", "ur"] as const).map((option) => (
+      {(["en", "roman", "ur"] as const).map((option) => (
         <button
           key={option}
           type="button"
           aria-pressed={locale === option}
-          lang={option}
+          lang={option === "roman" ? "ur-Latn" : option}
           onClick={() => pick(option)}
           className={cn(
             "min-h-9 rounded-full px-3 text-sm font-semibold leading-none transition-colors",

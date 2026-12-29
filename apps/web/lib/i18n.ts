@@ -1,5 +1,6 @@
 import { en, type MessageKey } from "@/messages/en";
 import { ur } from "@/messages/ur";
+import { roman } from "@/messages/roman";
 
 // Urdu UI foundation (Phase 3): English stays the default everywhere; Urdu is
 // opt-in per device via the language switcher, which saves this cookie (and a
@@ -7,7 +8,7 @@ import { ur } from "@/messages/ur";
 // (lib/i18n-server.ts); client components get it from document.cookie here.
 // Keys missing from ur.ts fall back to English, so a half-translated screen
 // still works instead of showing raw keys.
-export type Locale = "en" | "ur";
+export type Locale = "en" | "ur" | "roman";
 
 export const LOCALE_COOKIE = "fss_locale";
 export const LOCALE_STORAGE_KEY = "fss_locale";
@@ -15,14 +16,17 @@ export const DEFAULT_LOCALE: Locale = "en";
 
 /** Only "ur" opts in; anything else (missing, tampered, old value) is English. */
 export function resolveLocale(value: string | null | undefined): Locale {
-  return value === "ur" ? "ur" : "en";
+  return value === "ur" || value === "roman" ? value : "en";
 }
 
 const messages: Record<Locale, Record<MessageKey, string>> = {
   en,
   ur: { ...en, ...ur },
+  roman: { ...en, ...roman },
 };
-const directions: Record<Locale, "ltr" | "rtl"> = { en: "ltr", ur: "rtl" };
+const directions: Record<Locale, "ltr" | "rtl"> = { en: "ltr", ur: "rtl", roman: "ltr" };
+const htmlLangs: Record<Locale, string> = { en: "en", ur: "ur", roman: "ur-Latn" };
+export function getHtmlLang(locale: Locale): string { return htmlLangs[locale]; }
 
 export function getDir(locale: Locale): "ltr" | "rtl" {
   return directions[locale];

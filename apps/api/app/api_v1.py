@@ -7,7 +7,7 @@ Branch shapes follow the web mocks; /tenant is the trimmed pre-login shape (no s
 
 import hashlib
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -59,6 +59,7 @@ class PublicTenant(BaseModel):
     warning_color: str
     primary_foreground_color: str | None
     show_powered_by: bool
+    default_locale: str = "en"
     modules: list[str]  # enabled module keys that exist in the code registry
     feature_flags: list[str]  # flag keys on for this school (no stages, no pilot lists)
 
@@ -94,7 +95,8 @@ async def get_tenant(db: PublicTenantDB) -> PublicTenant:
                 " coalesce(b.success_color, :d_success) AS success_color,"
                 " coalesce(b.warning_color, :d_warning) AS warning_color,"
                 " b.primary_foreground_color,"
-                " coalesce(b.show_powered_by, true) AS show_powered_by"
+                " coalesce(b.show_powered_by, true) AS show_powered_by,"
+                " coalesce(b.default_locale, 'en') AS default_locale"
                 " FROM tenants t LEFT JOIN tenant_branding b ON b.tenant_id = t.id"
                 " LEFT JOIN tenant_logo l ON l.tenant_id = t.id"
             ),
@@ -143,6 +145,7 @@ class BrandingColors(BaseModel):
     logo_url: str | None = None  # uploaded logo (versioned) or legacy path
     has_logo: bool = False  # an uploaded logo exists (removable here)
     logo_content_type: str | None = None
+    default_locale: str = "en"
 
 
 class BrandingColorsUpdate(BaseModel):
@@ -153,6 +156,7 @@ class BrandingColorsUpdate(BaseModel):
     background_color: Color | None = None
     success_color: Color | None = None
     warning_color: Color | None = None
+    default_locale: Literal["en", "ur", "roman"] | None = None
 
 
 _COLOR_COLUMNS = tuple(BRAND_COLOR_DEFAULTS)  # fixed names, never user input
@@ -163,7 +167,7 @@ async def _branding_colors(db: CurrentTenantDB) -> BrandingColors:
         await db.session.execute(
             text(
                 "SELECT primary_color, gradient_color, background_color, success_color,"
-                " warning_color, logo_key FROM tenant_branding"
+                " warning_color, logo_key, default_locale FROM tenant_branding"
             )
         )
     ).first()  # RLS: only this school's row can come back
@@ -171,6 +175,7 @@ async def _branding_colors(db: CurrentTenantDB) -> BrandingColors:
     fields = {k: row._asdict()[k] for k in _COLOR_COLUMNS} if row else dict(BRAND_COLOR_DEFAULTS)
     return BrandingColors(
         **fields,
+        default_locale=(row.default_locale if row and row.default_locale else "en"),
         logo_url=logo_url(meta.sha256) if meta else (row.logo_key if row else None),
         has_logo=meta is not None,
         logo_content_type=meta.content_type if meta else None,
@@ -204,10 +209,11 @@ async def update_tenant_branding(
                     " gradient_color = coalesce(:gradient_color, gradient_color),"
                     " background_color = coalesce(:background_color, background_color),"
                     " success_color = coalesce(:success_color, success_color),"
-                    " warning_color = coalesce(:warning_color, warning_color)"
+                    " warning_color = coalesce(:warning_color, warning_color),"
+                    " default_locale = coalesce(:default_locale, default_locale)"
                     " RETURNING tenant_id"
                 ),
-                {name: changes.get(name) for name in _COLOR_COLUMNS},
+                {**{name: changes.get(name) for name in _COLOR_COLUMNS}, "default_locale": changes.get("default_locale")},
             )
         ).first()
         if row is None:

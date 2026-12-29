@@ -1,8 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import { TenantStatusPage } from "@/components/tenant-status";
-import { getDir, getT } from "@/lib/i18n";
+import { getDir, getHtmlLang, getT, resolveLocale } from "@/lib/i18n";
 import { getServerLocale } from "@/lib/i18n-server";
+import { cookies } from "next/headers";
+import { LOCALE_COOKIE } from "@/lib/i18n";
 import { isPlatformRequest } from "@/lib/platform/request";
 import { currentTenantSelection, getTenantResult } from "@/lib/tenant";
 import { themeVars } from "@/lib/branding/colors";
@@ -46,11 +48,14 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Device-chosen language (English unless the user picked Urdu). The Super
   // Admin console stays English/LTR; school portals follow the choice.
-  const locale = (await isPlatformRequest()) ? "en" : await getServerLocale();
+  const cookieLocale = await getServerLocale();
+  const tenantForLocale = (await isPlatformRequest()) ? null : await getTenantResult();
+  const hasChoice = (await cookies()).has(LOCALE_COOKIE);
+  const locale = hasChoice || tenantForLocale?.kind !== "ok" ? cookieLocale : resolveLocale(tenantForLocale.school.branding.default_locale);
   // The Super Admin host has no school: no tenant lookup, no school theme (a school outage must not hide the console).
   if (await isPlatformRequest()) {
     return (
-      <html lang={locale} dir={getDir(locale)}>
+      <html lang={getHtmlLang(locale)} dir={getDir(locale)}>
         <body className="min-h-dvh antialiased">{children}</body>
       </html>
     );
@@ -62,7 +67,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const selection = result.kind === "ok" ? null : await currentTenantSelection();
 
   return (
-    <html lang={locale} dir={getDir(locale)} style={theme}>
+    <html lang={getHtmlLang(locale)} dir={getDir(locale)} style={theme}>
       <body className="min-h-dvh antialiased">
         {/* No school chosen / unknown code: the code-entry screen. Suspended or
             API down: a neutral page, never another school's portal. */}

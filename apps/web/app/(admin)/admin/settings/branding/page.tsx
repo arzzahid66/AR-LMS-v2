@@ -27,7 +27,7 @@ export default async function Page() {
           removeAction={removeSchoolLogo}
         />
       </Card>
-      <SchoolBrandingForm initial={pickColors(school.branding)} />
+      <SchoolBrandingForm initial={pickColors(school.branding)} defaultLocale={school.branding.default_locale} />
     </>
   );
 }

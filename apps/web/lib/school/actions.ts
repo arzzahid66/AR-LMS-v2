@@ -261,7 +261,7 @@ export async function setCurrentSession(_prev: AuthFormState, formData: FormData
 export async function updateSchoolBranding(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const t = getT();
-  const raw = Object.fromEntries(COLOR_FIELDS.map((n) => [n, field(formData, n)]));
+  const raw = { ...Object.fromEntries(COLOR_FIELDS.map((n) => [n, field(formData, n)])), default_locale: field(formData, "default_locale") || "en" };
   const parsed = brandingColorsSchema(t).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const r = await scall((c) => {

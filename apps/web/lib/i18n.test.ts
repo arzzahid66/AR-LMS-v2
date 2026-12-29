@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { en } from "@/messages/en";
 import { ur } from "@/messages/ur";
-import { getDir, getLocale, getT, resolveLocale } from "./i18n";
+import { getDir, getHtmlLang, getLocale, getT, resolveLocale } from "./i18n";
+import { roman } from "@/messages/roman";
 
 describe("getT", () => {
   it("returns the string and fills placeholders", () => {
@@ -28,6 +29,7 @@ describe("getT", () => {
 describe("locale resolution (Urdu is opt-in, English is the default)", () => {
   it("only an exact 'ur' opts in", () => {
     expect(resolveLocale("ur")).toBe("ur");
+    expect(resolveLocale("roman")).toBe("roman");
     expect(resolveLocale("en")).toBe("en");
     expect(resolveLocale(undefined)).toBe("en");
     expect(resolveLocale(null)).toBe("en");
@@ -44,6 +46,9 @@ describe("locale resolution (Urdu is opt-in, English is the default)", () => {
   it("Urdu is RTL, English is LTR", () => {
     expect(getDir("ur")).toBe("rtl");
     expect(getDir("en")).toBe("ltr");
+    expect(getDir("roman")).toBe("ltr");
+    expect(getHtmlLang("roman")).toBe("ur-Latn");
+    expect(getT("roman")("nav.students")).not.toBe("Students");
   });
 });
 

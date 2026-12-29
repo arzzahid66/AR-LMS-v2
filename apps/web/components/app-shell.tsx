@@ -71,7 +71,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             <p className="truncate text-base font-semibold leading-tight">{title}</p>
             <p className="truncate text-xs opacity-90">{userLabel}</p>
           </div>
-          {school ? <LanguageSwitcher locale={locale} className="border-white/25 bg-white/10 shadow-none" /> : null}
+          <LanguageSwitcher locale={locale} className="border-white/25 bg-white/10 shadow-none" />
           <SignOutForm action={signOutAction ?? signOut} owner={owner}>
             <Button type="submit" variant="ghost" className="px-3 text-primary-foreground hover:bg-white/15">
               {t("shell.signOut")}
@@ -184,7 +184,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             </span>
           </>
         }
-        languageSwitcher={school ? <LanguageSwitcher locale={locale} /> : undefined}
+        languageSwitcher={<LanguageSwitcher locale={locale} />}
         signOut={
           <SignOutForm action={signOutAction ?? signOut} owner={owner}>
             <Button type="submit" variant="outline" className="px-3">

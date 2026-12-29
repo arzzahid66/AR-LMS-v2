@@ -59,5 +59,6 @@ export function brandingColorsSchema(t: Translate) {
     background_color: color,
     success_color: color,
     warning_color: color,
+    default_locale: z.enum(["en", "ur", "roman"]).default("en"),
   });
 }

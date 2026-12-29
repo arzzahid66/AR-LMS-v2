@@ -20,6 +20,7 @@ export type ShellTenant = {
     logo_content_type: string | null;
     primary_foreground_color: string;
     show_powered_by: boolean;
+    default_locale: string;
   };
   modules: { module_key: ModuleKey; enabled: boolean }[];
   feature_flags: string[];
@@ -53,6 +54,7 @@ export function fromPublicTenant(slug: string, api: PublicTenant): ShellTenant {
       ...pickColors(api as unknown as Record<string, unknown>),
       primary_foreground_color: safeColor(api.primary_foreground_color, DEFAULT_PRIMARY_FOREGROUND),
       show_powered_by: api.show_powered_by,
+      default_locale: (api as {default_locale?: string}).default_locale ?? "en",
     },
     modules: MODULE_KEYS.map((key) => ({ module_key: key, enabled: on.has(key) })),
     feature_flags: [...api.feature_flags],
@@ -69,6 +71,7 @@ export function fromMock(ctx: TenantContext): ShellTenant {
       ...pickColors(ctx.branding as unknown as Record<string, unknown>),
       primary_foreground_color: safeColor(ctx.branding.primary_foreground_color, DEFAULT_PRIMARY_FOREGROUND),
       show_powered_by: ctx.branding.show_powered_by,
+      default_locale: "en",
     },
     modules: ctx.modules.map((m) => ({ module_key: m.module_key, enabled: m.enabled })),
     feature_flags: [],
