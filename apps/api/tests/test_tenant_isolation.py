@@ -888,6 +888,7 @@ DEFINER_ALLOWED = {
     "resolve_tenant",
     "audit_log_row",
     "tenant_logo_audit",  # metadata-only audit_log writer for tenant_logo (0038)
+    "tenant_background_audit",  # metadata-only audit_log writer for tenant_background (0057)
     "tenant_domain_audit",  # redacts verification_token_hash (0045)
     "enabled_feature_flags",
     "fee_check_school_ids",

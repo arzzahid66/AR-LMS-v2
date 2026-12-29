@@ -17,6 +17,9 @@ const alNoor: PublicTenant = {
   primary_foreground_color: "#ffffff",
   show_powered_by: true,
   default_locale: "en",
+  background_url: null,
+  background_on_login: false,
+  background_on_app: false,
   modules: ["attendance", "fees", "students"],
   feature_flags: ["dashboard_v2"],
 };
@@ -37,6 +40,9 @@ describe("fromPublicTenant", () => {
       primary_foreground_color: "#ffffff",
       show_powered_by: true,
       default_locale: "en",
+      background_url: null,
+      background_on_login: false,
+      background_on_app: false,
     });
     expect(shell.modules).toEqual([
       { module_key: "students", enabled: true },

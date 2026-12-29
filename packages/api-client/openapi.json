@@ -1515,6 +1515,27 @@
             "title": "Background Color",
             "type": "string"
           },
+          "background_on_app": {
+            "default": false,
+            "title": "Background On App",
+            "type": "boolean"
+          },
+          "background_on_login": {
+            "default": false,
+            "title": "Background On Login",
+            "type": "boolean"
+          },
+          "background_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Url"
+          },
           "default_locale": {
             "default": "en",
             "title": "Default Locale",
@@ -1523,6 +1544,11 @@
           "gradient_color": {
             "title": "Gradient Color",
             "type": "string"
+          },
+          "has_background": {
+            "default": false,
+            "title": "Has Background",
+            "type": "boolean"
           },
           "has_logo": {
             "default": false,
@@ -1587,6 +1613,28 @@
               }
             ],
             "title": "Background Color"
+          },
+          "background_on_app": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background On App"
+          },
+          "background_on_login": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background On Login"
           },
           "default_locale": {
             "anyOf": [
@@ -14084,6 +14132,27 @@
           "background_color": {
             "title": "Background Color",
             "type": "string"
+          },
+          "background_on_app": {
+            "default": false,
+            "title": "Background On App",
+            "type": "boolean"
+          },
+          "background_on_login": {
+            "default": false,
+            "title": "Background On Login",
+            "type": "boolean"
+          },
+          "background_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Url"
           },
           "default_locale": {
             "title": "Default Locale",
@@ -54727,6 +54796,46 @@
         ]
       }
     },
+    "/api/v1/tenant/background": {
+      "get": {
+        "description": "Background photo bytes (public like the logo: it is the pre-login\nbackdrop when that toggle is on, and Settings previews it; the toggles\ncontrol display, RLS scopes bytes to the resolved school).",
+        "operationId": "getTenantBackground",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "School suspended, password change required, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown school (host not registered)"
+          }
+        },
+        "summary": "Get Tenant Background",
+        "tags": [
+          "core"
+        ]
+      }
+    },
     "/api/v1/tenant/branding": {
       "get": {
         "description": "This school's brand colours for the settings screen (defaults if never set).",
@@ -54844,6 +54953,107 @@
           }
         },
         "summary": "Update Tenant Branding",
+        "tags": [
+          "core"
+        ]
+      }
+    },
+    "/api/v1/tenant/branding/background": {
+      "delete": {
+        "operationId": "removeTenantBackground",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingColors"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also when outside your branches)"
+          }
+        },
+        "summary": "Remove Tenant Background",
+        "tags": [
+          "core"
+        ]
+      },
+      "put": {
+        "description": "Upload/replace this school's background photo (JPG/PNG/WebP, 8 MB max,\nstored compressed <=1920px). School Settings only, never Super Admin.",
+        "operationId": "uploadTenantBackground",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingColors"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also when outside your branches)"
+          }
+        },
+        "summary": "Upload Tenant Background",
         "tags": [
           "core"
         ]

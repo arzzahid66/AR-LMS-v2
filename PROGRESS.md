@@ -6,6 +6,11 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-29: School background photo — login/app toggles (owner request; `feature/school-background-image`)
+- School Settings → Branding (never Super Admin): upload one HD building photo (JPG/PNG/WebP ≤8 MB, sniffed, re-encoded WebP ≤1920px/≤1.5 MB in `tenant_background` RLS, metadata-only audit), two independent switches — show on login background, show inside app background after login; both off / no photo = neutral page colour. Login keeps photo visible under soft gradient overlay; app uses heavy neutral veil for readability; cover-crop centre phone + desktop, print hidden
+- Migration **0057** (revises 0056): tenant_background + `background_on_login`/`background_on_app` on tenant_branding (default false, column grants); public tenant announces photo only when a toggle is on; i18n 15 keys EN/Roman/Urdu
+- Verified isolated `fss_bgimg`: migration scratch + downgrade/upgrade, API background+branding+logo+isolation 28 passed, web unit full pass, tsc/eslint/ruff/mypy clean, screenshots login/settings desktop 1440 + mobile 360 (0 overflow) in `~/workspace/AR-LMS-v2-screenshots/school-background/`
+- Next: merge `develop`, snapshot-push GitHub AR-LMS-v2, Neon 0057, live verify, owner uploads real building photo on test school; source AR-LMS/`main` untouched
 ### 2026-12-29: Neutral page background (owner YES; `fix/neutral-page-background`)
 - Tenant `background_color` no longer washes the whole portal: page `#f7f8fa`, cards/surfaces white, muted/border neutral for every school; brand colour stays on buttons, active nav/tabs, avatar/badges and a thin 3px top accent strip. Branding preview, PWA manifest and offline page use the same neutral page + accent; contrast warning now checks primary against the neutral page
 - Verified: web unit 649 passed + 1 pre-existing stale `default_locale` expectation fixed (650 total), colors tests incl. saturated lime regression, tsc/eslint clean, next build clean, screenshots desktop 1440 + mobile 360 in `~/workspace/AR-LMS-v2-screenshots/neutral-bg/` visually checked, 0px overflow, computed body background rgb(247,248,250)

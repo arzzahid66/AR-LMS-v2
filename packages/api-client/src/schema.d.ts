@@ -5444,6 +5444,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenant/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Tenant Background
+         * @description Background photo bytes (public like the logo: it is the pre-login
+         *     backdrop when that toggle is on, and Settings previews it; the toggles
+         *     control display, RLS scopes bytes to the resolved school).
+         */
+        get: operations["getTenantBackground"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenant/branding": {
         parameters: {
             query?: never;
@@ -5468,6 +5490,28 @@ export interface paths {
          *     RLS plus the column grant keep the write to this school's colour columns.
          */
         patch: operations["updateTenantBranding"];
+        trace?: never;
+    };
+    "/api/v1/tenant/branding/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload Tenant Background
+         * @description Upload/replace this school's background photo (JPG/PNG/WebP, 8 MB max,
+         *     stored compressed <=1920px). School Settings only, never Super Admin.
+         */
+        put: operations["uploadTenantBackground"];
+        post?: never;
+        /** Remove Tenant Background */
+        delete: operations["removeTenantBackground"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/tenant/branding/logo": {
@@ -6485,12 +6529,29 @@ export interface components {
             /** Background Color */
             background_color: string;
             /**
+             * Background On App
+             * @default false
+             */
+            background_on_app: boolean;
+            /**
+             * Background On Login
+             * @default false
+             */
+            background_on_login: boolean;
+            /** Background Url */
+            background_url?: string | null;
+            /**
              * Default Locale
              * @default en
              */
             default_locale: string;
             /** Gradient Color */
             gradient_color: string;
+            /**
+             * Has Background
+             * @default false
+             */
+            has_background: boolean;
             /**
              * Has Logo
              * @default false
@@ -6514,6 +6575,10 @@ export interface components {
         BrandingColorsUpdate: {
             /** Background Color */
             background_color?: string | null;
+            /** Background On App */
+            background_on_app?: boolean | null;
+            /** Background On Login */
+            background_on_login?: boolean | null;
             /** Default Locale */
             default_locale?: ("en" | "ur" | "roman") | null;
             /** Gradient Color */
@@ -11459,6 +11524,18 @@ export interface components {
         PublicTenant: {
             /** Background Color */
             background_color: string;
+            /**
+             * Background On App
+             * @default false
+             */
+            background_on_app: boolean;
+            /**
+             * Background On Login
+             * @default false
+             */
+            background_on_login: boolean;
+            /** Background Url */
+            background_url?: string | null;
             /** Default Locale */
             default_locale: string;
             /** Feature Flags */
@@ -38482,6 +38559,44 @@ export interface operations {
             };
         };
     };
+    getTenantBackground: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description School suspended, password change required, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown school (host not registered) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getTenantBranding: {
         parameters: {
             query?: never;
@@ -38585,6 +38700,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uploadTenantBackground: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingColors"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also when outside your branches) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    removeTenantBackground: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingColors"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also when outside your branches) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

@@ -307,3 +307,57 @@ export async function removeSchoolLogo(_prev: AuthFormState, _formData: FormData
   revalidatePath("/", "layout");
   return { done: true };
 }
+
+// ---- branding background photo -----------------------------------------------------------------
+
+/** Upload/replace this school's background photo (settings.manage; API compresses). */
+export async function uploadSchoolBackground(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const t = getT();
+  const file = formData.get("background");
+  if (!(file instanceof File) || file.size === 0) return { error: t("brand.bgErrPick") };
+  if (file.size > 8 * 1024 * 1024) return { error: t("brand.bgErrSize") };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const r = await scall((c) => {
+    const put = c.PUT as unknown as (path: string, init: unknown) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
+    return put("/api/v1/tenant/branding/background", {
+      body: bytes,
+      bodySerializer: (b: unknown) => b as BodyInit,
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      signal: writeSignal(),
+    });
+  });
+  if (r.kind !== "ok") return failure(r);
+  revalidatePath("/", "layout");
+  return { done: true };
+}
+
+export async function removeSchoolBackground(_prev: AuthFormState, _formData: FormData): Promise<AuthFormState> {
+  void _prev;
+  void _formData;
+  await requireApiMode();
+  const r = await scall((c) => {
+    const del = c.DELETE as unknown as (path: string, init: unknown) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
+    return del("/api/v1/tenant/branding/background", { signal: writeSignal() });
+  });
+  if (r.kind !== "ok") return failure(r);
+  revalidatePath("/", "layout");
+  return { done: true };
+}
+
+/** The two display switches: login background and/or app background. */
+export async function updateBackgroundToggles(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  void _prev;
+  await requireApiMode();
+  const body = {
+    background_on_login: formData.get("background_on_login") === "on",
+    background_on_app: formData.get("background_on_app") === "on",
+  };
+  const r = await scall((c) => {
+    const patch = c.PATCH as unknown as (path: string, init: unknown) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
+    return patch("/api/v1/tenant/branding", { body, signal: writeSignal() });
+  });
+  if (r.kind !== "ok") return failure(r);
+  revalidatePath("/", "layout");
+  return { done: true };
+}

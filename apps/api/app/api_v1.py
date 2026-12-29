@@ -15,6 +15,19 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from app.core.academic import MAX_SESSION_MONTHS, session_too_long
+from app.core.background import (
+    MAX_UPLOAD_BYTES as BG_MAX_BYTES,
+)
+from app.core.background import (
+    BackgroundError,
+    background_meta,
+    background_response,
+    background_url,
+    delete_background,
+    fetch_background,
+    process_background,
+    store_background,
+)
 from app.core.colors import BRAND_COLOR_DEFAULTS, Color
 from app.core.flags import enabled_flags
 from app.core.locks import SHORT_LOCK_WAIT
@@ -60,6 +73,9 @@ class PublicTenant(BaseModel):
     primary_foreground_color: str | None
     show_powered_by: bool
     default_locale: str
+    background_url: str | None = None
+    background_on_login: bool = False
+    background_on_app: bool = False
     modules: list[str]  # enabled module keys that exist in the code registry
     feature_flags: list[str]  # flag keys on for this school (no stages, no pilot lists)
 
@@ -96,9 +112,13 @@ async def get_tenant(db: PublicTenantDB) -> PublicTenant:
                 " coalesce(b.warning_color, :d_warning) AS warning_color,"
                 " b.primary_foreground_color,"
                 " coalesce(b.show_powered_by, true) AS show_powered_by,"
-                " coalesce(b.default_locale, 'en') AS default_locale"
+                " coalesce(b.default_locale, 'en') AS default_locale,"
+                " coalesce(b.background_on_login, false) AS background_on_login,"
+                " coalesce(b.background_on_app, false) AS background_on_app,"
+                " bg.sha256 AS background_sha"
                 " FROM tenants t LEFT JOIN tenant_branding b ON b.tenant_id = t.id"
                 " LEFT JOIN tenant_logo l ON l.tenant_id = t.id"
+                " LEFT JOIN tenant_background bg ON bg.tenant_id = t.id"
             ),
             {
                 "d_primary": BRAND_COLOR_DEFAULTS["primary_color"],
@@ -124,6 +144,9 @@ async def get_tenant(db: PublicTenantDB) -> PublicTenant:
     fields["logo_url"] = logo_url(sha) if sha else legacy
     if not sha:
         fields["logo_content_type"] = None
+    bg_sha = fields.pop("background_sha")
+    show_bg = fields["background_on_login"] or fields["background_on_app"]
+    fields["background_url"] = background_url(bg_sha) if bg_sha and show_bg else None
     return PublicTenant(**fields, modules=list(modules), feature_flags=await enabled_flags(s))
 
 
@@ -146,6 +169,10 @@ class BrandingColors(BaseModel):
     has_logo: bool = False  # an uploaded logo exists (removable here)
     logo_content_type: str | None = None
     default_locale: str = "en"
+    background_url: str | None = None
+    has_background: bool = False
+    background_on_login: bool = False
+    background_on_app: bool = False
 
 
 class BrandingColorsUpdate(BaseModel):
@@ -157,6 +184,8 @@ class BrandingColorsUpdate(BaseModel):
     success_color: Color | None = None
     warning_color: Color | None = None
     default_locale: Literal["en", "ur", "roman"] | None = None
+    background_on_login: bool | None = None
+    background_on_app: bool | None = None
 
 
 _COLOR_COLUMNS = tuple(BRAND_COLOR_DEFAULTS)  # fixed names, never user input
@@ -167,11 +196,13 @@ async def _branding_colors(db: CurrentTenantDB) -> BrandingColors:
         await db.session.execute(
             text(
                 "SELECT primary_color, gradient_color, background_color, success_color,"
-                " warning_color, logo_key, default_locale FROM tenant_branding"
+                " warning_color, logo_key, default_locale, background_on_login, background_on_app"
+                " FROM tenant_branding"
             )
         )
     ).first()  # RLS: only this school's row can come back
     meta = await logo_meta(db.session)
+    bg = await background_meta(db.session)
     fields = {k: row._asdict()[k] for k in _COLOR_COLUMNS} if row else dict(BRAND_COLOR_DEFAULTS)
     return BrandingColors(
         **fields,
@@ -179,6 +210,10 @@ async def _branding_colors(db: CurrentTenantDB) -> BrandingColors:
         logo_url=logo_url(meta.sha256) if meta else (row.logo_key if row else None),
         has_logo=meta is not None,
         logo_content_type=meta.content_type if meta else None,
+        background_url=background_url(bg.sha256) if bg else None,
+        has_background=bg is not None,
+        background_on_login=bool(row.background_on_login) if row else False,
+        background_on_app=bool(row.background_on_app) if row else False,
     )
 
 
@@ -210,10 +245,17 @@ async def update_tenant_branding(
                     " background_color = coalesce(:background_color, background_color),"
                     " success_color = coalesce(:success_color, success_color),"
                     " warning_color = coalesce(:warning_color, warning_color),"
-                    " default_locale = coalesce(:default_locale, default_locale)"
+                    " default_locale = coalesce(:default_locale, default_locale),"
+                    " background_on_login = coalesce(:background_on_login, background_on_login),"
+                    " background_on_app = coalesce(:background_on_app, background_on_app)"
                     " RETURNING tenant_id"
                 ),
-                {**{name: changes.get(name) for name in _COLOR_COLUMNS}, "default_locale": changes.get("default_locale")},
+                {
+                    **{name: changes.get(name) for name in _COLOR_COLUMNS},
+                    "default_locale": changes.get("default_locale"),
+                    "background_on_login": changes.get("background_on_login"),
+                    "background_on_app": changes.get("background_on_app"),
+                },
             )
         ).first()
         if row is None:
@@ -258,6 +300,61 @@ async def remove_tenant_logo(
     """Remove the uploaded logo; the monogram fallback takes over everywhere."""
     await delete_logo(db.session)
     return await _branding_colors(db)
+
+
+async def _read_background_body(request: Request) -> bytes:
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > BG_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="the photo is too large: 8 MB at most")
+    chunks = bytearray()
+    async for chunk in request.stream():
+        chunks += chunk
+        if len(chunks) > BG_MAX_BYTES:
+            raise HTTPException(status_code=413, detail="the photo is too large: 8 MB at most")
+    return bytes(chunks)
+
+
+@router.put("/tenant/branding/background", operation_id="uploadTenantBackground", responses=DENIED)
+async def upload_tenant_background(
+    request: Request,
+    db: CurrentTenantDB,
+    _: Annotated[Access, guard("settings.manage")],
+) -> BrandingColors:
+    """Upload/replace this school's background photo (JPG/PNG/WebP, 8 MB max,
+    stored compressed <=1920px). School Settings only, never Super Admin."""
+    try:
+        processed = process_background(await _read_background_body(request))
+    except BackgroundError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    await store_background(db.session, db.tenant_id, processed)
+    return await _branding_colors(db)
+
+
+@router.delete(
+    "/tenant/branding/background", operation_id="removeTenantBackground", responses=DENIED
+)
+async def remove_tenant_background(
+    db: CurrentTenantDB, _: Annotated[Access, guard("settings.manage")]
+) -> BrandingColors:
+    await delete_background(db.session)
+    return await _branding_colors(db)
+
+
+@router.get("/tenant/background", operation_id="getTenantBackground")
+async def get_tenant_background(request: Request, db: PublicTenantDB) -> Response:
+    """Background photo bytes (public like the logo: it is the pre-login
+    backdrop when that toggle is on, and Settings previews it; the toggles
+    control display, RLS scopes bytes to the resolved school)."""
+    row = await fetch_background(db.session)
+    if row is None:
+        raise HTTPException(status_code=404, detail="no background")
+    return background_response(
+        bytes(row.data),
+        row.content_type,
+        row.sha256,
+        versioned="v" in request.query_params,
+        if_none_match=request.headers.get("if-none-match"),
+    )
 
 
 @router.get("/tenant/logo", operation_id="getTenantLogo")

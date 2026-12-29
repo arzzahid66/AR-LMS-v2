@@ -235,6 +235,7 @@ async def _drop_school(owner: AsyncEngine, school: School) -> None:
             "users",
             "tenant_modules",
             "tenant_logo",
+            "tenant_background",
             "tenant_branding",
             "tenant_domains",
             "feature_flag_tenants",

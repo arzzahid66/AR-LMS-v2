@@ -12,6 +12,7 @@ import { groupMenuItems, NAV_GROUP_LABEL, navFor, type ShellMenuItem } from "@/l
 import type { Role } from "@/lib/roles";
 import { enabledModules, isApiMode, type ShellTenant } from "@/lib/tenant";
 import { SchoolLogo } from "@/components/branding/school-logo";
+import { SchoolBackground } from "@/components/branding/school-background";
 
 // Platform console uses neutral colours, never a school's brand.
 const NEUTRAL_THEME = {
@@ -65,6 +66,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
   if (role === "parent" || bottomNav) {
     return (
       <div className="flex min-h-dvh flex-col" style={school ? undefined : NEUTRAL_THEME}>
+        <SchoolBackground url={school?.branding.background_on_app ? school.branding.background_url : null} variant="app" />
         <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 bg-primary bg-[image:var(--primary-gradient)] px-3 pt-[env(safe-area-inset-top)] text-primary-foreground shadow-[0_10px_24px_-14px_var(--primary)] sm:gap-3 sm:px-4 print:hidden">
           {school ? <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={32} /> : null}
           <div className="min-w-0 flex-1">
@@ -174,6 +176,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
 
   return (
     <div style={school ? undefined : NEUTRAL_THEME}>
+      <SchoolBackground url={school?.branding.background_on_app ? school.branding.background_url : null} variant="app" />
       <ShellChrome
         groups={groups}
         title={title}

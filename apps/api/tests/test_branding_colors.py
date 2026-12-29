@@ -31,6 +31,10 @@ async def test_school_edits_own_colors_only(
         "logo_url": None,
         "has_logo": False,
         "logo_content_type": None,
+        "background_url": None,
+        "has_background": False,
+        "background_on_login": False,
+        "background_on_app": False,
     }
 
     r = await client.patch(
@@ -46,6 +50,10 @@ async def test_school_edits_own_colors_only(
         "logo_url": None,
         "has_logo": False,
         "logo_content_type": None,
+        "background_url": None,
+        "has_background": False,
+        "background_on_login": False,
+        "background_on_app": False,
     }
     # The public shell payload carries all five, and school B is untouched.
     shell_a = (await client.get("/api/v1/tenant", headers={"Host": a.host})).json()
