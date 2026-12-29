@@ -1,16 +1,20 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import {
   blockChat,
+  markParentGroupRead,
   markParentRead,
   markStaffRead,
   reportParentChat,
+  reportParentGroupChat,
   reportStaffChat,
   resolveReport,
   saveChatSettings,
+  sendParentGroupMessage,
   sendParentMessage,
   sendStaffMessage,
   startParentChat,
@@ -52,13 +56,59 @@ function StateNote({ state, doneText }: { state: AuthFormState; doneText?: strin
 }
 
 /** Mark the thread read once it is actually on screen (never on link prefetch). */
-export function MarkRead({ studentId, conversationId }: { studentId?: string; conversationId: string }) {
+export function MarkRead({
+  studentId,
+  conversationId,
+  group = false,
+}: {
+  studentId?: string;
+  conversationId: string;
+  group?: boolean;
+}) {
   const done = useRef(false);
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    void (studentId ? markParentRead(studentId, conversationId) : markStaffRead(conversationId)).catch(() => {});
-  }, [studentId, conversationId]);
+    void (group
+      ? markParentGroupRead(conversationId)
+      : studentId
+        ? markParentRead(studentId, conversationId)
+        : markStaffRead(conversationId)
+    ).catch(() => {});
+  }, [studentId, conversationId, group]);
+  return null;
+}
+
+/** Realtime by polling (Vercel-friendly): refresh this screen every 4s
+ *  while it is visible, so new messages, unread and seen appear live on
+ *  both sides without a socket. In a thread it also marks read, so the
+ *  other side sees "Seen" while you are looking at it. */
+export function LiveRefresh({
+  studentId,
+  conversationId,
+  group = false,
+}: {
+  studentId?: string;
+  conversationId?: string;
+  group?: boolean;
+}) {
+  const router = useRouter();
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      router.refresh();
+      if (conversationId) {
+        void (group
+          ? markParentGroupRead(conversationId)
+          : studentId
+            ? markParentRead(studentId, conversationId)
+            : markStaffRead(conversationId)
+        ).catch(() => {});
+      }
+    };
+    const id = setInterval(tick, 4000);
+    return () => clearInterval(id);
+  }, [router, studentId, conversationId, group]);
   return null;
 }
 
@@ -82,12 +132,12 @@ export function StartChatButton({ studentId, staffId, office, label }: { student
   );
 }
 
-export function SendForm({ hidden, parent }: { hidden: Hidden; parent: boolean }) {
+export function SendForm({ hidden, parent, group = false }: { hidden: Hidden; parent: boolean; group?: boolean }) {
   const t = getT();
   const [body, setBody] = useState("");
   const [state, formAction, pending] = useActionState(
     orLost(async (prev: AuthFormState, form: FormData) => {
-      const result = await (parent ? sendParentMessage : sendStaffMessage)(prev, form);
+      const result = await (group ? sendParentGroupMessage : parent ? sendParentMessage : sendStaffMessage)(prev, form);
       if (result.done) setBody("");
       return result;
     }),
@@ -129,9 +179,9 @@ export function SendForm({ hidden, parent }: { hidden: Hidden; parent: boolean }
 }
 
 /** Report the thread (or one message): collapsed until tapped, 44px targets. */
-export function ReportForm({ hidden, parent, messageId }: { hidden: Hidden; parent: boolean; messageId?: string }) {
+export function ReportForm({ hidden, parent, messageId, group = false }: { hidden: Hidden; parent: boolean; messageId?: string; group?: boolean }) {
   const t = getT();
-  const [state, formAction, pending] = useActionState(orLost(parent ? reportParentChat : reportStaffChat), initialAuthState);
+  const [state, formAction, pending] = useActionState(orLost(group ? reportParentGroupChat : parent ? reportParentChat : reportStaffChat), initialAuthState);
   if (state.done) return <StateNote state={state} doneText={t("chat.reportDone")} />;
   return (
     <details className="rounded-xl border bg-card px-3 py-1" data-testid="chat-report">

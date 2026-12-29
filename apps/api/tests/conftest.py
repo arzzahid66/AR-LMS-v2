@@ -170,6 +170,7 @@ async def _drop_school(owner: AsyncEngine, school: School) -> None:
             "chat_reports",
             "chat_reads",
             "chat_messages",
+            "chat_participants",
             "chat_conversations",
             "chat_settings",
             "online_payment_proofs",

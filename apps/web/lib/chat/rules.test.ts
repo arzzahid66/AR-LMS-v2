@@ -5,7 +5,13 @@ import {
   chatHref,
   cleanMessage,
   cleanReason,
+  conversationTitle,
+  createKind,
+  groupKindKey,
   groupMessagesByDay,
+  isGroup,
+  togglePicked,
+  type ChatConversation,
   olderBeforeSeq,
   safeChatPath,
   settingsBody,
@@ -35,6 +41,7 @@ const message = (seq: number, created_at: string): ChatMessage => ({
   id: `00000000-0000-4000-8000-0000000000${String(seq).padStart(2, "0")}`,
   quiet: false,
   read_by_other: false,
+  seen_count: 0,
   sender_kind: "parent",
   sender_name: "Parent",
   sender_user_id: "00000000-0000-4000-8000-000000000003",
@@ -146,5 +153,58 @@ describe("chatErrorKey / safeChatPath", () => {
     expect(safeChatPath("https://evil.example/parent/chat")).toBeNull();
     expect(safeChatPath("/admin/settings")).toBeNull();
     expect(safeChatPath("/parent/chat/../../admin")).toBeNull();
+  });
+});
+
+describe("groups (office-started conversations)", () => {
+  const group = (partial: Partial<ChatConversation>): ChatConversation =>
+    ({
+      id: "00000000-0000-4000-8000-000000000010",
+      student_id: null,
+      student_name: "",
+      branch_id: null,
+      parent_user_id: null,
+      parent_name: "Grade 5 A parents",
+      counterparty_type: "group",
+      staff_id: null,
+      counterparty_name: "Grade 5 A parents",
+      conversation_kind: "group",
+      group_kind: "class_parents",
+      title: "Grade 5 A parents",
+      class_id: null,
+      section_id: null,
+      class_name: "Grade 5",
+      section_name: "A",
+      participant_count: 12,
+      my_kind: "office",
+      is_blocked: false,
+      blocked_reason: null,
+      can_send: true,
+      unread_count: 0,
+      open_report_count: 0,
+      last_message_body: null,
+      last_message_sender_kind: null,
+      last_message_at: null,
+      created_at: "2026-12-29T00:00:00Z",
+      ...partial,
+    }) as ChatConversation;
+  it("titles groups by their title on both sides", () => {
+    expect(isGroup(group({}))).toBe(true);
+    expect(conversationTitle(group({}), "staff")).toBe("Grade 5 A parents");
+    expect(conversationTitle(group({}), "parent")).toBe("Grade 5 A parents");
+    expect(groupKindKey(group({}))).toBe("chat.group.classParents");
+    expect(groupKindKey(group({ group_kind: "teachers" }))).toBe("chat.group.teachers");
+    expect(groupKindKey(group({ group_kind: "individual" }))).toBe("chat.group.individual");
+  });
+  it("createKind: one person individual, several custom, class broadcast", () => {
+    expect(createKind({ classPicked: false, audience: "parents", people: 1 })).toBe("individual");
+    expect(createKind({ classPicked: false, audience: "parents", people: 3 })).toBe("custom");
+    expect(createKind({ classPicked: true, audience: "parents", people: 0 })).toBe("class_parents");
+    expect(createKind({ classPicked: true, audience: "teachers", people: 2 })).toBe("teachers");
+  });
+  it("togglePicked adds and removes by login", () => {
+    const person = { user_id: "u1", kind: "parent" as const, name: "Aslam", subtitle: "Ali" };
+    expect(togglePicked([], person)).toEqual([person]);
+    expect(togglePicked([person], person)).toEqual([]);
   });
 });

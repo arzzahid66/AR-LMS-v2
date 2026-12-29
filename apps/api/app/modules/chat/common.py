@@ -97,6 +97,7 @@ class ChatMessageOut(BaseModel):
     body: str
     quiet: bool
     read_by_other: bool  # the other side's marker has passed this message
+    seen_count: int = 0  # group: other participants whose marker passed it
     created_at: datetime
 
 
@@ -108,14 +109,25 @@ class ChatSendOut(BaseModel):
 
 class ChatConversationOut(BaseModel):
     id: UUID
-    student_id: UUID
+    # Direct threads anchor to one student/parent/branch; group rows
+    # (conversation_kind='group') leave student/parent null.
+    student_id: UUID | None
     student_name: str
-    branch_id: UUID
-    parent_user_id: UUID
+    branch_id: UUID | None
+    parent_user_id: UUID | None
     parent_name: str
-    counterparty_type: Literal["teacher", "office"]
+    counterparty_type: Literal["teacher", "office", "group"]
     staff_id: UUID | None
-    counterparty_name: str  # teacher name, or "School office"
+    counterparty_name: str  # teacher name, "School office", or group title
+    conversation_kind: Literal["direct", "group"] = "direct"
+    group_kind: Literal["individual", "class_parents", "teachers", "custom"] | None = None
+    title: str | None = None
+    class_id: UUID | None = None
+    section_id: UUID | None = None
+    class_name: str | None = None
+    section_name: str | None = None
+    participant_count: int = 0
+    my_kind: Literal["parent", "teacher", "office"] | None = None
     is_blocked: bool
     blocked_reason: str | None  # shown to the parties: why sending stopped
     can_send: bool  # live eligibility + not blocked, for this caller
@@ -331,26 +343,41 @@ async def teacher_can_receive(session: AsyncSession, student_id: UUID, staff_id:
 _CONV_QUERY = (
     "SELECT c.id, c.student_id, c.branch_id, c.parent_user_id, c.counterparty_type,"
     " c.staff_id, c.is_blocked, c.blocked_reason, c.last_message_at, c.created_at,"
-    " btrim(s.first_name || ' ' || coalesce(s.last_name, '')) AS student_name,"
+    " c.conversation_kind, c.group_kind, c.title, c.class_id, c.section_id,"
+    " cl.name AS class_name, sec.name AS section_name,"
+    " coalesce(btrim(s.first_name || ' ' || coalesce(s.last_name, '')), '')"
+    "   AS student_name,"
     " coalesce((SELECT btrim(g.first_name || ' ' || coalesce(g.last_name, ''))"
     "   FROM student_guardians sg JOIN guardians g ON g.id = sg.guardian_id"
     "   WHERE sg.student_id = c.student_id AND g.user_id = c.parent_user_id"
-    "   ORDER BY sg.is_primary DESC LIMIT 1), 'Parent') AS parent_name,"
-    " coalesce(st.name, 'School office') AS counterparty_name,"
+    "   ORDER BY sg.is_primary DESC LIMIT 1), c.title, 'Parent') AS parent_name,"
+    " coalesce(st.name, c.title, 'School office') AS counterparty_name,"
     " st.user_id AS staff_user_id,"
+    " (SELECT count(*) FROM chat_participants pp"
+    "   WHERE pp.conversation_id = c.id AND pp.is_active) AS participant_count,"
+    " (SELECT pp.participant_kind FROM chat_participants pp"
+    "   WHERE pp.conversation_id = c.id AND pp.user_id = :viewer AND pp.is_active"
+    "   LIMIT 1) AS my_kind,"
     " lm.body AS last_message_body, lm.sender_kind AS last_message_sender_kind,"
     " (SELECT count(*) FROM chat_messages m WHERE m.conversation_id = c.id"
     "   AND m.seq > coalesce(rd.last_read_seq, 0)"
-    "   AND (CASE WHEN CAST(:side AS text) = 'parent'"
+    "   AND (CASE WHEN c.conversation_kind = 'group'"
+    "        THEN m.sender_user_id <> :viewer"
+    "        WHEN CAST(:side AS text) = 'parent'"
     "        THEN m.sender_kind <> 'parent' ELSE m.sender_kind = 'parent' END)"
     " ) AS unread_count,"
     # "Seen" is party-only (security S3): for the parent, only the teacher
     # login (teacher thread) or a current chat.manage holder at the
     # conversation branch (office thread) counts; a moderator opening the
     # thread never fakes the receipt. For staff, only the parent counts.
+    # In a group, any other active participant's marker counts.
     " coalesce((SELECT max(r2.last_read_seq) FROM chat_reads r2"
     "   WHERE r2.conversation_id = c.id"
-    "   AND (CASE WHEN CAST(:side AS text) <> 'parent'"
+    "   AND (CASE WHEN c.conversation_kind = 'group'"
+    "        THEN r2.user_id <> :viewer AND EXISTS (SELECT 1 FROM chat_participants pp"
+    "          WHERE pp.conversation_id = c.id AND pp.user_id = r2.user_id"
+    "            AND pp.is_active)"
+    "        WHEN CAST(:side AS text) <> 'parent'"
     "        THEN r2.user_id = c.parent_user_id"
     "        WHEN c.counterparty_type = 'teacher'"
     "        THEN r2.user_id = st.user_id"
@@ -366,27 +393,43 @@ _CONV_QUERY = (
     " (SELECT count(*) FROM chat_reports rep WHERE rep.conversation_id = c.id"
     "   AND rep.status = 'open') AS open_report_count"
     " FROM chat_conversations c"
-    " JOIN students s ON s.id = c.student_id"
+    " LEFT JOIN students s ON s.id = c.student_id"
     " LEFT JOIN staff st ON st.id = c.staff_id"
+    " LEFT JOIN classes cl ON cl.id = c.class_id"
+    " LEFT JOIN sections sec ON sec.id = c.section_id"
     " LEFT JOIN chat_reads rd ON rd.conversation_id = c.id AND rd.user_id = :viewer"
     " LEFT JOIN LATERAL (SELECT body, sender_kind FROM chat_messages"
     "   WHERE conversation_id = c.id ORDER BY seq DESC LIMIT 1) lm ON true"
     " WHERE (CAST(:cid AS uuid) IS NULL OR c.id = :cid)"
     " AND (CAST(:student AS uuid) IS NULL OR c.student_id = :student)"
     " AND (CAST(:parent AS uuid) IS NULL OR c.parent_user_id = :parent)"
-    " AND (CAST(:kind AS text) IS NULL OR c.counterparty_type = :kind)"
+    " AND (CAST(:kind AS text) IS NULL OR c.counterparty_type = :kind"
+    "   OR (CAST(:kind AS text) = 'office' AND c.conversation_kind = 'group'"
+    "     AND CAST(:office AS boolean)))"
+    " AND (NOT CAST(:groups_only AS boolean) OR c.conversation_kind = 'group')"
     " AND (NOT CAST(:blocked_only AS boolean) OR c.is_blocked)"
     " AND (NOT CAST(:unread_only AS boolean) OR EXISTS ("
     "   SELECT 1 FROM chat_messages um WHERE um.conversation_id = c.id"
     "   AND um.seq > coalesce(rd.last_read_seq, 0)"
-    "   AND (CASE WHEN CAST(:side AS text) = 'parent'"
+    "   AND (CASE WHEN c.conversation_kind = 'group'"
+    "        THEN um.sender_user_id <> :viewer"
+    "        WHEN CAST(:side AS text) = 'parent'"
     "        THEN um.sender_kind <> 'parent' ELSE um.sender_kind = 'parent' END)))"
     " AND (CAST(:any_scope AS boolean)"
+    "   OR (CAST(:participant AS boolean) AND c.conversation_kind = 'group'"
+    "     AND EXISTS (SELECT 1 FROM chat_participants pp"
+    "       WHERE pp.conversation_id = c.id AND pp.user_id = :viewer AND pp.is_active))"
     "   OR (CAST(:own_staff AS uuid) IS NOT NULL AND c.staff_id = :own_staff)"
     "   OR (CAST(:office AS boolean) AND c.counterparty_type = 'office'"
     "     AND (CAST(:office_all AS boolean) OR c.branch_id = ANY(:office_branches)))"
+    # Office (chat.manage) works every group in branch scope, participant
+    # or not: the safety line is that the office can read these threads.
+    "   OR (CAST(:office AS boolean) AND c.conversation_kind = 'group'"
+    "     AND (CAST(:office_all AS boolean) OR c.branch_id IS NULL"
+    "       OR c.branch_id = ANY(:office_branches)))"
     "   OR (CAST(:moderate AS boolean)"
-    "     AND (CAST(:mod_all AS boolean) OR c.branch_id = ANY(:mod_branches))))"
+    "     AND (CAST(:mod_all AS boolean) OR c.branch_id IS NULL"
+    "       OR c.branch_id = ANY(:mod_branches))))"
     " ORDER BY c.last_message_at DESC NULLS LAST, c.created_at DESC, c.id"
     " LIMIT :limit OFFSET :offset"
 )
@@ -398,6 +441,7 @@ class Scope:
     own threads (already narrowed by student + parent login)."""
 
     any_scope: bool = False
+    participant: bool = False  # groups where the viewer is an active participant
     own_staff_id: UUID | None = None
     office_branches: frozenset[UUID] | None = None  # None = no office inbox
     moderate_branches: frozenset[UUID] | None = None  # None = not a moderator
@@ -406,6 +450,7 @@ class Scope:
 def _scope_params(scope: Scope) -> dict[str, Any]:
     return {
         "any_scope": scope.any_scope,
+        "participant": scope.participant,
         "own_staff": scope.own_staff_id,
         "office": scope.office_branches is not None,
         "office_all": scope.office_branches is not None and len(scope.office_branches) == 0,
@@ -425,7 +470,8 @@ async def fetch_conversations(
     conversation_id: UUID | None = None,
     student_id: UUID | None = None,
     parent_user_id: UUID | None = None,
-    kind: Literal["teacher", "office"] | None = None,
+    kind: Literal["teacher", "office", "group"] | None = None,
+    groups_only: bool = False,
     unread_only: bool = False,
     blocked_only: bool = False,
     limit: int = 100,
@@ -442,6 +488,7 @@ async def fetch_conversations(
                 "student": student_id,
                 "parent": parent_user_id,
                 "kind": kind,
+                "groups_only": groups_only,
                 "unread_only": unread_only,
                 "blocked_only": blocked_only,
                 "limit": limit,
@@ -479,6 +526,15 @@ def conversation_out(
         counterparty_type=row.counterparty_type,
         staff_id=row.staff_id,
         counterparty_name=row.counterparty_name,
+        conversation_kind=row.conversation_kind,
+        group_kind=row.group_kind,
+        title=row.title,
+        class_id=row.class_id,
+        section_id=row.section_id,
+        class_name=row.class_name,
+        section_name=row.section_name,
+        participant_count=row.participant_count,
+        my_kind=row.my_kind,
         is_blocked=row.is_blocked,
         blocked_reason=row.blocked_reason,
         can_send=can_send and not row.is_blocked,
@@ -558,21 +614,37 @@ async def list_messages(
     *,
     before_seq: int | None,
     limit: int,
+    after_seq: int | None = None,
 ) -> list[ChatMessageOut]:
+    """Newest page before `before_seq`, or (polling) everything after
+    `after_seq` oldest-first, capped at `limit`."""
     rows = (
         await session.execute(
             text(
                 "SELECT m.id, m.conversation_id, m.seq, m.sender_user_id, m.sender_kind,"
                 " m.body, m.quiet, m.created_at,"
-                " CASE m.sender_kind WHEN 'parent' THEN :parent_name"
-                "   WHEN 'teacher' THEN :teacher_name ELSE 'School office' END AS sender_name"
+                " coalesce((SELECT pp.display_name FROM chat_participants pp"
+                "   WHERE pp.conversation_id = m.conversation_id"
+                "     AND pp.user_id = m.sender_user_id LIMIT 1),"
+                "   CASE m.sender_kind WHEN 'parent' THEN :parent_name"
+                "     WHEN 'teacher' THEN :teacher_name ELSE 'School office' END)"
+                "   AS sender_name,"
+                " (SELECT count(*) FROM chat_participants pp"
+                "   JOIN chat_reads r2 ON r2.conversation_id = pp.conversation_id"
+                "     AND r2.user_id = pp.user_id"
+                "   WHERE pp.conversation_id = m.conversation_id AND pp.is_active"
+                "     AND pp.user_id <> m.sender_user_id"
+                "     AND r2.last_read_seq >= m.seq) AS seen_count"
                 " FROM chat_messages m WHERE m.conversation_id = :cid"
                 " AND (CAST(:before AS int) IS NULL OR m.seq < :before)"
-                " ORDER BY m.seq DESC LIMIT :limit"
+                " AND (CAST(:after AS int) IS NULL OR m.seq > :after)"
+                " ORDER BY CASE WHEN CAST(:after AS int) IS NULL"
+                "   THEN m.seq END DESC, m.seq ASC LIMIT :limit"
             ),
             {
                 "cid": conversation.id,
                 "before": before_seq,
+                "after": after_seq,
                 "limit": limit,
                 "parent_name": conversation.parent_name,
                 "teacher_name": conversation.counterparty_name,
@@ -589,12 +661,14 @@ async def list_messages(
             sender_name=r.sender_name,
             body=r.body,
             quiet=r.quiet,
-            read_by_other=r.seq <= conversation.other_read_seq,
+            read_by_other=r.seq <= conversation.other_read_seq or r.seen_count > 0,
+            seen_count=r.seen_count,
             created_at=r.created_at,
         )
         for r in rows
     ]
-    out.reverse()  # oldest first for reading; paging walks backwards
+    if after_seq is None:
+        out.reverse()  # oldest first for reading; paging walks backwards
     return out
 
 
@@ -721,8 +795,10 @@ async def send_message(
     if not await recheck():
         raise not_found("conversation")
     settings, local_now = await load_settings(session)
-    quiet = is_quiet(settings, local_now)
-    opens = next_open(settings, local_now)
+    # Office-hours quiet never applies to the office itself: the office
+    # may start/reply at any time and recipients are alerted at once.
+    quiet = sender_kind != "office" and is_quiet(settings, local_now)
+    opens = next_open(settings, local_now) if quiet else None
     row = (
         await session.execute(
             text(
@@ -753,6 +829,7 @@ async def send_message(
         conversation=conversation,
         message_id=row.id,
         sender_kind=sender_kind,
+        sender_user_id=db.user_id,
         due_at=due_at,
     )
     return ChatSendOut(
@@ -779,12 +856,25 @@ async def _enqueue_push(
     conversation: Any,
     message_id: UUID,
     sender_kind: Literal["parent", "teacher", "office"],
+    sender_user_id: UUID,
     due_at: datetime,
 ) -> None:
     """Queue one generic push per recipient login (attendance-alerts queue
     pattern). No message text ever enters the queue or the payload; quiet
     hours only move `due_at` to the next opening."""
-    if sender_kind == "parent":
+    if getattr(conversation, "conversation_kind", "direct") == "group":
+        rows = (
+            await session.execute(
+                text(
+                    "SELECT user_id, participant_kind FROM chat_participants"
+                    " WHERE conversation_id = :cid AND is_active"
+                    " AND user_id <> :sender ORDER BY user_id LIMIT 300"
+                ),
+                {"cid": conversation.id, "sender": sender_user_id},
+            )
+        ).all()
+        recipients = [(r.user_id, r.participant_kind) for r in rows]
+    elif sender_kind == "parent":
         if conversation.counterparty_type == "teacher":
             recipients = (
                 [(conversation.staff_user_id, "teacher")]
@@ -863,6 +953,31 @@ async def can_send(
     section. Office: an office thread inside their chat.manage branches.
     A moderator who is none of those reads only. Blocked: nobody."""
     if row.is_blocked:
+        return None
+    if getattr(row, "conversation_kind", "direct") == "group":
+        # Membership is the eligibility: the office adds/removes people,
+        # and a removed participant stops sending at once. A chat.manage
+        # holder in branch scope may also write as the office (safety
+        # line: the office can read and step into any group).
+        kind = (
+            await session.execute(
+                text(
+                    "SELECT participant_kind FROM chat_participants"
+                    " WHERE conversation_id = :cid AND user_id = :uid AND is_active"
+                ),
+                {"cid": row.id, "uid": viewer_id},
+            )
+        ).scalar_one_or_none()
+        if kind == "parent":
+            return "parent"
+        if kind == "teacher":
+            return "teacher"
+        if kind == "office":
+            return "office"
+        if office_branches is not None and (
+            len(office_branches) == 0 or row.branch_id is None or row.branch_id in office_branches
+        ):
+            return "office"
         return None
     cache = cache or new_cache()
     place = await _place(session, cache, row.student_id)

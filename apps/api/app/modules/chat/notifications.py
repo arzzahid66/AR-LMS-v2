@@ -68,7 +68,7 @@ async def _context(conn: AsyncConnection, tenant_id: UUID) -> None:
 
 _DUE = text(
     "SELECT n.id, n.conversation_id, n.recipient_user_id, n.recipient_kind,"
-    " n.attempts, n.created_at, c.student_id, c.is_blocked, m.seq"
+    " n.attempts, n.created_at, c.student_id, c.conversation_kind, c.is_blocked, m.seq"
     " FROM chat_notifications n"
     " JOIN chat_conversations c ON c.id = n.conversation_id"
     " JOIN chat_messages m ON m.id = n.message_id"
@@ -78,8 +78,10 @@ _DUE = text(
 )
 
 
-def _url(kind: str, student_id: UUID) -> str:
+def _url(kind: str, student_id: UUID | None, conversation_id: UUID | None = None) -> str:
     if kind == "parent":
+        if student_id is None and conversation_id is not None:
+            return f"/parent/chat/{conversation_id}"
         return f"/parent/chat?child={student_id}"
     return "/teacher/chat" if kind == "teacher" else "/admin/chat"
 
@@ -133,7 +135,14 @@ async def _claim(engine: AsyncEngine, tenant_id: UUID, can_send: bool) -> _Batch
                     "     AND rd.user_id = n.recipient_user_id), 0) AS read_seq,"
                     # Eligibility rechecked at claim (security S4), mirroring
                     # common.can_send / eligible_teachers / office_holders.
-                    " CASE n.recipient_kind"
+                    " (c.conversation_kind = 'group' AND EXISTS ("
+                    "   SELECT 1 FROM chat_participants pp"
+                    "   WHERE pp.conversation_id = c.id"
+                    "     AND pp.user_id = n.recipient_user_id AND pp.is_active"
+                    "     AND pp.participant_kind = n.recipient_kind"
+                    "     AND (n.recipient_kind <> 'parent'"
+                    "       OR CAST(:portal AS boolean))))"
+                    " OR CASE n.recipient_kind"
                     "  WHEN 'parent' THEN CAST(:portal AS boolean)"
                     "    AND n.recipient_user_id = c.parent_user_id"
                     "    AND EXISTS (SELECT 1 FROM student_guardians sg"
@@ -223,7 +232,7 @@ async def _claim(engine: AsyncEngine, tenant_id: UUID, can_send: bool) -> _Batch
                     "title": school.name,
                     "body": BODY,
                     "icon": school.logo_key,
-                    "url": _url(row.recipient_kind, row.student_id),
+                    "url": _url(row.recipient_kind, row.student_id, row.conversation_id),
                     "tag": f"chat-{row.conversation_id}",
                 }
                 messages.append(

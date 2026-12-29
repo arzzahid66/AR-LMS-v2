@@ -5,7 +5,9 @@ import { Pill } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import {
   badgeText,
+  groupKindKey,
   groupMessagesByDay,
+  isGroup,
   shortTime,
   type ChatConversation,
   type ChatMessage,
@@ -141,7 +143,7 @@ export function ConversationRow({
           <span className={cn("truncate", conversation.unread_count > 0 ? "font-bold" : "font-semibold")}>
             <bdi>{title}</bdi>
           </span>
-          <Pill>{t(conversation.counterparty_type === "office" ? "chat.kind.office" : "chat.kind.teacher")}</Pill>
+          <Pill>{t(isGroup(conversation) ? groupKindKey(conversation) : conversation.counterparty_type === "office" ? "chat.kind.office" : "chat.kind.teacher")}</Pill>
           {conversation.is_blocked ? <Pill tone="warn">{t("chat.block")}</Pill> : null}
           {/* Open-report count: the API only fills it for moderators (S5). */}
           {conversation.open_report_count > 0 ? (
@@ -173,6 +175,7 @@ export function MessageList({
   reportHidden,
   parent,
   canReport,
+  group = false,
 }: {
   messages: readonly ChatMessage[];
   /** Which sender kind is "me" (moderation passes null: nobody is me). */
@@ -180,16 +183,17 @@ export function MessageList({
   reportHidden: Record<string, string>;
   parent: boolean;
   canReport: boolean;
+  group?: boolean;
 }) {
   const t = getT();
   if (messages.length === 0) return <ChatEmpty title={t("chat.noMessages")} />;
   return (
     <div className="flex flex-col gap-4" data-testid="chat-thread">
-      {groupMessagesByDay(messages).map((group) => (
-        <section key={group.day} className="flex flex-col gap-2">
-          <h2 className="text-center text-xs font-semibold text-muted-foreground">{formatLongDate(group.day)}</h2>
+      {groupMessagesByDay(messages).map((dayGroup) => (
+        <section key={dayGroup.day} className="flex flex-col gap-2">
+          <h2 className="text-center text-xs font-semibold text-muted-foreground">{formatLongDate(dayGroup.day)}</h2>
           <ul className="flex flex-col gap-2">
-            {group.items.map((message) => {
+            {dayGroup.items.map((message) => {
               const mine = viewer !== null && message.sender_kind === viewer;
               return (
                 <li key={message.id} className={cn("flex flex-col gap-1", mine ? "items-end" : "items-start")}>
@@ -211,12 +215,12 @@ export function MessageList({
                     </p>
                     <p className={cn("mt-1 text-right text-[11px]", mine ? "opacity-85" : "text-muted-foreground")}>
                       {formatDateTime(message.created_at)}
-                      {mine && message.read_by_other ? ` · ${t("chat.seen")}` : ""}
+                      {mine && message.seen_count > 1 ? ` · ${t("chat.seenCount", { count: String(message.seen_count) })}` : mine && message.read_by_other ? ` · ${t("chat.seen")}` : ""}
                     </p>
                   </div>
                   {canReport && !mine ? (
                     <div className="w-full max-w-[85%] sm:max-w-[75%]">
-                      <ReportForm hidden={reportHidden} parent={parent} messageId={message.id} />
+                      <ReportForm hidden={reportHidden} parent={parent} messageId={message.id} group={group} />
                     </div>
                   ) : null}
                 </li>

@@ -12,6 +12,9 @@ export type ChatConversation = S["ChatConversationOut"];
 export type ChatMessage = S["ChatMessageOut"];
 export type ChatReport = S["ChatReportOut"];
 export type ChatSettings = S["ChatSettingsOut"];
+export type ChatParticipant = S["ParticipantOut"];
+export type ChatSearchItem = S["SearchItemOut"];
+export type GroupKind = NonNullable<ChatConversation["group_kind"]>;
 export type SenderKind = ChatMessage["sender_kind"];
 
 export const MESSAGE_MAX = 2000; // matches the API (text-only v1)
@@ -113,4 +116,53 @@ export function chatErrorKey(status: number): MessageKey {
 /** Only same-area chat paths may be revalidated/returned to (never an open redirect). */
 export function safeChatPath(path: string): string | null {
   return /^\/(parent|teacher|admin)\/(chat|my-chat)(\/[0-9a-f-]{36})?(\?child=[0-9a-f-]{36})?$/i.test(path) ? path : null;
+}
+
+/** A group/individual conversation the office started (not child-anchored). */
+export const isGroup = (c: ChatConversation): boolean => c.conversation_kind === "group";
+
+/** Row/thread title per side: group title, else the other party's name. */
+export function conversationTitle(c: ChatConversation, side: "staff" | "parent"): string {
+  if (isGroup(c)) return c.title ?? c.counterparty_name;
+  return side === "staff" ? c.parent_name : c.counterparty_name;
+}
+
+/** Subtitle under a group title: kind + members (+ class when anchored). */
+export function groupSubtitle(c: ChatConversation): string {
+  const where = c.class_name ? `${c.class_name}${c.section_name ? ` ${c.section_name}` : ""} · ` : "";
+  return `${where}${c.participant_count}`;
+}
+
+/** Message-key for a group's kind pill. */
+export function groupKindKey(c: ChatConversation): MessageKey {
+  switch (c.group_kind) {
+    case "class_parents":
+      return "chat.group.classParents";
+    case "teachers":
+      return "chat.group.teachers";
+    case "individual":
+      return "chat.group.individual";
+    default:
+      return "chat.group.custom";
+  }
+}
+
+/** Selected people for a new conversation, deduped by login. */
+export type PickedPerson = { user_id: string; kind: "parent" | "teacher" | "office"; name: string; subtitle: string };
+export function togglePicked(picked: readonly PickedPerson[], person: PickedPerson): PickedPerson[] {
+  return picked.some((p) => p.user_id === person.user_id)
+    ? picked.filter((p) => p.user_id !== person.user_id)
+    : [...picked, person];
+}
+
+/** What the office is creating, from the New-conversation picks. One person
+ *  (no class) is an individual thread; several is a custom group; a class
+ *  pick broadcasts to its parents or its teachers. */
+export function createKind(input: {
+  classPicked: boolean;
+  audience: "parents" | "teachers";
+  people: number;
+}): "individual" | "custom" | "class_parents" | "teachers" {
+  if (input.classPicked) return input.audience === "parents" ? "class_parents" : "teachers";
+  return input.people <= 1 ? "individual" : "custom";
 }

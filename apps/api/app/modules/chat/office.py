@@ -79,6 +79,7 @@ async def _caller(db: CurrentTenantDB, access: Access) -> tuple[Scope, UUID | No
     # thread here can never mark it read or fake the parent's "Seen".
     own_staff_id = own.staff_id if own is not None and own.active and access.has(VIEW) else None
     scope = Scope(
+        participant=True,  # groups this login belongs to (teacher/office)
         own_staff_id=own_staff_id,
         office_branches=_branches(access, MANAGE),
     )
@@ -127,7 +128,7 @@ async def list_conversations(
     db: CurrentTenantDB,
     access: Annotated[Access, guard_any(VIEW, MANAGE)],
     response: Response,
-    kind: Literal["teacher", "office"] | None = None,
+    kind: Literal["teacher", "office", "group"] | None = None,
     unread_only: bool = False,
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -216,6 +217,16 @@ async def send_message(
             )
         raise not_found("conversation")
     sender_name = row.counterparty_name if kind == "teacher" else "School office"
+    if row.conversation_kind == "group":
+        sender_name = (
+            await db.session.execute(
+                text(
+                    "SELECT display_name FROM chat_participants"
+                    " WHERE conversation_id = :cid AND user_id = :uid"
+                ),
+                {"cid": conversation_id, "uid": access.user_id},
+            )
+        ).scalar_one_or_none() or sender_name
     return await common.send_message(
         db, row, sender_kind=kind, sender_name=sender_name, body=body.body, recheck=recheck
     )
@@ -231,6 +242,13 @@ def _is_party(access: Access, row: Any, own_staff_id: UUID | None) -> bool:
     """A party to the thread: its teacher, or the office side of an office
     thread inside the caller's chat.manage branches. A moderator who is
     neither is not a party and must not mark read (security S3)."""
+    if row.conversation_kind == "group":
+        if row.my_kind is not None:
+            return True
+        branches = _branches(access, MANAGE)
+        return branches is not None and (
+            len(branches) == 0 or row.branch_id is None or row.branch_id in branches
+        )
     if row.counterparty_type == "teacher":
         return own_staff_id is not None and row.staff_id == own_staff_id
     branches = _branches(access, MANAGE)
@@ -269,7 +287,7 @@ class ChatReportOut(BaseModel):
     resolved_at: datetime | None
     resolution_note: str | None
     student_name: str
-    branch_id: UUID
+    branch_id: UUID | None
     created_at: datetime
 
 
@@ -458,12 +476,14 @@ async def list_reports(
                 "SELECT r.id, r.conversation_id, r.message_id, r.reported_by, r.reason,"
                 " r.status, r.resolved_by, r.resolved_at, r.resolution_note,"
                 " r.created_at, c.branch_id,"
-                " btrim(s.first_name || ' ' || coalesce(s.last_name, '')) AS student_name"
+                " coalesce(btrim(s.first_name || ' ' || coalesce(s.last_name, '')),"
+                "   c.title, '') AS student_name"
                 " FROM chat_reports r"
                 " JOIN chat_conversations c ON c.id = r.conversation_id"
-                " JOIN students s ON s.id = c.student_id"
+                " LEFT JOIN students s ON s.id = c.student_id"
                 " WHERE r.status = :status"
-                " AND (CAST(:all AS boolean) OR c.branch_id = ANY(:branches))"
+                " AND (CAST(:all AS boolean) OR c.branch_id IS NULL"
+                "   OR c.branch_id = ANY(:branches))"
                 " ORDER BY r.created_at, r.id LIMIT :limit OFFSET :offset"
             ),
             {
@@ -500,7 +520,8 @@ async def resolve_report(
         )
     ).first()
     if row is None or not (
-        branches is not None and (len(branches) == 0 or row.branch_id in branches)
+        branches is not None
+        and (len(branches) == 0 or row.branch_id is None or row.branch_id in branches)
     ):
         raise not_found("report")
     if row.status == "open":
@@ -517,10 +538,11 @@ async def resolve_report(
                 "SELECT r.id, r.conversation_id, r.message_id, r.reported_by, r.reason,"
                 " r.status, r.resolved_by, r.resolved_at, r.resolution_note,"
                 " r.created_at, c.branch_id,"
-                " btrim(s.first_name || ' ' || coalesce(s.last_name, '')) AS student_name"
+                " coalesce(btrim(s.first_name || ' ' || coalesce(s.last_name, '')),"
+                "   c.title, '') AS student_name"
                 " FROM chat_reports r"
                 " JOIN chat_conversations c ON c.id = r.conversation_id"
-                " JOIN students s ON s.id = c.student_id WHERE r.id = :rid"
+                " LEFT JOIN students s ON s.id = c.student_id WHERE r.id = :rid"
             ),
             {"rid": report_id},
         )

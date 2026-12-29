@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { BlockedNotice, ChatEmpty, ChatSelectPrompt, ChatShell, ChatTwoPane, ConversationRow, firstFailure, FilterPills, MessageList, ModerationNotice, QuietNotice, officeHoursText } from "@/components/chat/bits";
-import { MarkRead, ReportForm, SendForm } from "@/components/chat/forms";
+import { LiveRefresh, MarkRead, ReportForm, SendForm } from "@/components/chat/forms";
+import { ParticipantsManager } from "@/components/chat/new-conversation";
 import { requireUser } from "@/lib/auth/api";
 import { LoadProblem, PageHeader } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
-import { chatSettings, staffConversation, staffConversations, staffMessages, CHAT_PAGE } from "@/lib/chat/data";
-import { olderBeforeSeq } from "@/lib/chat/rules";
+import { chatParticipants, chatSettings, staffConversation, staffConversations, staffMessages, CHAT_PAGE } from "@/lib/chat/data";
+import { canManageChat, conversationTitle, isGroup, olderBeforeSeq, type ChatConversation } from "@/lib/chat/rules";
 import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +14,16 @@ import { cn } from "@/lib/utils";
 // (/admin/my-chat for chat.view, /admin/chat for the office). `kind` narrows the
 // office inbox to office threads; a teacher's own inbox is unfiltered (the API
 // already scopes it to their conversations).
+
+function rowTitle(c: ChatConversation): string {
+  return conversationTitle(c, "staff");
+}
+function rowSubtitle(c: ChatConversation): string {
+  const t = getT();
+  if (!isGroup(c)) return t("chat.about", { student: c.student_name });
+  const where = c.class_name ? `${c.class_name}${c.section_name ? ` ${c.section_name}` : ""} · ` : "";
+  return `${where}${t("chat.group.members", { count: String(c.participant_count) })}`;
+}
 
 export async function StaffInboxPage({
   base,
@@ -26,7 +37,7 @@ export async function StaffInboxPage({
   office?: boolean;
 }) {
   const t = getT();
-  await requireUser(base);
+  const me = await requireUser(base);
   const [result, settingsResult] = await Promise.all([staffConversations(kind, unreadOnly), chatSettings()]);
   const header = (
     <PageHeader title={t("chat.title")} description={t(office ? "chat.office.desc" : "chat.staff.desc")} />
@@ -43,9 +54,20 @@ export async function StaffInboxPage({
   return (
     <ChatShell wide>
       {header}
+      <LiveRefresh />
       <ChatTwoPane
         list={
           <>
+            {office && canManageChat(me.permissions) ? (
+              <Link
+                href="/admin/chat/new"
+                prefetch={false}
+                data-testid="chat-new-button"
+                className={cn(buttonVariants(), "min-h-11 w-full justify-center")}
+              >
+                {t("chat.new")}
+              </Link>
+            ) : null}
             <ModerationNotice />
             {settings ? <QuietNotice settings={settings} /> : null}
             {settings ? <p className="text-sm text-muted-foreground">{officeHoursText(settings)}</p> : null}
@@ -63,8 +85,8 @@ export async function StaffInboxPage({
                   <li key={conversation.id}>
                     <ConversationRow
                       href={`${base}/${conversation.id}`}
-                      title={conversation.parent_name}
-                      subtitle={t("chat.about", { student: conversation.student_name })}
+                      title={rowTitle(conversation)}
+                      subtitle={rowSubtitle(conversation)}
                       conversation={conversation}
                     />
                   </li>
@@ -90,7 +112,7 @@ export async function StaffThreadPage({
   beforeSeq: number | undefined;
 }) {
   const t = getT();
-  await requireUser(base);
+  const me = await requireUser(base);
   const [conversationResult, messagesResult, settingsResult, listResult] = await Promise.all([
     staffConversation(conversationId),
     staffMessages(conversationId, beforeSeq),
@@ -110,6 +132,11 @@ export async function StaffThreadPage({
   const settings = settingsResult.kind === "ok" ? settingsResult.data : null;
   const older = olderBeforeSeq(messages, CHAT_PAGE);
   const hidden = { conversation_id: conversationId, return_to: `${base}/${conversationId}` };
+  const group = isGroup(conversation);
+  const participantsResult =
+    group && base === "/admin/chat" && canManageChat(me.permissions)
+      ? await chatParticipants(conversationId)
+      : null;
   const list =
     listResult.kind === "ok" && listResult.data.length > 0 ? (
       <ul className="flex flex-col gap-2">
@@ -117,8 +144,8 @@ export async function StaffThreadPage({
           <li key={item.id}>
             <ConversationRow
               href={`${base}/${item.id}`}
-              title={item.parent_name}
-              subtitle={t("chat.about", { student: item.student_name })}
+              title={rowTitle(item)}
+              subtitle={rowSubtitle(item)}
               conversation={item}
               active={item.id === conversationId}
             />
@@ -133,14 +160,16 @@ export async function StaffThreadPage({
       <ChatTwoPane list={list} hideListOnMobile>
       <div className="[&>div>a]:lg:hidden">
         <PageHeader
-          title={conversation.parent_name}
-          description={t("chat.about", { student: conversation.student_name })}
+          title={rowTitle(conversation)}
+          description={rowSubtitle(conversation)}
           back={{ href: base, label: t("chat.title") }}
         />
       </div>
       <ModerationNotice />
+      <p className="text-xs text-muted-foreground">{t("chat.live")}</p>
       <MarkRead conversationId={conversationId} />
-      {settings ? <QuietNotice settings={settings} /> : null}
+      <LiveRefresh conversationId={conversationId} />
+      {settings && !group ? <QuietNotice settings={settings} /> : null}
       <BlockedNotice conversation={conversation} />
       {older ? (
         <Link href={`${base}/${conversationId}?before=${older}`} className={cn(buttonVariants({ variant: "outline" }), "min-h-11 self-center")}>
@@ -149,10 +178,11 @@ export async function StaffThreadPage({
       ) : null}
       <MessageList
         messages={messages}
-        viewer={conversation.counterparty_type}
+        viewer={group ? (conversation.my_kind ?? "office") : conversation.counterparty_type === "group" ? "office" : conversation.counterparty_type}
         reportHidden={hidden}
         parent={false}
         canReport
+        group={false}
       />
       {conversation.can_send ? (
         <SendForm hidden={hidden} parent={false} />
@@ -161,6 +191,9 @@ export async function StaffThreadPage({
           {t("chat.cannotSendStaff")}
         </p>
       )}
+      {participantsResult?.kind === "ok" ? (
+        <ParticipantsManager conversationId={conversationId} participants={participantsResult.data} />
+      ) : null}
       <ReportForm hidden={hidden} parent={false} />
       </ChatTwoPane>
     </ChatShell>

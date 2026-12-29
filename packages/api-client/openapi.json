@@ -2807,13 +2807,52 @@
             "title": "Blocked Reason"
           },
           "branch_id": {
-            "format": "uuid",
-            "title": "Branch Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Id"
           },
           "can_send": {
             "title": "Can Send",
             "type": "boolean"
+          },
+          "class_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "class_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Name"
+          },
+          "conversation_kind": {
+            "default": "direct",
+            "enum": [
+              "direct",
+              "group"
+            ],
+            "title": "Conversation Kind",
+            "type": "string"
           },
           "counterparty_name": {
             "title": "Counterparty Name",
@@ -2822,7 +2861,8 @@
           "counterparty_type": {
             "enum": [
               "teacher",
-              "office"
+              "office",
+              "group"
             ],
             "title": "Counterparty Type",
             "type": "string"
@@ -2831,6 +2871,23 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "group_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "individual",
+                  "class_parents",
+                  "teachers",
+                  "custom"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Kind"
           },
           "id": {
             "format": "uuid",
@@ -2875,6 +2932,22 @@
             ],
             "title": "Last Message Sender Kind"
           },
+          "my_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "parent",
+                  "teacher",
+                  "office"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Kind"
+          },
           "open_report_count": {
             "default": 0,
             "title": "Open Report Count",
@@ -2885,9 +2958,44 @@
             "type": "string"
           },
           "parent_user_id": {
-            "format": "uuid",
-            "title": "Parent User Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent User Id"
+          },
+          "participant_count": {
+            "default": 0,
+            "title": "Participant Count",
+            "type": "integer"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "section_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Name"
           },
           "staff_id": {
             "anyOf": [
@@ -2902,13 +3010,31 @@
             "title": "Staff Id"
           },
           "student_id": {
-            "format": "uuid",
-            "title": "Student Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
           },
           "student_name": {
             "title": "Student Name",
             "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           },
           "unread_count": {
             "title": "Unread Count",
@@ -2965,6 +3091,11 @@
           "read_by_other": {
             "title": "Read By Other",
             "type": "boolean"
+          },
+          "seen_count": {
+            "default": 0,
+            "title": "Seen Count",
+            "type": "integer"
           },
           "sender_kind": {
             "enum": [
@@ -3076,9 +3207,16 @@
       "ChatReportOut": {
         "properties": {
           "branch_id": {
-            "format": "uuid",
-            "title": "Branch Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Id"
           },
           "conversation_id": {
             "format": "uuid",
@@ -6906,6 +7044,82 @@
           "grade_bands"
         ],
         "title": "GradeBandsIn",
+        "type": "object"
+      },
+      "GroupCreateIn": {
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "first_message": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Message"
+          },
+          "kind": {
+            "enum": [
+              "individual",
+              "class_parents",
+              "teachers",
+              "custom"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "participants": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantIn"
+            },
+            "maxItems": 300,
+            "title": "Participants",
+            "type": "array"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "GroupCreateIn",
         "type": "object"
       },
       "GuardianIn": {
@@ -12455,6 +12669,82 @@
         "title": "ParentTopic",
         "type": "object"
       },
+      "ParticipantIn": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "parent",
+              "teacher",
+              "office"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "kind"
+        ],
+        "title": "ParticipantIn",
+        "type": "object"
+      },
+      "ParticipantOut": {
+        "properties": {
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "parent",
+              "teacher",
+              "office"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "kind",
+          "name",
+          "is_active"
+        ],
+        "title": "ParticipantOut",
+        "type": "object"
+      },
+      "ParticipantsIn": {
+        "properties": {
+          "participants": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantIn"
+            },
+            "maxItems": 300,
+            "minItems": 1,
+            "title": "Participants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "participants"
+        ],
+        "title": "ParticipantsIn",
+        "type": "object"
+      },
       "Payment": {
         "properties": {
           "allocations": {
@@ -13208,6 +13498,36 @@
           "state"
         ],
         "title": "PlannedStudent",
+        "type": "object"
+      },
+      "PollOut": {
+        "properties": {
+          "conversation": {
+            "$ref": "#/components/schemas/ChatConversationOut"
+          },
+          "last_seq": {
+            "title": "Last Seq",
+            "type": "integer"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "unread_count": {
+            "title": "Unread Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conversation",
+          "messages",
+          "unread_count",
+          "last_seq"
+        ],
+        "title": "PollOut",
         "type": "object"
       },
       "Preview": {
@@ -17325,6 +17645,105 @@
           "undo_minutes"
         ],
         "title": "SchoolAlertSettings",
+        "type": "object"
+      },
+      "SearchItemOut": {
+        "properties": {
+          "branch_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Id"
+          },
+          "class_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "kind": {
+            "enum": [
+              "parent",
+              "teacher",
+              "class",
+              "section"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parent_count": {
+            "default": 0,
+            "title": "Parent Count",
+            "type": "integer"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          },
+          "subtitle": {
+            "title": "Subtitle",
+            "type": "string"
+          },
+          "teacher_count": {
+            "default": 0,
+            "title": "Teacher Count",
+            "type": "integer"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "subtitle"
+        ],
+        "title": "SearchItemOut",
         "type": "object"
       },
       "SectionCreate": {
@@ -22159,6 +22578,27 @@
           "section_id"
         ],
         "title": "UnmarkCoveredIn",
+        "type": "object"
+      },
+      "UnreadSummaryOut": {
+        "properties": {
+          "conversations": {
+            "items": {
+              "$ref": "#/components/schemas/ChatConversationOut"
+            },
+            "title": "Conversations",
+            "type": "array"
+          },
+          "total_unread": {
+            "title": "Total Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_unread",
+          "conversations"
+        ],
+        "title": "UnreadSummaryOut",
         "type": "object"
       },
       "UsageOut": {
@@ -27561,7 +28001,8 @@
                 {
                   "enum": [
                     "teacher",
-                    "office"
+                    "office",
+                    "group"
                   ],
                   "type": "string"
                 },
@@ -27973,6 +28414,83 @@
         ]
       }
     },
+    "/api/v1/chat/conversations/{conversation_id}/poll": {
+      "get": {
+        "description": "Light realtime poll for staff: new messages + unread/seen state.",
+        "operationId": "pollChatConversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since_seq",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Since Seq",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PollOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "Poll Conversation",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/api/v1/chat/conversations/{conversation_id}/read": {
       "post": {
         "operationId": "markChatRead",
@@ -28189,6 +28707,296 @@
           }
         },
         "summary": "Unblock",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/groups": {
+      "post": {
+        "description": "Office starts a conversation, any time. Class-parents and\nteachers groups are persistent per class/section (re-opening syncs\nnew members in, never resurrects someone the office removed);\nindividual reuses the existing pair thread; custom is always new.",
+        "operationId": "createChatGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatConversationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "Create Group",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/groups/{conversation_id}/participants": {
+      "get": {
+        "operationId": "listChatParticipants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ParticipantOut"
+                  },
+                  "title": "Response Listchatparticipants",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "List Participants",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "operationId": "addChatParticipants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParticipantsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ParticipantOut"
+                  },
+                  "title": "Response Addchatparticipants",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "Add Participants",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/groups/{conversation_id}/participants/{user_id}": {
+      "delete": {
+        "description": "Soft-remove: they stop seeing/sending at once; past messages keep\ntheir name. The last active participant cannot be removed.",
+        "operationId": "removeChatParticipant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ParticipantOut"
+                  },
+                  "title": "Response Removechatparticipant",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "Remove Participant",
         "tags": [
           "chat"
         ]
@@ -28622,6 +29430,91 @@
         ]
       }
     },
+    "/api/v1/chat/search": {
+      "get": {
+        "operationId": "searchChatPeople",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "default": "parents",
+              "enum": [
+                "parents",
+                "teachers",
+                "classes"
+              ],
+              "title": "Type",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SearchItemOut"
+                  },
+                  "title": "Response Searchchatpeople",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "Search People",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/api/v1/chat/settings": {
       "get": {
         "operationId": "getChatSettings",
@@ -28722,6 +29615,49 @@
           }
         },
         "summary": "Update Settings",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/unread-summary": {
+      "get": {
+        "operationId": "chatUnreadSummary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "Unread Summary",
         "tags": [
           "chat"
         ]
@@ -38373,6 +39309,522 @@
         "summary": "List Parent Announcements",
         "tags": [
           "parent: announcements"
+        ]
+      }
+    },
+    "/api/v1/parent/chat/groups": {
+      "get": {
+        "description": "Groups/individual threads the office started with this parent.",
+        "operationId": "listParentChatGroups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChatConversationOut"
+                  },
+                  "title": "Response Listparentchatgroups",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "List Groups",
+        "tags": [
+          "parent: chat"
+        ]
+      }
+    },
+    "/api/v1/parent/chat/groups/{conversation_id}": {
+      "get": {
+        "operationId": "getParentChatGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatConversationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "Get Group",
+        "tags": [
+          "parent: chat"
+        ]
+      }
+    },
+    "/api/v1/parent/chat/groups/{conversation_id}/messages": {
+      "get": {
+        "operationId": "listParentChatGroupMessages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before_seq",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Seq"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChatMessageOut"
+                  },
+                  "title": "Response Listparentchatgroupmessages",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "List Group Messages",
+        "tags": [
+          "parent: chat"
+        ]
+      },
+      "post": {
+        "operationId": "sendParentChatGroupMessage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatSendIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSendOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "Send Group Message",
+        "tags": [
+          "parent: chat"
+        ]
+      }
+    },
+    "/api/v1/parent/chat/groups/{conversation_id}/poll": {
+      "get": {
+        "description": "Realtime poll: messages after since_seq + unread/seen state.",
+        "operationId": "pollParentChatGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since_seq",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Since Seq",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PollOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "Poll Group",
+        "tags": [
+          "parent: chat"
+        ]
+      }
+    },
+    "/api/v1/parent/chat/groups/{conversation_id}/read": {
+      "post": {
+        "operationId": "markParentChatGroupRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatReadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "Mark Group Read",
+        "tags": [
+          "parent: chat"
+        ]
+      }
+    },
+    "/api/v1/parent/chat/groups/{conversation_id}/report": {
+      "post": {
+        "operationId": "reportParentChatGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "title": "Response Reportparentchatgroup",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "description": "Not found (also outside your scope / no longer eligible)"
+          },
+          "409": {
+            "description": "This conversation is blocked by the office"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many messages or reports; wait and retry"
+          }
+        },
+        "summary": "Report Group",
+        "tags": [
+          "parent: chat"
         ]
       }
     },

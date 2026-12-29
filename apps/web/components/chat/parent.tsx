@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { BlockedNotice, ChatEmpty, ChatSelectPrompt, ChatShell, ChatTwoPane, ConversationRow, firstFailure, MessageList, ModerationNotice, QuietNotice, UnreadBadge, officeHoursText } from "@/components/chat/bits";
-import { MarkRead, ReportForm, SendForm, StartChatButton } from "@/components/chat/forms";
+import { LiveRefresh, MarkRead, ReportForm, SendForm, StartChatButton } from "@/components/chat/forms";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
 import { LoadProblem, PageHeader, Pill } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
-import { childContacts, childConversation, childConversations, childMessages, CHAT_PAGE } from "@/lib/chat/data";
-import { olderBeforeSeq, sortContacts } from "@/lib/chat/rules";
+import { childContacts, childConversation, childConversations, childMessages, parentGroup, parentGroupMessages, parentGroups, CHAT_PAGE } from "@/lib/chat/data";
+import { conversationTitle, isGroup, olderBeforeSeq, sortContacts } from "@/lib/chat/rules";
 import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,7 @@ export async function ParentChatPage({ childId, error }: { childId: string | und
   const t = getT();
   const { stop, child, items } = await loadChild("/parent/chat", childId);
   if (!child) return stop;
-  const [contactsResult, conversationsResult] = await Promise.all([childContacts(child.id), childConversations(child.id)]);
+  const [contactsResult, conversationsResult, groupsResult] = await Promise.all([childContacts(child.id), childConversations(child.id), parentGroups()]);
   const header = <PageHeader title={t("chat.title")} description={t("chat.parent.desc", { name: childName(child) })} />;
   if (contactsResult.kind !== "ok" || conversationsResult.kind !== "ok") {
     return (
@@ -27,9 +27,11 @@ export async function ParentChatPage({ childId, error }: { childId: string | und
   }
   const { contacts, settings, class_name, section_name } = contactsResult.data;
   const conversations = conversationsResult.data;
+  const groups = groupsResult.kind === "ok" ? groupsResult.data : [];
   return (
     <ChatShell wide>
       {header}
+      <LiveRefresh />
       <ChildSwitch items={items} current={child.id} path="/parent/chat" />
       <ChatTwoPane
         list={
@@ -127,6 +129,24 @@ export async function ParentChatPage({ childId, error }: { childId: string | und
           </ul>
         )}
       </section>
+
+      {groups.length > 0 ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-base font-semibold">{t("chat.groupsTitle")}</h2>
+          <ul className="flex flex-col gap-2">
+            {groups.map((conversation) => (
+              <li key={conversation.id}>
+                <ConversationRow
+                  href={`/parent/chat/${conversation.id}?child=${child.id}`}
+                  title={conversationTitle(conversation, "parent")}
+                  subtitle={t("chat.group.members", { count: String(conversation.participant_count) })}
+                  conversation={conversation}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
           </>
         }
       >
@@ -136,7 +156,8 @@ export async function ParentChatPage({ childId, error }: { childId: string | und
   );
 }
 
-/** One parent thread: read-on-open, send (or the blocked/cannot-send state), report. */
+/** One parent thread: direct (child-anchored) or a group the office
+ *  started. Read-on-open, live polling, send, report. */
 export async function ParentThreadPage({
   childId,
   conversationId,
@@ -149,13 +170,19 @@ export async function ParentThreadPage({
   const t = getT();
   const { stop, child } = await loadChild("/parent/chat", childId);
   if (!child) return stop;
-  const [conversationResult, messagesResult, contactsResult, listResult] = await Promise.all([
-    childConversation(child.id, conversationId),
-    childMessages(child.id, conversationId, beforeSeq),
-    childContacts(child.id),
-    // Desktop list pane only; a failed list read never blocks the thread.
-    childConversations(child.id),
-  ]);
+  const [directResult, directMessages, groupResult, groupMessages, contactsResult, listResult, groupsResult] =
+    await Promise.all([
+      childConversation(child.id, conversationId),
+      childMessages(child.id, conversationId, beforeSeq),
+      parentGroup(conversationId),
+      parentGroupMessages(conversationId, beforeSeq),
+      childContacts(child.id),
+      childConversations(child.id),
+      parentGroups(),
+    ]);
+  const group = directResult.kind !== "ok" && groupResult.kind === "ok";
+  const conversationResult = group ? groupResult : directResult;
+  const messagesResult = group ? groupMessages : directMessages;
   if (conversationResult.kind !== "ok" || messagesResult.kind !== "ok") {
     return (
       <ChatShell>
@@ -167,16 +194,25 @@ export async function ParentThreadPage({
   const messages = messagesResult.data;
   const settings = contactsResult.kind === "ok" ? contactsResult.data.settings : null;
   const older = olderBeforeSeq(messages, CHAT_PAGE);
-  const hidden = { student_id: child.id, conversation_id: conversationId, return_to: `/parent/chat/${conversationId}?child=${child.id}` };
+  const hidden: Record<string, string> = group
+    ? { conversation_id: conversationId, return_to: `/parent/chat/${conversationId}?child=${child.id}` }
+    : { student_id: child.id, conversation_id: conversationId, return_to: `/parent/chat/${conversationId}?child=${child.id}` };
+  const directList = listResult.kind === "ok" ? listResult.data : [];
+  const groupList = groupsResult.kind === "ok" ? groupsResult.data : [];
+  const all = [...groupList, ...directList];
   const list =
-    listResult.kind === "ok" && listResult.data.length > 0 ? (
+    all.length > 0 ? (
       <ul className="flex flex-col gap-2">
-        {listResult.data.map((item) => (
+        {all.map((item) => (
           <li key={item.id}>
             <ConversationRow
               href={`/parent/chat/${item.id}?child=${child.id}`}
-              title={item.counterparty_name}
-              subtitle={t("chat.about", { student: item.student_name })}
+              title={conversationTitle(item, "parent")}
+              subtitle={
+                isGroup(item)
+                  ? t("chat.group.members", { count: String(item.participant_count) })
+                  : t("chat.about", { student: item.student_name })
+              }
               conversation={item}
               active={item.id === conversationId}
             />
@@ -191,14 +227,24 @@ export async function ParentThreadPage({
       <ChatTwoPane list={list} hideListOnMobile>
       <div className="[&>div>a]:lg:hidden">
         <PageHeader
-          title={conversation.counterparty_name}
-          description={t("chat.about", { student: conversation.student_name })}
+          title={conversationTitle(conversation, "parent")}
+          description={
+            group
+              ? t("chat.group.members", { count: String(conversation.participant_count) })
+              : t("chat.about", { student: conversation.student_name })
+          }
           back={{ href: `/parent/chat?child=${child.id}`, label: t("chat.title") }}
         />
       </div>
       <ModerationNotice />
-      <MarkRead studentId={child.id} conversationId={conversationId} />
-      {settings ? <QuietNotice settings={settings} /> : null}
+      <p className="text-xs text-muted-foreground">{t("chat.live")}</p>
+      {group ? (
+        <MarkRead conversationId={conversationId} group />
+      ) : (
+        <MarkRead studentId={child.id} conversationId={conversationId} />
+      )}
+      <LiveRefresh studentId={group ? undefined : child.id} conversationId={conversationId} group={group} />
+      {settings && !group ? <QuietNotice settings={settings} /> : null}
       <BlockedNotice conversation={conversation} />
       {older ? (
         <Link
@@ -208,15 +254,15 @@ export async function ParentThreadPage({
           {t("chat.loadOlder")}
         </Link>
       ) : null}
-      <MessageList messages={messages} viewer="parent" reportHidden={hidden} parent canReport />
+      <MessageList messages={messages} viewer="parent" reportHidden={hidden} parent canReport group={group} />
       {conversation.can_send ? (
-        <SendForm hidden={hidden} parent />
+        <SendForm hidden={hidden} parent group={group} />
       ) : conversation.is_blocked ? null : (
         <p role="status" data-testid="chat-cannot-send" className="rounded-xl bg-warning px-3 py-2.5 text-sm text-warning-foreground">
           {t("chat.cannotSend")}
         </p>
       )}
-      <ReportForm hidden={hidden} parent />
+      <ReportForm hidden={hidden} parent group={group} />
       </ChatTwoPane>
     </ChatShell>
   );

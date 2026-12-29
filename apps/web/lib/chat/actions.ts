@@ -235,3 +235,147 @@ export async function saveChatSettings(_prev: AuthFormState, form: FormData): Pr
   revalidatePath("/admin/chat/settings");
   return result.kind === "ok" ? { done: true } : refusal(status);
 }
+
+/** Office search for the New-conversation flow (parents/teachers/classes).
+ *  Returns [] on any refusal — the API is the real permission check. */
+export async function searchChatPeople(
+  q: string,
+  type: "parents" | "teachers" | "classes",
+): Promise<{ kind: string; user_id: string | null; name: string; subtitle: string; class_id: string | null; section_id: string | null; parent_count: number }[]> {
+  await guard();
+  const { result } = await write((c) =>
+    c.GET("/api/v1/chat/search", { params: { query: { q: q.slice(0, 100), type } }, signal: writeSignal() }),
+  );
+  if (result.kind !== "ok") return [];
+  return result.data.map((item) => ({
+    kind: item.kind,
+    user_id: item.user_id ?? null,
+    name: item.name,
+    subtitle: item.subtitle,
+    class_id: item.class_id ?? null,
+    section_id: item.section_id ?? null,
+    parent_count: item.parent_count,
+  }));
+}
+
+/** Office starts a conversation (individual / class / teachers / custom),
+ *  then opens its thread. People/class arrive as JSON in hidden fields. */
+export async function createChatGroup(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  await guard();
+  const t = getT();
+  const kind = field(form, "kind");
+  if (!["individual", "class_parents", "teachers", "custom"].includes(kind)) {
+    return { error: t("chat.new.err") };
+  }
+  let participants: { user_id: string; kind: "parent" | "teacher" | "office" }[] = [];
+  try {
+    const parsed: unknown = JSON.parse(field(form, "participants") || "[]");
+    if (Array.isArray(parsed)) {
+      participants = parsed.filter(
+        (p): p is { user_id: string; kind: "parent" | "teacher" | "office" } =>
+          typeof p === "object" && p !== null &&
+          isChatId(String((p as { user_id?: unknown }).user_id ?? "")) &&
+          ["parent", "teacher", "office"].includes(String((p as { kind?: unknown }).kind ?? "")),
+      );
+    }
+  } catch {
+    return { error: t("chat.new.err") };
+  }
+  const class_id = field(form, "class_id");
+  const section_id = field(form, "section_id");
+  const first = cleanMessage(field(form, "first_message"));
+  const title = field(form, "title").trim().slice(0, 120);
+  const { result, status } = await write((c) =>
+    c.POST("/api/v1/chat/groups", {
+      body: {
+        kind: kind as "individual" | "class_parents" | "teachers" | "custom",
+        title: title || null,
+        participants,
+        class_id: isChatId(class_id) ? class_id : null,
+        section_id: isChatId(section_id) ? section_id : null,
+        first_message: first,
+      },
+      signal: writeSignal(),
+    }),
+  );
+  refresh(form);
+  if (result.kind !== "ok") {
+    return { error: t(lost(status) ? "chat.err.lost" : "chat.new.err") };
+  }
+  redirect(`/admin/chat/${result.data.id}`);
+}
+
+export async function addChatParticipants(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  await guard();
+  const conversation_id = field(form, "conversation_id");
+  const user_id = field(form, "user_id");
+  const kind = field(form, "kind");
+  if (!isChatId(conversation_id) || !isChatId(user_id) || !["parent", "teacher", "office"].includes(kind)) {
+    return refusal(404);
+  }
+  const { result, status } = await write((c) =>
+    c.POST("/api/v1/chat/groups/{conversation_id}/participants", {
+      params: { path: { conversation_id } },
+      body: { participants: [{ user_id, kind: kind as "parent" | "teacher" | "office" }] },
+      signal: writeSignal(),
+    }),
+  );
+  refresh(form);
+  return result.kind === "ok" ? { done: true } : refusal(status);
+}
+
+export async function removeChatParticipant(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  await guard();
+  const conversation_id = field(form, "conversation_id");
+  const user_id = field(form, "user_id");
+  if (!isChatId(conversation_id) || !isChatId(user_id)) return refusal(404);
+  const { result, status } = await write((c) =>
+    c.DELETE("/api/v1/chat/groups/{conversation_id}/participants/{user_id}", {
+      params: { path: { conversation_id, user_id } },
+      signal: writeSignal(),
+    }),
+  );
+  refresh(form);
+  return result.kind === "ok" ? { done: true } : refusal(status);
+}
+
+export async function sendParentGroupMessage(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const conversation_id = field(form, "conversation_id");
+  if (!isChatId(conversation_id)) return refusal(404);
+  return send(form, (body) =>
+    write((c) =>
+      c.POST("/api/v1/parent/chat/groups/{conversation_id}/messages", {
+        params: { path: { conversation_id } },
+        body: { body },
+        signal: writeSignal(),
+      }),
+    ),
+  );
+}
+
+export async function markParentGroupRead(conversation_id: string): Promise<void> {
+  await guard();
+  if (!isChatId(conversation_id)) return;
+  await write((c) =>
+    c.POST("/api/v1/parent/chat/groups/{conversation_id}/read", {
+      params: { path: { conversation_id } },
+      body: {},
+      signal: writeSignal(),
+    }),
+  );
+  revalidatePath("/parent/chat");
+}
+
+export async function reportParentGroupChat(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const conversation_id = field(form, "conversation_id");
+  if (!isChatId(conversation_id)) return refusal(404);
+  return report(form, (reason, message_id) =>
+    write((c) =>
+      c.POST("/api/v1/parent/chat/groups/{conversation_id}/report", {
+        params: { path: { conversation_id } },
+        body: { reason, message_id },
+        signal: writeSignal(),
+      }),
+    ),
+  );
+}

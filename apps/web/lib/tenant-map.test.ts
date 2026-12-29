@@ -16,9 +16,9 @@ const alNoor: PublicTenant = {
   warning_color: "#F59E0B",
   primary_foreground_color: "#ffffff",
   show_powered_by: true,
+  default_locale: "en",
   modules: ["attendance", "fees", "students"],
   feature_flags: ["dashboard_v2"],
-  default_locale: "en",
 };
 
 describe("fromPublicTenant", () => {
@@ -36,7 +36,6 @@ describe("fromPublicTenant", () => {
       warning_color: "#F59E0B",
       primary_foreground_color: "#ffffff",
       show_powered_by: true,
-      default_locale: "en",
     });
     expect(shell.modules).toEqual([
       { module_key: "students", enabled: true },

@@ -77,6 +77,7 @@ ACADEMICS_TABLES = (
     "chat_reads",
     "chat_reports",
     "chat_notifications",
+    "chat_participants",
     "namaz_settings",
     "namaz_logs",
     "qb_questions",
@@ -477,6 +478,12 @@ async def test_academics_tables_are_isolated(
                 " VALUES (:c, :m, :u, 'please check')",
                 c=conversation,
                 m=message,
+                u=school.user_id,
+            )
+            await q(
+                "INSERT INTO chat_participants (conversation_id, user_id,"
+                " participant_kind, display_name) VALUES (:c, :u, 'parent', 'Parent')",
+                c=conversation,
                 u=school.user_id,
             )
             await q(

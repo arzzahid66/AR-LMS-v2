@@ -10,10 +10,14 @@ and imports nothing from other modules. No WhatsApp, no student chat,
 text only in v1.
 """
 
-from app.core.modules import Module
-from app.modules.chat import office, parent
+from fastapi import APIRouter
 
-router = office.router
+from app.core.modules import Module
+from app.modules.chat import groups, office, parent
+
+router = APIRouter()
+router.include_router(office.router)
+router.include_router(groups.router)
 
 module = Module(key="chat", router=router)
 # The parent's own view of this module's data: mounted by app.main at /api/v1/parent.

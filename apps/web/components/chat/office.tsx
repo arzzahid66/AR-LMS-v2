@@ -6,7 +6,7 @@ import { LoadProblem, PageHeader, Pill } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { chatReports, chatSettings, moderationConversation, moderationConversations, moderationMessages, CHAT_PAGE } from "@/lib/chat/data";
-import { canManageChat, canModerate, olderBeforeSeq } from "@/lib/chat/rules";
+import { canManageChat, canModerate, conversationTitle, isGroup, olderBeforeSeq } from "@/lib/chat/rules";
 import { formatDateTime } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -69,8 +69,12 @@ export async function ModerationPage() {
             <li key={conversation.id}>
               <ConversationRow
                 href={`/admin/chat/moderation/${conversation.id}`}
-                title={conversation.parent_name}
-                subtitle={`${t("chat.about", { student: conversation.student_name })} · ${conversation.counterparty_name}`}
+                title={conversationTitle(conversation, "staff")}
+                subtitle={
+                  isGroup(conversation)
+                    ? t("chat.group.members", { count: String(conversation.participant_count) })
+                    : `${t("chat.about", { student: conversation.student_name })} · ${conversation.counterparty_name}`
+                }
                 conversation={conversation}
               />
             </li>
@@ -101,8 +105,16 @@ export async function ModerationThreadPage({ conversationId, beforeSeq }: { conv
   return (
     <ChatShell>
       <PageHeader
-        title={t("chat.parentOf", { parent: conversation.parent_name, student: conversation.student_name })}
-        description={`${conversation.counterparty_name} · ${t(conversation.counterparty_type === "office" ? "chat.kind.office" : "chat.kind.teacher")}`}
+        title={
+          isGroup(conversation)
+            ? conversationTitle(conversation, "staff")
+            : t("chat.parentOf", { parent: conversation.parent_name, student: conversation.student_name })
+        }
+        description={
+          isGroup(conversation)
+            ? t("chat.group.members", { count: String(conversation.participant_count) })
+            : `${conversation.counterparty_name} · ${t(conversation.counterparty_type === "office" ? "chat.kind.office" : "chat.kind.teacher")}`
+        }
         back={{ href: "/admin/chat/moderation", label: t("chat.moderation") }}
       />
       <p role="status" className="rounded-xl bg-muted px-3 py-2.5 text-sm">
