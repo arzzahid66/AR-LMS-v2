@@ -25,7 +25,7 @@ export function AuthPage({
     <main className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-4 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:p-6">
       <div className="flex flex-col items-center gap-3 text-center">
         <SchoolLogo name={branding.short_name} logoUrl={branding.logo_url} size={72} className="rounded-2xl shadow-[0_14px_30px_-12px_var(--primary)] ring-1 ring-primary/25" />
-        <h1 className={`text-[22px] font-bold leading-tight tracking-tight ${branding.background_on_login && branding.background_url ? "text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.75),0_1px_3px_rgba(0,0,0,0.9)]" : ""}`}>{tenant.name}</h1>
+        <h1 className={`text-[22px] font-bold leading-tight tracking-tight ${branding.background_on_login && branding.background_url ? "text-blue-700 [text-shadow:-1.5px_0_0_#fff,1.5px_0_0_#fff,0_-1.5px_0_#fff,0_1.5px_0_#fff,-1px_-1px_0_#fff,1px_-1px_0_#fff,-1px_1px_0_#fff,1px_1px_0_#fff,0_2px_8px_rgba(255,255,255,0.9)]" : ""}`}>{tenant.name}</h1>
       </div>
       <Card className="relative overflow-hidden">
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
