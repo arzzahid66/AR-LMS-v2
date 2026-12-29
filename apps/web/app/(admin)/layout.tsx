@@ -5,6 +5,7 @@ import { SchoolStoreProvider } from "@/components/admin/school-store";
 import { logout } from "@/lib/auth/actions";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
+import { getServerLocale } from "@/lib/i18n-server";
 import { isParentOnly } from "@/lib/parent/rules";
 import { announcementsEnabled } from "@/lib/announcements/flags";
 import { diaryEnabled } from "@/lib/diary/flags";
@@ -46,7 +47,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const role = await requireRole(["admin", "accountant"]);
   const school = await getCurrentTenant();
   return (
-    <AppShell role={role} school={school}>
+    <AppShell role={role} school={school} locale={await getServerLocale()}>
       {/* Only this school's data goes to the browser. */}
       <SchoolStoreProvider initial={getSchoolData(school.tenant.slug)} role={role} modules={enabledModules(school)}>
         {children}
@@ -58,7 +59,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 // API mode: the menu follows the signed-in user's permissions (GET /auth/me). A user with nothing to open here
 // goes back to the signed-in home. The API is the real check.
 async function ApiAdminLayout({ children }: { children: ReactNode }) {
-  const t = getT();
+  const locale = await getServerLocale();
+  const t = getT(locale);
   const me = await requireUser("/admin/settings");
   if (isParentOnly(me.roles)) redirect("/parent");
   const school = await getCurrentTenant();
@@ -230,7 +232,7 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
     { href: "/change-password", label: t("auth.home.changePassword"), group: "settings" as const },
   ];
   return (
-    <AppShell role="admin" school={school} admin={me.username} menu={fullMenu} signOutAction={logout} owner={await sessionOwner(me.id)}>
+    <AppShell role="admin" school={school} admin={me.username} menu={fullMenu} signOutAction={logout} owner={await sessionOwner(me.id)} locale={locale}>
       {children}
     </AppShell>
   );

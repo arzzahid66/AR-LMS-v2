@@ -1,27 +1,65 @@
 import { en, type MessageKey } from "@/messages/en";
+import { ur } from "@/messages/ur";
 
-export type Locale = "en";
+// Urdu UI foundation (Phase 3): English stays the default everywhere; Urdu is
+// opt-in per device via the language switcher, which saves this cookie (and a
+// localStorage mirror). Server components read it with getServerLocale()
+// (lib/i18n-server.ts); client components get it from document.cookie here.
+// Keys missing from ur.ts fall back to English, so a half-translated screen
+// still works instead of showing raw keys.
+export type Locale = "en" | "ur";
 
-// Urdu ("ur", rtl) is added here later with its own message file.
-const messages: Record<Locale, Record<MessageKey, string>> = { en };
-const directions: Record<Locale, "ltr" | "rtl"> = { en: "ltr" };
+export const LOCALE_COOKIE = "fss_locale";
+export const LOCALE_STORAGE_KEY = "fss_locale";
+export const DEFAULT_LOCALE: Locale = "en";
 
-export function getLocale(): Locale {
-  return "en";
+/** Only "ur" opts in; anything else (missing, tampered, old value) is English. */
+export function resolveLocale(value: string | null | undefined): Locale {
+  return value === "ur" ? "ur" : "en";
 }
+
+const messages: Record<Locale, Record<MessageKey, string>> = {
+  en,
+  ur: { ...en, ...ur },
+};
+const directions: Record<Locale, "ltr" | "rtl"> = { en: "ltr", ur: "rtl" };
 
 export function getDir(locale: Locale): "ltr" | "rtl" {
   return directions[locale];
+}
+
+/**
+ * The locale for a bare getT() call. In the browser it reads the switcher's
+ * cookie, so every existing client component follows the chosen language.
+ * On the server it cannot read cookies synchronously, so server surfaces
+ * that must render Urdu in the first HTML pass an explicit locale from
+ * getServerLocale() instead (root layout, shell, login, school-code entry).
+ */
+export function getLocale(): Locale {
+  if (typeof document === "undefined") return DEFAULT_LOCALE;
+  const match = document.cookie.match(new RegExp(`(?:^|; )${LOCALE_COOKIE}=([^;]*)`));
+  return resolveLocale(match ? decodeURIComponent(match[1]) : null);
 }
 
 export type Translate = (key: MessageKey, vars?: Record<string, string>) => string;
 
 export function getT(locale: Locale = getLocale()): Translate {
   return (key, vars) => {
-    let text = messages[locale][key];
+    let text = messages[locale][key] ?? en[key];
     for (const [name, value] of Object.entries(vars ?? {})) {
       text = text.replaceAll(`{${name}}`, value);
     }
     return text;
   };
+}
+
+/** Save the switcher's choice on this device (cookie is the source of truth). */
+export function saveLocaleChoice(next: Locale): void {
+  const secure = window.location.protocol === "https:" ? "; secure" : "";
+  document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax${secure}`;
+  try {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+  } catch {
+    // Private mode etc.: the cookie above still carries the choice.
+  }
 }

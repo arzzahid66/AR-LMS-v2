@@ -245,11 +245,11 @@ test("waiting, a second tap, refusals, a lost line and a lost sign-in", async ({
   await expect(busy).toBeDisabled();
   await expect(main(page)).toContainText("Please stay on this page.");
   await layout(page);
-  await expect(alert).toContainText("busy or not available");
+  await expect(alert).toContainText("busy just now");
   expect(asked).toBe(1);
   await page.unrouteAll();
 
-  for (const [status, text] of [[404, "Nothing to print"], [422, "section by section"], [429, "busy or not available"], [504, "took too long"]] as const) {
+  for (const [status, text] of [[404, "Nothing to print"], [422, "section by section"], [429, "busy just now"], [504, "took too long"]] as const) {
     await page.route("**/admin/fees/pdf/**", (route) => route.fulfill({ status }));
     await button.click();
     await expect(alert, String(status)).toContainText(text);

@@ -6,6 +6,7 @@ import { OfflineQueue } from "@/components/roll-call/offline-queue";
 import { logout } from "@/lib/auth/actions";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
+import { getServerLocale } from "@/lib/i18n-server";
 import { isParentOnly } from "@/lib/parent/rules";
 import { announcementsEnabled } from "@/lib/announcements/flags";
 import { diaryEnabled } from "@/lib/diary/flags";
@@ -40,7 +41,7 @@ export default async function TeacherLayout({ children }: { children: ReactNode 
   const role = await requireRole(["teacher"]);
   const school = await getCurrentTenant();
   return (
-    <AppShell role={role} school={school}>
+    <AppShell role={role} school={school} locale={await getServerLocale()}>
       {/* Only the teacher's own sections go to the browser. */}
       <SchoolStoreProvider initial={teacherView(getSchoolData(school.tenant.slug))} role={role} modules={enabledModules(school)}>
         {children}
@@ -51,7 +52,8 @@ export default async function TeacherLayout({ children }: { children: ReactNode 
 
 // API mode: /auth/me decides. Without attendance.view (no permission, or the module is off) there is nothing here.
 async function ApiTeacherLayout({ children }: { children: ReactNode }) {
-  const t = getT();
+  const locale = await getServerLocale();
+  const t = getT(locale);
   const me = await requireUser("/teacher");
   if (isParentOnly(me.roles)) redirect("/parent");
   if (!can(me.permissions, "attendance.view")) redirect("/home");
@@ -110,7 +112,7 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
   ];
   const owner = await sessionOwner(me.id);
   return (
-    <AppShell role="teacher" school={school} admin={me.username} menu={menu} signOutAction={logout} owner={owner}>
+    <AppShell role="teacher" school={school} admin={me.username} menu={menu} signOutAction={logout} owner={owner} locale={locale}>
       {/* Offline attendance queue (flag attendance_offline): banner + sender on every teacher screen. */}
       {offlineEnabled(school) ? <OfflineQueue owner={owner} /> : null}
       {children}

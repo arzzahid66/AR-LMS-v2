@@ -1,4 +1,5 @@
-// English UI strings. Add `ur.ts` with the same keys for Urdu (RTL) later.
+// English UI strings. `ur.ts` carries the Urdu (RTL) translations; keys not
+// translated yet fall back to these English strings (see lib/i18n.ts).
 // Use {name} placeholders for values.
 export const en = {
   "app.loading": "Loading…",
@@ -9,6 +10,9 @@ export const en = {
   "app.notFoundBody": "This page does not exist or is not switched on for your school.",
   "app.goHome": "Go to start",
   "app.poweredBy": "Powered by {name}",
+  "locale.label": "Language",
+  "locale.en": "English",
+  "locale.ur": "اردو",
   "tenantStatus.no_school.title": "Enter your school code",
   "tenantStatus.no_school.body": "Type the code your school gave you to open your school's portal.",
   "tenantStatus.not_found.title": "School not found",

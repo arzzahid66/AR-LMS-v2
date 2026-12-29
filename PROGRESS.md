@@ -6,6 +6,26 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-29: Phase 3 Urdu UI foundation READY FOR OWNER (local copy, NOT pushed)
+- Opt-in per device, English default: English | اردو toggle on login, school-code entry and topbar (parent header too); choice saved in `fss_locale` cookie + localStorage mirror, `<html lang/dir>` switches server-side, Super Admin console stays English/LTR; no flag/API/migration, coordinator batches push
+- `messages/ur.ts` 421/3,965 keys (10.6%): shell/nav 83/83, auth/login, school code, install banner, dashboard 44/44, attendance (P/A/L letters stay Latin), students, fees/collect/challans, teacher/parent home, common actions; untranslated keys fall back to English; Nastaleeq system-font stack + taller leading, Latin digits for money/dates
+- Verified: web unit 83 files/632 passed (9 new i18n: fallback, dir, resolve, key+placeholder parity, core coverage), tsc + full eslint + next build clean; Playwright mock flow desktop+360 (pick اردو -> Urdu login -> dashboard -> reload persists), 0px overflow, screenshots 01-07 in `~/workspace/AR-LMS-v2-screenshots/urdu-ui/`
+- Known: client widgets SSR English then switch on hydration (one React #418 console error, final UI correct); follow-up = useT() context migration + translate remaining ~3,544 module keys in batches (handoff `docs/handoffs/phase3-urdu-ui.md`)
+- Next: coordinator merge/push -> owner tries اردو toggle on login; then translation batches by module
+
+### 2026-12-29: Full-system testing pass (owner ordered; isolated local DB, Neon untouched, NOT pushed)
+- API pytest 612 passed; web unit 83 files/624 passed; e2e-api module specs all pass after fixes: attendance 12/13/14 (6+3+10), fees 15-25 (12+6+21+7+6+10+12+6+7+2+3), diary 49 (6), timetable 50 (8), exams 51 (8), payroll 52 (6), idcards 54 (6), certificates 55 (4), syllabus 56 (4), online fees 57 (4), chat 58 (6), namaz 59 (4), ui-shell 60 (7), questionbank 62 (6), lms 63 (4), online exams 64 (5), ai quiz 65 (6), ai tutor 66 (4), website 67 (4), shop 68 (4); screenshots 115 in `~/workspace/AR-LMS-v2-screenshots/full-test-2026-12-29/` (360 + desktop, 0px overflow on 26 manual module pages)
+- Real bugs fixed: breadcrumb links were 38x32px touch targets (now 44px, `shell-nav.tsx`); form error alert could sit 1px below the fold on small phones (scroll margin, `auth/form-bits.tsx`)
+- Stale e2e specs updated to current UI: 14 (Home behind menu at 360), 17 (Sign out in profile menu), 20/22 (PDF busy copy), 25 (login SW serves cached chunks; unregister + context route), 66 (Ask disabled at limit), 67 (website "(shown to everyone)" labels)
+- Not proven: spec 39 real-SW push notification (3 passed, push test fails in headless Chromium, 4 did not run; SW unit tests pass) and spec 40 alert chain (15 skipped, needs worker containers + fake push); diary spec flaked once on textarea hydration race, passed on rerun
+- Live curl: API health + health/db 200, bare login = school-code entry, manifest 200, shop unauth 401, website public 403 (flag off); direct API login cannot pick a school by header in prod (dev-only), so live login flow still needs a browser check
+- Next: coordinator batch-pushes the fixes; owner pilot decisions unchanged (all flags OFF)
+
+### 2026-12-29: School Shop + PWA bare-link/install LIVE (owner YES 29 Dec)
+- Pushed together to AR-LMS-v2 `develop` head `cc79053` (48 files, shop POS + school-code entry + install banner); Neon migration 0052 applied (0051 -> 0052 verified); flags `school_shop` + module `shop` remain OFF, pilot is owner's decision
+- Live verified: bare `/login` shows school-code entry (no School not found), `/manifest` 200 neutral manifest, API `/health` ok, shop API unauth 401; web unit shop/pwa/school-code/nav 48 passed, typecheck clean
+- Next: full-system testing pass + Urdu UI foundation (owner ordered 29 Dec); shop QA screenshots in handoff folder (binary, not snapshot-pushed)
+
 ### 2026-12-28: Phase 3 School Shop POS + inventory v1 frontend+pwa+security+QA READY FOR OWNER (`feature/phase3-school-shop`)
 - `/admin/shop` (admin+accountant, module `shop` + flag `school_shop` off): summary cards (today sales/products/low stock/stock value at cost), branch pills, Counter POS (search + tap-to-add grid, bill qty steppers, customer/class optional, cash/JazzCash/Easypaisa/bank/card, live change, receipt + print), Products & stock (add/edit, stock-in/adjust with reason, stop/resume selling), Sales (reverse with reason, shop.reverse only); no-store pages
 - Backend migration 0052: branch products, insert-only stock movements (stock = sum, never a counter), POS sales with price snapshots + `SHOP-000001` receipts + idempotent client_request_id, reverse-only corrections; money bigint paisa, RLS/composite/audit (customer name redacted), no DELETE grants; principal shop.view/manage/reverse, accountant view+manage (seller cannot reverse own sale), teacher none

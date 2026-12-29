@@ -516,6 +516,7 @@ export function ShellChrome({
   userInitials,
   brand,
   signOut,
+  languageSwitcher,
   notifications,
   strings,
   keepParam,
@@ -527,6 +528,8 @@ export function ShellChrome({
   userInitials: string;
   brand: ReactNode;
   signOut: ReactNode;
+  /** English | اردو toggle (school areas only); absent on the platform console. */
+  languageSwitcher?: ReactNode;
   notifications: { href: string; badge?: number } | null;
   strings: ShellStrings;
   keepParam?: string;
@@ -684,6 +687,7 @@ export function ShellChrome({
               <p className="truncate text-xs text-muted-foreground xl:hidden">{userLabel}</p>
             </div>
             <MenuSearch groups={groups} strings={strings} />
+            {languageSwitcher}
             {notifications ? (
               <Link
                 href={notifications.href}
@@ -730,13 +734,13 @@ export function ShellChrome({
         </header>
 
         {crumbs.length > 1 ? (
-          <nav aria-label={strings.breadcrumb} className="px-4 pt-3 md:px-6 print:hidden">
+          <nav aria-label={strings.breadcrumb} className="-mb-2 px-4 md:px-6 print:hidden">
             <ol className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {crumbs.map((crumb, i) => (
                 <li key={`${crumb.label}-${i}`} className="flex items-center gap-1.5">
                   {i > 0 ? <span aria-hidden="true">/</span> : null}
                   {crumb.href ? (
-                    <Link href={crumb.href} className={cn("inline-flex min-h-8 items-center rounded px-1 hover:text-foreground hover:underline", focusRing)}>
+                    <Link href={crumb.href} className={cn("inline-flex min-h-11 min-w-11 items-center rounded px-2 hover:text-foreground hover:underline", focusRing)}>
                       {crumb.label}
                     </Link>
                   ) : (

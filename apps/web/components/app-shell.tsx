@@ -6,7 +6,8 @@ import { ShellChrome } from "@/components/shell-nav";
 import { SignOutForm } from "@/components/sign-out-form";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/auth-actions";
-import { getT } from "@/lib/i18n";
+import { getT, type Locale } from "@/lib/i18n";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { groupMenuItems, NAV_GROUP_LABEL, navFor, type ShellMenuItem } from "@/lib/nav";
 import type { Role } from "@/lib/roles";
 import { enabledModules, isApiMode, type ShellTenant } from "@/lib/tenant";
@@ -39,6 +40,8 @@ type ShellProps = {
   signOutAction?: () => Promise<void>;
   /** API-mode school areas: see SignOutForm. */
   owner?: string;
+  /** Device-chosen language from the area layout (English unless Urdu picked). */
+  locale?: Locale;
   children: ReactNode;
 };
 
@@ -47,8 +50,8 @@ type ShellProps = {
  * the grouped left sidebar + top bar (ShellChrome); the parent portal keeps
  * its bottom-nav PWA shell exactly as before.
  */
-export function AppShell({ role, school, admin, signOutAction, owner, menu, keepParam, bottomNav, children }: ShellProps) {
-  const t = getT();
+export function AppShell({ role, school, admin, signOutAction, owner, menu, keepParam, bottomNav, locale = "en", children }: ShellProps) {
+  const t = getT(locale);
   const items: ShellMenuItem[] =
     menu ??
     navFor(role, school ? enabledModules(school) : [], isApiMode(), school?.feature_flags ?? []).map((item) => ({
@@ -68,6 +71,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             <p className="truncate text-base font-semibold leading-tight">{title}</p>
             <p className="truncate text-xs opacity-90">{userLabel}</p>
           </div>
+          {school ? <LanguageSwitcher locale={locale} className="border-white/25 bg-white/10 shadow-none" /> : null}
           <SignOutForm action={signOutAction ?? signOut} owner={owner}>
             <Button type="submit" variant="ghost" className="px-3 text-primary-foreground hover:bg-white/15">
               {t("shell.signOut")}
@@ -180,6 +184,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             </span>
           </>
         }
+        languageSwitcher={school ? <LanguageSwitcher locale={locale} /> : undefined}
         signOut={
           <SignOutForm action={signOutAction ?? signOut} owner={owner}>
             <Button type="submit" variant="outline" className="px-3">

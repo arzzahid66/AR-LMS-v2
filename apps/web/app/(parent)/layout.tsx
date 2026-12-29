@@ -20,6 +20,7 @@ import { examsEnabled } from "@/lib/exams/flags";
 import { logout } from "@/lib/auth/actions";
 import { sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
+import { getServerLocale } from "@/lib/i18n-server";
 import { getChildren, parentUser } from "@/lib/parent/data";
 import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
 import { ChildProvider } from "@/components/parent/child-switcher";
@@ -43,7 +44,7 @@ export default async function ParentLayout({ children }: { children: ReactNode }
   const role = await requireRole(["parent"]);
   const school = await getCurrentTenant();
   return (
-    <AppShell role={role} school={school}>
+    <AppShell role={role} school={school} locale={await getServerLocale()}>
       {/* Only this parent's own children go to the browser. */}
       <SchoolStoreProvider initial={parentView(getSchoolData(school.tenant.slug))} role={role} modules={enabledModules(school)}>
         <ChildProvider>{children}</ChildProvider>
@@ -56,7 +57,8 @@ export default async function ParentLayout({ children }: { children: ReactNode }
 // (flag off) or without the child list (module `students` off): the API says 403, and the parent gets
 // one page and the sign-out button.
 async function ApiParentLayout({ children }: { children: ReactNode }) {
-  const t = getT();
+  const locale = await getServerLocale();
+  const t = getT(locale);
   const me = await parentUser("/parent");
   const school = await getCurrentTenant();
   const childrenResult = await getChildren();
@@ -113,7 +115,7 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
         { href: "/parent/more", label: t("pp.more") },
       ];
   return (
-    <AppShell role="parent" school={school} menu={menu} keepParam="child" signOutAction={logout} owner={owner} bottomNav={pwa && !off}>
+    <AppShell role="parent" school={school} menu={menu} keepParam="child" signOutAction={logout} owner={owner} bottomNav={pwa && !off} locale={locale}>
       {/* Flag off must reach installed phones even when the parent app itself is off
           (portal/module off): cleanup mounts on the off card too. */}
       {!pwa ? <ParentPwaCleanup slug={school.tenant.slug} owner={owner} /> : null}

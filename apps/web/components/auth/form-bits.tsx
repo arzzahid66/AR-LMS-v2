@@ -59,7 +59,7 @@ export function FormAlert({ message }: { message?: string }) {
   }, [message]);
   if (!message) return null;
   return (
-    <p ref={ref} role="alert" className="rounded-md border border-danger-foreground/30 bg-danger px-3 py-2 text-sm text-danger-foreground">
+    <p ref={ref} role="alert" className="scroll-mb-4 scroll-mt-20 rounded-md border border-danger-foreground/30 bg-danger px-3 py-2 text-sm text-danger-foreground">
       {message}
     </p>
   );

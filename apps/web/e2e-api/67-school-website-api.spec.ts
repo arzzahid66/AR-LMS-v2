@@ -170,9 +170,9 @@ test("office opens admissions; parent sends an inquiry with no account", async (
   await page.getByLabel("Headline").fill(HEADLINE);
   await page.getByLabel("About your school").fill("A caring school. QA about text for the public page.");
   await page.getByTestId("website-admissions-open").check();
-  await page.getByLabel("Contact phone (public)").fill("041 1234567");
-  await page.getByLabel("Contact email (public)").fill("office@example.pk");
-  await page.getByLabel("School address (public)").fill("Main Road, Faisalabad");
+  await page.getByLabel("Contact phone (shown to everyone)").fill("041 1234567");
+  await page.getByLabel("Contact email (shown to everyone)").fill("office@example.pk");
+  await page.getByLabel("School address (shown to everyone)").fill("Main Road, Faisalabad");
   await page.getByTestId("website-save").click();
   await expect(page.getByText("Saved. Your public page is updated.")).toBeVisible({ timeout: 30_000 });
   await noSideScroll(page);

@@ -1,6 +1,7 @@
 import { SchoolCodeForm } from "@/components/school-code-form";
 import { Card } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getT, type Locale } from "@/lib/i18n";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import type { TenantResult } from "@/lib/tenant";
 
 /**
@@ -13,12 +14,14 @@ export function TenantStatusPage({
   kind,
   allowSchoolCode = false,
   attemptedCode,
+  locale = "en",
 }: {
   kind: Exclude<TenantResult["kind"], "ok">;
   allowSchoolCode?: boolean;
   attemptedCode?: string;
+  locale?: Locale;
 }) {
-  const t = getT();
+  const t = getT(locale);
   if (allowSchoolCode && (kind === "no_school" || kind === "not_found")) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-4 p-4">
@@ -40,6 +43,9 @@ export function TenantStatusPage({
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
           <SchoolCodeForm attempted={kind === "not_found" ? attemptedCode : undefined} />
         </Card>
+        <div className="flex justify-center">
+          <LanguageSwitcher locale={locale} />
+        </div>
       </main>
     );
   }
@@ -66,6 +72,9 @@ export function TenantStatusPage({
           <SchoolCodeForm />
         </div>
       ) : null}
+      <div className="mt-2">
+        <LanguageSwitcher locale={locale} />
+      </div>
     </main>
   );
 }

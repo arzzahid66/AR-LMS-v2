@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { signIn } from "@/lib/auth-actions";
 import { showDemoSchoolSwitcher } from "@/lib/demo-switcher";
-import { getT } from "@/lib/i18n";
+import { getT, type Locale } from "@/lib/i18n";
+import { getServerLocale } from "@/lib/i18n-server";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import type { Role } from "@/lib/roles";
 import { getSession } from "@/lib/auth/api";
 import { currentTenantSelection, getCurrentTenant, isApiMode, type ShellTenant } from "@/lib/tenant";
@@ -22,15 +24,16 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const t = getT();
+  const locale = await getServerLocale();
+  const t = getT(locale);
   // "Not your school?" escape hatch: the code-entry screen again (shared hosts
   // only — on a school domain the host picks the school). Entering a code
   // switches school and signs the old school out (proxy.ts).
   if ((await searchParams).change !== undefined && (await currentTenantSelection()).kind === "slug") {
-    return <TenantStatusPage kind="no_school" allowSchoolCode />;
+    return <TenantStatusPage kind="no_school" allowSchoolCode locale={locale} />;
   }
   const school = await getCurrentTenant();
-  if (isApiMode()) return <ApiLogin school={school} />;
+  if (isApiMode()) return <ApiLogin school={school} locale={locale} />;
   const { tenant, branding } = school;
 
   return (
@@ -38,6 +41,7 @@ export default async function LoginPage({
       <div className="flex flex-col items-center gap-3 text-center">
         <SchoolLogo name={branding.short_name} logoUrl={branding.logo_url} size={72} className="rounded-2xl shadow-[0_14px_30px_-12px_var(--primary)] ring-1 ring-primary/25" />
         <h1 className="text-[22px] font-bold leading-tight tracking-tight">{tenant.name}</h1>
+        <LanguageSwitcher locale={locale} />
       </div>
 
       <Card>
@@ -91,8 +95,8 @@ export default async function LoginPage({
 }
 
 // API mode (M1): username + password against the school's API. Already signed in: go on.
-async function ApiLogin({ school }: { school: ShellTenant }) {
-  const t = getT();
+async function ApiLogin({ school, locale }: { school: ShellTenant; locale: Locale }) {
+  const t = getT(locale);
   const session = await getSession();
   if (session.kind === "user") redirect(session.me.must_change_password ? "/change-password" : "/home");
   return (
@@ -101,7 +105,7 @@ async function ApiLogin({ school }: { school: ShellTenant }) {
           {/* On a school domain (slug is the hostname) ?school= cannot switch
               schools, so the demo switcher would be dead links: hide it there. */}
           {showDemoSchoolSwitcher() && !school.tenant.slug.includes(".") ? (
-            <SchoolSwitcher current={school.tenant.slug} />
+            <SchoolSwitcher current={school.tenant.slug} locale={locale} />
           ) : null}
           {!school.tenant.slug.includes(".") ? (
             <a href="/login?change=1" className="flex min-h-11 items-center justify-center text-center text-sm text-muted-foreground underline underline-offset-4">
@@ -111,14 +115,17 @@ async function ApiLogin({ school }: { school: ShellTenant }) {
         </>
       }>
       <LoginForm />
+      <div className="flex justify-center">
+        <LanguageSwitcher locale={locale} />
+      </div>
       <InstallBanner slug={school.tenant.slug} schoolName={school.tenant.name} />
     </AuthPage>
   );
 }
 
 /** Dev/prototype only: a real school portal never lists other schools (removed in the deploy slice, C2). */
-function SchoolSwitcher({ current }: { current: string }) {
-  const t = getT();
+function SchoolSwitcher({ current, locale }: { current: string; locale: Locale }) {
+  const t = getT(locale);
   return (
     <Card className="border-dashed">
       <p className="text-sm font-medium">{t("login.switchSchool")}</p>

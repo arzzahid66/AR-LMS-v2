@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import { TenantStatusPage } from "@/components/tenant-status";
-import { getDir, getLocale, getT } from "@/lib/i18n";
+import { getDir, getT } from "@/lib/i18n";
+import { getServerLocale } from "@/lib/i18n-server";
 import { isPlatformRequest } from "@/lib/platform/request";
 import { currentTenantSelection, getTenantResult } from "@/lib/tenant";
 import { themeVars } from "@/lib/branding/colors";
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
     const selection = await currentTenantSelection();
     const codeEntry = selection.kind === "slug" && (result.kind === "no_school" || result.kind === "not_found");
     return {
-      title: getT()(`tenantStatus.${result.kind}.title`),
+      title: getT(await getServerLocale())(`tenantStatus.${result.kind}.title`),
       manifest: codeEntry ? "/manifest" : null,
       icons: codeEntry ? { icon: "/manifest/icon/192", apple: "/manifest/icon/180" } : null,
       appleWebApp: codeEntry ? { capable: true, title: "School", statusBarStyle: "default" as const } : null,
@@ -43,7 +44,9 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const locale = getLocale();
+  // Device-chosen language (English unless the user picked Urdu). The Super
+  // Admin console stays English/LTR; school portals follow the choice.
+  const locale = (await isPlatformRequest()) ? "en" : await getServerLocale();
   // The Super Admin host has no school: no tenant lookup, no school theme (a school outage must not hide the console).
   if (await isPlatformRequest()) {
     return (
@@ -67,6 +70,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           children
         ) : (
           <TenantStatusPage
+            locale={locale}
             kind={result.kind}
             allowSchoolCode={selection?.kind === "slug"}
             attemptedCode={selection?.kind === "slug" && selection.slug ? selection.slug : undefined}

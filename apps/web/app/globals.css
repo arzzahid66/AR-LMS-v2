@@ -399,3 +399,29 @@ summary:focus-visible:not([class*="focus-visible:ring"]),
   size: A4 portrait;
   margin: 12mm;
 }
+
+/* Urdu (opt-in, html lang="ur" dir="rtl"): Nastaleeq needs a taller line box
+   than Latin or glyphs clip, so body text gets generous leading while the
+   brand colours and layout stay untouched. System fonts only (no webfont
+   download on slow school connections): Noto Nastaliq Urdu ships on Android,
+   Noto Naskh Arabic / Geeza Pro cover other platforms. Latin digits, amounts
+   and dates keep the UI font via the fallback chain and stay readable. */
+html[lang="ur"] body {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Geeza Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.9;
+}
+html[lang="ur"] h1,
+html[lang="ur"] h2,
+html[lang="ur"] h3 {
+  line-height: 1.7;
+}
+/* Inputs that hold codes/numbers (school code, challan no., amounts) read
+   left-to-right even in RTL, like the values typed into them. */
+html[dir="rtl"] input[inputmode="numeric"],
+html[dir="rtl"] input[inputmode="decimal"],
+html[dir="rtl"] input[type="tel"],
+html[dir="rtl"] input[type="email"],
+html[dir="rtl"] input[type="url"] {
+  direction: ltr;
+  text-align: left;
+}

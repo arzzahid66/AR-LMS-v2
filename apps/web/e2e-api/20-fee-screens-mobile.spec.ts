@@ -436,7 +436,7 @@ async function pdfButton(page: Page, context: BrowserContext, name: string) {
   const busy = main(page).getByRole("button", { name: /^Making the PDF/ });
   await expect(busy).toBeDisabled();
   await seen(busy, main(page).getByText("Please stay on this page", { exact: false }));
-  await expect(alert).toContainText("busy or not available", { timeout: 15_000 });
+  await expect(alert).toContainText("busy just now", { timeout: 15_000 });
   await seen(alert);
   expect(asked, "a second tap starts no second file").toBe(1);
   await page.unrouteAll();
