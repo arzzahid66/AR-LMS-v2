@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { getT } from "@/lib/i18n";
 import {
   canEditLiveClass,
+  canSeeLiveAttendance,
   countdownText,
   liveClassCreateBody,
   liveClassErrorKey,
   liveClassSchema,
+  parseStudentIds,
   liveClassesHref,
   liveStatusParam,
   pktIso,
@@ -32,6 +34,16 @@ describe("live class menu + edit rights", () => {
     expect(canEditLiveClass(["lms.view"], own)).toBe(false);
     expect(canEditLiveClass(["lms.manage"], { ...own, status: "cancelled" as const })).toBe(false);
     expect(canEditLiveClass(["lms.manage"], { ...own, status: "completed" as const })).toBe(false);
+  });
+
+  it("attendance names: office + host only, still open after the class", () => {
+    const own = { meeting_url: "https://meet.google.com/abc" };
+    const others = { meeting_url: null };
+    expect(canSeeLiveAttendance(["lms.manage"], others)).toBe(true);
+    expect(canSeeLiveAttendance(["lms.write"], own)).toBe(true);
+    expect(canSeeLiveAttendance(["lms.write"], others)).toBe(false);
+    expect(canSeeLiveAttendance(["lms.view"], own)).toBe(false);
+    expect(canSeeLiveAttendance([], own)).toBe(false);
   });
 
   it("status filter only accepts known statuses", () => {
@@ -92,6 +104,23 @@ describe("live class form schema", () => {
     expect(schema.safeParse({ ...good, title: " " }).success).toBe(false);
     // Editing does not need the target again.
     expect(schema.safeParse({ ...good, session_id: SECTION, section_id: "", subject_id: "" }).success).toBe(true);
+  });
+
+  it("selected students need at least one picked student", () => {
+    const schema = liveClassSchema(t);
+    expect(schema.safeParse({ ...good, audience: "selected", student_ids: "" }).success).toBe(false);
+    const parsed = schema.safeParse({
+      ...good,
+      audience: "selected",
+      student_ids: `${SECTION},${SECTION},junk`,
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      const body = liveClassCreateBody(parsed.data);
+      expect(body.audience).toBe("selected");
+      expect(body.student_ids).toEqual([SECTION]);
+    }
+    expect(parseStudentIds("")).toEqual([]);
   });
 
   it("maps refusals to plain words", () => {

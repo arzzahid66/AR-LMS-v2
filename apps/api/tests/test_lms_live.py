@@ -35,6 +35,7 @@ class World:
     math: str
     english: str  # not taught in Grade 5
     child: str  # section A
+    child2: str  # section A, second student
     other_child: str  # section B
     sara: dict[str, str]  # Math teacher, section A
     sara_staff: str
@@ -45,6 +46,7 @@ class World:
     accountant: dict[str, str]
     viewer: dict[str, str]  # lms.view only
     parent: dict[str, str]  # guardian of child (A)
+    parent2: dict[str, str]  # guardian of child2 (A)
     parent_b: dict[str, str]  # guardian of other_child (B)
     stranger_parent: dict[str, str]
     student: dict[str, str]
@@ -173,6 +175,7 @@ async def _world(owner: AsyncEngine, school: School, *, module: bool = True) -> 
             return child, parent_id, student_login or uuid4()
 
         child, parent_id, student_login = await child_in(sec_a, "A-1", True)
+        child2, parent2_id, _ = await child_in(sec_a, "A-3", False)
         other_child, parent_b_id, _ = await child_in(sec_b, "A-2", False)
         stranger_id = await _user(conn, "parent")
     return World(
@@ -183,6 +186,7 @@ async def _world(owner: AsyncEngine, school: School, *, module: bool = True) -> 
         math=str(math),
         english=str(english),
         child=str(child),
+        child2=str(child2),
         other_child=str(other_child),
         sara=_h(school, sara_id),
         sara_staff=str(sara_staff),
@@ -193,6 +197,7 @@ async def _world(owner: AsyncEngine, school: School, *, module: bool = True) -> 
         accountant=_h(school, accountant_id),
         viewer=_h(school, viewer_id),
         parent=_h(school, parent_id),
+        parent2=_h(school, parent2_id),
         parent_b=_h(school, parent_b_id),
         stranger_parent=_h(school, stranger_id),
         student=_h(school, student_login),
@@ -520,3 +525,184 @@ async def test_meeting_link_never_in_audit_log(
         )
     assert rows, "the create is audited"
     assert all(MEET not in row and "bring notebooks" not in row for row in rows)
+
+
+async def test_join_attendance_recorded_and_roster_scoped(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    school, other = two_schools
+    w = await _world(owner_engine, school)
+    async with _flags_on(owner_engine, school, *FLAGS):
+        soon = (
+            await client.post(
+                L, headers=w.sara, json=_body(w, title="Soon", start_in=timedelta(minutes=10))
+            )
+        ).json()
+        later = (await client.post(L, headers=w.sara, json=_body(w, title="Later"))).json()
+        join = f"/api/v1/parent/children/{w.child}/live-classes/{soon['id']}/join"
+
+        # Too early: 409, no link, nothing recorded.
+        r = await client.post(
+            f"/api/v1/parent/children/{w.child}/live-classes/{later['id']}/join",
+            headers=w.parent,
+        )
+        assert r.status_code == 409 and MEET not in r.text
+
+        # Parent taps Join inside the window: recorded once, link returned.
+        r = await client.post(join, headers=w.parent)
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["meeting_url"] == MEET and body["join_count"] == 1
+        assert body["first_joined_at"] == body["last_joined_at"]
+
+        # Immediate repeat tap (double-tap/reload): same count, same times.
+        r = await client.post(join, headers=w.parent)
+        assert r.status_code == 200 and r.json()["join_count"] == 1
+        assert r.json()["first_joined_at"] == body["first_joined_at"]
+
+        # Student login tap right after also dedupes; stranger/other-section 404.
+        r = await client.post(f"/api/v1/lms/my-live-classes/{soon['id']}/join", headers=w.student)
+        assert r.status_code == 200 and r.json()["join_count"] == 1
+        assert (await client.post(join, headers=w.stranger_parent)).status_code == 404
+        assert (await client.post(join, headers=w.parent_b)).status_code == 404
+        r = await client.post(
+            f"/api/v1/parent/children/{w.other_child}/live-classes/{soon['id']}/join",
+            headers=w.parent_b,
+        )
+        assert r.status_code == 404 and MEET not in r.text  # other section
+
+        # Parent list now carries own tap; staff list carries counts only.
+        r = await client.get(f"/api/v1/parent/children/{w.child}/live-classes", headers=w.parent)
+        mine = {s["title"]: s for s in r.json()["sessions"]}
+        assert mine["Soon"]["my_join_count"] == 1
+        assert mine["Soon"]["my_first_joined_at"] is not None
+        assert mine["Later"]["my_join_count"] == 0
+        r = await client.get(L, headers=w.sara)
+        staff = {s["title"]: s for s in r.json()}
+        assert staff["Soon"]["joined_count"] == 1 and staff["Soon"]["roster_count"] == 2
+        assert staff["Soon"]["my_join_count"] == 0
+
+        # Roster: host + office see names; view-only, other teacher,
+        # far-branch office and accountant do not.
+        att = f"{L}/{soon['id']}/attendance"
+        for headers in (w.sara, w.principal):
+            r = await client.get(att, headers=headers)
+            assert r.status_code == 200, r.text
+            data = r.json()
+            assert data["joined_count"] == 1 and data["roster_count"] == 2
+            assert data["students"][0]["joined"] is True
+            assert data["students"][0]["join_count"] == 1
+            assert MEET not in r.text
+        for headers in (w.viewer, w.bilal, w.principal_far, w.accountant):
+            assert (await client.get(att, headers=headers)).status_code in (403, 404)
+
+        # Cancelled class: join refused, link never returned.
+        await client.post(f"{L}/{soon['id']}/cancel", headers=w.sara)
+        r = await client.post(join, headers=w.parent)
+        assert r.status_code == 409 and MEET not in r.text
+
+        # Another school cannot join or read attendance (host-bound).
+        assert (await client.post(join, headers=other.headers())).status_code in (401, 403, 404)
+        assert (await client.get(att, headers=other.headers())).status_code in (401, 403, 404)
+
+
+async def test_selected_students_recipients(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    school, _ = two_schools
+    w = await _world(owner_engine, school)
+    async with _flags_on(owner_engine, school, *FLAGS):
+        # Roster picker: host teacher + office see section A students;
+        # another section's teacher and view-only staff do not.
+        r = await client.get(f"{L}/roster", headers=w.sara, params={"section_id": w.sec_a})
+        assert r.status_code == 200, r.text
+        assert {x["student_id"] for x in r.json()} == {w.child, w.child2}
+        assert (
+            await client.get(f"{L}/roster", headers=w.principal, params={"section_id": w.sec_a})
+        ).status_code == 200
+        for headers in (w.bilal, w.viewer, w.accountant, w.parent):
+            assert (
+                await client.get(f"{L}/roster", headers=headers, params={"section_id": w.sec_a})
+            ).status_code in (403, 404)
+
+        # Validation: selected needs students, of this section only.
+        soon = timedelta(minutes=10)
+        for over in (
+            {"audience": "selected", "student_ids": []},
+            {"audience": "selected", "student_ids": [w.other_child]},
+            {"audience": "section", "student_ids": [w.child]},
+        ):
+            r = await client.post(L, headers=w.sara, json=_body(w, start_in=soon, **over))
+            assert r.status_code == 422, (over, r.text)
+
+        # Teacher sends a Meet class to ONE student of the section.
+        r = await client.post(
+            L,
+            headers=w.sara,
+            json=_body(
+                w, title="Only Ali", start_in=soon, audience="selected", student_ids=[w.child]
+            ),
+        )
+        assert r.status_code == 201, r.text
+        made = r.json()
+        assert made["audience"] == "selected" and made["recipient_ids"] == [w.child]
+        assert made["recipient_count"] == 1 and made["roster_count"] == 1
+
+        # Selected child's parent sees it (join window open, link shown);
+        # the other section-A parent never sees it and cannot join it.
+        r = await client.get(f"/api/v1/parent/children/{w.child}/live-classes", headers=w.parent)
+        mine = {x["title"]: x for x in r.json()["sessions"]}
+        assert mine["Only Ali"]["meeting_url"] == MEET
+        assert mine["Only Ali"]["recipient_ids"] == []  # ids stay with staff
+        r = await client.get(f"/api/v1/parent/children/{w.child2}/live-classes", headers=w.parent2)
+        assert "Only Ali" not in {x["title"] for x in r.json()["sessions"]}
+        assert MEET not in r.text
+        r = await client.post(
+            f"/api/v1/parent/children/{w.child2}/live-classes/{made['id']}/join",
+            headers=w.parent2,
+        )
+        assert r.status_code == 404 and MEET not in r.text
+
+        # Selected parent joins; attendance roster is recipients only.
+        r = await client.post(
+            f"/api/v1/parent/children/{w.child}/live-classes/{made['id']}/join",
+            headers=w.parent,
+        )
+        assert r.status_code == 200 and r.json()["meeting_url"] == MEET
+        r = await client.get(f"{L}/{made['id']}/attendance", headers=w.sara)
+        assert r.json()["roster_count"] == 1 and r.json()["joined_count"] == 1
+        assert [x["student_id"] for x in r.json()["students"]] == [w.child]
+
+        # Office creates a whole-section class: both parents see it.
+        r = await client.post(
+            L,
+            headers=w.principal,
+            json=_body(
+                w, title="Whole section", teacher_id=w.sara_staff, start_in=timedelta(hours=3)
+            ),
+        )
+        assert r.status_code == 201 and r.json()["audience"] == "section"
+        assert r.json()["roster_count"] == 2
+        for child, headers in ((w.child, w.parent), (w.child2, w.parent2)):
+            r = await client.get(f"/api/v1/parent/children/{child}/live-classes", headers=headers)
+            assert "Whole section" in {x["title"] for x in r.json()["sessions"]}
+
+        # Edit: switch the selected class to the whole section, then
+        # back to the other student only (recipients replace cleanly).
+        edit = {
+            "title": "Only Ali",
+            "meeting_url": MEET,
+            "starts_at": made["starts_at"],
+            "ends_at": made["ends_at"],
+            "audience": "section",
+            "student_ids": [],
+        }
+        r = await client.patch(f"{L}/{made['id']}", headers=w.sara, json=edit)
+        assert r.status_code == 200, r.text
+        assert r.json()["audience"] == "section" and r.json()["recipient_count"] == 0
+        edit["audience"] = "selected"
+        edit["student_ids"] = [w.child2]
+        r = await client.patch(f"{L}/{made['id']}", headers=w.sara, json=edit)
+        assert r.status_code == 200 and r.json()["recipient_ids"] == [w.child2]
+        r = await client.get(f"/api/v1/parent/children/{w.child}/live-classes", headers=w.parent)
+        assert "Only Ali" not in {x["title"] for x in r.json()["sessions"]}

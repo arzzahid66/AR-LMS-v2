@@ -7,7 +7,15 @@ import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { teacherSlots } from "@/lib/diary/rules";
 import { getT } from "@/lib/i18n";
-import { canEditLiveClass, liveStatusParam, uuidParam, type LiveClass } from "@/lib/lms/live-rules";
+import {
+  canEditLiveClass,
+  canSeeLiveAttendance,
+  liveStatusParam,
+  uuidParam,
+  type LiveAttendance,
+  type LiveClass,
+} from "@/lib/lms/live-rules";
+import { formatDateTime } from "@/lib/format";
 import { canOpenLessons, canWriteLessons, isTeacherScoped } from "@/lib/lms/rules";
 import { scall, signal } from "@/lib/school/api";
 import { loadSyllabusPickers } from "@/lib/syllabus/pickers";
@@ -15,7 +23,12 @@ import { loadSyllabusPickers } from "@/lib/syllabus/pickers";
 const shell = "flex w-full flex-col gap-5 [overflow-wrap:anywhere]";
 const get = () => ({ cache: "no-store" as const, signal: signal() });
 
-export type LiveClassesQuery = { sectionId?: string; subjectId?: string; status?: string };
+export type LiveClassesQuery = {
+  sectionId?: string;
+  subjectId?: string;
+  status?: string;
+  attendanceId?: string;
+};
 
 /**
  * Office/teacher live classes (`base` = the area this login came
@@ -162,6 +175,22 @@ export async function LiveClassesPage({
     );
   }
 
+  // Who tapped Join, for one session at a time (?attendance=<id>).
+  // Only fetched when this login may see names; the API 404s others.
+  const attendanceId = uuidParam(query.attendanceId);
+  const attendanceSession = attendanceId
+    ? sessions.data.find((session) => session.id === attendanceId)
+    : undefined;
+  const attendance =
+    attendanceSession && canSeeLiveAttendance(me.permissions, attendanceSession)
+      ? await scall((c) =>
+          c.GET("/api/v1/lms/live-classes/{session_id}/attendance", {
+            ...get(),
+            params: { path: { session_id: attendanceSession.id } },
+          }),
+        )
+      : null;
+
   const canAdd =
     write && (teacherScoped ? (slots?.length ?? 0) > 0 : sectionOptions.length > 0 && teacherOptions.length > 0);
   return (
@@ -183,7 +212,19 @@ export async function LiveClassesPage({
           ) : (
             <ol className="flex flex-col gap-3">
               {sessions.data.map((session) => (
-                <LiveRow key={session.id} session={session} editable={canEditLiveClass(me.permissions, session)} />
+                <LiveRow
+                  key={session.id}
+                  session={session}
+                  base={base}
+                  editable={canEditLiveClass(me.permissions, session)}
+                  canSeeAttendance={canSeeLiveAttendance(me.permissions, session)}
+                  attendance={
+                    attendanceSession?.id === session.id && attendance?.kind === "ok"
+                      ? attendance.data
+                      : null
+                  }
+                  attendanceOpen={attendanceSession?.id === session.id}
+                />
               ))}
             </ol>
           )}
@@ -213,7 +254,21 @@ export async function LiveClassesPage({
   );
 }
 
-function LiveRow({ session, editable }: { session: LiveClass; editable: boolean }) {
+function LiveRow({
+  session,
+  base,
+  editable,
+  canSeeAttendance,
+  attendance,
+  attendanceOpen,
+}: {
+  session: LiveClass;
+  base: string;
+  editable: boolean;
+  canSeeAttendance: boolean;
+  attendance: LiveAttendance | null;
+  attendanceOpen: boolean;
+}) {
   const t = getT();
   return (
     <li className="rounded-xl border bg-background p-4" data-testid="live-class">
@@ -227,6 +282,11 @@ function LiveRow({ session, editable }: { session: LiveClass; editable: boolean 
               {session.class_name} — {session.section_name} · {session.subject_name}
             </span>
             <span>{t("live.byTeacher", { name: session.teacher_name })}</span>
+            <span className="rounded-full border px-2 py-0.5 font-semibold">
+              {session.audience === "selected"
+                ? t("live.sentToSelected", { count: String(session.recipient_count) })
+                : t("live.sentToSection")}
+            </span>
           </p>
           <LiveWhen session={session} />
           <LiveCountdown session={session} />
@@ -239,6 +299,23 @@ function LiveRow({ session, editable }: { session: LiveClass; editable: boolean 
         <LiveStatusPill session={session} />
       </div>
       <LiveJoin session={session} />
+      {canSeeAttendance ? (
+        <div className="mt-3">
+          <a
+            href={attendanceOpen ? base : `${base}?attendance=${session.id}`}
+            data-testid="live-attendance-toggle"
+            className="inline-flex min-h-11 items-center rounded-xl border px-4 text-sm font-semibold shadow-sm transition hover:bg-muted"
+          >
+            {t("live.attendance")} ·{" "}
+            {t("live.attendanceCount", {
+              joined: String(session.joined_count),
+              total: String(session.roster_count),
+            })}
+            {attendanceOpen ? ` · ${t("live.hideAttendance")}` : ""}
+          </a>
+          {attendanceOpen && attendance ? <AttendancePanel attendance={attendance} /> : null}
+        </div>
+      ) : null}
       {editable ? (
         <>
           <div className="mt-4 border-t pt-4">
@@ -255,5 +332,51 @@ function LiveRow({ session, editable }: { session: LiveClass; editable: boolean 
         </>
       ) : null}
     </li>
+  );
+}
+
+
+/** Joined / not-joined roster for one session (host + office only). */
+function AttendancePanel({ attendance }: { attendance: LiveAttendance }) {
+  const t = getT();
+  return (
+    <div className="mt-3 rounded-xl border bg-card p-4" data-testid="live-attendance">
+      <p className="text-sm font-semibold">
+        {t("live.attendanceCount", {
+          joined: String(attendance.joined_count),
+          total: String(attendance.roster_count),
+        })}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">{t("live.attendanceHint")}</p>
+      {attendance.students.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">{t("live.attendanceNone")}</p>
+      ) : (
+        <ul className="mt-3 flex flex-col divide-y">
+          {attendance.students.map((student) => (
+            <li
+              key={student.student_id}
+              className="flex min-h-11 flex-col items-start justify-center gap-y-0.5 py-2 sm:flex-row sm:items-center sm:gap-x-3"
+            >
+              <span dir="auto" className="min-w-0 break-words text-sm font-medium sm:flex-1">
+                {student.name}
+                <span className="ms-2 text-xs font-normal text-muted-foreground">
+                  {student.admission_no}
+                </span>
+              </span>
+              {student.joined && student.first_joined_at ? (
+                <span className="text-sm font-medium text-primary">
+                  ✓ {t("live.joinedAt", { time: formatDateTime(student.first_joined_at) })}
+                  {student.join_count > 1
+                    ? ` · ${t("live.joinTaps", { count: String(student.join_count) })}`
+                    : ""}
+                </span>
+              ) : (
+                <span className="text-sm text-muted-foreground">{t("live.notJoined")}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

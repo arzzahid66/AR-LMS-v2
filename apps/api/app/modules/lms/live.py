@@ -17,6 +17,18 @@ before start until end) — before that their API answer carries no
 link at all, and a cancelled session is never joinable. One teacher
 cannot hold two overlapping scheduled sessions (409; also a DB
 exclusion constraint). Out-of-scope items answer 404.
+
+Recipients: the creator picks the whole section (default) or
+selected students of that section (migration 0059); a selected
+class reaches only those students' parents on the parent app —
+everyone else in the section never sees it and cannot join it.
+
+Join attendance: a parent/student tapping Join inside the window
+POSTs the join, which records one row per student per session
+(first/last tap + count, migration 0058) and returns the link. It
+records the tap in our app, not presence inside Meet/Zoom. The host
+teacher and the office read the roster (joined / not joined) at
+/live-classes/{id}/attendance; view-only staff never do.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -55,14 +67,23 @@ MAX_DURATION = timedelta(hours=12)
 Status = Literal["scheduled", "live", "completed", "cancelled"]
 
 
+Audience = Literal["section", "selected"]
+
+
 class LiveClassFields(BaseModel):
-    """The editable fields (section/subject/teacher never move)."""
+    """The editable fields (section/subject/teacher never move).
+
+    audience/student_ids: who the class goes to. On edit, None means
+    "leave the recipients as they are" (older clients send neither).
+    """
 
     title: Title
     meeting_url: Link
     starts_at: datetime
     ends_at: datetime
     notes: Description | None = None
+    audience: Audience | None = None
+    student_ids: list[UUID] | None = None
 
     @model_validator(mode="after")
     def _window(self) -> "LiveClassFields":
@@ -76,6 +97,7 @@ class LiveClassFields(BaseModel):
 
 
 class LiveClassIn(LiveClassFields):
+    audience: Audience = "section"
     section_id: UUID
     subject_id: UUID
     # The hosting teacher (staff id). A write-only teacher always hosts
@@ -103,9 +125,53 @@ class LiveClassOut(BaseModel):
     status: Status
     joinable: bool  # link revealed and the window is open (or staff host)
     notes: str | None
+    # Who it goes to: the whole section, or selected students only.
+    # recipient_ids is filled only for the host/office (who may edit
+    # the selection); families and view-only staff get an empty list.
+    audience: Audience = "section"
+    recipient_count: int = 0
+    recipient_ids: list[UUID] = []
+    # Join attendance summary (names only via the attendance route,
+    # host/office only). my_* is this family's own tap, else empty.
+    joined_count: int = 0
+    roster_count: int = 0
+    my_first_joined_at: datetime | None = None
+    my_join_count: int = 0
     created_by: UUID
     created_at: datetime
     updated_at: datetime
+
+
+class LiveJoinOut(BaseModel):
+    session_id: UUID
+    student_id: UUID
+    meeting_url: str
+    first_joined_at: datetime
+    last_joined_at: datetime
+    join_count: int
+
+
+class RosterStudentOut(BaseModel):
+    student_id: UUID
+    name: str
+    admission_no: str
+
+
+class AttendanceStudentOut(BaseModel):
+    student_id: UUID
+    name: str
+    admission_no: str
+    joined: bool
+    first_joined_at: datetime | None
+    last_joined_at: datetime | None
+    join_count: int
+
+
+class LiveAttendanceOut(BaseModel):
+    session_id: UUID
+    roster_count: int
+    joined_count: int
+    students: list[AttendanceStudentOut]
 
 
 class ChildLiveClassesOut(BaseModel):
@@ -122,7 +188,24 @@ _SELECT = (
     " c.name AS class_name, c.branch_id, s.subject_id, sub.name AS subject_name,"
     " s.teacher_id, st.name AS teacher_name, st.user_id AS teacher_user_id,"
     " s.title, s.meeting_url, s.starts_at, s.ends_at, s.status AS stored_status,"
-    " s.notes, s.created_by, s.created_at, s.updated_at"
+    " s.notes, s.audience, s.created_by, s.created_at, s.updated_at,"
+    " (SELECT count(*) FROM live_class_joins j WHERE j.session_id = s.id)"
+    "   AS joined_count,"
+    " (SELECT count(*) FROM live_class_recipients r"
+    "   WHERE r.session_id = s.id AND r.removed_at IS NULL) AS recipient_count,"
+    " coalesce((SELECT array_agg(r.student_id ORDER BY r.created_at, r.student_id)"
+    "   FROM live_class_recipients r"
+    "   WHERE r.session_id = s.id AND r.removed_at IS NULL), '{}'::uuid[])"
+    "   AS recipient_ids,"
+    " CASE WHEN s.audience = 'selected' THEN"
+    "   (SELECT count(*) FROM live_class_recipients r"
+    "     WHERE r.session_id = s.id AND r.removed_at IS NULL)"
+    " ELSE (SELECT count(*) FROM enrollments e"
+    "   JOIN academic_sessions ses ON ses.id = e.session_id AND ses.is_current"
+    "   JOIN students stu ON stu.id = e.student_id AND stu.status = 'active'"
+    "   WHERE e.section_id = s.section_id AND e.status = 'enrolled') END"
+    "   AS roster_count,"
+    " NULL::timestamptz AS my_first_joined_at, 0 AS my_join_count"
     " FROM live_class_sessions s"
     " JOIN sections sec ON sec.id = s.section_id"
     " JOIN classes c ON c.id = sec.class_id"
@@ -170,6 +253,8 @@ def _out(row: Any, now: datetime, *, reveal_link: bool) -> LiveClassOut:
     # The host/office may open the link any time (to set the meeting
     # up); joinable still reports the family window honestly.
     data["meeting_url"] = row.meeting_url if reveal_link else None
+    if not reveal_link:
+        data["recipient_ids"] = []
     return LiveClassOut(**data, status=_status(row, now), joinable=joinable)
 
 
@@ -291,6 +376,126 @@ async def _checked(db: CurrentTenantDB, access: Access, session_id: UUID, *, wri
     raise not_found("live class")
 
 
+MAX_RECIPIENTS = 500
+
+
+async def _validate_recipients(
+    db: CurrentTenantDB, section_id: UUID, audience: str, student_ids: list[UUID] | None
+) -> list[UUID]:
+    """The selected students, checked: at least one, no repeats over
+    the cap, and every one currently enrolled + active in this
+    section (a student of another section is refused, never quietly
+    dropped — the creator must see the mistake)."""
+    if audience == "section":
+        if student_ids:
+            raise HTTPException(
+                status_code=422,
+                detail="selected students need the selected-students audience",
+            )
+        return []
+    ids = list(dict.fromkeys(student_ids or []))
+    if not ids:
+        raise HTTPException(status_code=422, detail="pick at least one student")
+    if len(ids) > MAX_RECIPIENTS:
+        raise HTTPException(status_code=422, detail="too many students selected")
+    rows = (
+        await db.session.execute(
+            text(
+                "SELECT e.student_id FROM enrollments e"
+                " JOIN academic_sessions ses ON ses.id = e.session_id AND ses.is_current"
+                " JOIN students stu ON stu.id = e.student_id AND stu.status = 'active'"
+                " WHERE e.section_id = :sec AND e.status = 'enrolled'"
+                " AND e.student_id = ANY(:ids)"
+            ),
+            {"sec": section_id, "ids": ids},
+        )
+    ).all()
+    if {r.student_id for r in rows} != set(ids):
+        raise HTTPException(status_code=422, detail="a selected student is not in this section")
+    return ids
+
+
+async def _set_recipients(db: CurrentTenantDB, session_id: UUID, student_ids: list[UUID]) -> None:
+    """Make the active recipient set exactly student_ids (removals are
+    stamped, re-adds clear the stamp; nothing is deleted)."""
+    await db.session.execute(
+        text(
+            "UPDATE live_class_recipients SET removed_at = now()"
+            " WHERE session_id = :s AND removed_at IS NULL"
+            " AND NOT (student_id = ANY(CAST(:ids AS uuid[])))"
+        ),
+        {"s": session_id, "ids": student_ids},
+    )
+    for student_id in student_ids:
+        await db.session.execute(
+            text(
+                "INSERT INTO live_class_recipients (session_id, student_id)"
+                " VALUES (:s, :stu)"
+                " ON CONFLICT (tenant_id, session_id, student_id)"
+                " DO UPDATE SET removed_at = NULL"
+            ),
+            {"s": session_id, "stu": student_id},
+        )
+
+
+@router.get("/live-classes/roster", operation_id="getLiveClassRoster")
+async def get_live_class_roster(
+    section_id: UUID,
+    db: CurrentTenantDB,
+    access: Annotated[Access, Depends(require_lms_writer)],
+) -> list[RosterStudentOut]:
+    """Students a creator may pick from for one section (the picker).
+
+    The office (manage) in branch scope, or a teacher assigned to the
+    section (class teacher or any subject). Anyone else: 404, so the
+    roster of a section you do not teach is never listed."""
+    target = (
+        await db.session.execute(
+            text(
+                "SELECT c.branch_id FROM sections sec"
+                " JOIN classes c ON c.id = sec.class_id WHERE sec.id = :sec"
+            ),
+            {"sec": section_id},
+        )
+    ).first()
+    if target is None:
+        raise not_found("section")
+    if not branch_in_scope(access, MANAGE, target.branch_id):
+        own = await _own_staff_id(db)
+        assigned = (
+            own is not None
+            and (
+                await db.session.execute(
+                    text(
+                        "SELECT 1 FROM sections sec WHERE sec.id = :sec AND ("
+                        " sec.class_teacher_id = :staff OR EXISTS ("
+                        "  SELECT 1 FROM teaching_assignments ta"
+                        "  WHERE ta.section_id = sec.id AND ta.staff_id = :staff)) LIMIT 1"
+                    ),
+                    {"sec": section_id, "staff": own},
+                )
+            ).first()
+            is not None
+        )
+        if not assigned or not branch_in_scope(access, WRITE, target.branch_id):
+            raise not_found("section")
+    rows = (
+        await db.session.execute(
+            text(
+                "SELECT stu.id AS student_id,"
+                " trim(stu.first_name || ' ' || coalesce(stu.last_name, '')) AS name,"
+                " stu.admission_no FROM enrollments e"
+                " JOIN academic_sessions ses ON ses.id = e.session_id AND ses.is_current"
+                " JOIN students stu ON stu.id = e.student_id AND stu.status = 'active'"
+                " WHERE e.section_id = :sec AND e.status = 'enrolled'"
+                " ORDER BY name, stu.admission_no LIMIT 1000"
+            ),
+            {"sec": section_id},
+        )
+    ).all()
+    return [RosterStudentOut(**r._asdict()) for r in rows]
+
+
 @router.get("/live-classes", operation_id="listLiveClasses")
 async def list_live_classes(
     db: CurrentTenantDB,
@@ -382,14 +587,15 @@ async def create_live_class(
             raise not_found("section or subject")
     if not target.taught:
         raise HTTPException(status_code=422, detail="subject is not taught in this class")
+    recipients = await _validate_recipients(db, body.section_id, body.audience, body.student_ids)
     await _check_overlap(db, teacher_id, body.starts_at, body.ends_at)
     try:
         session_id = (
             await db.session.execute(
                 text(
                     "INSERT INTO live_class_sessions (section_id, subject_id, teacher_id,"
-                    " title, meeting_url, starts_at, ends_at, notes)"
-                    " VALUES (:sec, :sub, :staff, :title, :url, :starts, :ends, :notes)"
+                    " title, meeting_url, starts_at, ends_at, notes, audience)"
+                    " VALUES (:sec, :sub, :staff, :title, :url, :starts, :ends, :notes, :aud)"
                     " RETURNING id"
                 ),
                 {
@@ -401,9 +607,12 @@ async def create_live_class(
                     "starts": body.starts_at,
                     "ends": body.ends_at,
                     "notes": body.notes,
+                    "aud": body.audience,
                 },
             )
         ).scalar_one()
+        if recipients:
+            await _set_recipients(db, session_id, recipients)
     except IntegrityError:
         await db.session.rollback()
         raise HTTPException(
@@ -438,13 +647,17 @@ async def update_live_class(
         raise HTTPException(status_code=409, detail="live class can no longer be changed")
     if row.starts_at >= now:
         _check_future(body.starts_at, now)
+    audience = body.audience if body.audience is not None else row.audience
+    recipients: list[UUID] | None = None
+    if body.audience is not None or body.student_ids is not None:
+        recipients = await _validate_recipients(db, row.section_id, audience, body.student_ids)
     await _check_overlap(db, row.teacher_id, body.starts_at, body.ends_at, exclude_id=session_id)
     try:
         updated = (
             await db.session.execute(
                 text(
                     "UPDATE live_class_sessions SET title = :title, meeting_url = :url,"
-                    " starts_at = :starts, ends_at = :ends, notes = :notes"
+                    " starts_at = :starts, ends_at = :ends, notes = :notes, audience = :aud"
                     " WHERE id = :id AND status = 'scheduled' AND ends_at > now()"
                     " RETURNING id"
                 ),
@@ -454,6 +667,7 @@ async def update_live_class(
                     "starts": body.starts_at,
                     "ends": body.ends_at,
                     "notes": body.notes,
+                    "aud": audience,
                     "id": session_id,
                 },
             )
@@ -465,6 +679,8 @@ async def update_live_class(
         ) from None
     if updated is None:  # cancelled/finished by a concurrent write
         raise HTTPException(status_code=409, detail="live class can no longer be changed")
+    if recipients is not None:
+        await _set_recipients(db, session_id, recipients)
     return _out(await _row(db, session_id), now, reveal_link=True)
 
 
@@ -492,10 +708,13 @@ async def cancel_live_class(
     return _out(await _row(db, session_id), now, reveal_link=True)
 
 
-async def section_sessions(db: CurrentTenantDB, section_id: UUID) -> list[LiveClassOut]:
+async def section_sessions(
+    db: CurrentTenantDB, section_id: UUID, student_id: UUID | None = None
+) -> list[LiveClassOut]:
     """A section's upcoming/live classes plus today's cancellations,
     for parents/students. The meeting link is present only inside
-    the join window; outside it the answer carries no link at all."""
+    the join window; outside it the answer carries no link at all.
+    my_* carries this student's own recorded Join tap, if any."""
     now = datetime.now(UTC)
     rows = (
         await db.session.execute(
@@ -504,19 +723,42 @@ async def section_sessions(db: CurrentTenantDB, section_id: UUID) -> list[LiveCl
                 " c.name AS class_name, c.branch_id, s.subject_id,"
                 " sub.name AS subject_name, s.teacher_id, st.name AS teacher_name,"
                 " st.user_id AS teacher_user_id, s.title, s.meeting_url, s.starts_at,"
-                " s.ends_at, s.status AS stored_status, s.notes, s.created_by,"
-                " s.created_at, s.updated_at FROM live_class_sessions s"
+                " s.ends_at, s.status AS stored_status, s.notes, s.audience,"
+                " s.created_by, s.created_at, s.updated_at,"
+                " (SELECT count(*) FROM live_class_joins j WHERE j.session_id = s.id)"
+                "   AS joined_count,"
+                " (SELECT count(*) FROM live_class_recipients r"
+                "   WHERE r.session_id = s.id AND r.removed_at IS NULL)"
+                "   AS recipient_count,"
+                " '{}'::uuid[] AS recipient_ids,"
+                " CASE WHEN s.audience = 'selected' THEN"
+                "   (SELECT count(*) FROM live_class_recipients r"
+                "     WHERE r.session_id = s.id AND r.removed_at IS NULL)"
+                " ELSE (SELECT count(*) FROM enrollments e"
+                "   JOIN academic_sessions ses ON ses.id = e.session_id AND ses.is_current"
+                "   JOIN students stu ON stu.id = e.student_id AND stu.status = 'active'"
+                "   WHERE e.section_id = s.section_id AND e.status = 'enrolled') END"
+                "   AS roster_count,"
+                " mj.first_joined_at AS my_first_joined_at,"
+                " coalesce(mj.join_count, 0) AS my_join_count"
+                " FROM live_class_sessions s"
+                " LEFT JOIN live_class_joins mj ON mj.session_id = s.id"
+                "   AND mj.student_id = CAST(:student AS uuid)"
                 " JOIN sections sec ON sec.id = s.section_id"
                 " JOIN classes c ON c.id = sec.class_id"
                 " JOIN subjects sub ON sub.id = s.subject_id"
                 " JOIN staff st ON st.id = s.teacher_id"
                 " WHERE s.section_id = :sec AND s.starts_at < now() + interval '60 days'"
+                # A selected-students class reaches only its recipients.
+                " AND (s.audience = 'section' OR EXISTS ("
+                "   SELECT 1 FROM live_class_recipients r WHERE r.session_id = s.id"
+                "   AND r.student_id = CAST(:student AS uuid) AND r.removed_at IS NULL))"
                 " AND (s.ends_at > now() OR (s.status = 'cancelled' AND s.starts_at >="
                 "   (now() AT TIME ZONE (SELECT timezone FROM tenants))::date::timestamp"
                 "   AT TIME ZONE (SELECT timezone FROM tenants)))"
                 " ORDER BY s.starts_at, s.created_at, s.id LIMIT 100"
             ),
-            {"sec": section_id},
+            {"sec": section_id, "student": student_id},
         )
     ).all()
     return [_out(r, now, reveal_link=_in_join_window(r, now)) for r in rows]
@@ -544,5 +786,146 @@ async def get_my_live_classes(
         class_name=place.class_name,
         section_id=place.section_id,
         section_name=place.section_name,
-        sessions=await section_sessions(db, place.section_id),
+        sessions=await section_sessions(db, place.section_id, student_id),
+    )
+
+
+# Repeat taps closer than this are the same join (double-tap, page
+# reload): they return the link without inflating count or audit.
+JOIN_TAP_GAP = timedelta(seconds=30)
+
+
+async def record_join(
+    db: CurrentTenantDB, student_id: UUID, session_id: UUID, *, via: str
+) -> LiveJoinOut:
+    """Record this student's Join tap and return the meeting link.
+
+    Only the student's own current section, only inside the join
+    window: another section (or a missing session) is 404, a closed
+    window (too early, ended, cancelled) is 409 with no link."""
+    place = await current_place(db, student_id)
+    row = await _row(db, session_id)
+    if place is None or row is None or row.section_id != place.section_id:
+        raise not_found("live class")
+    if row.audience == "selected" and student_id not in (row.recipient_ids or []):
+        raise not_found("live class")  # not sent to this student: invisible
+    now = datetime.now(UTC)
+    if not _in_join_window(row, now):
+        raise HTTPException(status_code=409, detail="join window is not open")
+    # Serialise taps for this student+session so two simultaneous
+    # first taps cannot both count (the 30s dedupe below then holds).
+    await db.session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtext('live-join:' || :s || ':' || :stu))"),
+        {"s": str(session_id), "stu": str(student_id)},
+    )
+    existing = (
+        await db.session.execute(
+            text(
+                "SELECT first_joined_at, last_joined_at, join_count"
+                " FROM live_class_joins WHERE session_id = :s AND student_id = :stu"
+            ),
+            {"s": session_id, "stu": student_id},
+        )
+    ).first()
+    if existing is not None and now - existing.last_joined_at < JOIN_TAP_GAP:
+        return LiveJoinOut(
+            session_id=session_id,
+            student_id=student_id,
+            meeting_url=row.meeting_url,
+            first_joined_at=existing.first_joined_at,
+            last_joined_at=existing.last_joined_at,
+            join_count=existing.join_count,
+        )
+    joined = (
+        await db.session.execute(
+            text(
+                "INSERT INTO live_class_joins (session_id, student_id,"
+                " first_joined_at, last_joined_at, join_count, joined_via)"
+                " VALUES (:s, :stu, :now, :now, 1, :via)"
+                " ON CONFLICT (tenant_id, session_id, student_id) DO UPDATE SET"
+                " last_joined_at = EXCLUDED.last_joined_at,"
+                " join_count = live_class_joins.join_count + 1,"
+                " joined_via = EXCLUDED.joined_via"
+                " RETURNING first_joined_at, last_joined_at, join_count"
+            ),
+            {"s": session_id, "stu": student_id, "now": now, "via": via},
+        )
+    ).first()
+    if joined is None:  # unreachable: INSERT ... RETURNING always answers
+        raise HTTPException(status_code=409, detail="join window is not open")
+    return LiveJoinOut(
+        session_id=session_id,
+        student_id=student_id,
+        meeting_url=row.meeting_url,
+        first_joined_at=joined.first_joined_at,
+        last_joined_at=joined.last_joined_at,
+        join_count=joined.join_count,
+    )
+
+
+@router.post("/my-live-classes/{session_id}/join", operation_id="joinMyLiveClass")
+async def join_my_live_class(
+    session_id: UUID,
+    db: CurrentTenantDB,
+    student_id: Annotated[UUID, Depends(require_student)],
+) -> LiveJoinOut:
+    """A student login taps Join: record it, return the link."""
+    return await record_join(db, student_id, session_id, via="student")
+
+
+@router.get("/live-classes/{session_id}/attendance", operation_id="getLiveClassAttendance")
+async def get_live_class_attendance(
+    session_id: UUID,
+    db: CurrentTenantDB,
+    access: Annotated[Access, Depends(require_lms_reader)],
+) -> LiveAttendanceOut:
+    """Who tapped Join, for the host teacher and the office only.
+
+    Roster = the section's current enrolled active students plus
+    anyone who joined (a student who moved section after joining
+    still shows). View-only staff and other teachers get 404: names
+    of children who did not join are not a view-only list."""
+    row = await _checked(db, access, session_id, write=True)
+    rows = (
+        await db.session.execute(
+            text(
+                "SELECT stu.id AS student_id,"
+                " trim(stu.first_name || ' ' || coalesce(stu.last_name, '')) AS name,"
+                " stu.admission_no, j.first_joined_at, j.last_joined_at,"
+                " coalesce(j.join_count, 0) AS join_count"
+                " FROM students stu"
+                " LEFT JOIN live_class_joins j ON j.student_id = stu.id"
+                "   AND j.session_id = :s"
+                " WHERE j.id IS NOT NULL OR ("
+                "   CASE WHEN :aud = 'selected' THEN EXISTS ("
+                "     SELECT 1 FROM live_class_recipients r WHERE r.session_id = :s"
+                "     AND r.student_id = stu.id AND r.removed_at IS NULL)"
+                "   ELSE EXISTS ("
+                "     SELECT 1 FROM enrollments e"
+                "     JOIN academic_sessions ses ON ses.id = e.session_id AND ses.is_current"
+                "     WHERE e.student_id = stu.id AND e.section_id = :sec"
+                "       AND e.status = 'enrolled' AND stu.status = 'active') END)"
+                " ORDER BY (j.id IS NULL), j.first_joined_at, name, stu.admission_no"
+                " LIMIT 1000"
+            ),
+            {"s": session_id, "sec": row.section_id, "aud": row.audience},
+        )
+    ).all()
+    students = [
+        AttendanceStudentOut(
+            student_id=r.student_id,
+            name=r.name,
+            admission_no=r.admission_no,
+            joined=r.first_joined_at is not None,
+            first_joined_at=r.first_joined_at,
+            last_joined_at=r.last_joined_at,
+            join_count=r.join_count,
+        )
+        for r in rows
+    ]
+    return LiveAttendanceOut(
+        session_id=session_id,
+        roster_count=len(students),
+        joined_count=sum(1 for st in students if st.joined),
+        students=students,
     )

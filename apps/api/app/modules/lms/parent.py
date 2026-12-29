@@ -19,7 +19,7 @@ from app.core.parents import MyChild, no_store
 from app.core.tenancy import CurrentTenantDB
 from app.modules.lms.lessons import FLAG, MyLessonsOut, current_place, published_for_class
 from app.modules.lms.live import FLAG as LIVE_FLAG
-from app.modules.lms.live import ChildLiveClassesOut, section_sessions
+from app.modules.lms.live import ChildLiveClassesOut, LiveJoinOut, record_join, section_sessions
 
 router = APIRouter(tags=["parent: lms"])
 
@@ -86,5 +86,23 @@ async def get_child_live_classes(
         class_name=place.class_name,
         section_id=place.section_id,
         section_name=place.section_name,
-        sessions=await section_sessions(db, place.section_id),
+        sessions=await section_sessions(db, place.section_id, student_id),
     )
+
+
+@router.post(
+    "/children/{student_id}/live-classes/{session_id}/join",
+    operation_id="joinChildLiveClass",
+    dependencies=[Depends(require_flag(LIVE_FLAG))],
+)
+async def join_child_live_class(
+    student_id: MyChild,
+    session_id: UUID,
+    db: CurrentTenantDB,
+    response: Response,
+) -> LiveJoinOut:
+    """A parent taps Join for a linked child: record the tap (join
+    attendance) and return the meeting link. Only the child's own
+    section, only inside the join window; else 404/409, no link."""
+    no_store(response)
+    return await record_join(db, student_id, session_id, via="parent")

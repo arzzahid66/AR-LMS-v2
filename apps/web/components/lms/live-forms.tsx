@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { ActionButton } from "@/components/school/action-button";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
 import { getT } from "@/lib/i18n";
-import { cancelLiveClass, saveLiveClass } from "@/lib/lms/live-actions";
+import { cancelLiveClass, loadLiveRoster, saveLiveClass, type RosterStudent } from "@/lib/lms/live-actions";
 import { liveClassSchema, pktLocalValue, type LiveClass } from "@/lib/lms/live-rules";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +44,9 @@ export function LiveClassForm({
   );
   const id = session ? `live-class-${session.id}` : "live-class-new";
   const office = !session && !slots;
+  const [sectionId, setSectionId] = useState(
+    session?.section_id ?? slots?.[0]?.sectionId ?? sections?.[0]?.id ?? "",
+  );
   return (
     <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       <input type="hidden" name="session_id" value={session?.id ?? ""} />
@@ -65,6 +68,7 @@ export function LiveClassForm({
               const form = event.target.form;
               if (!form) return;
               (form.elements.namedItem("section_id") as HTMLInputElement).value = sectionId ?? "";
+              setSectionId(sectionId ?? "");
               (form.elements.namedItem("subject_id") as HTMLInputElement).value = subjectId ?? "";
             }}
           >
@@ -82,7 +86,12 @@ export function LiveClassForm({
       {office ? (
         <div className="grid gap-3 sm:grid-cols-3">
           <FormField id={`${id}-section`} label={t("live.section")} error={errors.section_id}>
-            <select name="section_id" className={fieldClass} defaultValue={sections?.[0]?.id ?? ""}>
+            <select
+              name="section_id"
+              className={fieldClass}
+              defaultValue={sections?.[0]?.id ?? ""}
+              onChange={(event) => setSectionId(event.target.value)}
+            >
               {(sections ?? []).map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
@@ -153,6 +162,7 @@ export function LiveClassForm({
           />
         </FormField>
       </div>
+      <AudiencePicker id={id} session={session} sectionId={sectionId} error={errors.student_ids} />
       <FormField id={`${id}-notes`} label={t("live.notes")} error={errors.notes}>
         <textarea
           name="notes"
@@ -194,5 +204,169 @@ export function LiveCancel({ session }: { session: LiveClass }) {
       </div>
       <p className="text-xs text-muted-foreground">{t("live.cancelHint")}</p>
     </div>
+  );
+}
+
+/**
+ * Who the class goes to: the whole section, or selected students
+ * (only their parents see it on the parent app). The roster loads
+ * for the section picked above; checkboxes submit as student_ids.
+ */
+function AudiencePicker({
+  id,
+  session,
+  sectionId,
+  error,
+}: {
+  id: string;
+  session?: LiveClass;
+  sectionId: string;
+  error?: string;
+}) {
+  const t = getT();
+  const [audience, setAudience] = useState<"section" | "selected">(
+    session?.audience ?? "section",
+  );
+  const [selected, setSelected] = useState<Set<string>>(
+    () => new Set(session?.recipient_ids ?? []),
+  );
+  const [loaded, setLoaded] = useState<{ section: string; rows: RosterStudent[] } | null>(null);
+  const roster = loaded?.section === sectionId ? loaded.rows : null;
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (audience !== "selected" || !sectionId) return;
+    let live = true;
+    loadLiveRoster(sectionId).then((rows) => {
+      if (live) setLoaded({ section: sectionId, rows });
+    });
+    return () => {
+      live = false;
+    };
+  }, [audience, sectionId]);
+
+  const visible = (roster ?? []).filter((student) => {
+    const q = query.trim().toLowerCase();
+    return (
+      !q ||
+      student.name.toLowerCase().includes(q) ||
+      student.admission_no.toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="text-sm font-medium">{t("live.audience")}</legend>
+      <p className="text-xs text-muted-foreground">{t("live.audienceHint")}</p>
+      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("live.audience")}>
+        {(
+          [
+            ["section", t("live.audienceSection")],
+            ["selected", t("live.audienceSelected")],
+          ] as const
+        ).map(([value, label]) => (
+          <label
+            key={value}
+            className={cn(
+              "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-medium transition",
+              audience === value
+                ? "border-primary bg-primary/10 text-foreground"
+                : "bg-background text-muted-foreground hover:bg-muted",
+            )}
+          >
+            <input
+              type="radio"
+              name="audience"
+              value={value}
+              checked={audience === value}
+              onChange={() => setAudience(value)}
+              className="size-4 accent-primary"
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+      {audience === "selected" ? (
+        <div className="rounded-xl border bg-background p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold">
+              {t("live.pickStudents")} ·{" "}
+              {t("live.selectedCount", { count: String(selected.size) })}
+            </p>
+            <span className="ms-auto flex gap-2">
+              <button
+                type="button"
+                className="min-h-11 rounded-lg border px-3 text-xs font-semibold"
+                onClick={() =>
+                  setSelected(new Set((roster ?? []).map((student) => student.student_id)))
+                }
+              >
+                {t("live.selectAll")}
+              </button>
+              <button
+                type="button"
+                className="min-h-11 rounded-lg border px-3 text-xs font-semibold"
+                onClick={() => setSelected(new Set())}
+              >
+                {t("live.clearSelection")}
+              </button>
+            </span>
+          </div>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("live.searchStudents")}
+            aria-label={t("live.searchStudents")}
+            className={cn(fieldClass, "mt-2")}
+          />
+          {roster === null ? (
+            <p role="status" className="mt-3 text-sm text-muted-foreground">
+              {t("live.loadingStudents")}
+            </p>
+          ) : roster.length === 0 ? (
+            <p role="status" className="mt-3 text-sm text-muted-foreground">
+              {t("live.noStudents")}
+            </p>
+          ) : (
+            <ul className="mt-2 max-h-64 divide-y overflow-y-auto" data-testid="live-roster">
+              {visible.map((student) => (
+                <li key={student.student_id}>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm">
+                    <input
+                      type="checkbox"
+                      name="student_ids"
+                      value={student.student_id}
+                      checked={selected.has(student.student_id)}
+                      onChange={(event) =>
+                        setSelected((prev) => {
+                          const next = new Set(prev);
+                          if (event.target.checked) next.add(student.student_id);
+                          else next.delete(student.student_id);
+                          return next;
+                        })
+                      }
+                      className="size-5 shrink-0 accent-primary"
+                    />
+                    <span dir="auto" className="min-w-0 flex-1 break-words font-medium">
+                      {student.name}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{student.admission_no}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          {error ? (
+            <p role="alert" className="mt-2 text-sm font-medium text-destructive">
+              {error}
+            </p>
+          ) : null}
+          <span id={`${id}-audience`} className="sr-only">
+            {t("live.audience")}
+          </span>
+        </div>
+      ) : null}
+    </fieldset>
   );
 }

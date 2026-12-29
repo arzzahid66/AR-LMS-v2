@@ -14,7 +14,12 @@ export default async function Page({
   return (
     <LiveClassesPage
       base="/teacher/live-classes"
-      query={{ sectionId: one(q.section), subjectId: one(q.subject), status: one(q.status) }}
+      query={{
+        sectionId: one(q.section),
+        subjectId: one(q.subject),
+        status: one(q.status),
+        attendanceId: one(q.attendance),
+      }}
     />
   );
 }

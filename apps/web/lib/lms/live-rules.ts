@@ -43,6 +43,23 @@ export function canEditLiveClass(
   return permissions.includes("lms.write") && session.meeting_url !== null;
 }
 
+/**
+ * May this login see who tapped Join (names)? The office (manage)
+ * and the host teacher — the API gives the host the meeting link and
+ * lists only their sessions, so write + link means "mine". Unlike
+ * editing, this stays open after the class ends: that is when the
+ * teacher checks who came. The API re-checks and 404s anyone else.
+ */
+export function canSeeLiveAttendance(
+  permissions: readonly string[],
+  session: Pick<LiveClass, "meeting_url">,
+): boolean {
+  if (canManageLessons(permissions)) return true;
+  return permissions.includes("lms.write") && session.meeting_url !== null;
+}
+
+export type LiveAttendance = S["LiveAttendanceOut"];
+
 /** The status filter the screen asked for; anything else means all. */
 export function liveStatusParam(value: string | undefined): LiveStatus | undefined {
   return value === "scheduled" || value === "live" || value === "completed" || value === "cancelled"
@@ -105,6 +122,9 @@ export function liveClassSchema(t: Translate) {
       starts_at: z.string().refine((v) => pktIso(v) !== null, t("live.err.window")),
       ends_at: z.string().refine((v) => pktIso(v) !== null, t("live.err.window")),
       notes: z.string().trim().max(2000).default(""),
+      audience: z.enum(["section", "selected"]).default("section"),
+      // Comma-joined student ids from the picker checkboxes.
+      student_ids: z.string().default(""),
     })
     .superRefine((form, ctx) => {
       if (!form.session_id) {
@@ -115,6 +135,9 @@ export function liveClassSchema(t: Translate) {
         if (uuidParam(form.subject_id) !== form.subject_id) {
           ctx.addIssue({ code: "custom", path: ["subject_id"], message: t("live.err.target") });
         }
+      }
+      if (form.audience === "selected" && parseStudentIds(form.student_ids).length === 0) {
+        ctx.addIssue({ code: "custom", path: ["student_ids"], message: t("live.err.students") });
       }
       const starts = pktIso(form.starts_at);
       const ends = pktIso(form.ends_at);
@@ -128,6 +151,13 @@ export function liveClassSchema(t: Translate) {
 }
 export type LiveClassForm = z.infer<ReturnType<typeof liveClassSchema>>;
 
+/** Picker checkbox values -> clean uuid list (junk dropped, deduped). */
+export function parseStudentIds(value: string): string[] {
+  return [...new Set(value.split(",").map((v) => v.trim()))].filter(
+    (v) => uuidParam(v) === v,
+  );
+}
+
 export function liveClassCreateBody(form: LiveClassForm): S["LiveClassIn"] {
   return {
     section_id: form.section_id,
@@ -138,6 +168,8 @@ export function liveClassCreateBody(form: LiveClassForm): S["LiveClassIn"] {
     starts_at: pktIso(form.starts_at) as string,
     ends_at: pktIso(form.ends_at) as string,
     notes: form.notes || null,
+    audience: form.audience,
+    student_ids: form.audience === "selected" ? parseStudentIds(form.student_ids) : [],
   };
 }
 
@@ -148,6 +180,8 @@ export function liveClassUpdateBody(form: LiveClassForm): S["LiveClassFields"] {
     starts_at: pktIso(form.starts_at) as string,
     ends_at: pktIso(form.ends_at) as string,
     notes: form.notes || null,
+    audience: form.audience,
+    student_ids: form.audience === "selected" ? parseStudentIds(form.student_ids) : [],
   };
 }
 
@@ -160,6 +194,7 @@ export function liveClassErrorKey(status: number, detail: string): MessageKey {
   if (status === 409) return "live.err.state";
   if (status === 422 && detail.includes("past")) return "live.err.past";
   if (status === 422 && detail.includes("not taught")) return "live.err.notTaught";
+  if (status === 422 && detail.includes("student")) return "live.err.students";
   if (status === 422 && detail.includes("teacher")) return "live.err.teacher";
   if (status === 422 && detail.includes("https")) return "live.err.link";
   if (status === 422 && detail.includes("end")) return "live.err.window";

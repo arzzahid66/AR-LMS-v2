@@ -16,7 +16,7 @@ from pydantic import BaseModel, model_validator
 
 from app.core.flags import require_flag
 from app.core.parents import MyChild, no_store
-from app.core.rbac import not_found
+from app.core.rbac import not_found, require_parent
 from app.core.tenancy import CurrentTenantDB
 from app.modules.chat import common
 from app.modules.chat.common import (
@@ -34,7 +34,11 @@ from app.modules.chat.groups import PollOut, poll_for
 from app.modules.chat.office import ChatReadOut
 
 router = APIRouter(
-    tags=["parent: chat"], dependencies=[Depends(require_flag(FLAG))], responses=common.RESP
+    tags=["parent: chat"],
+    # require_parent: group routes name no child, so the parent role
+    # itself is the gate (participant checks then decide the rows).
+    dependencies=[Depends(require_flag(FLAG)), Depends(require_parent)],
+    responses=common.RESP,
 )
 
 _SCOPE = Scope(any_scope=True)

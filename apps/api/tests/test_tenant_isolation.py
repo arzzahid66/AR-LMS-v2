@@ -86,6 +86,8 @@ ACADEMICS_TABLES = (
     "qb_paper_questions",
     "lms_lessons",
     "live_class_sessions",
+    "live_class_joins",
+    "live_class_recipients",
     "ai_quiz_drafts",
     "ai_quiz_generations",
     "ai_tutor_settings",
@@ -542,13 +544,28 @@ async def test_academics_tables_are_isolated(
                 c=cls,
                 u=school.user_id,
             )
+            live_session = (
+                await q(
+                    "INSERT INTO live_class_sessions (section_id, subject_id, teacher_id,"
+                    " title, meeting_url, starts_at, ends_at)"
+                    " SELECT :sec, id, :stf, 'Fractions live', 'https://meet.google.com/abc',"
+                    " now() + interval '1 hour', now() + interval '2 hours' FROM subjects"
+                    " RETURNING id",
+                    sec=sec,
+                    stf=staff,
+                )
+            ).scalar_one()
             await q(
-                "INSERT INTO live_class_sessions (section_id, subject_id, teacher_id,"
-                " title, meeting_url, starts_at, ends_at)"
-                " SELECT :sec, id, :stf, 'Fractions live', 'https://meet.google.com/abc',"
-                " now() + interval '1 hour', now() + interval '2 hours' FROM subjects",
-                sec=sec,
-                stf=staff,
+                "INSERT INTO live_class_joins (session_id, student_id,"
+                " first_joined_at, last_joined_at, joined_via)"
+                " VALUES (:s, :stu, now(), now(), 'parent')",
+                s=live_session,
+                stu=st,
+            )
+            await q(
+                "INSERT INTO live_class_recipients (session_id, student_id) VALUES (:s, :stu)",
+                s=live_session,
+                stu=st,
             )
             quiz = (
                 await q(
@@ -607,9 +624,7 @@ async def test_academics_tables_are_isolated(
                 c=cls,
                 u=school.user_id,
             )
-            await q(
-                "INSERT INTO ai_tutor_settings (enabled) VALUES (true)"
-            )
+            await q("INSERT INTO ai_tutor_settings (enabled) VALUES (true)")
             await q(
                 "INSERT INTO ai_tutor_usage (asker_id, asker_kind, student_id,"
                 " class_id, lang, outcome, source_kind, question_hash)"

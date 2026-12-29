@@ -5,8 +5,10 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 // al-noor) at 360px + desktop: flag off = APIs 403, routes 404; pilot
 // on = office schedules a class for the seeded parent's child's
 // section, the parent sees it without a Join button (link hidden
-// before the window), a class starting in 10 minutes shows Join with
-// the meeting link, cancelling shows Cancelled with no join; the
+// before the window), a class starting in 10 minutes shows Join;
+// tapping Join records join attendance (parent sees "Joined at",
+// office "Who joined" roster shows the child), cancelling shows
+// Cancelled with no join; the
 // seeded class teacher schedules her own; accountant no access; flag
 // off hides everything again. Throwaway database only (QA_PSQL, as in
 // 63-lms-lessons-api.spec.ts); QA rows deleted afterwards.
@@ -110,7 +112,7 @@ function setPilot(on: boolean) {
 
 const cleanup = () => {
   sql(
-    `DELETE FROM live_class_sessions;` +
+    `DELETE FROM live_class_joins; DELETE FROM live_class_sessions;` +
       `UPDATE users SET must_change_password=true WHERE username = 'teacher';`,
   );
 };
@@ -267,12 +269,26 @@ test("office schedules, parent join window, cancel", async ({ page }) => {
   });
   const laterRow = page.getByTestId("parent-live-class").filter({ hasText: TITLE });
   await expect(laterRow).toHaveCount(1, { timeout: 30_000 });
-  await expect(laterRow.getByRole("link", { name: "Join class" })).toHaveCount(0);
+  await expect(laterRow.getByRole("button", { name: "Join class" })).toHaveCount(0);
   await expect(laterRow).toContainText("Join button opens 15 minutes before");
   const soonRow = page.getByTestId("parent-live-class").filter({ hasText: SOON_TITLE });
-  await expect(soonRow.getByRole("link", { name: "Join class" })).toHaveAttribute("href", MEET);
+  await expect(soonRow.getByRole("button", { name: "Join class" })).toBeVisible();
+  await expect(soonRow).toContainText("Tapping Join tells the teacher");
   await noSideScroll(page);
   await shot(page, "04-parent-live-classes-360");
+
+  // Tap Join: the tap is recorded, the meeting opens in a new tab
+  // (kept off the real Meet by aborting that host), card shows Joined.
+  await page.context().route("https://meet.google.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<title>Meeting</title>meeting" }),
+  );
+  const popupPromise = page.waitForEvent("popup");
+  await soonRow.getByRole("button", { name: "Join class" }).click();
+  const popup = await popupPromise;
+  await popup.waitForURL(/meet\.google\.com/, { timeout: 30_000 });
+  await popup.close();
+  await expect(soonRow.getByTestId("live-joined")).toContainText("Joined at", { timeout: 30_000 });
+  await shot(page, "08-parent-joined-360");
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/parent/live-classes?child=${childId}`);
@@ -281,6 +297,26 @@ test("office schedules, parent join window, cancel", async ({ page }) => {
   });
   await noSideScroll(page);
   await shot(page, "05-parent-live-classes-desktop");
+  await page.setViewportSize({ width: 360, height: 800 });
+
+  // Office roster: who tapped Join for the soon class (360 + desktop).
+  await signIn(page, "principal");
+  await page.goto("/admin/live-classes");
+  const soonOfficeRow = page.getByTestId("live-class").filter({ hasText: SOON_TITLE });
+  await expect(soonOfficeRow.getByTestId("live-attendance-toggle")).toContainText("Who joined");
+  await soonOfficeRow.getByTestId("live-attendance-toggle").click();
+  const panel = page.getByTestId("live-attendance");
+  await expect(panel).toBeVisible({ timeout: 30_000 });
+  await expect(panel).toContainText("joined");
+  await expect(panel).toContainText("Joined at");
+  await expect(panel).toContainText("tapped Join in the app");
+  await noSideScroll(page);
+  await shot(page, "09-office-attendance-360");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(page.url());
+  await expect(page.getByTestId("live-attendance")).toBeVisible({ timeout: 30_000 });
+  await noSideScroll(page);
+  await shot(page, "10-office-attendance-desktop");
   await page.setViewportSize({ width: 360, height: 800 });
 
   // Cancel the later class from the office: parent sees Cancelled, no join.
@@ -295,7 +331,7 @@ test("office schedules, parent join window, cancel", async ({ page }) => {
   await page.goto(`/parent/live-classes?child=${childId}`);
   const cancelledRow = page.getByTestId("parent-live-class").filter({ hasText: TITLE });
   await expect(cancelledRow).toContainText("Cancelled", { timeout: 30_000 });
-  await expect(cancelledRow.getByRole("link", { name: "Join class" })).toHaveCount(0);
+  await expect(cancelledRow.getByRole("button", { name: "Join class" })).toHaveCount(0);
   await noSideScroll(page);
 });
 

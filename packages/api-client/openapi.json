@@ -1155,6 +1155,66 @@
         "title": "AttemptResultOut",
         "type": "object"
       },
+      "AttendanceStudentOut": {
+        "properties": {
+          "admission_no": {
+            "title": "Admission No",
+            "type": "string"
+          },
+          "first_joined_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Joined At"
+          },
+          "join_count": {
+            "title": "Join Count",
+            "type": "integer"
+          },
+          "joined": {
+            "title": "Joined",
+            "type": "boolean"
+          },
+          "last_joined_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Joined At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "name",
+          "admission_no",
+          "joined",
+          "first_joined_at",
+          "last_joined_at",
+          "join_count"
+        ],
+        "title": "AttendanceStudentOut",
+        "type": "object"
+      },
       "AttendanceToday": {
         "properties": {
           "absent": {
@@ -9137,9 +9197,56 @@
         "title": "LinkedChild",
         "type": "object"
       },
-      "LiveClassFields": {
-        "description": "The editable fields (section/subject/teacher never move).",
+      "LiveAttendanceOut": {
         "properties": {
+          "joined_count": {
+            "title": "Joined Count",
+            "type": "integer"
+          },
+          "roster_count": {
+            "title": "Roster Count",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/AttendanceStudentOut"
+            },
+            "title": "Students",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_id",
+          "roster_count",
+          "joined_count",
+          "students"
+        ],
+        "title": "LiveAttendanceOut",
+        "type": "object"
+      },
+      "LiveClassFields": {
+        "description": "The editable fields (section/subject/teacher never move).\n\naudience/student_ids: who the class goes to. On edit, None means\n\"leave the recipients as they are\" (older clients send neither).",
+        "properties": {
+          "audience": {
+            "anyOf": [
+              {
+                "enum": [
+                  "section",
+                  "selected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
+          },
           "ends_at": {
             "format": "date-time",
             "title": "Ends At",
@@ -9167,6 +9274,21 @@
             "title": "Starts At",
             "type": "string"
           },
+          "student_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Ids"
+          },
           "title": {
             "maxLength": 200,
             "minLength": 1,
@@ -9185,6 +9307,15 @@
       },
       "LiveClassIn": {
         "properties": {
+          "audience": {
+            "default": "section",
+            "enum": [
+              "section",
+              "selected"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
           "ends_at": {
             "format": "date-time",
             "title": "Ends At",
@@ -9216,6 +9347,21 @@
             "format": "date-time",
             "title": "Starts At",
             "type": "string"
+          },
+          "student_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Ids"
           },
           "subject_id": {
             "format": "uuid",
@@ -9254,6 +9400,15 @@
       },
       "LiveClassOut": {
         "properties": {
+          "audience": {
+            "default": "section",
+            "enum": [
+              "section",
+              "selected"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
           "branch_id": {
             "format": "uuid",
             "title": "Branch Id",
@@ -9292,6 +9447,11 @@
             "title": "Joinable",
             "type": "boolean"
           },
+          "joined_count": {
+            "default": 0,
+            "title": "Joined Count",
+            "type": "integer"
+          },
           "meeting_url": {
             "anyOf": [
               {
@@ -9303,6 +9463,23 @@
             ],
             "title": "Meeting Url"
           },
+          "my_first_joined_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My First Joined At"
+          },
+          "my_join_count": {
+            "default": 0,
+            "title": "My Join Count",
+            "type": "integer"
+          },
           "notes": {
             "anyOf": [
               {
@@ -9313,6 +9490,25 @@
               }
             ],
             "title": "Notes"
+          },
+          "recipient_count": {
+            "default": 0,
+            "title": "Recipient Count",
+            "type": "integer"
+          },
+          "recipient_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Recipient Ids",
+            "type": "array"
+          },
+          "roster_count": {
+            "default": 0,
+            "title": "Roster Count",
+            "type": "integer"
           },
           "section_id": {
             "format": "uuid",
@@ -9389,6 +9585,48 @@
           "updated_at"
         ],
         "title": "LiveClassOut",
+        "type": "object"
+      },
+      "LiveJoinOut": {
+        "properties": {
+          "first_joined_at": {
+            "format": "date-time",
+            "title": "First Joined At",
+            "type": "string"
+          },
+          "join_count": {
+            "title": "Join Count",
+            "type": "integer"
+          },
+          "last_joined_at": {
+            "format": "date-time",
+            "title": "Last Joined At",
+            "type": "string"
+          },
+          "meeting_url": {
+            "title": "Meeting Url",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "student_id",
+          "meeting_url",
+          "first_joined_at",
+          "last_joined_at",
+          "join_count"
+        ],
+        "title": "LiveJoinOut",
         "type": "object"
       },
       "LoginRequest": {
@@ -16814,6 +17052,30 @@
           "papers"
         ],
         "title": "RollSlip",
+        "type": "object"
+      },
+      "RosterStudentOut": {
+        "properties": {
+          "admission_no": {
+            "title": "Admission No",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "name",
+          "admission_no"
+        ],
+        "title": "RosterStudentOut",
         "type": "object"
       },
       "RowDecision": {
@@ -37681,6 +37943,94 @@
         ]
       }
     },
+    "/api/v1/lms/live-classes/roster": {
+      "get": {
+        "description": "Students a creator may pick from for one section (the picker).\n\nThe office (manage) in branch scope, or a teacher assigned to the\nsection (class teacher or any subject). Anyone else: 404, so the\nroster of a section you do not teach is never listed.",
+        "operationId": "getLiveClassRoster",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RosterStudentOut"
+                  },
+                  "title": "Response Getliveclassroster",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also outside your scope)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Teacher overlap, or session cannot change now"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Past start, bad window, or subject not taught"
+          }
+        },
+        "summary": "Get Live Class Roster",
+        "tags": [
+          "lms"
+        ]
+      }
+    },
     "/api/v1/lms/live-classes/{session_id}": {
       "get": {
         "operationId": "getLiveClass",
@@ -37851,6 +38201,90 @@
           }
         },
         "summary": "Update Live Class",
+        "tags": [
+          "lms"
+        ]
+      }
+    },
+    "/api/v1/lms/live-classes/{session_id}/attendance": {
+      "get": {
+        "description": "Who tapped Join, for the host teacher and the office only.\n\nRoster = the section's current enrolled active students plus\nanyone who joined (a student who moved section after joining\nstill shows). View-only staff and other teachers get 404: names\nof children who did not join are not a view-only list.",
+        "operationId": "getLiveClassAttendance",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveAttendanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also outside your scope)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Teacher overlap, or session cannot change now"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Past start, bad window, or subject not taught"
+          }
+        },
+        "summary": "Get Live Class Attendance",
         "tags": [
           "lms"
         ]
@@ -38098,6 +38532,90 @@
           }
         },
         "summary": "Get My Live Classes",
+        "tags": [
+          "lms"
+        ]
+      }
+    },
+    "/api/v1/lms/my-live-classes/{session_id}/join": {
+      "post": {
+        "description": "A student login taps Join: record it, return the link.",
+        "operationId": "joinMyLiveClass",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveJoinOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also outside your scope)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Teacher overlap, or session cannot change now"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Past start, bad window, or subject not taught"
+          }
+        },
+        "summary": "Join My Live Class",
         "tags": [
           "lms"
         ]
@@ -42141,6 +42659,90 @@
           }
         },
         "summary": "Get Child Live Classes",
+        "tags": [
+          "parent: lms"
+        ]
+      }
+    },
+    "/api/v1/parent/children/{student_id}/live-classes/{session_id}/join": {
+      "post": {
+        "description": "A parent taps Join for a linked child: record the tap (join\nattendance) and return the meeting link. Only the child's own\nsection, only inside the join window; else 404/409, no link.",
+        "operationId": "joinChildLiveClass",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveJoinOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "School suspended, password change required, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown school (host not registered)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Join Child Live Class",
         "tags": [
           "parent: lms"
         ]

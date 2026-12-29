@@ -1,4 +1,5 @@
-import { LiveCountdown, LiveJoin, LiveStatusPill, LiveWhen } from "@/components/lms/live-bits";
+import { LiveCountdown, LiveStatusPill, LiveWhen } from "@/components/lms/live-bits";
+import { LiveJoinButton } from "@/components/lms/live-join-button";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
 import { LoadProblem, PageHeader } from "@/components/school/bits";
 import { Card, CardDescription } from "@/components/ui/card";
@@ -11,7 +12,8 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
  * Parent live classes: the selected child's section's upcoming and
  * running online classes (plus today's cancellations). The Join
  * button appears only inside the join window — before that the API
- * sends no meeting link at all, so there is nothing to leak.
+ * sends no meeting link at all, so there is nothing to leak. Tapping
+ * Join records the tap for the teacher (join attendance).
  */
 export async function ParentLiveClassesPage({ childId }: { childId: string | undefined }) {
   const t = getT();
@@ -71,7 +73,7 @@ export async function ParentLiveClassesPage({ childId }: { childId: string | und
                 </div>
                 <LiveStatusPill session={session} />
               </div>
-              <LiveJoin session={session} family />
+              <LiveJoinButton childId={child.id} session={session} />
             </li>
           ))}
         </ol>

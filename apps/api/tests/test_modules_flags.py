@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.core.flags import require_flag
 from app.core.modules import Module, mount_modules
 from app.core.parents import FLAG, require_child
+from app.core.rbac import require_parent
 from app.main import app, lifespan
 from app.modules import REGISTRY
 from tests.conftest import TEST_USER_ID, School, set_context
@@ -28,6 +29,8 @@ CORE_ROUTES = {
     "/api/v1/tenant",
     "/api/v1/tenant/branding",
     "/api/v1/tenant/branding/logo",
+    "/api/v1/tenant/branding/background",
+    "/api/v1/tenant/background",
     "/api/v1/tenant/logo",
     "/api/v1/tenant/logo/icon/{size}",
     "/api/v1/permissions",
@@ -101,8 +104,16 @@ def unguarded_parent_routes(target: FastAPI) -> list[str]:
             calls.append(dep.call)
             stack.extend(dep.dependencies)
         flagged = any(getattr(c, "flag_key", None) == FLAG for c in calls)
-        child = "{" in path  # any id in the path belongs to a child
-        if not flagged or (child and require_child not in calls):
+        # A named child needs the guardian-link check; any other id
+        # (e.g. a chat conversation) needs the parent-role gate, with
+        # the handler's own ownership/participant check behind it.
+        if "{student_id}" in path:
+            owned = require_child in calls
+        elif "{" in path:
+            owned = require_parent in calls
+        else:
+            owned = True
+        if not flagged or not owned:
             bad.append(path)
     return bad
 

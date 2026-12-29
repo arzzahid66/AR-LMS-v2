@@ -2587,6 +2587,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lms/live-classes/roster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Live Class Roster
+         * @description Students a creator may pick from for one section (the picker).
+         *
+         *     The office (manage) in branch scope, or a teacher assigned to the
+         *     section (class teacher or any subject). Anyone else: 404, so the
+         *     roster of a section you do not teach is never listed.
+         */
+        get: operations["getLiveClassRoster"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lms/live-classes/{session_id}": {
         parameters: {
             query?: never;
@@ -2607,6 +2631,31 @@ export interface paths {
          *     session is locked; the start cannot move into the past.
          */
         patch: operations["updateLiveClass"];
+        trace?: never;
+    };
+    "/api/v1/lms/live-classes/{session_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Live Class Attendance
+         * @description Who tapped Join, for the host teacher and the office only.
+         *
+         *     Roster = the section's current enrolled active students plus
+         *     anyone who joined (a student who moved section after joining
+         *     still shows). View-only staff and other teachers get 404: names
+         *     of children who did not join are not a view-only list.
+         */
+        get: operations["getLiveClassAttendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/lms/live-classes/{session_id}/cancel": {
@@ -2664,6 +2713,26 @@ export interface paths {
         get: operations["getMyLiveClasses"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lms/my-live-classes/{session_id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join My Live Class
+         * @description A student login taps Join: record it, return the link.
+         */
+        post: operations["joinMyLiveClass"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3468,6 +3537,28 @@ export interface paths {
         get: operations["getChildLiveClasses"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/children/{student_id}/live-classes/{session_id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join Child Live Class
+         * @description A parent taps Join for a linked child: record the tap (join
+         *     attendance) and return the meeting link. Only the child's own
+         *     section, only inside the join window; else 404/409, no link.
+         */
+        post: operations["joinChildLiveClass"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6397,6 +6488,26 @@ export interface components {
             submitted_at: string | null;
             /** Total Marks */
             total_marks: number;
+        };
+        /** AttendanceStudentOut */
+        AttendanceStudentOut: {
+            /** Admission No */
+            admission_no: string;
+            /** First Joined At */
+            first_joined_at: string | null;
+            /** Join Count */
+            join_count: number;
+            /** Joined */
+            joined: boolean;
+            /** Last Joined At */
+            last_joined_at: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
         };
         /** AttendanceToday */
         AttendanceToday: {
@@ -9478,11 +9589,30 @@ export interface components {
              */
             status: "active" | "inactive" | "alumni";
         };
+        /** LiveAttendanceOut */
+        LiveAttendanceOut: {
+            /** Joined Count */
+            joined_count: number;
+            /** Roster Count */
+            roster_count: number;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Students */
+            students: components["schemas"]["AttendanceStudentOut"][];
+        };
         /**
          * LiveClassFields
          * @description The editable fields (section/subject/teacher never move).
+         *
+         *     audience/student_ids: who the class goes to. On edit, None means
+         *     "leave the recipients as they are" (older clients send neither).
          */
         LiveClassFields: {
+            /** Audience */
+            audience?: ("section" | "selected") | null;
             /**
              * Ends At
              * Format: date-time
@@ -9497,11 +9627,19 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+            /** Student Ids */
+            student_ids?: string[] | null;
             /** Title */
             title: string;
         };
         /** LiveClassIn */
         LiveClassIn: {
+            /**
+             * Audience
+             * @default section
+             * @enum {string}
+             */
+            audience: "section" | "selected";
             /**
              * Ends At
              * Format: date-time
@@ -9521,6 +9659,8 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+            /** Student Ids */
+            student_ids?: string[] | null;
             /**
              * Subject Id
              * Format: uuid
@@ -9533,6 +9673,12 @@ export interface components {
         };
         /** LiveClassOut */
         LiveClassOut: {
+            /**
+             * Audience
+             * @default section
+             * @enum {string}
+             */
+            audience: "section" | "selected";
             /**
              * Branch Id
              * Format: uuid
@@ -9567,10 +9713,37 @@ export interface components {
             id: string;
             /** Joinable */
             joinable: boolean;
+            /**
+             * Joined Count
+             * @default 0
+             */
+            joined_count: number;
             /** Meeting Url */
             meeting_url: string | null;
+            /** My First Joined At */
+            my_first_joined_at?: string | null;
+            /**
+             * My Join Count
+             * @default 0
+             */
+            my_join_count: number;
             /** Notes */
             notes: string | null;
+            /**
+             * Recipient Count
+             * @default 0
+             */
+            recipient_count: number;
+            /**
+             * Recipient Ids
+             * @default []
+             */
+            recipient_ids: string[];
+            /**
+             * Roster Count
+             * @default 0
+             */
+            roster_count: number;
             /**
              * Section Id
              * Format: uuid
@@ -9609,6 +9782,33 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** LiveJoinOut */
+        LiveJoinOut: {
+            /**
+             * First Joined At
+             * Format: date-time
+             */
+            first_joined_at: string;
+            /** Join Count */
+            join_count: number;
+            /**
+             * Last Joined At
+             * Format: date-time
+             */
+            last_joined_at: string;
+            /** Meeting Url */
+            meeting_url: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -12459,6 +12659,18 @@ export interface components {
             student_id: string;
             /** Student Name */
             student_name: string;
+        };
+        /** RosterStudentOut */
+        RosterStudentOut: {
+            /** Admission No */
+            admission_no: string;
+            /** Name */
+            name: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
         };
         /**
          * RowDecision
@@ -25505,6 +25717,73 @@ export interface operations {
             };
         };
     };
+    getLiveClassRoster: {
+        parameters: {
+            query: {
+                section_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterStudentOut"][];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also outside your scope) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Teacher overlap, or session cannot change now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Past start, bad window, or subject not taught */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getLiveClass: {
         parameters: {
             query?: never;
@@ -25594,6 +25873,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LiveClassOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also outside your scope) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Teacher overlap, or session cannot change now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Past start, bad window, or subject not taught */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getLiveClassAttendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveAttendanceOut"];
                 };
             };
             /** @description Missing, invalid or other-school access token */
@@ -25793,6 +26139,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChildLiveClassesOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also outside your scope) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Teacher overlap, or session cannot change now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Past start, bad window, or subject not taught */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    joinMyLiveClass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveJoinOut"];
                 };
             };
             /** @description Missing, invalid or other-school access token */
@@ -29012,6 +29425,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChildLiveClassesOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description School suspended, password change required, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown school (host not registered) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    joinChildLiveClass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveJoinOut"];
                 };
             };
             /** @description Missing, invalid or other-school access token */
