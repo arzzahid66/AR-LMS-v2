@@ -38,7 +38,7 @@ export default async function HomePage() {
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-14 items-center gap-3 bg-primary bg-[image:var(--primary-gradient)] px-4 text-primary-foreground">
         <SchoolLogo name={branding.short_name} logoUrl={branding.logo_url} size={32} />
-        <p title={tenant.name} className="line-clamp-2 min-w-0 flex-1 break-words text-base font-semibold leading-tight">{tenant.name}</p>
+        <p className="min-w-0 flex-1 truncate text-base font-semibold">{tenant.name}</p>
         <SignOutForm action={logout} owner={await sessionOwner(me.id)}>
           <Button type="submit" variant="ghost" className="px-3 text-primary-foreground hover:bg-white/15">
             {t("shell.signOut")}
