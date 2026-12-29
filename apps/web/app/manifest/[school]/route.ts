@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sch
     display: "standalone",
     lang: "en",
     dir: "ltr",
-    background_color: branding.background_color,
+    background_color: "#f7f8fa",
     theme_color: branding.primary_color,
     icons: [
       ...(branding.logo_url ? [{ src: branding.logo_url, sizes: "any", type: branding.logo_content_type ?? "image/svg+xml", purpose: "any" }] : []),

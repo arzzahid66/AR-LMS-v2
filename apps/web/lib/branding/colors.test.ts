@@ -39,10 +39,25 @@ describe("brand colours", () => {
     expect(vars["--gradient"]).toBe("#3B82F6");
     expect(vars["--primary-gradient"]).toContain("#1E40AF");
     expect(vars["--primary-gradient"]).toContain("#3B82F6");
-    expect(vars["--background"]).toBe("#EFF6FF");
+    expect(vars["--background"]).toBe("#ffffff");
+    expect(vars["--page-background"]).toBe("#f7f8fa");
+    expect(vars["--card"]).toBe("#ffffff");
+    expect(vars["--muted"]).toBe("#eef1f5");
+    expect(vars["--border"]).toBe("#d9dee7");
     expect(vars["--success-color"]).toBe("#10B981");
     expect(vars["--success"]).toContain("#10B981");
     expect(vars["--warning-color"]).toBe("#F59E0B");
     expect(vars["--warning"]).toContain("#F59E0B");
+  });
+});
+
+describe("neutral page background", () => {
+  it("saturated tenant background never washes the page", () => {
+    const vars = themeVars({ ...DEFAULT_COLORS, primary_color: "#16a34a", gradient_color: "#65a30d", background_color: "#a3e635" }) as Record<string, string>;
+    expect(vars["--background"]).toBe("#ffffff");
+    expect(vars["--page-background"]).toBe("#f7f8fa");
+    expect(vars["--muted"]).not.toContain("#a3e635");
+    expect(vars["--border"]).not.toContain("#a3e635");
+    expect(vars["--primary"]).toBe("#16a34a");
   });
 });

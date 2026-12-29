@@ -16,6 +16,10 @@ export const DEFAULT_COLORS: BrandColors = {
   warning_color: "#F59E0B",
 };
 export const DEFAULT_PRIMARY_FOREGROUND = "#ffffff";
+/** Page surfaces stay neutral for every school; tenant colours are accents only. */
+export const NEUTRAL_PAGE_BACKGROUND = "#f7f8fa";
+export const NEUTRAL_MUTED = "#eef1f5";
+export const NEUTRAL_BORDER = "#d9dee7";
 
 export const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 export const isHexColor = (value: unknown): value is string => typeof value === "string" && HEX_COLOR_RE.test(value);
@@ -66,16 +70,17 @@ export function themeVars(colors: BrandColors, primaryForeground: string = DEFAU
     "--gradient": c.gradient_color,
     "--gradient-color": c.gradient_color,
     "--primary-gradient": `linear-gradient(135deg, ${c.primary_color}, ${c.gradient_color})`,
-    "--background": c.background_color,
+    "--background": "#ffffff",
+    "--page-background": NEUTRAL_PAGE_BACKGROUND,
+    "--card": "#ffffff",
     "--success": mix(c.success_color, 18, "#ffffff"),
     "--success-color": c.success_color,
     "--success-foreground": mix(c.success_color, 45, "#000000"),
     "--warning": mix(c.warning_color, 22, "#ffffff"),
     "--warning-color": c.warning_color,
     "--warning-foreground": mix(c.warning_color, 45, "#000000"),
-    "--muted": mix(c.background_color, 48, "#ffffff"),
-    // 24% (was 14): card edges stay crisp against the tinted page background.
-    "--border": mix(c.primary_color, 24, c.background_color),
+    "--muted": NEUTRAL_MUTED,
+    "--border": NEUTRAL_BORDER,
     "--ring": c.gradient_color,
   } as CSSProperties;
 }

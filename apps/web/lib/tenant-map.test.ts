@@ -36,6 +36,7 @@ describe("fromPublicTenant", () => {
       warning_color: "#F59E0B",
       primary_foreground_color: "#ffffff",
       show_powered_by: true,
+      default_locale: "en",
     });
     expect(shell.modules).toEqual([
       { module_key: "students", enabled: true },

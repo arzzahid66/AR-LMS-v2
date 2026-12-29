@@ -27,7 +27,7 @@ export default async function OfflinePage() {
   const school = await schoolFor();
   const primary = school?.branding.primary_color ?? "#1E40AF";
   const gradient = school?.branding.gradient_color ?? "#3B82F6";
-  const background = school?.branding.background_color ?? "#EFF6FF";
+  const background = "#f7f8fa"; // neutral page; tenant colour stays an accent
   const onPrimary = school?.branding.primary_foreground_color ?? "#ffffff";
   const slug = school?.tenant.slug;
 
@@ -37,7 +37,7 @@ export default async function OfflinePage() {
     alignItems: "center",
     justifyContent: "center",
     padding: "1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom))",
-    background: `linear-gradient(160deg, ${gradient}33, ${background} 55%)`,
+    background: `linear-gradient(90deg, ${primary}, ${gradient}) top / 100% 3px no-repeat, ${background}`,
     fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
     color: "#171717",
     boxSizing: "border-box",

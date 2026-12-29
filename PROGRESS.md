@@ -6,6 +6,10 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-29: Neutral page background (owner YES; `fix/neutral-page-background`)
+- Tenant `background_color` no longer washes the whole portal: page `#f7f8fa`, cards/surfaces white, muted/border neutral for every school; brand colour stays on buttons, active nav/tabs, avatar/badges and a thin 3px top accent strip. Branding preview, PWA manifest and offline page use the same neutral page + accent; contrast warning now checks primary against the neutral page
+- Verified: web unit 649 passed + 1 pre-existing stale `default_locale` expectation fixed (650 total), colors tests incl. saturated lime regression, tsc/eslint clean, next build clean, screenshots desktop 1440 + mobile 360 in `~/workspace/AR-LMS-v2-screenshots/neutral-bg/` visually checked, 0px overflow, computed body background rgb(247,248,250)
+- Next: merge `develop`, snapshot-push GitHub AR-LMS-v2, live verify, owner retest on test school; source AR-LMS/`main` untouched
 ### 2026-12-29: Messages redesign — office-started groups (`feature/messages-groups`)
 - Office/admin starts conversations anytime (office hours never block/quiet the office): New conversation search by parent/child/class, individual parent, whole-class parents broadcast, teachers section/group, custom groups with add/remove members; parent/teacher reply live (4s polling refresh + poll/unread APIs), unread/seen (seen-by count), moderation/reports/block preserved, safety line shown
 - Migration **0056** (revises 0054 live classes, merged first; originally drafted as 0055 on 0053 and renumbered on merge): groups on chat_conversations + new chat_participants (RLS forced/composite/audit, leak-test included), messages/reads/reports/push reused; module `chat` + flag `teacher_parent_chat` unchanged, still OFF

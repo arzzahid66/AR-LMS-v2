@@ -15,7 +15,7 @@ export function GET() {
     display: "standalone",
     lang: "en",
     dir: "ltr",
-    background_color: "#EFF6FF",
+    background_color: "#f7f8fa",
     theme_color: DEFAULT_PRIMARY,
     icons: [
       { src: "/manifest/icon/192", sizes: "192x192", type: "image/png", purpose: "any" },
