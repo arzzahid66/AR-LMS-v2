@@ -65,15 +65,15 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
   if (role === "parent" || bottomNav) {
     return (
       <div className="flex min-h-dvh flex-col" style={school ? undefined : NEUTRAL_THEME}>
-        <header className="flex h-14 items-center gap-3 bg-primary bg-[image:var(--primary-gradient)] px-4 text-primary-foreground shadow-[0_10px_24px_-14px_var(--primary)] print:hidden">
+        <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 bg-primary bg-[image:var(--primary-gradient)] px-3 pt-[env(safe-area-inset-top)] text-primary-foreground shadow-[0_10px_24px_-14px_var(--primary)] sm:gap-3 sm:px-4 print:hidden">
           {school ? <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={32} /> : null}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-semibold leading-tight">{title}</p>
-            <p className="truncate text-xs opacity-90">{userLabel}</p>
+            <p className="truncate text-[15px] font-semibold leading-tight sm:text-base">{title}</p>
+            <p className="hidden truncate text-xs opacity-90 sm:block">{userLabel}</p>
           </div>
           <LanguageSwitcher locale={locale} className="border-white/25 bg-white/10 shadow-none" />
           <SignOutForm action={signOutAction ?? signOut} owner={owner}>
-            <Button type="submit" variant="ghost" className="px-3 text-primary-foreground hover:bg-white/15">
+            <Button type="submit" variant="ghost" className="whitespace-nowrap px-2 text-primary-foreground hover:bg-white/15 sm:px-3">
               {t("shell.signOut")}
             </Button>
           </SignOutForm>
@@ -87,7 +87,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
 
         <div className="flex flex-1">
           {items.length > 0 ? (
-            <aside className="hidden w-60 shrink-0 border-e p-3 md:block print:hidden">
+            <aside className="hidden w-52 shrink-0 border-e p-3 md:block lg:w-64 print:hidden">
               <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} vertical />
             </aside>
           ) : null}
@@ -100,7 +100,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
                 "pb-[calc(4rem+env(safe-area-inset-bottom))] [--fss-bottom-nav:4rem] md:pb-0 md:[--fss-bottom-nav:0px] print:pb-0",
             )}
           >
-            <main className="flex-1 p-4 md:p-6">{children}</main>
+            <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-5 md:p-6 lg:p-8">{children}</main>
             {school?.branding.show_powered_by ? <PoweredBy /> : null}
           </div>
         </div>
@@ -170,6 +170,9 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
           notifications: t("shell.notifications"),
           unread: t("shell.unreadCount", { count: "{count}" }),
           breadcrumb: t("shell.breadcrumb"),
+          home: t("nav.home"),
+          more: t("nav.more"),
+          quickMenu: t("nav.quickMenu"),
         }}
         brand={
           <>

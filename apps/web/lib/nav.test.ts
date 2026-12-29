@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activeGroupKey,
+  bottomNavItems,
   breadcrumbsFor,
   groupForHref,
   groupMenuItems,
@@ -337,5 +338,55 @@ describe("platform Settings → Domains nav", () => {
       { label: "Domains" },
     ]);
     expect(activeGroupKey(groups, "/platform/settings/domains")).toBe("settings");
+  });
+});
+
+describe("phone bottom bar picks", () => {
+  const menu = (hrefs: string[]) =>
+    groupMenuItems(
+      hrefs.map((href) => ({ href, label: href.split("/").filter(Boolean)[1] ?? "Dashboard" })),
+      (key) => key,
+    );
+
+  it("office: Home, Students, Attendance, Fees (never Online payments too)", () => {
+    const groups = menu([
+      "/admin",
+      "/admin/students",
+      "/admin/attendance",
+      "/admin/fees",
+      "/admin/fees/online",
+      "/admin/settings",
+    ]);
+    const picks = bottomNavItems(groups, "Home");
+    expect(picks.map((i) => i.href)).toEqual(["/admin", "/admin/students", "/admin/attendance", "/admin/fees"]);
+    expect(picks[0].shortLabel).toBe("Home");
+  });
+
+  it("teacher without students/fees gets their daily jobs", () => {
+    const groups = menu(["/teacher", "/teacher/attendance", "/teacher/my-diary", "/teacher/my-timetable", "/teacher/my-exams"]);
+    expect(bottomNavItems(groups, "Home").map((i) => i.href)).toEqual([
+      "/teacher",
+      "/teacher/attendance",
+      "/teacher/my-diary",
+      "/teacher/my-timetable",
+    ]);
+  });
+
+  it("small menus fill from what is allowed and never invent items", () => {
+    const groups = menu(["/admin", "/admin/fees"]);
+    expect(bottomNavItems(groups, "Home").map((i) => i.href)).toEqual(["/admin", "/admin/fees"]);
+    expect(bottomNavItems([], "Home")).toEqual([]);
+  });
+
+  it("disabled items are never picked", () => {
+    const groups = groupMenuItems(
+      [
+        { href: "/admin", label: "Dashboard" },
+        { href: "/admin/students", label: "Students", disabled: true },
+        { href: "/admin/attendance", label: "Attendance" },
+      ],
+      (key) => key,
+    );
+    expect(bottomNavItems(groups, "Home").map((i) => i.href)).toEqual(["/admin", "/admin/attendance"]);
   });
 });

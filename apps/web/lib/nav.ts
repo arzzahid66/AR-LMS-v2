@@ -221,6 +221,65 @@ export function activeGroupKey(groups: readonly ShellMenuGroup[], pathname: stri
   return null;
 }
 
+/**
+ * Phone bottom bar (staff + platform shells): the four everyday destinations
+ * for this user's already-allowed menu, in thumb order. Home first, then the
+ * daily jobs (students, attendance, fees for the office; classes, diary,
+ * timetable for a teacher); the shell adds a fifth "More" tab that opens the
+ * full drawer, so nothing allowed becomes unreachable. Picking only ever
+ * chooses among items the permission/flag gating already passed.
+ */
+const BOTTOM_NAV_PRIORITY = [
+  "students",
+  "attendance",
+  "fees",
+  "my-classes",
+  "diary",
+  "my-diary",
+  "timetable",
+  "my-timetable",
+  "exams",
+  "my-exams",
+  "chat",
+  "my-chat",
+  "announcements",
+  "my-announcements",
+  "staff",
+  "academics",
+  "schools",
+  "feature-flags",
+  "plans",
+] as const;
+
+export function bottomNavItems(groups: readonly ShellMenuGroup[], homeLabel: string): ShellMenuItem[] {
+  const items = groups.flatMap((group) => group.items).filter((item) => !item.disabled);
+  const segment = (item: ShellMenuItem) => item.href.split("?")[0].split("/").filter(Boolean)[1];
+  const picks: ShellMenuItem[] = [];
+  const pickedSegments = new Set<string>();
+  const take = (item: ShellMenuItem | undefined) => {
+    if (!item || picks.length >= 4 || picks.some((p) => p.href === item.href)) return;
+    const seg = segment(item);
+    // One tab per section: Fees wins over Online payments, never both.
+    if (seg && pickedSegments.has(seg)) return;
+    if (seg) pickedSegments.add(seg);
+    picks.push(item);
+  };
+  // Area home ("/admin", "/teacher", "/platform") reads as "Home" in the bar
+  // even when the sidebar calls it Dashboard.
+  const home = items.find((item) => item.href.split("?")[0].split("/").filter(Boolean).length === 1);
+  if (home) picks.push({ ...home, shortLabel: homeLabel });
+  for (const seg of BOTTOM_NAV_PRIORITY) {
+    // Shortest href in the section is the section home ("/admin/fees" over
+    // "/admin/fees/online", "/admin/attendance" over its sub-pages).
+    const candidates = items
+      .filter((item) => segment(item) === seg && !item.href.includes("?"))
+      .sort((a, b) => a.href.length - b.href.length);
+    take(candidates[0]);
+  }
+  for (const item of items) take(item);
+  return picks;
+}
+
 type NavEntry = { section: string | null; labelKey: MessageKey; module?: ModuleKey; flag?: string; apiOnly?: true };
 
 // section null = the area's home page. `module`/`flag` = hidden unless that module/flag is on for the school.

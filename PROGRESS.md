@@ -6,6 +6,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-29: Responsive platform polish (`feature/responsive-platform-polish`, NOT pushed)
+- One shell per device class, same tenant branding/design system: phone (<768) native bottom tab bar for admin/teacher/accountant/platform (Home/Students/Attendance/Fees/More, teacher gets own daily jobs; picks only from the already-allowed menu, `lib/nav.ts` `bottomNavItems`) + grouped drawer behind More, compact 2-row topbar (school name no longer squeezed by search/language), safe-area insets; tablet (768-1023) icon-rail sidebar so content keeps width (students table fits whole), 2-col dashboard cards; desktop (1024+) full sidebar 264/280px, spacious max-w 1600/1680 content, dashboard KPIs auto-fit (5 across at 1440, no orphan)
+- Shared CSS layer (`globals.css`): no sideways page scroll (overflow-x clip, sticky-safe), 44px coarse-pointer targets, 16px phone fields (no iOS zoom), table scroll edge shadows (RTL mirrored), drawer slide-in (RTL mirrored, reduced-motion safe); language switcher 44px + compact EN/Roman/اردو labels below lg (full names kept for AT); parent header no longer clips Sign out at 360, sticky + safe-area; `nav.more` added EN/Roman/Urdu, RTL verified
+- Verified: web unit 83 files/636 passed (4 new bottom-nav picks), tsc + eslint (1 pre-existing warning) + next build clean; mock audit 11 screens x 360/768/1440 = 0px overflow, 0 sub-44px targets; screenshots before/after in `~/workspace/AR-LMS-v2-screenshots/responsive-platform/`; new e2e `responsive.spec.ts`
+- Next: coordinator push approval -> owner checks phone bottom bar + tablet rail on test school; no API/migration/flag change, PWA install/architecture untouched
+
 ### 2026-12-29: Phase 3 Urdu UI foundation READY FOR OWNER (local copy, NOT pushed)
 - Opt-in per device, English default: English | اردو toggle on login, school-code entry and topbar (parent header too); choice saved in `fss_locale` cookie + localStorage mirror, `<html lang/dir>` switches server-side, Super Admin console stays English/LTR; no flag/API/migration, coordinator batches push
 - `messages/ur.ts` 421/3,965 keys (10.6%): shell/nav 83/83, auth/login, school code, install banner, dashboard 44/44, attendance (P/A/L letters stay Latin), students, fees/collect/challans, teacher/parent home, common actions; untranslated keys fall back to English; Nastaleeq system-font stack + taller leading, Latin digits for money/dates

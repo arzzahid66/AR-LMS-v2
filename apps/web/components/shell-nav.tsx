@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   activeGroupKey,
+  bottomNavItems,
   breadcrumbsFor,
   navItemActive,
   searchMenuItems,
@@ -27,6 +28,9 @@ export type ShellStrings = {
   notifications: string;
   unread: string; // template with {count}
   breadcrumb: string;
+  home: string; // phone bottom bar first tab
+  more: string; // phone bottom bar drawer tab
+  quickMenu: string; // phone bottom bar landmark (distinct from the main menu)
 };
 
 // Inline stroke icons (no icon library in this app), keyed by group, then by route segment.
@@ -189,6 +193,20 @@ const PATHS: Record<string, ReactNode> = {
     <>
       <rect x="2.5" y="6" width="19" height="13" rx="2" />
       <path d="M16.5 12.5h.01M2.5 10h19" />
+    </>
+  ),
+  home: (
+    <>
+      <path d="M3.5 10.5 12 3.5l8.5 7" />
+      <path d="M5.5 9.5V20a.5.5 0 0 0 .5.5h12a.5.5 0 0 0 .5-.5V9.5" />
+      <path d="M9.5 20.5v-6h5v6" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none" />
     </>
   ),
 };
@@ -419,7 +437,7 @@ function MenuSearch({ groups, strings }: { groups: ShellMenuGroup[]; strings: Sh
     router.push(href);
   };
   return (
-    <div className="relative order-10 w-full min-w-0 sm:order-none sm:w-auto sm:mx-auto sm:max-w-xl sm:flex-1">
+    <div className="relative order-10 min-w-0 flex-1 basis-40 md:order-none md:mx-auto md:max-w-xl md:basis-0">
       <label htmlFor="shell-menu-search" className="sr-only">
         {strings.searchLabel}
       </label>
@@ -504,10 +522,13 @@ function MenuSearch({ groups, strings }: { groups: ShellMenuGroup[]; strings: Sh
 }
 
 /**
- * Professional portal chrome: left grouped sidebar (collapsible on desktop,
- * drawer on phones), top bar with school, menu search, notifications and the
- * signed-in user, breadcrumbs under it. Parent PWA keeps its bottom bar and
- * never renders this (see AppShell).
+ * Professional portal chrome, one shell per device class:
+ * - phone (<768): compact top bar, native bottom tab bar (Home + daily jobs
+ *   + More) and the grouped drawer behind More / the menu button;
+ * - tablet (768-1023): icon-rail sidebar so content keeps the width;
+ * - desktop (1024+): full grouped sidebar (collapsible to the rail), top bar
+ *   with menu search, notifications and the signed-in user, breadcrumbs.
+ * Parent PWA keeps its own bottom bar and never renders this (see AppShell).
  */
 export function ShellChrome({
   groups,
@@ -580,44 +601,75 @@ export function ShellChrome({
       return next;
     });
   const crumbs = breadcrumbsFor(groups, pathname);
+  const bottomItems = bottomNavItems(groups, strings.home);
+  const bottomActive = bottomItems.some((item) => navItemActive(item.href, pathname));
 
-  const sidebarBody = (rail: boolean, onNavigate?: () => void, inDrawer = false) => (
+  // "responsive" = the fixed sidebar: icon rail on tablet, full grouped nav
+  // on desktop (rail again when the user collapses it). Both navs render and
+  // CSS picks one; display:none keeps the hidden one out of the a11y tree.
+  const sidebarBody = (mode: "responsive" | "drawer", onNavigate?: () => void) => (
     <>
       <div
         className={cn(
           "flex items-center gap-3 border-b bg-[linear-gradient(135deg,color-mix(in_srgb,var(--gradient)_20%,var(--card)),color-mix(in_srgb,var(--primary)_8%,var(--card))_70%)] px-4 py-4 shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--primary)_18%,transparent)]",
-          rail && "justify-center px-2 [&_.shell-brand-text]:hidden",
-          inDrawer && "pe-14",
+          mode === "responsive" &&
+            cn("justify-center px-2 [&_.shell-brand-text]:hidden", !collapsed && "lg:justify-start lg:px-4 lg:[&_.shell-brand-text]:block"),
+          mode === "drawer" && "pe-14",
         )}
       >
         {brand}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <GroupedNav
-          groups={groups}
-          label={strings.menu}
-          collapsed={rail}
-          openGroups={openGroups}
-          onToggleGroup={toggleGroup}
-          onNavigate={onNavigate}
-          keepParam={keepParam}
-          kept={kept}
-        />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+        {mode === "drawer" ? (
+          <GroupedNav
+            groups={groups}
+            label={strings.menu}
+            openGroups={openGroups}
+            onToggleGroup={toggleGroup}
+            onNavigate={onNavigate}
+            keepParam={keepParam}
+            kept={kept}
+          />
+        ) : (
+          <>
+            <div className={collapsed ? undefined : "lg:hidden"}>
+              <GroupedNav
+                groups={groups}
+                label={strings.menu}
+                collapsed
+                openGroups={openGroups}
+                onToggleGroup={toggleGroup}
+                keepParam={keepParam}
+                kept={kept}
+              />
+            </div>
+            <div className={collapsed ? "hidden" : "hidden lg:block"}>
+              <GroupedNav
+                groups={groups}
+                label={strings.menu}
+                openGroups={openGroups}
+                onToggleGroup={toggleGroup}
+                keepParam={keepParam}
+                kept={kept}
+              />
+            </div>
+          </>
+        )}
       </div>
     </>
   );
 
   return (
-    <div className="flex min-h-dvh">
-      {/* Desktop sidebar */}
+    <div className="flex min-h-dvh [--fss-bottom-nav:4.5rem] md:[--fss-bottom-nav:0px] print:[--fss-bottom-nav:0px]">
+      {/* Tablet rail / desktop sidebar */}
       <aside
         data-testid="shell-sidebar"
         className={cn(
-          "sticky top-0 hidden h-dvh shrink-0 flex-col border-e bg-card shadow-[8px_0_28px_-18px_color-mix(in_srgb,var(--primary)_45%,transparent)] motion-safe:transition-[width] md:flex print:hidden",
-          collapsed ? "w-[76px]" : "w-[264px]",
+          "sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col border-e bg-card shadow-[8px_0_28px_-18px_color-mix(in_srgb,var(--primary)_45%,transparent)] motion-safe:transition-[width] md:flex print:hidden",
+          !collapsed && "lg:w-[264px] xl:w-[280px]",
         )}
       >
-        {sidebarBody(collapsed)}
+        {sidebarBody("responsive")}
       </aside>
 
       {/* Mobile drawer */}
@@ -634,7 +686,7 @@ export function ShellChrome({
             role="dialog"
             aria-modal="true"
             aria-label={strings.menu}
-            className="absolute inset-y-0 start-0 flex w-[284px] max-w-[86vw] flex-col bg-card shadow-[var(--shadow-pop)]"
+            className="shell-drawer-panel absolute inset-y-0 start-0 flex w-[320px] max-w-[88vw] flex-col bg-card pt-[env(safe-area-inset-top)] shadow-[var(--shadow-pop)]"
           >
             <button
               ref={closeButtonRef}
@@ -650,14 +702,15 @@ export function ShellChrome({
                 <path d="m6 6 12 12M18 6 6 18" />
               </svg>
             </button>
-            {sidebarBody(false, () => setDrawer(false), true)}
+            {sidebarBody("drawer", () => setDrawer(false))}
           </aside>
         </div>
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b bg-card/90 shadow-[0_10px_28px_-22px_color-mix(in_srgb,var(--primary)_55%,transparent)] backdrop-blur-md print:hidden">
-          <div className="flex min-h-16 flex-wrap items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 md:px-6">
+        {/* Phone: the bar scrolls away (bottom tabs stay); tablet/desktop it sticks. */}
+        <header className="relative z-30 border-b bg-card/90 pt-[env(safe-area-inset-top)] shadow-[0_10px_28px_-22px_color-mix(in_srgb,var(--primary)_55%,transparent)] backdrop-blur-md md:sticky md:top-0 print:hidden">
+          <div className="flex min-h-14 flex-wrap items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 md:min-h-16 md:px-5 lg:px-6">
             <button
               ref={menuButtonRef}
               type="button"
@@ -675,19 +728,24 @@ export function ShellChrome({
               aria-label={collapsed ? strings.expandSidebar : strings.collapseSidebar}
               aria-expanded={!collapsed}
               onClick={() => setCollapsed((c) => !c)}
-              className={cn("hidden size-11 shrink-0 items-center justify-center cursor-pointer rounded-lg transition-colors duration-150 hover:bg-muted md:flex", focusRing)}
+              className={cn("hidden size-11 shrink-0 items-center justify-center cursor-pointer rounded-lg transition-colors duration-150 hover:bg-muted lg:flex", focusRing)}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
                 <path d="M9.5 4.5v15" />
               </svg>
             </button>
-            <div className="min-w-0 flex-1 md:hidden">
+            {/* School name lives in the sidebar on desktop; phone, tablet rail
+                and the collapsed rail carry it here instead. */}
+            <div className={cn("min-w-0 flex-1 md:max-w-44 md:flex-none lg:max-w-56", !collapsed && "lg:hidden")}>
               <p className="truncate text-[15px] font-bold leading-tight tracking-tight">{title}</p>
-              <p className="truncate text-xs text-muted-foreground xl:hidden">{userLabel}</p>
+              <p className="hidden truncate text-xs text-muted-foreground sm:block lg:hidden">{userLabel}</p>
             </div>
+            {/* Phone row break: search + language sit on their own row under
+                menu/title/profile instead of squeezing the school name. */}
+            <div aria-hidden="true" className="order-9 h-0 w-full md:hidden" />
             <MenuSearch groups={groups} strings={strings} />
-            {languageSwitcher}
+            {languageSwitcher ? <div className="order-11 shrink-0 md:order-none">{languageSwitcher}</div> : null}
             {notifications ? (
               <Link
                 href={notifications.href}
@@ -720,7 +778,7 @@ export function ShellChrome({
               {profileOpen ? (
                 <>
                   <button type="button" aria-hidden="true" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setProfileOpen(false)} />
-                  <div role="menu" className="absolute end-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border bg-card shadow-xl">
+                  <div role="menu" className="absolute end-0 z-50 mt-2 w-64 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border bg-card shadow-xl">
                     <div className="flex items-center gap-3 border-b bg-muted/40 px-4 py-3.5">
                       <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary bg-[image:var(--primary-gradient)] font-bold text-primary-foreground">{userInitials}</span>
                       <div className="min-w-0"><p className="truncate font-semibold">{userLabel}</p><p className="truncate text-xs text-muted-foreground">{title}</p></div>
@@ -734,8 +792,8 @@ export function ShellChrome({
         </header>
 
         {crumbs.length > 1 ? (
-          <nav aria-label={strings.breadcrumb} className="-mb-2 px-4 md:px-6 print:hidden">
-            <ol className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+          <nav aria-label={strings.breadcrumb} className="-mb-2 px-4 pt-2 sm:px-5 md:pt-3 lg:px-8 xl:px-10 print:hidden">
+            <ol className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-1.5 text-sm text-muted-foreground 2xl:max-w-[1680px]">
               {crumbs.map((crumb, i) => (
                 <li key={`${crumb.label}-${i}`} className="flex items-center gap-1.5">
                   {i > 0 ? <span aria-hidden="true">/</span> : null}
@@ -754,8 +812,82 @@ export function ShellChrome({
           </nav>
         ) : null}
 
-        <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6 xl:px-8">{children}</main>
+        {/* Bottom padding clears the phone tab bar + home indicator. */}
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-5 md:p-6 lg:px-8 lg:py-7 xl:px-10 2xl:max-w-[1680px] print:p-0">
+          {children}
+        </main>
       </div>
+
+      {/* Phone bottom tab bar: Home + daily jobs + More (the full drawer). */}
+      {bottomItems.length > 0 ? (
+        <nav
+          aria-label={strings.quickMenu}
+          data-testid="shell-bottom-nav"
+          className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-12px_color-mix(in_srgb,var(--primary)_45%,transparent)] backdrop-blur-md md:hidden print:hidden"
+        >
+          <ul
+            className="mx-auto grid max-w-md"
+            style={{ gridTemplateColumns: `repeat(${bottomItems.length + 1}, minmax(0, 1fr))` }}
+          >
+            {bottomItems.map((item) => {
+              const active = navItemActive(item.href, pathname);
+              const isHome = item.href.split("?")[0].split("/").filter(Boolean).length === 1;
+              return (
+                <li key={item.href} className="min-w-0">
+                  <Link
+                    href={navHref(item.href, keepParam, kept)}
+                    aria-label={item.label}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[11px] font-medium leading-tight outline-none transition-colors focus-visible:bg-muted",
+                      active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "relative flex items-center justify-center rounded-full px-3.5 py-0.5 transition-colors",
+                        active ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_6px_14px_-6px_var(--primary)]" : "bg-transparent",
+                      )}
+                    >
+                      <Icon name={isHome ? "home" : segmentOf(item.href)} className="size-6" />
+                      {item.badge ? (
+                        <span className="absolute -end-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-danger-foreground ring-2 ring-card">
+                          {item.badge > 99 ? "99+" : item.badge}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className={cn("max-w-full truncate", (item.shortLabel ?? item.label).length > 10 && "text-[10px]")}>
+                      {item.shortLabel ?? item.label}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+            <li className="min-w-0">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={drawer}
+                onClick={() => setDrawer(true)}
+                className={cn(
+                  "flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[11px] font-medium leading-tight outline-none transition-colors focus-visible:bg-muted",
+                  !bottomActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex items-center justify-center rounded-full px-3.5 py-0.5 transition-colors",
+                    !bottomActive ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_6px_14px_-6px_var(--primary)]" : "bg-transparent",
+                  )}
+                >
+                  <Icon name="more" className="size-6" />
+                </span>
+                <span className="max-w-full truncate">{strings.more}</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      ) : null}
     </div>
   );
 }

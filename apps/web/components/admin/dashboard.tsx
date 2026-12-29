@@ -102,7 +102,8 @@ export function AdminDashboard() {
     <div className="flex flex-col gap-4">
       <h1 className="text-[22px] font-bold leading-tight tracking-tight">{t("nav.dashboard")}</h1>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* 2-up phone (last card full width, no orphan), 3-up tablet, 5-up desktop. */}
+      <div className="grid grid-cols-2 gap-3 md:[grid-template-columns:repeat(auto-fit,minmax(200px,1fr))] [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
         {showStudents ? <Kpi icon="students" label={t("dash.students")} value={formatCount(activeStudents)} hint={t("dash.active")} /> : null}
         {showAttendance ? (
           <Kpi

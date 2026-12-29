@@ -133,6 +133,8 @@ export const ur: Partial<Record<MessageKey, string>> = {
   "shell.platformConsole": "پلیٹ فارم کنسول",
   "nav.menu": "مرکزی مینیو",
   "nav.home": "ہوم",
+  "nav.more": "مزید",
+  "nav.quickMenu": "فوری مینیو",
   "nav.dashboard": "ڈیش بورڈ",
   "nav.students": "طلبہ",
   "nav.attendance": "حاضری",

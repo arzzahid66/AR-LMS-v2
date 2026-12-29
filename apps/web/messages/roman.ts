@@ -131,6 +131,8 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "shell.platformConsole": "Platform console",
   "nav.menu": "Markazi menu",
   "nav.home": "Home",
+  "nav.more": "More",
+  "nav.quickMenu": "Quick menu",
   "nav.dashboard": "Dashboard",
   "nav.students": "Talaba",
   "nav.attendance": "Hazri",

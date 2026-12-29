@@ -100,6 +100,8 @@ export const en = {
 
   "nav.menu": "Main menu",
   "nav.home": "Home",
+  "nav.more": "More",
+  "nav.quickMenu": "Quick menu",
   "nav.dashboard": "Dashboard",
   "nav.students": "Students",
   "nav.attendance": "Attendance",

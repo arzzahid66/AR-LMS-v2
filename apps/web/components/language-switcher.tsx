@@ -41,16 +41,20 @@ export function LanguageSwitcher({
           key={option}
           type="button"
           aria-pressed={locale === option}
+          aria-label={t(`locale.${option}`)}
           lang={option === "roman" ? "ur-Latn" : option}
           onClick={() => pick(option)}
           className={cn(
-            "min-h-9 rounded-full px-3 text-sm font-semibold leading-none transition-colors",
+            // 44px touch target; compact labels on phones so the top bar
+            // never squeezes the school name / sign-out off screen.
+            "min-h-11 cursor-pointer rounded-full px-2.5 text-[13px] font-semibold leading-none transition-colors lg:px-3 lg:text-sm",
             locale === option
               ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_6px_16px_-8px_var(--primary)]"
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >
-          {t(`locale.${option}`)}
+          <span className="lg:hidden">{option === "en" ? "EN" : option === "roman" ? "Roman" : t("locale.ur")}</span>
+          <span className="hidden lg:inline">{t(`locale.${option}`)}</span>
         </button>
       ))}
     </div>

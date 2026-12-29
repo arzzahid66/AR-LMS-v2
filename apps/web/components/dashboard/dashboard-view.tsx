@@ -131,7 +131,7 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: {
           ) : null}
 
           {wideCards > 0 ? (
-            <div className={cn("grid items-start gap-4", wideCards > 1 && "lg:grid-cols-2")}>
+            <div className={cn("grid items-start gap-4", wideCards > 1 && "md:grid-cols-2")}>
               {attendance ? <AttendanceCard t={t} attendance={attendance} /> : null}
               {fees ? <FeesCard t={t} fees={fees} canCollect={canCollect} /> : null}
             </div>
@@ -142,7 +142,7 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: {
               <h2 className="text-base font-bold tracking-tight">{t("dash.quickLinks")}</h2>
               <p className="text-sm text-muted-foreground">{t("dash.quickLinksHint")}</p>
             </div>
-            <nav aria-label={t("dash.quickLinks")} className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <nav aria-label={t("dash.quickLinks")} className="grid grid-cols-2 gap-2 md:grid-cols-4">
               {people?.students_active != null ? <QuickLink href="/admin/students" icon="students" label={t("nav.students")} /> : null}
               {people?.staff_active != null ? <QuickLink href="/admin/staff" icon="staff" label={t("nav.staff")} /> : null}
               {attendance ? <QuickLink href="/admin/attendance" icon="attendance" label={t("nav.attendance")} /> : null}
