@@ -804,7 +804,7 @@ export function ShellChrome({
             {/* School name lives in the sidebar on desktop; phone, tablet rail
                 and the collapsed rail carry it here instead. */}
             <div className={cn("min-w-0 flex-1 md:max-w-44 md:flex-none lg:max-w-56", !collapsed && "lg:hidden")}>
-              <p className="truncate text-[15px] font-bold leading-tight tracking-tight">{title}</p>
+              <p title={title} className="line-clamp-2 break-words text-[14px] font-bold leading-[1.2] tracking-tight sm:text-[15px]">{title}</p>
               <p className="hidden truncate text-xs text-muted-foreground sm:block lg:hidden">{userLabel}</p>
             </div>
             {/* Phone row break: search + language sit on their own row under
@@ -847,7 +847,7 @@ export function ShellChrome({
                   <div role="menu" className="absolute end-0 z-50 mt-2 w-64 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border bg-card shadow-xl">
                     <div className="flex items-center gap-3 border-b bg-muted/40 px-4 py-3.5">
                       <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary bg-[image:var(--primary-gradient)] font-bold text-primary-foreground">{userInitials}</span>
-                      <div className="min-w-0"><p className="truncate font-semibold">{userLabel}</p><p className="truncate text-xs text-muted-foreground">{title}</p></div>
+                      <div className="min-w-0"><p className="truncate font-semibold">{userLabel}</p><p title={title} className="line-clamp-2 break-words text-xs text-muted-foreground">{title}</p></div>
                     </div>
                     <p className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
                       <span className="block font-semibold text-foreground">{strings.help}</span>

@@ -70,7 +70,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
         <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 bg-primary bg-[image:var(--primary-gradient)] px-3 pt-[env(safe-area-inset-top)] text-primary-foreground shadow-[0_10px_24px_-14px_var(--primary)] sm:gap-3 sm:px-4 print:hidden">
           {school ? <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={32} /> : null}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold leading-tight sm:text-base">{title}</p>
+            <p title={title} className="line-clamp-2 break-words text-[15px] font-semibold leading-tight sm:text-base">{title}</p>
             <p className="hidden truncate text-xs opacity-90 sm:block">{userLabel}</p>
           </div>
           <LanguageSwitcher locale={locale} className="border-white/25 bg-white/10 shadow-none" />
@@ -100,7 +100,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
                 <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} vertical />
               </div>
               <div data-testid="parent-sidebar-footer" className="shrink-0 border-t px-3 pb-3 pt-3">
-                <p className="truncate px-1 text-sm font-semibold leading-tight">{title}</p>
+                <p title={title} className="line-clamp-2 break-words px-1 text-sm font-semibold leading-tight">{title}</p>
                 <p className="truncate px-1 text-xs text-muted-foreground">{userLabel}</p>
                 <p className="mt-2.5 rounded-xl bg-muted/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
                   <span className="block font-semibold text-foreground">{t("shell.help")}</span>
@@ -211,7 +211,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
               <SchoolLogo name={title} logoUrl={null} size={42} primaryColor="#171717" gradientColor="#525252" className="rounded-lg" />
             )}
             <span className="shell-brand-text min-w-0">
-              <span className="block truncate text-[15px] font-bold leading-tight tracking-tight">{title}</span>
+              <span title={title} className="line-clamp-2 break-words text-[15px] font-bold leading-[1.2] tracking-tight">{title}</span>
               <span className="block truncate text-xs text-muted-foreground">{t(`role.${role}`)}</span>
             </span>
           </>
