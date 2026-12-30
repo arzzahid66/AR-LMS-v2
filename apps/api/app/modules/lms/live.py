@@ -29,14 +29,23 @@ POSTs the join, which records one row per student per session
 records the tap in our app, not presence inside Meet/Zoom. The host
 teacher and the office read the roster (joined / not joined) at
 /live-classes/{id}/attendance; view-only staff never do.
+
+Weekly series (migration 0060): POST /live-classes/series creates
+2-52 occurrences one week apart sharing a series_id; each is an
+ordinary session with its own recipients/join attendance. PATCH
+/live-classes/{id}/series edits this and future scheduled
+occurrences (a start/end change shifts each by the same delta, so
+weekly spacing holds); POST /live-classes/{id}/cancel-series
+cancels this and future scheduled occurrences. Editing/cancelling
+one occurrence alone stays the plain PATCH/cancel.
 """
 
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
@@ -105,6 +114,13 @@ class LiveClassIn(LiveClassFields):
     teacher_id: UUID | None = None
 
 
+class LiveClassSeriesIn(LiveClassIn):
+    """A weekly series: the first class plus how many weekly
+    occurrences in total (this one included), 2-52."""
+
+    occurrences: int = Field(ge=2, le=52)
+
+
 class LiveClassOut(BaseModel):
     id: UUID
     section_id: UUID
@@ -137,6 +153,10 @@ class LiveClassOut(BaseModel):
     roster_count: int = 0
     my_first_joined_at: datetime | None = None
     my_join_count: int = 0
+    # Weekly series membership (None for a one-off class).
+    series_id: UUID | None = None
+    series_index: int | None = None
+    series_count: int = 0
     created_by: UUID
     created_at: datetime
     updated_at: datetime
@@ -189,6 +209,9 @@ _SELECT = (
     " s.teacher_id, st.name AS teacher_name, st.user_id AS teacher_user_id,"
     " s.title, s.meeting_url, s.starts_at, s.ends_at, s.status AS stored_status,"
     " s.notes, s.audience, s.created_by, s.created_at, s.updated_at,"
+    " s.series_id, s.series_index,"
+    " (SELECT count(*) FROM live_class_sessions x WHERE x.series_id = s.series_id)"
+    "   AS series_count,"
     " (SELECT count(*) FROM live_class_joins j WHERE j.session_id = s.id)"
     "   AS joined_count,"
     " (SELECT count(*) FROM live_class_recipients r"
@@ -310,6 +333,7 @@ async def _check_overlap(
     ends_at: datetime,
     *,
     exclude_id: UUID | None = None,
+    exclude_ids: list[UUID] | None = None,
 ) -> None:
     """409 when the teacher already holds a scheduled session then.
 
@@ -325,9 +349,16 @@ async def _check_overlap(
             text(
                 "SELECT 1 FROM live_class_sessions WHERE teacher_id = :staff"
                 " AND status = 'scheduled' AND starts_at < :ends AND :starts < ends_at"
-                " AND (CAST(:exclude AS uuid) IS NULL OR id <> :exclude) LIMIT 1"
+                " AND (CAST(:exclude AS uuid) IS NULL OR id <> :exclude)"
+                " AND NOT (id = ANY(CAST(:excludes AS uuid[]))) LIMIT 1"
             ),
-            {"staff": teacher_id, "starts": starts_at, "ends": ends_at, "exclude": exclude_id},
+            {
+                "staff": teacher_id,
+                "starts": starts_at,
+                "ends": ends_at,
+                "exclude": exclude_id,
+                "excludes": exclude_ids or [],
+            },
         )
     ).first()
     if clash is not None:
@@ -552,16 +583,8 @@ async def list_live_classes(
     return [s for s in out if status is None or s.status == status]
 
 
-@router.post("/live-classes", status_code=201, operation_id="createLiveClass")
-async def create_live_class(
-    body: LiveClassIn,
-    db: CurrentTenantDB,
-    access: Annotated[Access, Depends(require_lms_writer)],
-) -> LiveClassOut:
-    """Schedule a live class. Teachers host their own assigned
-    section + subject; the office names any teacher in branch scope."""
-    now = datetime.now(UTC)
-    _check_future(body.starts_at, now)
+async def _resolve_teacher(db: CurrentTenantDB, access: Access, body: LiveClassIn) -> UUID:
+    """Who hosts a new class, with scope/assignment checks (404s)."""
     target = await _target(db, body.section_id, body.subject_id)
     office = branch_in_scope(access, MANAGE, target.branch_id)
     if office:
@@ -587,32 +610,67 @@ async def create_live_class(
             raise not_found("section or subject")
     if not target.taught:
         raise HTTPException(status_code=422, detail="subject is not taught in this class")
+    return teacher_id
+
+
+async def _insert_session(
+    db: CurrentTenantDB,
+    body: LiveClassIn,
+    teacher_id: UUID,
+    starts_at: datetime,
+    ends_at: datetime,
+    recipients: list[UUID],
+    *,
+    series_id: UUID | None = None,
+    series_index: int | None = None,
+) -> UUID:
+    session_id = (
+        await db.session.execute(
+            text(
+                "INSERT INTO live_class_sessions (section_id, subject_id, teacher_id,"
+                " title, meeting_url, starts_at, ends_at, notes, audience,"
+                " series_id, series_index)"
+                " VALUES (:sec, :sub, :staff, :title, :url, :starts, :ends, :notes, :aud,"
+                " :series, :idx)"
+                " RETURNING id"
+            ),
+            {
+                "sec": body.section_id,
+                "sub": body.subject_id,
+                "staff": teacher_id,
+                "title": body.title,
+                "url": body.meeting_url,
+                "starts": starts_at,
+                "ends": ends_at,
+                "notes": body.notes,
+                "aud": body.audience,
+                "series": series_id,
+                "idx": series_index,
+            },
+        )
+    ).scalar_one()
+    if recipients:
+        await _set_recipients(db, session_id, recipients)
+    return UUID(str(session_id))
+
+
+@router.post("/live-classes", status_code=201, operation_id="createLiveClass")
+async def create_live_class(
+    body: LiveClassIn,
+    db: CurrentTenantDB,
+    access: Annotated[Access, Depends(require_lms_writer)],
+) -> LiveClassOut:
+    """Schedule a live class. Teachers host their own assigned
+    section + subject; the office names any teacher in branch scope."""
+    now = datetime.now(UTC)
+    _check_future(body.starts_at, now)
+    teacher_id = await _resolve_teacher(db, access, body)
     recipients = await _validate_recipients(db, body.section_id, body.audience, body.student_ids)
     await _check_overlap(db, teacher_id, body.starts_at, body.ends_at)
     try:
-        session_id = (
-            await db.session.execute(
-                text(
-                    "INSERT INTO live_class_sessions (section_id, subject_id, teacher_id,"
-                    " title, meeting_url, starts_at, ends_at, notes, audience)"
-                    " VALUES (:sec, :sub, :staff, :title, :url, :starts, :ends, :notes, :aud)"
-                    " RETURNING id"
-                ),
-                {
-                    "sec": body.section_id,
-                    "sub": body.subject_id,
-                    "staff": teacher_id,
-                    "title": body.title,
-                    "url": body.meeting_url,
-                    "starts": body.starts_at,
-                    "ends": body.ends_at,
-                    "notes": body.notes,
-                    "aud": body.audience,
-                },
-            )
-        ).scalar_one()
-        if recipients:
-            await _set_recipients(db, session_id, recipients)
+        session_id = await _insert_session(
+            db, body, teacher_id, body.starts_at, body.ends_at, recipients
+        )
     except IntegrityError:
         await db.session.rollback()
         raise HTTPException(
@@ -620,6 +678,49 @@ async def create_live_class(
         ) from None
     row = await _row(db, session_id)
     return _out(row, now, reveal_link=True)
+
+
+@router.post("/live-classes/series", status_code=201, operation_id="createLiveClassSeries")
+async def create_live_class_series(
+    body: LiveClassSeriesIn,
+    db: CurrentTenantDB,
+    access: Annotated[Access, Depends(require_lms_writer)],
+) -> list[LiveClassOut]:
+    """Schedule a weekly series: `occurrences` classes, one week
+    apart from the first, same section/subject/teacher/recipients.
+    All-or-nothing: if the teacher clashes in any week, none save."""
+    now = datetime.now(UTC)
+    _check_future(body.starts_at, now)
+    teacher_id = await _resolve_teacher(db, access, body)
+    recipients = await _validate_recipients(db, body.section_id, body.audience, body.student_ids)
+    slots = [
+        (body.starts_at + timedelta(weeks=i), body.ends_at + timedelta(weeks=i))
+        for i in range(body.occurrences)
+    ]
+    for starts_at, ends_at in slots:
+        await _check_overlap(db, teacher_id, starts_at, ends_at)
+    series_id = uuid4()
+    ids: list[UUID] = []
+    try:
+        for index, (starts_at, ends_at) in enumerate(slots, start=1):
+            ids.append(
+                await _insert_session(
+                    db,
+                    body,
+                    teacher_id,
+                    starts_at,
+                    ends_at,
+                    recipients,
+                    series_id=series_id,
+                    series_index=index,
+                )
+            )
+    except IntegrityError:
+        await db.session.rollback()
+        raise HTTPException(
+            status_code=409, detail="teacher already has a live class at that time"
+        ) from None
+    return [_out(await _row(db, session_id), now, reveal_link=True) for session_id in ids]
 
 
 @router.get("/live-classes/{session_id}", operation_id="getLiveClass")
@@ -708,6 +809,114 @@ async def cancel_live_class(
     return _out(await _row(db, session_id), now, reveal_link=True)
 
 
+async def _future_occurrences(db: CurrentTenantDB, row: Any, now: datetime) -> list[Any]:
+    """This occurrence and the later scheduled ones of its series
+    that have not ended (the ones an edit/cancel-future may touch)."""
+    if row.series_id is None:
+        raise HTTPException(status_code=409, detail="live class is not part of a series")
+    rows = (
+        await db.session.execute(
+            text(
+                _SELECT
+                + " WHERE s.series_id = :series AND s.starts_at >= :from"
+                + " AND s.status = 'scheduled' AND s.ends_at > :now"
+                + " ORDER BY s.starts_at, s.id"
+            ),
+            {"series": row.series_id, "from": row.starts_at, "now": now},
+        )
+    ).all()
+    return list(rows)
+
+
+@router.patch("/live-classes/{session_id}/series", operation_id="updateLiveClassSeries")
+async def update_live_class_series(
+    session_id: UUID,
+    body: LiveClassFields,
+    db: CurrentTenantDB,
+    access: Annotated[Access, Depends(require_lms_writer)],
+) -> list[LiveClassOut]:
+    """Edit this and future occurrences of a weekly series. Title,
+    link, notes and recipients apply to all of them; a start/end
+    change shifts each occurrence by the same delta (weekly spacing
+    and the new duration hold). Past/cancelled occurrences and any
+    earlier ones are untouched. All-or-nothing on teacher overlap."""
+    now = datetime.now(UTC)
+    row = await _checked(db, access, session_id, write=True)
+    if row.stored_status == "cancelled" or row.ends_at <= now:
+        raise HTTPException(status_code=409, detail="live class can no longer be changed")
+    if row.starts_at >= now:
+        _check_future(body.starts_at, now)
+    future = await _future_occurrences(db, row, now)
+    if not future:
+        raise HTTPException(status_code=409, detail="live class can no longer be changed")
+    audience = body.audience if body.audience is not None else row.audience
+    recipients: list[UUID] | None = None
+    if body.audience is not None or body.student_ids is not None:
+        recipients = await _validate_recipients(db, row.section_id, audience, body.student_ids)
+    delta = body.starts_at - row.starts_at
+    duration = body.ends_at - body.starts_at
+    future_ids = [occ.id for occ in future]
+    planned = [(occ, occ.starts_at + delta, occ.starts_at + delta + duration) for occ in future]
+    for _occ, starts_at, ends_at in planned:
+        await _check_overlap(db, row.teacher_id, starts_at, ends_at, exclude_ids=future_ids)
+    try:
+        for occ, starts_at, ends_at in planned:
+            updated = (
+                await db.session.execute(
+                    text(
+                        "UPDATE live_class_sessions SET title = :title, meeting_url = :url,"
+                        " starts_at = :starts, ends_at = :ends, notes = :notes, audience = :aud"
+                        " WHERE id = :id AND status = 'scheduled' AND ends_at > now()"
+                        " RETURNING id"
+                    ),
+                    {
+                        "title": body.title,
+                        "url": body.meeting_url,
+                        "starts": starts_at,
+                        "ends": ends_at,
+                        "notes": body.notes,
+                        "aud": audience,
+                        "id": occ.id,
+                    },
+                )
+            ).first()
+            if updated is None:  # cancelled/finished by a concurrent write
+                raise HTTPException(status_code=409, detail="live class can no longer be changed")
+            if recipients is not None:
+                await _set_recipients(db, occ.id, recipients)
+    except IntegrityError:
+        await db.session.rollback()
+        raise HTTPException(
+            status_code=409, detail="teacher already has a live class at that time"
+        ) from None
+    return [_out(await _row(db, occ.id), now, reveal_link=True) for occ, _s, _e in planned]
+
+
+@router.post("/live-classes/{session_id}/cancel-series", operation_id="cancelLiveClassSeries")
+async def cancel_live_class_series(
+    session_id: UUID,
+    db: CurrentTenantDB,
+    access: Annotated[Access, Depends(require_lms_writer)],
+) -> list[LiveClassOut]:
+    """Cancel this and future scheduled occurrences of the series.
+    Earlier/past occurrences keep their history; families see the
+    cancelled ones as cancelled and can never join them."""
+    now = datetime.now(UTC)
+    row = await _checked(db, access, session_id, write=True)
+    future = await _future_occurrences(db, row, now)
+    if not future:
+        raise HTTPException(status_code=409, detail="live class can no longer be cancelled")
+    for occ in future:
+        await db.session.execute(
+            text(
+                "UPDATE live_class_sessions SET status = 'cancelled'"
+                " WHERE id = :id AND status = 'scheduled' AND ends_at > now()"
+            ),
+            {"id": occ.id},
+        )
+    return [_out(await _row(db, occ.id), now, reveal_link=True) for occ in future]
+
+
 async def section_sessions(
     db: CurrentTenantDB, section_id: UUID, student_id: UUID | None = None
 ) -> list[LiveClassOut]:
@@ -725,6 +934,9 @@ async def section_sessions(
                 " st.user_id AS teacher_user_id, s.title, s.meeting_url, s.starts_at,"
                 " s.ends_at, s.status AS stored_status, s.notes, s.audience,"
                 " s.created_by, s.created_at, s.updated_at,"
+                " s.series_id, s.series_index,"
+                " (SELECT count(*) FROM live_class_sessions x"
+                "   WHERE x.series_id = s.series_id) AS series_count,"
                 " (SELECT count(*) FROM live_class_joins j WHERE j.session_id = s.id)"
                 "   AS joined_count,"
                 " (SELECT count(*) FROM live_class_recipients r"

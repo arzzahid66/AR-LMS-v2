@@ -6,6 +6,11 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-30: Phase 3 LMS live-class weekly series (`feature/lms-live-recurring`)
+- Owner approval: "Recurring + late rules repo YES". Weekly series create (2-52 occurrences, one week apart), cancel single occurrence or this-and-future, edit this-and-future (time change shifts each by the same delta); recipients (whole section / selected students) + join attendance per occurrence, join window 15 min unchanged; module `lms` + flag `lms_live_classes` still OFF
+- Migration 0060 `live_class_sessions.series_id/series_index` (additive, insert-only, no new table/flag/permission); all-or-nothing on teacher overlap; i18n 12 keys EN/Roman/Urdu (4152/4152 = 100%)
+- Verified isolated `fss_recurring`: API live+isolation 27 passed, web live-rules 11, tsc/eslint/ruff/mypy clean, migration downgrade/upgrade clean, screenshots desktop 1440 + mobile 360 in `~/workspace/AR-LMS-v2-screenshots/phase3-lms-live-recurring/` visually checked; handoff `docs/handoffs/phase3-lms-live-recurring.md`
+
 ### 2026-12-29: Phase 3 LMS live-class recipients (`feature/lms-live-recipients`)
 - Owner request: teacher/admin creates a Google Meet live class and sends it to the whole class/section (default) or selected students only — a selected class reaches only those students' parents on the parent app, everyone else in the section never sees it and cannot join (404, no link). Join window + join attendance unchanged; attendance roster is recipients-only for selected classes
 - Migration 0059 `live_class_sessions.audience` + `live_class_recipients` (RLS forced, composite PK/FKs, unique per student+session, removed_at stamp, no DELETE, leak-test included); create/edit `audience`+`student_ids` (selected needs ≥1 enrolled-active student of the section, cap 500, else 422), roster picker endpoint (office in scope / teacher assigned to section, else 404), recipient ids only for host/office; module `lms` + flag `lms_live_classes` still OFF

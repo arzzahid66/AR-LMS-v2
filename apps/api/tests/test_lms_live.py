@@ -706,3 +706,137 @@ async def test_selected_students_recipients(
         assert r.status_code == 200 and r.json()["recipient_ids"] == [w.child2]
         r = await client.get(f"/api/v1/parent/children/{w.child}/live-classes", headers=w.parent)
         assert "Only Ali" not in {x["title"] for x in r.json()["sessions"]}
+
+
+async def test_weekly_series_create_edit_future_cancel(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    school, other = two_schools
+    w = await _world(owner_engine, school)
+    async with _flags_on(owner_engine, school, *FLAGS):
+        # Teacher creates a 4-week series for selected students only.
+        soon = timedelta(minutes=10)
+        r = await client.post(
+            f"{L}/series",
+            headers=w.sara,
+            json=_body(
+                w,
+                title="Weekly fractions",
+                start_in=soon,
+                audience="selected",
+                student_ids=[w.child],
+                occurrences=4,
+            ),
+        )
+        assert r.status_code == 201, r.text
+        made = r.json()
+        assert len(made) == 4
+        assert [x["series_index"] for x in made] == [1, 2, 3, 4]
+        assert len({x["series_id"] for x in made}) == 1
+        assert all(x["series_count"] == 4 and x["recipient_ids"] == [w.child] for x in made)
+        starts = [datetime.fromisoformat(x["starts_at"]) for x in made]
+        assert all(b - a == timedelta(weeks=1) for a, b in zip(starts, starts[1:], strict=False))
+
+        # Bounds: 1 or 53 occurrences refused; another teacher cannot
+        # create for Sara's section; cross-school id is invisible.
+        for occ in (1, 53):
+            r = await client.post(f"{L}/series", headers=w.sara, json=_body(w, occurrences=occ))
+            assert r.status_code == 422, r.text
+        r = await client.post(f"{L}/series", headers=w.bilal, json=_body(w, occurrences=2))
+        assert r.status_code == 404, r.text
+
+        # Overlap in a later week makes the whole series fail (none
+        # saved): a one-off sits where week 2 of the new series lands.
+        clash_start = starts[0] + timedelta(days=9)
+        r = await client.post(
+            L,
+            headers=w.principal,
+            json=_body(
+                w,
+                title="Clash",
+                teacher_id=w.sara_staff,
+                starts_at=clash_start.isoformat(),
+                ends_at=(clash_start + timedelta(minutes=45)).isoformat(),
+            ),
+        )
+        assert r.status_code == 201, r.text
+        r = await client.post(
+            f"{L}/series",
+            headers=w.sara,
+            json=_body(
+                w, title="Weekly fractions", start_in=soon + timedelta(days=2), occurrences=3
+            ),
+        )
+        assert r.status_code == 409, r.text
+        r = await client.get(L, headers=w.sara)
+        titles = [x["title"] for x in r.json()]
+        assert titles.count("Weekly fractions") == 4  # no partial series
+
+        # Selected parent sees occurrences; the other parent does not.
+        r = await client.get(f"/api/v1/parent/children/{w.child}/live-classes", headers=w.parent)
+        assert [x["title"] for x in r.json()["sessions"]].count("Weekly fractions") == 4
+        r = await client.get(f"/api/v1/parent/children/{w.child2}/live-classes", headers=w.parent2)
+        assert "Weekly fractions" not in {x["title"] for x in r.json()["sessions"]}
+
+        # Join attendance is per occurrence (first is in the window).
+        r = await client.post(
+            f"/api/v1/parent/children/{w.child}/live-classes/{made[0]['id']}/join",
+            headers=w.parent,
+        )
+        assert r.status_code == 200, r.text
+        r = await client.get(f"{L}/{made[0]['id']}/attendance", headers=w.sara)
+        assert r.json()["joined_count"] == 1
+        r = await client.get(f"{L}/{made[1]['id']}/attendance", headers=w.sara)
+        assert r.json()["joined_count"] == 0
+
+        # Cancel a single occurrence: the rest of the series stands.
+        r = await client.post(f"{L}/{made[1]['id']}/cancel", headers=w.sara)
+        assert r.status_code == 200 and r.json()["status"] == "cancelled"
+
+        # Edit this-and-future from occurrence 3: title + 1h shift
+        # apply to 3 and 4 only; occurrence 1 is untouched.
+        third = made[2]
+        new_start = datetime.fromisoformat(third["starts_at"]) + timedelta(hours=1)
+        edit = {
+            "title": "Weekly fractions (new time)",
+            "meeting_url": MEET,
+            "starts_at": new_start.isoformat(),
+            "ends_at": (new_start + timedelta(minutes=45)).isoformat(),
+            "audience": "selected",
+            "student_ids": [w.child, w.child2],
+        }
+        r = await client.patch(f"{L}/{third['id']}/series", headers=w.sara, json=edit)
+        assert r.status_code == 200, r.text
+        assert [x["series_index"] for x in r.json()] == [3, 4]
+        assert all(x["title"] == "Weekly fractions (new time)" for x in r.json())
+        assert all(set(x["recipient_ids"]) == {w.child, w.child2} for x in r.json())
+        shifted = [datetime.fromisoformat(x["starts_at"]) for x in r.json()]
+        assert shifted[1] - shifted[0] == timedelta(weeks=1)
+        r = await client.get(f"{L}/{made[0]['id']}", headers=w.sara)
+        assert r.json()["title"] == "Weekly fractions"
+
+        # Another teacher cannot edit/cancel the series.
+        assert (
+            await client.patch(f"{L}/{third['id']}/series", headers=w.bilal, json=edit)
+        ).status_code == 404
+        assert (
+            await client.post(f"{L}/{third['id']}/cancel-series", headers=w.bilal)
+        ).status_code == 404
+
+        # Cancel this-and-future from occurrence 3: 3+4 cancelled,
+        # occurrence 1 still scheduled, 2 already cancelled alone.
+        r = await client.post(f"{L}/{third['id']}/cancel-series", headers=w.sara)
+        assert r.status_code == 200, r.text
+        assert [x["status"] for x in r.json()] == ["cancelled", "cancelled"]
+        r = await client.get(f"{L}/{made[0]['id']}", headers=w.sara)
+        assert r.json()["status"] in ("scheduled", "live")
+
+        # A one-off class has no series to edit/cancel.
+        r = await client.post(
+            L, headers=w.sara, json=_body(w, title="One off", start_in=timedelta(days=2))
+        )
+        assert r.status_code == 201 and r.json()["series_id"] is None
+        one = r.json()
+        assert (
+            await client.post(f"{L}/{one['id']}/cancel-series", headers=w.sara)
+        ).status_code == 409

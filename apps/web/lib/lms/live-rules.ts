@@ -123,6 +123,11 @@ export function liveClassSchema(t: Translate) {
       ends_at: z.string().refine((v) => pktIso(v) !== null, t("live.err.window")),
       notes: z.string().trim().max(2000).default(""),
       audience: z.enum(["section", "selected"]).default("section"),
+      // Creating: one class or a weekly series. Editing a series
+      // occurrence: this one only, or this and future ones.
+      repeat: z.enum(["once", "weekly"]).default("once"),
+      occurrences: z.string().default("8"),
+      apply_scope: z.enum(["single", "future"]).default("single"),
       // Comma-joined student ids from the picker checkboxes.
       student_ids: z.string().default(""),
     })
@@ -134,6 +139,12 @@ export function liveClassSchema(t: Translate) {
         }
         if (uuidParam(form.subject_id) !== form.subject_id) {
           ctx.addIssue({ code: "custom", path: ["subject_id"], message: t("live.err.target") });
+        }
+      }
+      if (!form.session_id && form.repeat === "weekly") {
+        const n = Number(form.occurrences);
+        if (!Number.isInteger(n) || n < 2 || n > 52) {
+          ctx.addIssue({ code: "custom", path: ["occurrences"], message: t("live.err.occurrences") });
         }
       }
       if (form.audience === "selected" && parseStudentIds(form.student_ids).length === 0) {
@@ -171,6 +182,10 @@ export function liveClassCreateBody(form: LiveClassForm): S["LiveClassIn"] {
     audience: form.audience,
     student_ids: form.audience === "selected" ? parseStudentIds(form.student_ids) : [],
   };
+}
+
+export function liveClassSeriesBody(form: LiveClassForm): S["LiveClassSeriesIn"] {
+  return { ...liveClassCreateBody(form), occurrences: Number(form.occurrences) };
 }
 
 export function liveClassUpdateBody(form: LiveClassForm): S["LiveClassFields"] {

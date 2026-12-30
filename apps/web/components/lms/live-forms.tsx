@@ -8,7 +8,13 @@ import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
 import { getT } from "@/lib/i18n";
-import { cancelLiveClass, loadLiveRoster, saveLiveClass, type RosterStudent } from "@/lib/lms/live-actions";
+import {
+  cancelLiveClass,
+  cancelLiveClassSeries,
+  loadLiveRoster,
+  saveLiveClass,
+  type RosterStudent,
+} from "@/lib/lms/live-actions";
 import { liveClassSchema, pktLocalValue, type LiveClass } from "@/lib/lms/live-rules";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +53,7 @@ export function LiveClassForm({
   const [sectionId, setSectionId] = useState(
     session?.section_id ?? slots?.[0]?.sectionId ?? sections?.[0]?.id ?? "",
   );
+  const [repeat, setRepeat] = useState<"once" | "weekly">("once");
   return (
     <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       <input type="hidden" name="session_id" value={session?.id ?? ""} />
@@ -162,6 +169,86 @@ export function LiveClassForm({
           />
         </FormField>
       </div>
+      {!session ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-medium">{t("live.repeat")}</legend>
+          <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("live.repeat")}>
+            {(
+              [
+                ["once", t("live.repeatOnce")],
+                ["weekly", t("live.repeatWeekly")],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                className={cn(
+                  "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-medium transition",
+                  repeat === value
+                    ? "border-primary bg-primary/10 text-foreground"
+                    : "bg-background text-muted-foreground hover:bg-muted",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="repeat"
+                  value={value}
+                  checked={repeat === value}
+                  onChange={() => setRepeat(value)}
+                  className="size-4 accent-primary"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          {repeat === "weekly" ? (
+            <FormField
+              id={`${id}-occurrences`}
+              label={t("live.occurrences")}
+              hint={t("live.occurrencesHint")}
+              error={errors.occurrences}
+            >
+              <input
+                name="occurrences"
+                type="number"
+                inputMode="numeric"
+                min={2}
+                max={52}
+                defaultValue={8}
+                className={fieldClass}
+                {...fieldAria(`${id}-occurrences`, errors.occurrences)}
+              />
+            </FormField>
+          ) : (
+            <input type="hidden" name="occurrences" value="8" />
+          )}
+        </fieldset>
+      ) : session.series_id ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-medium">{t("live.applyScope")}</legend>
+          <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("live.applyScope")}>
+            {(
+              [
+                ["single", t("live.applySingle")],
+                ["future", t("live.applyFuture")],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border bg-background px-3 text-sm font-medium text-muted-foreground transition has-checked:border-primary has-checked:bg-primary/10 has-checked:text-foreground"
+              >
+                <input
+                  type="radio"
+                  name="apply_scope"
+                  value={value}
+                  defaultChecked={value === "single"}
+                  className="size-4 accent-primary"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <AudiencePicker id={id} session={session} sectionId={sectionId} error={errors.student_ids} />
       <FormField id={`${id}-notes`} label={t("live.notes")} error={errors.notes}>
         <textarea
@@ -203,6 +290,21 @@ export function LiveCancel({ session }: { session: LiveClass }) {
         />
       </div>
       <p className="text-xs text-muted-foreground">{t("live.cancelHint")}</p>
+      {session.series_id ? (
+        <>
+          <div className="mt-2 flex">
+            <ActionButton
+              action={cancelLiveClassSeries}
+              fields={{ session_id: session.id }}
+              label={t("live.cancelSeries")}
+              variant="outline"
+              confirm
+              lostMessage="live.err.lost"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">{t("live.cancelSeriesHint")}</p>
+        </>
+      ) : null}
     </div>
   );
 }

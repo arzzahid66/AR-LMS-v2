@@ -8,6 +8,7 @@ import { getT } from "@/lib/i18n";
 import {
   liveClassCreateBody,
   liveClassErrorKey,
+  liveClassSeriesBody,
   liveClassSchema,
   liveClassUpdateBody,
   uuidParam,
@@ -56,6 +57,9 @@ export async function saveLiveClass(_prev: AuthFormState, form: FormData): Promi
     notes: field(form, "notes"),
     audience: field(form, "audience") === "selected" ? "selected" : "section",
     student_ids: form.getAll("student_ids").map(String).join(","),
+    repeat: field(form, "repeat") === "weekly" ? "weekly" : "once",
+    occurrences: field(form, "occurrences") || "8",
+    apply_scope: field(form, "apply_scope") === "future" ? "future" : "single",
   };
   const parsed = liveClassSchema(t).safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -63,18 +67,34 @@ export async function saveLiveClass(_prev: AuthFormState, form: FormData): Promi
   let detail = "";
   const result = await scall(async (client) => {
     const res = values.session_id
-      ? await client.PATCH("/api/v1/lms/live-classes/{session_id}", {
-          params: { path: { session_id: values.session_id } },
-          body: liveClassUpdateBody(parsed.data),
-          signal: writeSignal(),
-        })
-      : await client.POST("/api/v1/lms/live-classes", {
-          body: liveClassCreateBody(parsed.data),
-          signal: writeSignal(),
-        });
+      ? values.apply_scope === "future"
+        ? await client.PATCH("/api/v1/lms/live-classes/{session_id}/series", {
+            params: { path: { session_id: values.session_id } },
+            body: liveClassUpdateBody(parsed.data),
+            signal: writeSignal(),
+          })
+        : await client.PATCH("/api/v1/lms/live-classes/{session_id}", {
+            params: { path: { session_id: values.session_id } },
+            body: liveClassUpdateBody(parsed.data),
+            signal: writeSignal(),
+          })
+      : values.repeat === "weekly"
+        ? await client.POST("/api/v1/lms/live-classes/series", {
+            body: liveClassSeriesBody(parsed.data),
+            signal: writeSignal(),
+          })
+        : await client.POST("/api/v1/lms/live-classes", {
+            body: liveClassCreateBody(parsed.data),
+            signal: writeSignal(),
+          });
     status = res.response.status;
     detail = errorDetail(res.error);
-    return res;
+    // Series answers are a list, single answers one object: normalise.
+    return {
+      data: res.data === undefined ? undefined : Array.isArray(res.data) ? res.data : [res.data],
+      error: res.error,
+      response: res.response,
+    };
   });
   revalidate();
   return finish(result.kind, status, detail, values);
@@ -89,6 +109,29 @@ export async function cancelLiveClass(_prev: AuthFormState, form: FormData): Pro
   let detail = "";
   const result = await scall(async (client) => {
     const res = await client.POST("/api/v1/lms/live-classes/{session_id}/cancel", {
+      params: { path: { session_id: sessionId } },
+      signal: writeSignal(),
+    });
+    status = res.response.status;
+    detail = errorDetail(res.error);
+    return res;
+  });
+  revalidate();
+  return finish(result.kind, status, detail);
+}
+
+/** Cancel this and future occurrences of a weekly series. */
+export async function cancelLiveClassSeries(
+  _prev: AuthFormState,
+  form: FormData,
+): Promise<AuthFormState> {
+  await guard();
+  const sessionId = uuidParam(field(form, "session_id"));
+  if (!sessionId) return { error: getT()("live.err.generic") };
+  let status = 0;
+  let detail = "";
+  const result = await scall(async (client) => {
+    const res = await client.POST("/api/v1/lms/live-classes/{session_id}/cancel-series", {
       params: { path: { session_id: sessionId } },
       signal: writeSignal(),
     });

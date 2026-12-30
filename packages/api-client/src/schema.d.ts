@@ -2611,6 +2611,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lms/live-classes/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Live Class Series
+         * @description Schedule a weekly series: `occurrences` classes, one week
+         *     apart from the first, same section/subject/teacher/recipients.
+         *     All-or-nothing: if the teacher clashes in any week, none save.
+         */
+        post: operations["createLiveClassSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lms/live-classes/{session_id}": {
         parameters: {
             query?: never;
@@ -2677,6 +2699,52 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lms/live-classes/{session_id}/cancel-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Live Class Series
+         * @description Cancel this and future scheduled occurrences of the series.
+         *     Earlier/past occurrences keep their history; families see the
+         *     cancelled ones as cancelled and can never join them.
+         */
+        post: operations["cancelLiveClassSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lms/live-classes/{session_id}/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Live Class Series
+         * @description Edit this and future occurrences of a weekly series. Title,
+         *     link, notes and recipients apply to all of them; a start/end
+         *     change shifts each occurrence by the same delta (weekly spacing
+         *     and the new duration hold). Past/cancelled occurrences and any
+         *     earlier ones are untouched. All-or-nothing on teacher overlap.
+         */
+        patch: operations["updateLiveClassSeries"];
         trace?: never;
     };
     "/api/v1/lms/my-lessons": {
@@ -9752,6 +9820,15 @@ export interface components {
             /** Section Name */
             section_name: string;
             /**
+             * Series Count
+             * @default 0
+             */
+            series_count: number;
+            /** Series Id */
+            series_id?: string | null;
+            /** Series Index */
+            series_index?: number | null;
+            /**
              * Starts At
              * Format: date-time
              */
@@ -9782,6 +9859,51 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * LiveClassSeriesIn
+         * @description A weekly series: the first class plus how many weekly
+         *     occurrences in total (this one included), 2-52.
+         */
+        LiveClassSeriesIn: {
+            /**
+             * Audience
+             * @default section
+             * @enum {string}
+             */
+            audience: "section" | "selected";
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Meeting Url */
+            meeting_url: string;
+            /** Notes */
+            notes?: string | null;
+            /** Occurrences */
+            occurrences: number;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Student Ids */
+            student_ids?: string[] | null;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Teacher Id */
+            teacher_id?: string | null;
+            /** Title */
+            title: string;
         };
         /** LiveJoinOut */
         LiveJoinOut: {
@@ -25784,6 +25906,75 @@ export interface operations {
             };
         };
     };
+    createLiveClassSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveClassSeriesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveClassOut"][];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also outside your scope) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Teacher overlap, or session cannot change now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Past start, bad window, or subject not taught */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getLiveClass: {
         parameters: {
             query?: never;
@@ -26007,6 +26198,144 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LiveClassOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also outside your scope) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Teacher overlap, or session cannot change now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Past start, bad window, or subject not taught */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    cancelLiveClassSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveClassOut"][];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also outside your scope) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Teacher overlap, or session cannot change now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Past start, bad window, or subject not taught */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateLiveClassSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveClassFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveClassOut"][];
                 };
             };
             /** @description Missing, invalid or other-school access token */

@@ -282,6 +282,14 @@ function LiveRow({
               {session.class_name} — {session.section_name} · {session.subject_name}
             </span>
             <span>{t("live.byTeacher", { name: session.teacher_name })}</span>
+            {session.series_id ? (
+              <span className="rounded-full border px-2 py-0.5 font-semibold">
+                {t("live.seriesChip", {
+                  index: String(session.series_index ?? ""),
+                  count: String(session.series_count),
+                })}
+              </span>
+            ) : null}
             <span className="rounded-full border px-2 py-0.5 font-semibold">
               {session.audience === "selected"
                 ? t("live.sentToSelected", { count: String(session.recipient_count) })

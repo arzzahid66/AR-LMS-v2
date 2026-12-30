@@ -7,6 +7,7 @@ import {
   liveClassCreateBody,
   liveClassErrorKey,
   liveClassSchema,
+  liveClassSeriesBody,
   parseStudentIds,
   liveClassesHref,
   liveStatusParam,
@@ -121,6 +122,18 @@ describe("live class form schema", () => {
       expect(body.student_ids).toEqual([SECTION]);
     }
     expect(parseStudentIds("")).toEqual([]);
+  });
+
+  it("weekly series needs 2-52 occurrences and builds the series body", () => {
+    const schema = liveClassSchema(t);
+    expect(schema.safeParse({ ...good, repeat: "weekly", occurrences: "1" }).success).toBe(false);
+    expect(schema.safeParse({ ...good, repeat: "weekly", occurrences: "53" }).success).toBe(false);
+    expect(schema.safeParse({ ...good, repeat: "weekly", occurrences: "x" }).success).toBe(false);
+    const parsed = schema.safeParse({ ...good, repeat: "weekly", occurrences: "12" });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(liveClassSeriesBody(parsed.data).occurrences).toBe(12);
+    // One-off ignores the occurrences box.
+    expect(schema.safeParse({ ...good, repeat: "once", occurrences: "1" }).success).toBe(true);
   });
 
   it("maps refusals to plain words", () => {
