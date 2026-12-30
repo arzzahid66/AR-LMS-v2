@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AttendanceProblem, STATUS_TONE, StatusChips } from "@/components/roll-call/bits";
 import { NoAccess } from "@/components/school/bits";
 import { BranchField, NoBranch, StaffHeader } from "@/components/staff-attendance/header";
+import { LateSettingsForm } from "@/components/staff-attendance/late-settings-form";
 import { StaffViewTabs } from "@/components/staff-attendance/tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
@@ -81,6 +82,12 @@ export async function StaffReportPage({ params }: { params: ReportParams }) {
           {t("sta.onlyAbsentLate")}
         </label>
       </form>
+      {report.data.late_rules ? (
+        <LateSettingsForm
+          rules={report.data.late_rules}
+          canManage={me.permissions.includes("staff.manage")}
+        />
+      ) : null}
       <h2 className="font-semibold">{t("rc.report.title", { month: formatMonth(shown) })}</h2>
       {params.download === "failed" ? (
         <p role="alert" className="rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground">
@@ -119,6 +126,12 @@ export async function StaffReportPage({ params }: { params: ReportParams }) {
                 <p className="text-sm">
                   {t("sta.totals", { unmarked: String(s.totals.unmarked), late: duration(t, s.totals.late_minutes) })}
                 </p>
+                {report.data.late_rules?.enabled ? (
+                  <p className="text-sm font-medium">
+                    {t("sta.late.days", { count: String(s.totals.L) })} ·{" "}
+                    {t("sta.late.deduction", { count: String(s.deduction_days_info) })}
+                  </p>
+                ) : null}
                 {markedText(s) ? <p className="break-words text-xs text-muted-foreground">{markedText(s)}</p> : null}
                 {marked_dates.length > 0 ? (
                   <details>
@@ -195,7 +208,15 @@ export async function StaffReportPage({ params }: { params: ReportParams }) {
                     </td>
                   ))}
                   <td className="px-1 py-3 text-end tabular-nums lg:px-2">{s.totals.unmarked}</td>
-                  <td className="whitespace-nowrap px-2 py-3 text-end tabular-nums lg:px-3">{duration(t, s.totals.late_minutes)}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-end tabular-nums lg:px-3">
+                    {duration(t, s.totals.late_minutes)}
+                    {report.data.late_rules?.enabled ? (
+                      <span className="block text-xs font-medium">
+                        {t("sta.late.days", { count: String(s.totals.L) })} ·{" "}
+                        {t("sta.late.deduction", { count: String(s.deduction_days_info) })}
+                      </span>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -8539,6 +8539,67 @@
         "title": "IssuedLogin",
         "type": "object"
       },
+      "LateSettingsIn": {
+        "properties": {
+          "grace_minutes": {
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Grace Minutes",
+            "type": "integer"
+          },
+          "lates_per_deduction_day": {
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Lates Per Deduction Day",
+            "type": "integer"
+          },
+          "school_start_time": {
+            "format": "time",
+            "title": "School Start Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "school_start_time",
+          "grace_minutes",
+          "lates_per_deduction_day"
+        ],
+        "title": "LateSettingsIn",
+        "type": "object"
+      },
+      "LateSettingsOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "grace_minutes": {
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Grace Minutes",
+            "type": "integer"
+          },
+          "lates_per_deduction_day": {
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Lates Per Deduction Day",
+            "type": "integer"
+          },
+          "school_start_time": {
+            "format": "time",
+            "title": "School Start Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "school_start_time",
+          "grace_minutes",
+          "lates_per_deduction_day",
+          "enabled"
+        ],
+        "title": "LateSettingsOut",
+        "type": "object"
+      },
       "LeaveAsk": {
         "properties": {
           "from_date": {
@@ -10310,6 +10371,11 @@
             },
             "title": "Days",
             "type": "array"
+          },
+          "deduction_days_info": {
+            "default": 0,
+            "title": "Deduction Days Info",
+            "type": "integer"
           },
           "designation": {
             "anyOf": [
@@ -14501,12 +14567,10 @@
             "type": "string"
           },
           "background_on_app": {
-            "default": false,
             "title": "Background On App",
             "type": "boolean"
           },
           "background_on_login": {
-            "default": false,
             "title": "Background On Login",
             "type": "boolean"
           },
@@ -14614,6 +14678,9 @@
           "primary_foreground_color",
           "show_powered_by",
           "default_locale",
+          "background_url",
+          "background_on_login",
+          "background_on_app",
           "modules",
           "feature_flags"
         ],
@@ -16651,6 +16718,11 @@
             },
             "title": "Days",
             "type": "object"
+          },
+          "deduction_days_info": {
+            "default": 0,
+            "title": "Deduction Days Info",
+            "type": "integer"
           },
           "designation": {
             "anyOf": [
@@ -19892,6 +19964,16 @@
             "format": "uuid",
             "title": "Branch Id",
             "type": "string"
+          },
+          "late_rules": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LateSettingsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "marked_dates": {
             "items": {
@@ -25681,6 +25763,150 @@
         "tags": [
           "attendance",
           "attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/staff/late-settings": {
+      "get": {
+        "description": "Current late rules (safe defaults until saved) and whether the\nflag is on for this school. Readable before the pilot so the\noffice can see what would apply.",
+        "operationId": "getStaffLateSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LateSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied, module off, or past day"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also outside your branches)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Someone else changed these records; reload"
+          }
+        },
+        "summary": "Get Staff Late Settings",
+        "tags": [
+          "attendance",
+          "attendance: staff"
+        ]
+      },
+      "put": {
+        "description": "Save the school's late rules (pilot schools only, staff.manage).",
+        "operationId": "saveStaffLateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LateSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LateSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Permission denied, module off, or past day"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not found (also outside your branches)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Someone else changed these records; reload"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Staff Late Settings",
+        "tags": [
+          "attendance",
+          "attendance: staff"
         ]
       }
     },

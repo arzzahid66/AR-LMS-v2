@@ -573,6 +573,7 @@ PUBLIC_ROUTES = {
     "/api/v1/tenant",
     "/api/v1/tenant/logo",  # branding bytes for the pre-login screen
     "/api/v1/tenant/logo/icon/{size}",
+    "/api/v1/tenant/background",  # school photo for the pre-login screen (toggle-gated)
     "/api/v1/auth/login",
     "/api/v1/auth/refresh",
     "/api/v1/auth/forgot-password",

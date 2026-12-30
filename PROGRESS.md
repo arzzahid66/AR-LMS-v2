@@ -6,6 +6,19 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-30: Fatima pilot switches ON (test-school only)
+- All 19 modules enabled + 30 flags pilot-listed for Fatima School and College (`test-school`) only, incl. live classes/shop/website/staff late rules; verified in Neon under tenant context (19 modules, 30 flags, demo data 9 students/5 staff/4 classes/2 sections), Neon 0061, live health/db ok
+- Staff late-rules GitHub push approval expired (code merged locally 40b5201, not yet deployed; late-settings 404 live) — needs owner approval to push; handoff `docs/handoffs/fatima-pilot-2026-12-30.md`
+
+### 2026-12-30: Full phases end-to-end test (`fix/full-test-2026-12-30`)
+- API full suite 629 passed (6 chunks, isolated `fss_recurring`), web unit 653 passed, next build clean, i18n 4163/4163; key flows (dashboard/students/staff/attendance/fees/diary/timetable/exams/messages/live classes) screenshot QA desktop 1440 + mobile 360, no side scroll, in `~/workspace/AR-LMS-v2-screenshots/full-test-2026-12-30/`
+- 3 pre-existing stale-test/root fixes from the 0057 background slice (tenant body shape, public-route allow-list, PublicTenant required fields + client regen); handoff `docs/handoffs/full-test-2026-12-30.md`
+
+### 2026-12-30: Staff late rules (`feature/staff-late-rules`)
+- School start time (08:00 default, fallback without shift) + grace minutes (10) + late-days-per-deduction-day threshold (3) settings; flag `staff_late_rules` OFF. Flag on: check-in past start+grace auto-marks Late (minutes beyond grace), inside grace Present; flag off = old manual behaviour exactly
+- Migration 0061 `staff_late_settings` (RLS forced, audit, leak test); monthly report/member/CSV show deduction days as information only, salary never auto-cut; settings form on staff monthly report; i18n 11 keys EN/Roman/Urdu (4163/4163)
+- Verified isolated `fss_recurring`: staff attendance 16 passed, migration downgrade/upgrade clean, ruff/mypy/tsc/eslint clean, screenshots desktop 1440 + mobile 360 in `~/workspace/AR-LMS-v2-screenshots/staff-late-rules/` visually checked; handoff `docs/handoffs/staff-late-rules.md`
+
 ### 2026-12-30: Phase 3 LMS live-class weekly series (`feature/lms-live-recurring`)
 - Owner approval: "Recurring + late rules repo YES". Weekly series create (2-52 occurrences, one week apart), cancel single occurrence or this-and-future, edit this-and-future (time change shifts each by the same delta); recipients (whole section / selected students) + join attendance per occurrence, join window 15 min unchanged; module `lms` + flag `lms_live_classes` still OFF
 - Migration 0060 `live_class_sessions.series_id/series_index` (additive, insert-only, no new table/flag/permission); all-or-nothing on teacher overlap; i18n 12 keys EN/Roman/Urdu (4152/4152 = 100%)

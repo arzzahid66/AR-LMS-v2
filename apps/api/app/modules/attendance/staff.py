@@ -10,6 +10,13 @@ never absent.
 A record keeps the branch and the shift it was first marked with, so a later move or shift
 change does not rewrite it. Late minutes exist only for P and L with a check-in and a shift
 start. `version` stops two people saving one sheet from silently overwriting each other.
+
+Late rules (flag `staff_late_rules`, off by default; migration 0061): the school sets a
+start time (fallback when a person has no shift start), grace minutes, and how many late
+days make one deduction day. While the flag is on, saving a P/L record with a check-in
+auto-marks Late when the check-in is past start + grace (late minutes = minutes beyond
+grace), else Present. The monthly report shows late days and deduction days as
+information only — salary is never deducted automatically.
 """
 
 from datetime import date, datetime, time, timedelta
@@ -21,12 +28,13 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import text
 
 from app.core.csvfile import NO_STORE, Cell, CsvResponse, csv_response
-from app.core.flags import is_enabled
+from app.core.flags import is_enabled, require_flag
 from app.core.rbac import Access, branch_in_scope, guard, not_found
 from app.core.schemas import ApiError, LocalTime
 from app.core.tenancy import CurrentTenantDB, set_audit_reason
 from app.modules.attendance.records import OFFICE, STAFF_LEAVE_FLAG, Counts, Status
 
+LATE_FLAG = "staff_late_rules"
 VIEW = "staff.view"
 MANAGE = "staff.manage"
 
@@ -107,6 +115,16 @@ class StaffSheetSave(BaseModel):
     records: list[StaffRecord] = Field(min_length=1, max_length=1000)
 
 
+class LateSettingsIn(BaseModel):
+    school_start_time: LocalTime
+    grace_minutes: int = Field(ge=0, le=120)
+    lates_per_deduction_day: int = Field(ge=1, le=31)
+
+
+class LateSettingsOut(LateSettingsIn):
+    enabled: bool  # the staff_late_rules flag for this school
+
+
 class StaffDay(BaseModel):
     status: Status
     late_minutes: int | None
@@ -128,6 +146,8 @@ class ReportMember(BaseModel):
     days: dict[date, StaffDay]  # only marked days
     unmarked_dates: list[date]
     totals: StaffTotals
+    # Late rules (information only; 0 while the flag is off).
+    deduction_days_info: int = 0
 
 
 class StaffReport(BaseModel):
@@ -136,6 +156,7 @@ class StaffReport(BaseModel):
     today: date
     marked_dates: list[date]
     staff: list[ReportMember]
+    late_rules: LateSettingsOut | None = None
 
 
 class MemberDay(StaffDay):
@@ -161,6 +182,7 @@ class MemberMonth(BaseModel):
     days: list[MemberDay]
     unmarked_dates: list[date]
     totals: StaffTotals
+    deduction_days_info: int = 0
 
 
 def _minutes(value: time) -> int:
@@ -172,6 +194,43 @@ def _late(status: str, check_in: time | None, shift_start: time | None) -> int |
     if status not in ("P", "L") or check_in is None or shift_start is None:
         return None
     return max(0, _minutes(check_in) - _minutes(shift_start))
+
+
+async def _late_settings(db: CurrentTenantDB) -> LateSettingsOut:
+    """The school's late rules, or the safe defaults when never saved."""
+    enabled = await is_enabled(db.session, LATE_FLAG)
+    row = (
+        await db.session.execute(
+            text(
+                "SELECT school_start_time, grace_minutes, lates_per_deduction_day"
+                " FROM staff_late_settings"
+            )
+        )
+    ).first()
+    if row is None:
+        return LateSettingsOut(
+            school_start_time=time(8, 0),
+            grace_minutes=10,
+            lates_per_deduction_day=3,
+            enabled=enabled,
+        )
+    return LateSettingsOut(**row._asdict(), enabled=enabled)
+
+
+def _apply_late_rules(
+    settings: LateSettingsOut, status: str, check_in: time | None, shift_start: time | None
+) -> tuple[str, int | None]:
+    """(status, late_minutes) for a saved record. Flag off: exactly the
+    old behaviour. Flag on + P/L + check-in: Late only past start +
+    grace (shift start wins over the school start), minutes beyond
+    grace; inside grace is Present with 0 late minutes."""
+    if not settings.enabled or status not in ("P", "L") or check_in is None:
+        return status, _late(status, check_in, shift_start)
+    start = shift_start or settings.school_start_time
+    beyond = _minutes(check_in) - _minutes(start) - settings.grace_minutes
+    if beyond > 0:
+        return "L", beyond
+    return "P", 0
 
 
 def _worked(check_in: time | None, check_out: time | None) -> int | None:
@@ -281,6 +340,47 @@ async def _sheet(
     )
 
 
+@router.get("/late-settings", operation_id="getStaffLateSettings")
+async def get_staff_late_settings(
+    db: CurrentTenantDB,
+    access: Annotated[Access, guard(VIEW)],
+) -> LateSettingsOut:
+    """Current late rules (safe defaults until saved) and whether the
+    flag is on for this school. Readable before the pilot so the
+    office can see what would apply."""
+    return await _late_settings(db)
+
+
+@router.put(
+    "/late-settings",
+    operation_id="saveStaffLateSettings",
+    dependencies=[Depends(require_flag(LATE_FLAG))],
+)
+async def save_staff_late_settings(
+    body: LateSettingsIn,
+    db: CurrentTenantDB,
+    access: Annotated[Access, guard(MANAGE)],
+) -> LateSettingsOut:
+    """Save the school's late rules (pilot schools only, staff.manage)."""
+    await db.session.execute(
+        text(
+            "INSERT INTO staff_late_settings"
+            " (school_start_time, grace_minutes, lates_per_deduction_day)"
+            " VALUES (:start, :grace, :per)"
+            " ON CONFLICT (tenant_id) DO UPDATE SET"
+            " school_start_time = excluded.school_start_time,"
+            " grace_minutes = excluded.grace_minutes,"
+            " lates_per_deduction_day = excluded.lates_per_deduction_day"
+        ),
+        {
+            "start": body.school_start_time,
+            "grace": body.grace_minutes,
+            "per": body.lates_per_deduction_day,
+        },
+    )
+    return await _late_settings(db)
+
+
 @router.get("/sheet", operation_id="getStaffAttendanceSheet")
 async def get_staff_sheet(
     db: CurrentTenantDB,
@@ -353,10 +453,12 @@ async def save_staff_sheet(
     )
     if reason is not None:  # the audit trigger copies it into audit_log
         await set_audit_reason(db.session, reason)
+    settings = await _late_settings(db)
     for r in body.records:
         now = on_sheet[r.staff_id]
+        status, late = _apply_late_rules(settings, r.status, r.check_in, now.shift_start)
         if (now.status, now.check_in, now.check_out, now.note) == (
-            r.status,
+            status,
             r.check_in,
             r.check_out,
             r.note,
@@ -388,12 +490,12 @@ async def save_staff_sheet(
                 "staff_id": r.staff_id,
                 "branch": body.branch_id,
                 "day": body.date,
-                "status": r.status,
+                "status": status,
                 "check_in": r.check_in,
                 "check_out": r.check_out,
                 "shift_start": now.shift_start,
                 "shift_end": now.shift_end,
-                "late": _late(r.status, r.check_in, now.shift_start),
+                "late": late,
                 "note": r.note,
                 "version": (now.version or 0) + 1,
                 "uid": access.user_id,
@@ -495,8 +597,17 @@ async def _report(
                 totals=_totals([(d.status, d.late_minutes) for d in days.values()], len(unmarked)),
             )
         )
+    settings = await _late_settings(db)
+    if settings.enabled:
+        for member in members:
+            member.deduction_days_info = member.totals.L // settings.lates_per_deduction_day
     return StaffReport(
-        branch_id=branch_id, month=month, today=today, marked_dates=marked, staff=members
+        branch_id=branch_id,
+        month=month,
+        today=today,
+        marked_dates=marked,
+        staff=members,
+        late_rules=settings,
     )
 
 
@@ -529,7 +640,7 @@ async def download_staff_report(
     report = await get_staff_report(db, access, branch_id, month, only_absent_late)
     header = (
         "Employee no,Name,Designation,Staff status,Present,Absent,Late,Leave,Half day,Unmarked,"
-        "Late minutes,Days marked by self,Marked by"
+        "Late minutes,Deduction days (info only),Days marked by self,Marked by"
     )
     rows: list[list[Cell]] = []
     for s in report.staff:
@@ -541,6 +652,7 @@ async def download_staff_report(
                 s.designation,
                 "active" if s.active else "inactive",
                 *(t.P, t.A, t.L, t.LV, t.HD, t.unmarked, t.late_minutes),
+                s.deduction_days_info,
                 sum(d.self_marked for d in s.days.values()),
                 ", ".join(sorted({d.marked_by_name for d in s.days.values()})),
             ]
@@ -602,6 +714,8 @@ async def get_staff_month(
         member = next((s for s in report.staff if s.staff_id == staff_id), None)
         if member is not None:
             unmarked = member.unmarked_dates
+    settings = await _late_settings(db)
+    totals = _totals([(r.status, r.late_minutes) for r in rows], len(unmarked))
     return MemberMonth(
         staff_id=person.id,
         employee_no=person.employee_no,
@@ -614,5 +728,8 @@ async def get_staff_month(
             MemberDay(**r._asdict(), worked_minutes=_worked(r.check_in, r.check_out)) for r in rows
         ],
         unmarked_dates=unmarked,
-        totals=_totals([(r.status, r.late_minutes) for r in rows], len(unmarked)),
+        totals=totals,
+        deduction_days_info=(
+            totals.L // settings.lates_per_deduction_day if settings.enabled else 0
+        ),
     )

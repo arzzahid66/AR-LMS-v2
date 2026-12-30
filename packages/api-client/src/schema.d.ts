@@ -361,6 +361,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance/staff/late-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Staff Late Settings
+         * @description Current late rules (safe defaults until saved) and whether the
+         *     flag is on for this school. Readable before the pilot so the
+         *     office can see what would apply.
+         */
+        get: operations["getStaffLateSettings"];
+        /**
+         * Save Staff Late Settings
+         * @description Save the school's late rules (pilot schools only, staff.manage).
+         */
+        put: operations["saveStaffLateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attendance/staff/leave-requests": {
         parameters: {
             query?: never;
@@ -9426,6 +9452,32 @@ export interface components {
              */
             valid_until: string;
         };
+        /** LateSettingsIn */
+        LateSettingsIn: {
+            /** Grace Minutes */
+            grace_minutes: number;
+            /** Lates Per Deduction Day */
+            lates_per_deduction_day: number;
+            /**
+             * School Start Time
+             * Format: time
+             */
+            school_start_time: string;
+        };
+        /** LateSettingsOut */
+        LateSettingsOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Grace Minutes */
+            grace_minutes: number;
+            /** Lates Per Deduction Day */
+            lates_per_deduction_day: number;
+            /**
+             * School Start Time
+             * Format: time
+             */
+            school_start_time: string;
+        };
         /** LeaveAsk */
         LeaveAsk: {
             /**
@@ -10110,6 +10162,11 @@ export interface components {
             active: boolean;
             /** Days */
             days: components["schemas"]["MemberDay"][];
+            /**
+             * Deduction Days Info
+             * @default 0
+             */
+            deduction_days_info: number;
             /** Designation */
             designation: string | null;
             /** Employee No */
@@ -11846,18 +11903,12 @@ export interface components {
         PublicTenant: {
             /** Background Color */
             background_color: string;
-            /**
-             * Background On App
-             * @default false
-             */
+            /** Background On App */
             background_on_app: boolean;
-            /**
-             * Background On Login
-             * @default false
-             */
+            /** Background On Login */
             background_on_login: boolean;
             /** Background Url */
-            background_url?: string | null;
+            background_url: string | null;
             /** Default Locale */
             default_locale: string;
             /** Feature Flags */
@@ -12562,6 +12613,11 @@ export interface components {
             days: {
                 [key: string]: components["schemas"]["StaffDay"];
             };
+            /**
+             * Deduction Days Info
+             * @default 0
+             */
+            deduction_days_info: number;
             /** Designation */
             designation: string | null;
             /** Employee No */
@@ -13803,6 +13859,7 @@ export interface components {
              * Format: uuid
              */
             branch_id: string;
+            late_rules?: components["schemas"]["LateSettingsOut"] | null;
             /** Marked Dates */
             marked_dates: string[];
             /** Month */
@@ -16542,6 +16599,131 @@ export interface operations {
                 };
             };
             /** @description No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getStaffLateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LateSettingsOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, module off, or past day */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also outside your branches) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Someone else changed these records; reload */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    saveStaffLateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LateSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LateSettingsOut"];
+                };
+            };
+            /** @description Missing, invalid or other-school access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Permission denied, module off, or past day */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not found (also outside your branches) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Someone else changed these records; reload */
             409: {
                 headers: {
                     [name: string]: unknown;

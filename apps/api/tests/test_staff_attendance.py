@@ -422,8 +422,8 @@ async def test_unmarked_self_mark_and_safe_csv(
     lines = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"), newline="")))
     by_no = {line[0]: line for line in lines[1:]}
     # the marker is this person, so their name shows twice, neutralised both times
-    assert by_no["E9"][1] == by_no["E9"][12] == '\'=HYPERLINK("x")'
-    assert by_no["E9"][11] == "1" and by_no["E1"][11] == "0"
+    assert by_no["E9"][1] == by_no["E9"][13] == '\'=HYPERLINK("x")'
+    assert by_no["E9"][12] == "1" and by_no["E1"][12] == "0"
     assert by_no["E2"][4:11] == ["0", "0", "0", "0", "0", "1", "0"]
 
 
@@ -527,7 +527,7 @@ async def test_self_mark_survives_unlinking_the_login(
         assert month.json()["days"][0]["self_marked"] == line["self_marked"]
         csv_file = await client.get(f"{S}/report.csv", headers=o.h, params={"branch_id": o.main})
         row = next(x for x in csv.reader(io.StringIO(csv_file.text)) if x[0] == "E9")
-        assert row[11] == str(int(line["self_marked"]))
+        assert row[12] == str(int(line["self_marked"]))
         return line["self_marked"], line["marked_by_name"]
 
     await _put(client, o, _body(o, _rec(mine), _rec(o.amir)))
@@ -636,3 +636,111 @@ async def test_app_role_cannot_rewrite_who_or_when(
                 await conn.execute(
                     text(f"UPDATE staff_attendance SET {column} = {column}")  # noqa: S608
                 )
+
+
+async def test_late_rules_auto_late_and_monthly_deduction_info(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    from tests.test_attendance_api import _flags_on
+
+    o = await _office(owner_engine, two_schools[0])
+    if o.today.day < 3:
+        pytest.skip("needs 3 days in the current month")
+    # Flag off: defaults readable, saving settings refused, manual
+    # Late + late minutes from shift start exactly as before.
+    r = await client.get(f"{S}/late-settings", headers=o.h)
+    assert r.status_code == 200, r.text
+    assert r.json() == {
+        "school_start_time": "08:00:00",
+        "grace_minutes": 10,
+        "lates_per_deduction_day": 3,
+        "enabled": False,
+    }
+    settings = {"school_start_time": "08:00", "grace_minutes": 10, "lates_per_deduction_day": 2}
+    r = await client.put(f"{S}/late-settings", headers=o.h, json=settings)
+    assert r.status_code == 403, r.text
+    saved = _by_id(
+        await _put(client, o, _body(o, _rec(o.amir, "P", check_in="08:25")))
+    )
+    assert (saved[o.amir]["status"], saved[o.amir]["late_minutes"]) == ("P", 25)
+
+    async with _flags_on(owner_engine, o.school, "staff_late_rules"):
+        r = await client.put(f"{S}/late-settings", headers=o.h, json=settings)
+        assert r.status_code == 200 and r.json()["enabled"] is True, r.text
+        # Bounds refused.
+        for bad in (
+            {**settings, "grace_minutes": 121},
+            {**settings, "lates_per_deduction_day": 0},
+        ):
+            r = await client.put(f"{S}/late-settings", headers=o.h, json=bad)
+            assert r.status_code == 422, r.text
+
+        # Auto-late: Amir (shift 08:00) at 08:25 -> Late, 15 beyond
+        # grace. Bina (no shift) uses the school start: 08:05 is
+        # inside grace -> Present, 0 late minutes.
+        sheet = _by_id(await _sheet(client, o))
+        body = _body(
+            o,
+            _rec(o.amir, "P", check_in="08:25", version=sheet[o.amir]["version"]),
+            _rec(o.bina, "L", check_in="08:05"),
+        )
+        saved = _by_id(await _put(client, o, body))
+        assert (saved[o.amir]["status"], saved[o.amir]["late_minutes"]) == ("L", 15)
+        assert (saved[o.bina]["status"], saved[o.bina]["late_minutes"]) == ("P", 0)
+
+        # Re-saving the same sheet is a no-op (no version bump): the
+        # auto-Late record matches the submitted Present + check-in.
+        body["records"][0]["version"] = saved[o.amir]["version"]  # type: ignore[index]
+        body["records"][1]["version"] = saved[o.bina]["version"]  # type: ignore[index]
+        again = _by_id(await _put(client, o, body))
+        assert again[o.amir]["version"] == saved[o.amir]["version"]
+
+        # Two more late days for Amir this month (past days, office
+        # correction with reason) -> 3 lates, threshold 2 -> 1
+        # deduction day of information; salary untouched (no payslip
+        # machinery involved at all).
+        for delta in (1, 2):
+            day = o.today - timedelta(days=delta)
+            await _put(
+                client,
+                o,
+                _body(
+                    o,
+                    _rec(o.amir, "P", check_in="08:30"),
+                    day=day,
+                    reason="late rules test",
+                ),
+            )
+        r = await client.get(
+            f"{S}/report",
+            headers=o.h,
+            params={"branch_id": o.main, "month": f"{o.today:%Y-%m}"},
+        )
+        assert r.status_code == 200, r.text
+        report = r.json()
+        assert report["late_rules"]["enabled"] is True
+        amir = next(x for x in report["staff"] if x["staff_id"] == o.amir)
+        assert amir["totals"]["L"] == 3
+        assert amir["deduction_days_info"] == 1
+        bina = next(x for x in report["staff"] if x["staff_id"] == o.bina)
+        assert bina["deduction_days_info"] == 0
+
+        r = await client.get(
+            f"{S}/members/{o.amir}", headers=o.h, params={"month": f"{o.today:%Y-%m}"}
+        )
+        assert r.json()["deduction_days_info"] == 1
+
+        r = await client.get(
+            f"{S}/report.csv",
+            headers=o.h,
+            params={"branch_id": o.main, "month": f"{o.today:%Y-%m}"},
+        )
+        assert "Deduction days (info only)" in r.text
+
+    # Flag off again: report carries no deduction info.
+    r = await client.get(
+        f"{S}/report", headers=o.h, params={"branch_id": o.main, "month": f"{o.today:%Y-%m}"}
+    )
+    amir = next(x for x in r.json()["staff"] if x["staff_id"] == o.amir)
+    assert amir["deduction_days_info"] == 0
+    assert r.json()["late_rules"]["enabled"] is False

@@ -49,6 +49,7 @@ ACADEMICS_TABLES = (
     "attendance_settings",
     "student_leave_requests",
     "staff_leave_requests",
+    "staff_late_settings",
     "teaching_assignments",
     "announcements",
     "diary_entries",
@@ -496,6 +497,7 @@ async def test_academics_tables_are_isolated(
                 m=message,
                 u=school.user_id,
             )
+            await q("INSERT INTO staff_late_settings (grace_minutes) VALUES (10)")
             await q("INSERT INTO namaz_settings (teacher_summary_enabled) VALUES (false)")
             await q(
                 "INSERT INTO namaz_logs (student_id, log_date, prayer, status,"

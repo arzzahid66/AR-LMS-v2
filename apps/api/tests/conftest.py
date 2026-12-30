@@ -190,6 +190,7 @@ async def _drop_school(owner: AsyncEngine, school: School) -> None:
             "student_imports",
             "student_leave_requests",
             "staff_leave_requests",
+            "staff_late_settings",
             "announcements",
             "diary_entries",
             "timetable_entries",

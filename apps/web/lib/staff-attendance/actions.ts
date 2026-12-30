@@ -32,3 +32,30 @@ export async function saveStaffSheet(input: unknown): Promise<StaffSaveResult> {
   // needsReason: the day ended while the sheet was open. No refresh, or the page would move to the new day.
   return { ok: false, needsReason: key === "sta.err.reason", error: key ? t(key) : r.kind === "forbidden" ? t("sch.err.forbidden") : t("sch.err.generic") };
 }
+
+/** Save the school's staff late rules. The API checks the flag and staff.manage. */
+export async function saveLateSettings(input: {
+  school_start_time: string;
+  grace_minutes: number;
+  lates_per_deduction_day: number;
+}): Promise<StaffSaveResult> {
+  if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
+  const t = getT();
+  const valid =
+    /^\d{2}:\d{2}$/.test(input.school_start_time) &&
+    Number.isInteger(input.grace_minutes) &&
+    input.grace_minutes >= 0 &&
+    input.grace_minutes <= 120 &&
+    Number.isInteger(input.lates_per_deduction_day) &&
+    input.lates_per_deduction_day >= 1 &&
+    input.lates_per_deduction_day <= 31;
+  if (!valid) return { ok: false, error: t("sta.late.err") };
+  const r = await scall((c) =>
+    c.PUT("/api/v1/attendance/staff/late-settings", { body: input, signal: writeSignal() }),
+  );
+  if (r.kind === "ok") {
+    revalidatePath("/admin/attendance", "layout");
+    return { ok: true };
+  }
+  return { ok: false, error: t("sta.late.err") };
+}

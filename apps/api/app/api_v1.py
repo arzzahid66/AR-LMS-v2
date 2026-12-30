@@ -73,9 +73,9 @@ class PublicTenant(BaseModel):
     primary_foreground_color: str | None
     show_powered_by: bool
     default_locale: str
-    background_url: str | None = None
-    background_on_login: bool = False
-    background_on_app: bool = False
+    background_url: str | None
+    background_on_login: bool
+    background_on_app: bool
     modules: list[str]  # enabled module keys that exist in the code registry
     feature_flags: list[str]  # flag keys on for this school (no stages, no pilot lists)
 
