@@ -4,6 +4,7 @@ import { ActionButton } from "@/components/school/action-button";
 import { AssignedClasses } from "@/components/students/assigned-classes";
 import { StaffProfileEditor } from "@/components/students/staff-profile-form";
 import { StaffProfileView } from "@/components/students/staff-profile-view";
+import { StaffAlerts } from "@/components/staff/api-alerts";
 import { Card, CardDescription } from "@/components/ui/card";
 import { getT } from "@/lib/i18n";
 import { settingsUser } from "@/lib/school/access";
@@ -136,6 +137,7 @@ export async function MyStaffProfilePage({ base }: { base: "/admin/my-profile" |
     <div className="flex w-full flex-col gap-4">
       {header}
       <StaffProfileView profile={r.data} showShift={showShift} showTeaching={teachingAssignmentsEnabled(school)} self />
+      <StaffAlerts from={base} />
     </div>
   );
 }

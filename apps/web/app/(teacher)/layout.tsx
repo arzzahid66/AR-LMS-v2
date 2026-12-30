@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { SchoolStoreProvider } from "@/components/admin/school-store";
 import { OfflineQueue } from "@/components/roll-call/offline-queue";
+import { StaffAlertsSync } from "@/components/staff/api-alerts";
 import { logout } from "@/lib/auth/actions";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
@@ -117,6 +118,8 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
     <AppShell role="teacher" school={school} admin={me.username} menu={menu} signOutAction={logout} owner={owner} locale={locale} accountLinks={[{ href: "/teacher/my-profile", label: t("nav.myProfile") }, { href: "/change-password", label: t("auth.home.changePassword") }]}>
       {/* Offline attendance queue (flag attendance_offline): banner + sender on every teacher screen. */}
       {offlineEnabled(school) ? <OfflineQueue owner={owner} /> : null}
+      {/* Phone alerts (live-class reminders): keep this phone registered to this login. */}
+      <StaffAlertsSync />
       {children}
     </AppShell>
   );

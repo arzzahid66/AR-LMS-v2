@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app import api_v1, auth, dashboard, health, iam
+from app import api_v1, auth, dashboard, health, iam, staff_alerts
 from app.core.body import MAX_BODY_BYTES
 from app.core.config import get_settings
 from app.core.db import create_engine
@@ -107,6 +107,7 @@ app.include_router(auth.router)
 app.include_router(api_v1.router)
 app.include_router(iam.router)
 app.include_router(dashboard.router)  # core aggregate; each block checks its own module
+app.include_router(staff_alerts.router)  # own-device push; checks its module+flag pairs itself
 mount_modules(app, REGISTRY)
 # Each module's parent routes, gated like the module itself plus the parent portal's flag.
 for module, parent_router in (

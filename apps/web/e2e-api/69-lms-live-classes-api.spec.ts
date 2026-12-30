@@ -363,9 +363,8 @@ test("teacher schedules her own; accountant no access", async ({ page }) => {
   const row = page.getByTestId("live-class").filter({ hasText: TEACHER_TITLE });
   await expect(row).toHaveCount(1, { timeout: 30_000 });
   await expect(row).toContainText("Scheduled");
-  await expect(page.getByTestId("live-reminder-teacher")).toContainText(
-    "You and the parents get a phone reminder",
-  );
+  // The turn-on card for the reminder sits on the teacher's live-classes page.
+  await expect(page.getByTestId("staff-alerts-card")).toContainText("Alerts on this phone");
   await expect(row.getByTestId("live-reminder-chip")).toBeVisible();
   await noSideScroll(page);
   await shot(page, "06-teacher-live-classes-360");

@@ -18979,6 +18979,41 @@
         "title": "Sibling",
         "type": "object"
       },
+      "StaffAlertSettings": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "phones": {
+            "title": "Phones",
+            "type": "integer"
+          },
+          "public_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Key"
+          },
+          "sending_configured": {
+            "title": "Sending Configured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "sending_configured",
+          "public_key",
+          "phones"
+        ],
+        "title": "StaffAlertSettings",
+        "type": "object"
+      },
       "StaffCreate": {
         "properties": {
           "address": {
@@ -19716,6 +19751,51 @@
           "page_size"
         ],
         "title": "StaffPage",
+        "type": "object"
+      },
+      "StaffPhoneIn": {
+        "properties": {
+          "auth": {
+            "default": "",
+            "title": "Auth",
+            "type": "string"
+          },
+          "endpoint": {
+            "default": "",
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "p256dh": {
+            "default": "",
+            "title": "P256Dh",
+            "type": "string"
+          }
+        },
+        "title": "StaffPhoneIn",
+        "type": "object"
+      },
+      "StaffPhoneOff": {
+        "properties": {
+          "endpoint": {
+            "default": "",
+            "title": "Endpoint",
+            "type": "string"
+          }
+        },
+        "title": "StaffPhoneOff",
+        "type": "object"
+      },
+      "StaffPhones": {
+        "properties": {
+          "phones": {
+            "title": "Phones",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phones"
+        ],
+        "title": "StaffPhones",
         "type": "object"
       },
       "StaffProfile": {
@@ -50491,6 +50571,224 @@
         "tags": [
           "shop",
           "shop"
+        ]
+      }
+    },
+    "/api/v1/staff/alerts": {
+      "get": {
+        "operationId": "getMyStaffAlertSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffAlertSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not a staff login, or phone alerts are off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown school (host not registered)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Alerts are not set up on the server"
+          }
+        },
+        "summary": "Get My Staff Alert Settings",
+        "tags": [
+          "staff alerts"
+        ]
+      }
+    },
+    "/api/v1/staff/alerts/phone": {
+      "put": {
+        "description": "Safe to repeat (call it on app start while the browser has a subscription). The phone\nleaves whatever other login in this school had it, as on the parent flow.",
+        "operationId": "turnOnMyStaffAlerts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffPhoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPhones"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not a staff login, or phone alerts are off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown school (host not registered)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Alerts are not set up on the server"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not a supported push subscription"
+          }
+        },
+        "summary": "Turn On My Staff Alerts",
+        "tags": [
+          "staff alerts"
+        ]
+      }
+    },
+    "/api/v1/staff/alerts/phone/off": {
+      "post": {
+        "description": "Own device only, and reachable even when the feature is off, so a phone\ncan always be removed. Another login's phone is untouched.",
+        "operationId": "turnOffMyStaffAlerts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffPhoneOff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing, invalid or other-school access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not a staff login, or phone alerts are off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown school (host not registered)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Alerts are not set up on the server"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Turn Off My Staff Alerts",
+        "tags": [
+          "staff alerts"
         ]
       }
     },

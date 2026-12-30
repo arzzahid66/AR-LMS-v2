@@ -125,6 +125,23 @@ export async function phoneState(owner: string): Promise<PhoneState> {
 async function subscribe(worker: Worker, publicKey: string): Promise<PushSubscription> {
   await registerWorker(worker);
   const registration = await navigator.serviceWorker.ready;
+  // Registering a changed worker address (e.g. the login page's shell worker
+  // becoming this login's alerts worker) installs a new worker that claims
+  // the page on activation; a save POST sent during that claim can fail at
+  // the network level, so the first "Turn on" tap errored and only a retry
+  // worked. Wait for the pending worker to settle before subscribing.
+  const pending = registration.installing ?? registration.waiting;
+  if (pending && pending.state !== "activated" && pending.state !== "redundant") {
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, 5000);
+      pending.addEventListener("statechange", () => {
+        if (pending.state === "activated" || pending.state === "redundant") {
+          clearTimeout(timer);
+          resolve();
+        }
+      });
+    });
+  }
   return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
 }
 

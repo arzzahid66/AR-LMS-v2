@@ -1,6 +1,7 @@
 import { LiveCountdown, LiveJoin, LiveStatusPill, LiveWhen } from "@/components/lms/live-bits";
 import { LiveCancel, LiveClassForm, type LiveOption, type LiveSlot } from "@/components/lms/live-forms";
 import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { StaffAlerts } from "@/components/staff/api-alerts";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
@@ -198,15 +199,9 @@ export async function LiveClassesPage({
   return (
     <div className={shell}>
       {header}
-      {base === "/teacher/live-classes" ? (
-        <p
-          role="status"
-          data-testid="live-reminder-teacher"
-          className="rounded-xl border border-s-4 border-s-primary bg-card p-4 text-sm shadow-sm"
-        >
-          {t("live.reminderTeacher")}
-        </p>
-      ) : null}
+      {/* The reminder is only useful if this phone can ring: the turn-on card sits
+          where the teacher reads about the class, not buried in settings. */}
+      {base === "/teacher/live-classes" ? <StaffAlerts from={base} userId={me.id} intro="al.staff.introLive" /> : null}
       {!write ? (
         <p role="status" className="rounded-xl border border-s-4 border-s-primary bg-card p-4 text-sm shadow-sm">
           {t("live.viewOnly")}

@@ -6,6 +6,29 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-30: Teacher/staff phone push alerts — UI/UX check (`feature/teacher-push-alerts`, not pushed)
+- PASS after fixes: Live-classes card compacts to one status line + Manage link once alerts are on (full confirmation kept the visit it is turned on; full card/Turn off stays on My profile), feature-off card no longer says "not being sent" and "alerts are on" together, profile intro is neutral once on, desktop Turn on/off no longer stretches full width, "Turning off..." busy label; EN/Roman/Urdu
+- Screenshots 06–08 desktop/360/360-Urdu-RTL in `docs/handoffs/screenshots/teacher-push-alerts/`, no side scroll; web unit 89 files/671, tsc/eslint clean
+- Next: owner review, then push/merge/Neon only on owner go-ahead
+
+### 2026-12-30: Teacher/staff phone push alerts — QA (`feature/teacher-push-alerts`, not pushed)
+- QA **READY FOR OWNER** after 4 fixes, isolated throwaway Postgres (fresh migrate 0062 + seed + VAPID, fake push), Neon/push/merge untouched: (1) feature switched off after subscribing hid the card and stranded the phone — status-driven turn-off-only card now stays on My profile (`al.staff.introOff` EN/Roman/Urdu, screenshot 05); (2) inactive staff status said `enabled: true` while subscribe 403s — `enabled` now means may-subscribe-now (pair on + staff active), test asserts; (3) admin-area staff had no layout sync, so a password change would silently stop alerts — `StaffAlertsSync` also mounts in the admin layout; (4) first "Turn on" tap reproducibly failed (save POST raced the new service worker's activation claim after replacing the login shell worker; retry worked) — `subscribe()` waits for the pending worker to activate, parent flow included
+- Verified live at 360px + desktop 1280 (no side scroll): turn on first tap → on, reload persists, profile/admin-area sync, feature-off and inactive turn-off-only cards remove the row, feature back on restores Turn on, admin without staff record gets no card, no mute switch for staff
+- Tests: API full 640 passed + 3 student-import failures traced to the QA cluster's SQL_ASCII encoding (import file 36/36 on UTF8); staff-alerts 4 + related 85 passed; web unit full 88 files passed; tsc/eslint/ruff/format/mypy + `next build` clean
+- Next: owner review, then push/merge/Neon only on owner go-ahead (handoff `docs/handoffs/teacher-push-alerts.md`); residuals: real-device/iOS push untested, parents at live-only schools, chat pair not included
+
+### 2026-12-30: Teacher/staff phone push alerts — frontend (`feature/teacher-push-alerts`, not pushed)
+- Card placed where teachers look: top of teacher Live classes (replaces the "if phone alerts are on" hint, live-specific intro) + My profile (generic intro, turn-off home); teacher-layout sync re-registers the phone to the signed-in login. Parent card/push logic generalised with injected save/remove actions against `/api/v1/staff/alerts*`; mute switch stays parent-only; shown only when a whole (module, flag) pair is on and API status `enabled` agrees
+- i18n `al.staff.*` 3 keys EN/Roman/Urdu, retired `live.reminderTeacher`; pair-gate unit tests (4); e2e-api 69 asserts the card
+- Verified isolated throwaway stack (migrate 0062 + seed + VAPID): teacher Turn on click (fake push) → on state + subscription row; screenshots 01–04 (360 + desktop, live + profile) in `docs/handoffs/screenshots/teacher-push-alerts/` visually checked, no side scroll; web unit 88 files/664, tsc/eslint/next build clean
+- Next: pwa-mobile → security → qa → owner; push/merge/Neon only after pipeline (handoff `docs/handoffs/teacher-push-alerts.md`)
+
+### 2026-12-30: Teacher/staff phone push alerts — backend (`feature/teacher-push-alerts`, not pushed)
+- Gap closed: host teachers were queued for live-class reminders but the only push subscribe API was the parent attendance flow, so a non-parent teacher always ended `no_phone`. New core router `app/staff_alerts.py`: `GET /api/v1/staff/alerts` (status incl. `enabled`), `PUT .../phone`, `POST .../phone/off` — own device only (login from token), `require_staff`, inactive staff cannot subscribe; no migration/new flag/new permission (`push_subscriptions` already generic + RLS)
+- Gating: subscribe needs a whole (module, flag) pair — (`lms`, `lms_live_classes`) or (`attendance`, `attendance_alerts`); flag-on/module-off stays closed; status/unsubscribe reachable when off so no phone is stranded. Parent flow untouched; residuals for lead: parents at live-only schools, chat pair not included
+- Verified isolated local Postgres `fss_teacher_push` (fresh migrate 0062): new `test_staff_alerts.py` 4 passed (incl. subscribe → reminder delivered to teacher phone, gating pairs, staff-only/inactive, cross-school), reminders+openapi+guards+route-coverage 27, attendance alerts + isolation 60; ruff/format/mypy clean on touched files; OpenAPI + TS client regenerated
+- Next: frontend card (reuse parent push logic against staff endpoints), then pwa-mobile/security/qa; push/merge/Neon only after pipeline (handoff `docs/handoffs/teacher-push-alerts.md`)
+
 ### 2026-12-30: Phase 3 LMS live-class reminders — QA/security/UI fixes (`feature/live-class-reminders`, not pushed)
 - QA blocker: nightly purge now keys on `due_at` (was `created_at`, which would delete a weekly series' future reminders 90 days after booking); regression test: 20-week series rows backdated 100 days survive, rows due 100 days ago purged
 - Security: lifetime cap of 3 attempted sends per (session, recipient) — new `send_count` column in amended migration 0062 (not yet on Neon; DB check `<= 3`), counted at claim, never reset by edits, exhausted rows never re-queue; test moves a class repeatedly and the parent is pushed exactly 3 times

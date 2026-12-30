@@ -1,0 +1,99 @@
+import { cache } from "react";
+import { AlertsCard, PhoneAlertsSync } from "@/components/parent/alerts-card";
+import { PartFailed } from "@/components/parent/api-shared";
+import { Card, CardTitle } from "@/components/ui/card";
+import { requireUser, sessionOwner } from "@/lib/auth/api";
+import { getT } from "@/lib/i18n";
+import { removeStaffPhone, saveStaffPhone } from "@/lib/parent/alert-actions";
+import type { Worker } from "@/lib/parent/push";
+import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
+import { scall, signal } from "@/lib/school/api";
+import { staffAlertsEnabled } from "@/lib/staff/alerts";
+import { getCurrentTenant, type ShellTenant } from "@/lib/tenant";
+
+// Teacher/staff phone alerts: the parent card and push logic against the staff
+// endpoints, so a host teacher can actually receive the live-class reminder.
+// The API status is the source of truth: `enabled` (a whole (module, flag)
+// pair on and the staff record active) shows the turn-on card; with alerts
+// switched off but a phone still registered, the card stays as a turn-off
+// home so no phone is stranded (the API keeps status/unsubscribe reachable).
+
+/** This login's staff alert settings. Once per request (layout sync + card share it). */
+const getStaffAlerts = cache(() =>
+  scall((c) => c.GET("/api/v1/staff/alerts", { cache: "no-store", signal: signal() })),
+);
+
+/** What the service worker is registered with: this login, and the school's name for a plain alert. */
+async function workerFor(userId: string, school: ShellTenant): Promise<Worker> {
+  // slug + explicit pwa, as the parent card: turning alerts on/off must never
+  // drop (or resurrect) the installed app's shell on a shared phone.
+  return {
+    owner: await sessionOwner(userId),
+    name: school.tenant.name,
+    body: getT()("al.staff.fallback"),
+    slug: school.tenant.slug,
+    pwa: parentPwaEnabled(school),
+  };
+}
+
+/** On every teacher/admin screen: re-send this phone to the server, or drop another login's. */
+export async function StaffAlertsSync({ from = "/teacher" }: { from?: string } = {}) {
+  const school = await getCurrentTenant();
+  if (!staffAlertsEnabled(school)) return null;
+  const me = await requireUser(from);
+  const settings = await getStaffAlerts();
+  if (settings.kind !== "ok" || !settings.data.enabled || !settings.data.public_key) return null;
+  return (
+    <PhoneAlertsSync
+      worker={await workerFor(me.id, school)}
+      publicKey={settings.data.public_key}
+      save={saveStaffPhone}
+    />
+  );
+}
+
+/**
+ * The alerts card. Lives where a teacher looks for it: on Live classes (the
+ * reminder it enables) and on My profile (the account-settings home, where
+ * they turn it off again). Nothing at all when this login has no staff record
+ * (the API says so), or when alerts are off and no phone is registered. When
+ * alerts were switched off (feature off / staff inactive) but a phone is
+ * still registered, the card stays in turn-off-only form: the backend keeps
+ * unsubscribe reachable for exactly this, so the phone is never stranded.
+ */
+export async function StaffAlerts({ from, userId, intro = "al.staff.intro" }: { from: string; userId?: string; intro?: "al.staff.intro" | "al.staff.introLive" }) {
+  const school = await getCurrentTenant();
+  const pairOn = staffAlertsEnabled(school);
+  const me = userId ? { id: userId } : await requireUser(from);
+  const settings = await getStaffAlerts();
+  if (settings.kind === "forbidden") return null;
+  if (settings.kind !== "ok") {
+    // No pair on and the status could not be read: stay invisible rather than
+    // adding an error card to every profile at schools without the feature.
+    if (!pairOn) return null;
+    return (
+      <Card id="phone-alerts" className="flex scroll-mt-24 flex-col gap-3" data-testid="staff-alerts-card">
+        <CardTitle>{getT()("al.title")}</CardTitle>
+        <PartFailed />
+      </Card>
+    );
+  }
+  const { enabled, phones, public_key, sending_configured } = settings.data;
+  if (!enabled && phones === 0) return null;
+  // Turn-off only when subscribing would be refused (alerts off / inactive),
+  // or when the server cannot send yet but a phone is registered to remove.
+  const turnOffOnly = !enabled || (!sending_configured && phones > 0);
+  return (
+    <AlertsCard
+      worker={await workerFor(me.id, school)}
+      publicKey={sending_configured ? public_key : null}
+      intro={turnOffOnly ? "al.staff.introOff" : intro}
+      testId="staff-alerts-card"
+      save={saveStaffPhone}
+      remove={removeStaffPhone}
+      turnOffOnly={turnOffOnly}
+      compactWhenOn={intro === "al.staff.introLive"}
+      manageHref="/teacher/my-profile#phone-alerts"
+    />
+  );
+}

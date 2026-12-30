@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { SchoolStoreProvider } from "@/components/admin/school-store";
+import { StaffAlertsSync } from "@/components/staff/api-alerts";
 import { logout } from "@/lib/auth/actions";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
@@ -238,6 +239,10 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
       owner={await sessionOwner(me.id)}
       locale={locale}
     >
+      {/* Phone alerts: admin-area staff keep this phone registered to this login too
+          (their turn-on card is on My profile; without sync a password change would
+          silently stop their alerts). No staff record = the API says so, nothing runs. */}
+      <StaffAlertsSync from="/admin" />
       {children}
     </AppShell>
   );
