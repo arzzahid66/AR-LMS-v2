@@ -324,7 +324,7 @@ export function ImportCheck({ initial }: { initial: Report }) {
             {t("imp.importCount", { count: formatCount(totals.to_import) })}
           </Button>
         )}
-        {running ? null : <ActionButton action={discardImport} fields={{ import_id: id }} label={t("imp.discard")} confirm lostMessage="sch.err.unavailable" />}
+        {running ? null : <ActionButton action={discardImport} fields={{ import_id: id }} label={t("imp.discard")} confirm danger lostMessage="sch.err.unavailable" />}
       </Card>
     </div>
   );

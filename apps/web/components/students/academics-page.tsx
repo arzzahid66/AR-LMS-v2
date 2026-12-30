@@ -216,7 +216,7 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
                         </Link>
                       ) : null}
                       {manage && c.sections.length === 0 ? (
-                        <ActionButton action={deleteClass} fields={{ class_id: c.id }} label={t("acd.setup.deleteClass")} variant="ghost" confirm />
+                        <ActionButton action={deleteClass} fields={{ class_id: c.id }} label={t("acd.setup.deleteClass")} variant="ghost" confirm danger />
                       ) : null}
                     </div>
                   </Card>
@@ -294,7 +294,7 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
                           ) : null}
                         </p>
                         {manage && s.student_count === 0 ? (
-                          <ActionButton action={deleteSection} fields={{ section_id: s.id }} label={t("acd.setup.deleteSection")} variant="ghost" confirm />
+                          <ActionButton action={deleteSection} fields={{ section_id: s.id }} label={t("acd.setup.deleteSection")} variant="ghost" confirm danger />
                         ) : null}
                       </li>
                     ))}
@@ -471,5 +471,5 @@ function FilterChip({ href, active, label }: { href: string; active: boolean; la
 
 function DeleteChip({ id }: { id: string }) {
   const t = getT();
-  return <ActionButton action={deleteSubject} fields={{ subject_id: id }} label={t("acd.setup.deleteSubject")} variant="ghost" confirm />;
+  return <ActionButton action={deleteSubject} fields={{ subject_id: id }} label={t("acd.setup.deleteSubject")} variant="ghost" confirm danger />;
 }

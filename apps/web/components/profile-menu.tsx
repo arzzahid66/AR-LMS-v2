@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
@@ -16,6 +17,7 @@ export function ProfileMenu({
   userInitials,
   languageLabel,
   languageSwitcher,
+  accountLinks,
   signOut,
   /** Parent header sits on the school gradient: lighter pill chrome. */
   onGradient = false,
@@ -25,6 +27,9 @@ export function ProfileMenu({
   userInitials: string;
   languageLabel: string;
   languageSwitcher?: ReactNode;
+  /** Own-account pages (My profile, Change password): account things live
+      with the account, not in the school sidebar's Settings group. */
+  accountLinks?: { href: string; label: string }[];
   signOut: ReactNode;
   onGradient?: boolean;
 }) {
@@ -80,6 +85,21 @@ export function ProfileMenu({
                 <p className="truncate text-xs text-muted-foreground">{title}</p>
               </div>
             </div>
+            {accountLinks?.length ? (
+              <div className="border-b p-2">
+                {accountLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    role="menuitem"
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium hover:bg-muted"
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
             {languageSwitcher ? (
               <div className="border-b px-4 py-3">
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{languageLabel}</p>

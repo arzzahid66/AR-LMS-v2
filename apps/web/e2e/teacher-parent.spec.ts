@@ -14,7 +14,7 @@ const noHorizontalScroll = (page: Page) =>
 const main = (page: Page) => page.locator("main");
 // Grouped sidebar: on phones the teacher menu is a drawer (parent keeps its bar).
 async function openMenu(page: Page) {
-  const open = page.getByRole("button", { name: "Open menu" });
+  const open = page.getByTestId("shell-bottom-nav").getByRole("button", { name: "More" });
   if (await open.isVisible()) await open.click();
 }
 

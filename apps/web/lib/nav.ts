@@ -194,13 +194,19 @@ export function breadcrumbsFor(groups: readonly ShellMenuGroup[], pathname: stri
   }
   if (!best) return [];
   const { group, item, child } = best;
+  const itemPath = item.href.split("?")[0];
+  // On the section page itself the sidebar highlight + page title already say
+  // where you are; a "People / Students" crumb above the "Students" title is
+  // the same words a third time. Crumbs are for deeper pages only.
+  if (!child && pathname === itemPath) return [];
   if (group.key === "overview" && !child) return [{ label: item.label }];
   // Settings group > Settings item > Domains read as a duplicate crumb:
   // when group and item share a label, keep only the item (it has the href).
+  // The item crumb always links back to the section list on deeper pages.
   const crumbs: Crumb[] =
     group.label === item.label
-      ? [{ label: item.label, href: child ? item.href : undefined }]
-      : [{ label: group.label }, { label: item.label, href: child ? item.href : undefined }];
+      ? [{ label: item.label, href: item.href }]
+      : [{ label: group.label }, { label: item.label, href: item.href }];
   if (child) crumbs.push({ label: child.label });
   return crumbs;
 }

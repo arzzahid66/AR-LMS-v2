@@ -169,6 +169,7 @@ export async function OfficeTimetablePage({
               label={t("tt.delete")}
               variant="ghost"
               confirm
+              danger
               lostMessage="tt.err.lost"
             />
           </div>

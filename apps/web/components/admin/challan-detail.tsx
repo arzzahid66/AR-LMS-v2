@@ -196,11 +196,11 @@ function ReverseForm({ payment, onCancel, onConfirm }: { payment: Payment; onCan
       <FormField id={id} label={t("fees.reason")} error={errors.reason?.message}>
         <input {...register("reason")} {...fieldAria(id, errors.reason?.message)} className={fieldClass} />
       </FormField>
-      <div className="flex flex-col-reverse gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button type="submit" variant="destructive">{t("fees.confirmReverse")}</Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
         </Button>
-        <Button type="submit">{t("fees.confirmReverse")}</Button>
       </div>
     </form>
   );

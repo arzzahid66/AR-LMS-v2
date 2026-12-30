@@ -24,7 +24,7 @@ const shot = (page: Page, name: string) =>
 
 async function openDomainsSettings(page: Page) {
   if ((page.viewportSize()?.width ?? 0) < 768) {
-    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByTestId("shell-bottom-nav").getByRole("button", { name: "More" }).click();
   }
   await nav(page).getByRole("button", { name: /Settings/ }).click();
   await nav(page).getByRole("link", { name: "Domains", exact: true }).click();

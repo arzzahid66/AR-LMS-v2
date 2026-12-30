@@ -20,7 +20,7 @@ async function signIn(page: Page, slug: Slug, roleLabel: string) {
 // group expands on click, so open both before reading the links. The parent
 // portal keeps its pill row / bottom bar and has no drawer button.
 async function menuLinks(page: Page) {
-  const open = page.getByRole("button", { name: "Open menu" });
+  const open = page.getByTestId("shell-bottom-nav").getByRole("button", { name: "More" });
   if (await open.isVisible()) await open.click();
   const nav = page.getByRole("navigation", { name: "Main menu" }).filter({ visible: true });
   // Expanding one group shifts the rest, so always click the first closed one.
@@ -65,7 +65,7 @@ test("super admin lands in the neutral platform console", async ({ page }) => {
   await expect(page).toHaveURL(/\/platform$/);
   await expect(page.locator("header")).toContainText("Platform console");
   await expect(page.locator("header")).not.toContainText(SCHOOLS["al-noor"]);
-  await expect(await menuLinks(page)).toHaveText(["Home", "Schools", "All schools", "Add a school", "Feature flags", "Settings", "Domains"]);
+  await expect(await menuLinks(page)).toHaveText(["Home", "Schools", "Add a school", "Feature flags", "Settings", "Domains"]);
 });
 
 test("a module that is off is not reachable by URL", async ({ page }) => {

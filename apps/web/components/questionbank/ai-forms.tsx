@@ -494,6 +494,7 @@ export function AiDraftDecide({ draft }: { draft: AiDraft }) {
           label={t("qb.ai.reject")}
           variant="outline"
           confirm
+          danger
           lostMessage="qb.ai.err.lost"
         />
       </div>

@@ -23,7 +23,7 @@ export function UnlinkGuardian({ studentId, guardianId, guardian, child, primary
             {[t("pl.unlink.ask", { guardian, child }), hasLogin ? t("pl.unlink.login", { child }) : "", primary ? t("pl.unlink.primary") : ""].filter(Boolean).join(" ")}
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="submit" className="whitespace-normal">
+            <Button type="submit" variant="destructive" className="whitespace-normal">
               {t("pl.unlink.yes")}
             </Button>
             <Button type="button" variant="outline" className="text-foreground" onClick={() => setAsking(false)}>

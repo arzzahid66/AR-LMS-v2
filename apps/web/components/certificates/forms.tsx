@@ -305,7 +305,7 @@ export function CertificateActions({
           </FormField>
           <FormAlert message={formError} />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={pending} className="min-h-11 px-6">
+            <Button type="submit" variant="destructive" disabled={pending} className="min-h-11 px-6">
               {pending ? t("cert.saving") : t("cert.revokeBtn")}
             </Button>
             <Button type="button" variant="outline" className="min-h-11" onClick={() => setRevoking(false)}>

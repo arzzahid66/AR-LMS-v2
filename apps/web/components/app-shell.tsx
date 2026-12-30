@@ -34,6 +34,10 @@ type ShellProps = {
   keepParam?: string;
   /** Parent PWA (M5): bottom thumb bar on phones instead of the pill row. Default off = today. */
   bottomNav?: boolean;
+  /** Phone bottom-bar subset (daily tabs + More); the full menu stays in the desktop sidebar. */
+  bottomMenu?: ShellMenuItem[];
+  /** Own-account links for the profile dropdown (My profile, Change password). */
+  accountLinks?: { href: string; label: string }[];
   role: Role;
   school: ShellTenant | null;
   /** API-mode platform console: the signed-in super admin's email (sign out uses the platform action). */
@@ -52,7 +56,7 @@ type ShellProps = {
  * the grouped left sidebar + top bar (ShellChrome); the parent portal keeps
  * its bottom-nav PWA shell exactly as before.
  */
-export function AppShell({ role, school, admin, signOutAction, owner, menu, keepParam, bottomNav, locale = "en", children }: ShellProps) {
+export function AppShell({ role, school, admin, signOutAction, owner, menu, keepParam, bottomNav, bottomMenu, accountLinks, locale = "en", children }: ShellProps) {
   const t = getT(locale);
   const items: ShellMenuItem[] =
     menu ??
@@ -88,6 +92,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             userInitials={userInitials}
             languageLabel={t("locale.label")}
             languageSwitcher={<LanguageSwitcher locale={locale} menu />}
+            accountLinks={accountLinks}
             onGradient
             signOut={
               <SignOutForm action={signOutAction ?? signOut} owner={owner}>
@@ -129,7 +134,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             {school?.branding.show_powered_by ? <PoweredBy /> : null}
           </div>
         </div>
-        {bottomNav && items.length > 0 ? <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} bottom /> : null}
+        {bottomNav && items.length > 0 ? <NavLinks items={bottomMenu ?? items} label={t("nav.menu")} keepParam={keepParam} bottom /> : null}
       </div>
     );
   }
@@ -142,10 +147,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             item.href === "/platform/schools"
               ? {
                   ...item,
-                  children: [
-                    { href: "/platform/schools", label: t("nav.sub.allSchools") },
-                    { href: "/platform/schools/new", label: t("nav.sub.addSchool") },
-                  ],
+                  children: [{ href: "/platform/schools/new", label: t("nav.sub.addSchool") }],
                 }
               : item,
           ),
@@ -208,6 +210,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
           </>
         }
         languageSwitcher={<LanguageSwitcher locale={locale} menu />}
+        accountLinks={accountLinks}
         signOut={
           <SignOutForm action={signOutAction ?? signOut} owner={owner}>
             <Button type="submit" variant="outline" className="px-3">

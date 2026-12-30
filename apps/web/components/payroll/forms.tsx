@@ -241,7 +241,7 @@ export function ReverseForm({
       </FormField>
       <FormAlert message={formError} />
       <Notice message={state.done ? state.data?.notice : undefined} />
-      <Button type="submit" disabled={pending} className="self-start px-6">
+      <Button type="submit" variant="destructive" disabled={pending} className="self-start px-6">
         {pending ? t("sch.saving") : t("pr.confirmReverse")}
       </Button>
     </form>

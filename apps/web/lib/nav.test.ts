@@ -271,13 +271,15 @@ describe("sidebar grouping", () => {
 
   it("breadcrumbs and active group follow the route, including nested features", () => {
     const groups = groupMenuItems(MENU, label);
-    expect(breadcrumbsFor(groups, "/admin")).toEqual([{ label: "Dashboard" }]);
+    // Section pages get no crumb: sidebar highlight + page title already say it.
+    expect(breadcrumbsFor(groups, "/admin")).toEqual([]);
+    expect(breadcrumbsFor(groups, "/admin/students")).toEqual([]);
     expect(breadcrumbsFor(groups, "/admin/fees/collect")).toEqual([
       { label: "fees" },
       { label: "Fees", href: "/admin/fees" },
       { label: "Collect fee" },
     ]);
-    expect(breadcrumbsFor(groups, "/admin/students/42")).toEqual([{ label: "people" }, { label: "Students" }]);
+    expect(breadcrumbsFor(groups, "/admin/students/42")).toEqual([{ label: "people" }, { label: "Students", href: "/admin/students" }]);
     expect(breadcrumbsFor(groups, "/nowhere")).toEqual([]);
     expect(activeGroupKey(groups, "/admin/chat/abc")).toBe("communication");
     expect(activeGroupKey(groups, "/admin/students/import")).toBe("people");
@@ -306,10 +308,7 @@ describe("query shortcut does not steal breadcrumb/group", () => {
       ],
       label,
     );
-    expect(breadcrumbsFor(groups, "/admin/academics")).toEqual([
-      { label: "academics" },
-      { label: "Classes and subjects" },
-    ]);
+    expect(breadcrumbsFor(groups, "/admin/academics")).toEqual([]);
     expect(activeGroupKey(groups, "/admin/academics")).toBe("academics");
   });
 });

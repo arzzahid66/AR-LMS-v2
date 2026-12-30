@@ -104,7 +104,7 @@ export async function ApiImportHomePage({ download }: { download?: string }) {
                     <Link href={`/admin/students/import/${i.id}`} className={buttonVariants()}>
                       {t("imp.continue")}
                     </Link>
-                    <ActionButton action={discardImport} fields={{ import_id: i.id }} label={t("imp.discard")} confirm lostMessage="sch.err.unavailable" />
+                    <ActionButton action={discardImport} fields={{ import_id: i.id }} label={t("imp.discard")} confirm danger lostMessage="sch.err.unavailable" />
                   </>
                 ) : null}
               </li>

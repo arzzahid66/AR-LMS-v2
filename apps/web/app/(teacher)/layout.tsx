@@ -111,12 +111,10 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
       ? [{ href: "/teacher/namaz", label: t("nav.namaz") }]
       : []),
     ...(can(me.permissions, "students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
-    { href: "/teacher/my-profile", label: t("nav.myProfile") },
-    { href: "/change-password", label: t("auth.home.changePassword"), group: "settings" as const },
   ];
   const owner = await sessionOwner(me.id);
   return (
-    <AppShell role="teacher" school={school} admin={me.username} menu={menu} signOutAction={logout} owner={owner} locale={locale}>
+    <AppShell role="teacher" school={school} admin={me.username} menu={menu} signOutAction={logout} owner={owner} locale={locale} accountLinks={[{ href: "/teacher/my-profile", label: t("nav.myProfile") }, { href: "/change-password", label: t("auth.home.changePassword") }]}>
       {/* Offline attendance queue (flag attendance_offline): banner + sender on every teacher screen. */}
       {offlineEnabled(school) ? <OfflineQueue owner={owner} /> : null}
       {children}

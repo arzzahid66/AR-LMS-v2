@@ -286,6 +286,7 @@ export function LiveCancel({ session }: { session: LiveClass }) {
           label={t("live.cancelClass")}
           variant="outline"
           confirm
+          danger
           lostMessage="live.err.lost"
         />
       </div>
@@ -299,6 +300,7 @@ export function LiveCancel({ session }: { session: LiveClass }) {
               label={t("live.cancelSeries")}
               variant="outline"
               confirm
+              danger
               lostMessage="live.err.lost"
             />
           </div>

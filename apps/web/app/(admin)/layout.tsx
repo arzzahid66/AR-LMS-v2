@@ -79,16 +79,16 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
           {
             href: "/admin/students",
             label: t("nav.students"),
-            children: [
-              { href: "/admin/students", label: t("nav.sub.allStudents") },
-              ...(has("students.manage")
-                ? [
+            // No "All students" child: the Students item itself is that link.
+            ...(has("students.manage")
+              ? {
+                  children: [
                     { href: "/admin/students/new", label: t("nav.sub.registerStudent") },
                     { href: "/admin/students/import", label: t("nav.sub.importStudents") },
                     { href: "/admin/students/parent-logins", label: t("nav.sub.parentLogins") },
-                  ]
-                : []),
-            ],
+                  ],
+                }
+              : {}),
           },
         ]
       : []),
@@ -102,7 +102,6 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
             ...(attendance === "/admin/attendance"
               ? {
                   children: [
-                    { href: "/admin/attendance", label: t("nav.sub.studentAttendance") },
                     ...(staffDay ? [{ href: "/admin/attendance/staff", label: t("nav.staffAttendance") }] : []),
                     ...(leaveEnabled(school) ? [{ href: "/admin/attendance/leave", label: t("nav.sub.leaveRequests") }] : []),
                   ],
@@ -119,7 +118,6 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
             href: "/admin/fees",
             label: t("nav.fees"),
             children: [
-              { href: "/admin/fees", label: t("nav.sub.feesOverview") },
               ...(has("fees.manage")
                 ? [
                     { href: "/admin/fees/collect", label: t("nav.sub.collectFee") },
@@ -208,10 +206,7 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
           {
             href: "/admin/staff",
             label: t("nav.staff"),
-            children: [
-              { href: "/admin/staff", label: t("nav.sub.allStaff") },
-              ...(has("staff.manage") ? [{ href: "/admin/staff/new", label: t("nav.sub.addStaff") }] : []),
-            ],
+            ...(has("staff.manage") ? { children: [{ href: "/admin/staff/new", label: t("nav.sub.addStaff") }] } : {}),
           },
         ]
       : []),
@@ -229,15 +224,20 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
       : []),
   ];
   if (menu.length === 1) redirect("/home");
-  // Own-account links (Settings group) for every office login, after the
-  // nothing-to-open check above so they never keep an empty menu alive.
-  const fullMenu = [
-    ...menu,
-    { href: "/admin/my-profile", label: t("nav.myProfile") },
-    { href: "/change-password", label: t("auth.home.changePassword"), group: "settings" as const },
-  ];
   return (
-    <AppShell role="admin" school={school} admin={me.username} menu={fullMenu} signOutAction={logout} owner={await sessionOwner(me.id)} locale={locale}>
+    <AppShell
+      role="admin"
+      school={school}
+      admin={me.username}
+      menu={menu}
+      accountLinks={[
+        { href: "/admin/my-profile", label: t("nav.myProfile") },
+        { href: "/change-password", label: t("auth.home.changePassword") },
+      ]}
+      signOutAction={logout}
+      owner={await sessionOwner(me.id)}
+      locale={locale}
+    >
       {children}
     </AppShell>
   );

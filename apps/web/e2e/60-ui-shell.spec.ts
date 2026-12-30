@@ -39,9 +39,8 @@ test("admin desktop: grouped sidebar, expand, search, breadcrumbs, collapse @des
   await page.getByLabel("Search menu and features").fill("fees");
   await page.getByRole("option", { name: /Fees/ }).first().click();
   await expect(page).toHaveURL(/\/admin\/fees$/);
-  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
-  await expect(crumbs).toContainText("Fees & finance");
-  await expect(crumbs).toContainText("Fees");
+  // Section page: no breadcrumb repeating the title (sidebar + heading say it).
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
   // Fees group auto-expanded for the route.
   await expect(nav(page).getByRole("button", { name: /Fees & finance/ })).toHaveAttribute("aria-expanded", "true");
 
@@ -58,7 +57,9 @@ test("admin phone: drawer with overlay, group expand, no overflow", async ({ pag
   test.skip((page.viewportSize()?.width ?? 0) >= 768, "phone drawer");
   await signIn(page, "School admin");
   await expect(page.getByTestId("shell-sidebar")).toBeHidden();
-  await page.getByRole("button", { name: "Open menu" }).click();
+  // One door to the drawer on a phone: the bottom bar's More (no top hamburger).
+  await expect(page.getByRole("button", { name: "Open menu" })).toHaveCount(0);
+  await page.getByTestId("shell-bottom-nav").getByRole("button", { name: "More" }).click();
   const drawer = page.getByTestId("shell-drawer");
   await expect(drawer).toBeVisible();
   await expect(drawer).toContainText("Al-Noor Public School");

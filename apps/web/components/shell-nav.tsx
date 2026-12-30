@@ -540,6 +540,7 @@ export function ShellChrome({
   brand,
   signOut,
   languageSwitcher,
+  accountLinks,
   notifications,
   strings,
   keepParam,
@@ -553,6 +554,7 @@ export function ShellChrome({
   signOut: ReactNode;
   /** Language choice, inside the profile dropdown (never in the bar itself). */
   languageSwitcher?: ReactNode;
+  accountLinks?: { href: string; label: string }[];
   notifications: { href: string; badge?: number } | null;
   strings: ShellStrings;
   keepParam?: string;
@@ -712,6 +714,9 @@ export function ShellChrome({
         {/* Phone: the bar scrolls away (bottom tabs stay); tablet/desktop it sticks. */}
         <header className="relative z-30 border-b bg-card/90 pt-[env(safe-area-inset-top)] shadow-[0_10px_28px_-22px_color-mix(in_srgb,var(--primary)_55%,transparent)] backdrop-blur-md md:sticky md:top-0 print:hidden">
           <div className="flex min-h-14 flex-wrap items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 md:min-h-16 md:px-5 lg:px-6">
+            {/* No top hamburger when the bottom bar's More opens the same
+                drawer: one door to the menu on a phone, under the thumb. */}
+            {bottomItems.length === 0 ? (
             <button
               ref={menuButtonRef}
               type="button"
@@ -724,6 +729,7 @@ export function ShellChrome({
                 <path d="M4 7h16M4 12h16M4 17h16" />
               </svg>
             </button>
+            ) : null}
             <button
               type="button"
               aria-label={collapsed ? strings.expandSidebar : strings.collapseSidebar}
@@ -774,13 +780,14 @@ export function ShellChrome({
               userInitials={userInitials}
               languageLabel={strings.language}
               languageSwitcher={languageSwitcher}
+              accountLinks={accountLinks}
               signOut={signOut}
             />
           </div>
         </header>
 
         {crumbs.length > 1 ? (
-          <nav aria-label={strings.breadcrumb} className="-mb-2 px-4 pt-2 sm:px-5 md:pt-3 lg:px-8 xl:px-10 print:hidden">
+          <nav aria-label={strings.breadcrumb} className="-mb-2 hidden px-4 pt-2 sm:px-5 md:block md:pt-3 lg:px-8 xl:px-10 print:hidden">
             <ol className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-1.5 text-sm text-muted-foreground 2xl:max-w-[1680px]">
               {crumbs.map((crumb, i) => (
                 <li key={`${crumb.label}-${i}`} className="flex items-center gap-1.5">

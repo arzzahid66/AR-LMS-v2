@@ -217,6 +217,7 @@ export async function OfficeExamPage({
               label={t("ex.delete")}
               variant="ghost"
               confirm
+              danger
               lostMessage="ex.err.lost"
             />
           </div>
@@ -265,6 +266,7 @@ export async function OfficeExamPage({
                   label={t("ex.deletePaper")}
                   variant="ghost"
                   confirm
+                  danger
                   lostMessage="ex.err.lost"
                 />
               </div>

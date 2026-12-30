@@ -309,7 +309,7 @@ export function DeleteAnnouncement({ id }: { id: string }) {
             <Button type="button" variant="outline" onClick={() => setAsking(false)} disabled={pending}>
               {t("ann.form.keep")}
             </Button>
-            <Button key="yes" type="submit" disabled={pending}>
+            <Button key="yes" type="submit" variant="destructive" disabled={pending}>
               {pending ? t("sch.saving") : t("ann.form.deleteYes")}
             </Button>
           </div>

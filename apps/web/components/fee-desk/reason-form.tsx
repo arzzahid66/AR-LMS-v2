@@ -33,7 +33,7 @@ export function ReasonForm({ kind, id, warning }: { kind: "reverse" | "void"; id
         </label>
         <input id={fieldId} name="reason" required maxLength={500} autoFocus defaultValue={state.values?.reason} className={fieldClass} />
         <FormAlert message={state.error} />
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" variant="destructive" disabled={pending}>
           {pending ? t("sch.saving") : t(`fd.${kind}.confirm`)}
         </Button>
         <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>

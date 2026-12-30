@@ -82,6 +82,7 @@ export function AssignedClasses({
                     label={t("acd.assigned.remove")}
                     variant="ghost"
                     confirm
+                    danger
                   />
                 ) : null}
               </li>
@@ -146,6 +147,7 @@ export function AssignedClasses({
                         label={t("acd.assigned.remove")}
                         variant="ghost"
                         confirm
+                        danger
                       />
                     ) : null}
                   </li>

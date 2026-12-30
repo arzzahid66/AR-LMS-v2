@@ -6,6 +6,11 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-30: Human-behavior UI audit (placement + duplicates, all areas)
+- Account links (My profile, Change password) moved from sidebar Settings group / parent More card into the top-right profile dropdown; breadcrumb no longer repeats the section title (deeper pages only, section crumb links back, hidden on phones); sidebar self-children ("All students/staff/schools", "Fees overview") removed; phone top hamburger removed where bottom More opens the same drawer
+- Parent phone bar capped at 5 tabs (Home/Attendance/Fees/Messages/More) instead of a scrolling ~15-tab bar; menu builder extracted to `lib/parent/menu.ts`, More page lists the overflow sections; destructive confirms wear a new danger button variant instead of the brand gradient (delete/cancel/reverse/revoke/unlink), challan reverse aligned to house primary-first order
+- Web unit 659 passed, tsc/eslint/next build clean, mock e2e shell+responsive green, screenshots desktop 1440 + mobile 360 in `~/workspace/AR-LMS-v2-screenshots/human-behavior-audit/`; handoff `docs/handoffs/human-behavior-audit-2026-12-30.md`
+
 ### 2026-12-30: Top-bar profile menu (language + sign out in dropdown, no help box)
 - Owner ask: language must not sit written-out in the top bar; language + sign out only in the top-right profile dropdown (human behaviour), and the left-sidebar bottom "Need help?" box removed completely. New shared `ProfileMenu` (school/Super Admin shell + parent header): avatar pill → dropdown with user/school, Language segmented control, Sign out. Bar is now menu/search/bell/profile on desktop + phone
 - Sidebar bottom footer (user card + help box + sign out) removed on desktop/rail/drawer; parent sidebar footer and parent More duplicate sign out removed. Audit kept: login language (pre-sign-in), settings contextual help rail, standalone /home + change-password sign out
