@@ -4043,6 +4043,7 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "al.title": "Is phone par alerts",
   "al.intro": "App band honay par bhi school alerts is phone par payen.",
   "al.introOff": "Phone alerts abhi nahi bheje ja rahe. Yeh phone abhi bhi registered hai; aap isay yahan se band kar sakte hain.",
+  "al.introAppOff": "Yeh phone abhi bhi phone alerts ke liye registered hai. Aap alerts yahan se band kar sakte hain.",
   "al.chatHint": "Naye paighamaat is phone par sirf tab aate hain jab phone alerts on hon.",
   "al.checking": "Yeh phone check ho raha hai...",
   "al.on": "Is phone ke liye alerts on hain.",

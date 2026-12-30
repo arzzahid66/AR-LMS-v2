@@ -2355,6 +2355,7 @@ export const en = {
   "al.title": "Alerts on this phone",
   "al.intro": "Get school alerts on this phone even when the app is closed.",
   "al.introOff": "Phone alerts are not being sent right now. This phone is still registered; you can turn it off here.",
+  "al.introAppOff": "This phone is still registered for phone alerts. You can turn alerts off here.",
   "al.chatHint": "New messages reach this phone only when phone alerts are on.",
   "al.checking": "Checking this phone...",
   "al.on": "Alerts are on for this phone.",

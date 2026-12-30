@@ -233,3 +233,84 @@ test("chat-only teacher: inbox hint leads to the profile card, turn on, hint gon
   await card.getByRole("button", { name: "Turn off on this phone" }).click();
   expect(await status("/staff/alerts", "teacher")).toMatchObject({ phones: 0 });
 });
+
+/** The two switches that close the whole parent app (layout app-off card). */
+function setStudents(on: boolean) {
+  sql(
+    `INSERT INTO tenant_modules (tenant_id, module_key, enabled) SELECT current_setting('app.tenant_id')::uuid, 'students', ${on} ON CONFLICT (tenant_id, module_key) DO UPDATE SET enabled = ${on};`,
+  );
+}
+function setPortal(on: boolean) {
+  sql(
+    on
+      ? "INSERT INTO feature_flag_tenants (tenant_id, flag_key) SELECT current_setting('app.tenant_id')::uuid, 'parent_portal' ON CONFLICT DO NOTHING;"
+      : "DELETE FROM feature_flag_tenants WHERE flag_key = 'parent_portal' AND tenant_id = current_setting('app.tenant_id')::uuid;",
+  );
+}
+
+test("app-off parent: turn-off card on the off screen (students off, then portal off)", async ({ page, context }) => {
+  // Attendance pair, so the mute switch exists on More and its absence on
+  // the app-off screen is a real assertion, not a chat-only artefact.
+  setPairs(["attendance"]);
+  setStudents(true);
+  setPortal(true);
+  expect(await status("/parent/alerts", "parent")).toMatchObject({ enabled: true, mute_available: true, phones: 0 });
+
+  await fakePush(context);
+  await signIn(page, "parent");
+  await page.goto("/parent/more");
+  const card = page.getByTestId("alerts-card");
+  await card.getByRole("button", { name: "Turn on alerts" }).click();
+  await expect(card).toContainText("Alerts are on for this phone.");
+  expect(await status("/parent/alerts", "parent")).toMatchObject({ phones: 1 });
+
+  try {
+    // Students module off: children 403, layout renders the app-off card and
+    // More never renders. Status still says enabled (portal + pair on), yet
+    // the off screen must offer turn-off only — no Turn on, no mute.
+    setStudents(false);
+    expect(await status("/parent/alerts", "parent")).toMatchObject({ enabled: true, phones: 1 });
+    await page.goto("/parent/more");
+    await expect(page.getByText("Your children cannot be shown")).toBeVisible();
+    await expect(card).toContainText("This phone is still registered for phone alerts.");
+    await expect(card.getByRole("button", { name: "Turn on alerts" })).toHaveCount(0);
+    await expect(card).not.toContainText("present");
+    await noSideScroll(page);
+    await shot(page, "09-parent-app-off-students-360");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/parent");
+    await expect(card.getByRole("button", { name: "Turn off on this phone" })).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, "10-parent-app-off-students-desktop");
+    await page.setViewportSize({ width: 360, height: 800 });
+    await context.addCookies([{ name: "fss_locale", value: "ur", url: page.url() }]);
+    await page.goto("/parent");
+    await expect(card).toContainText("یہ فون ابھی بھی فون الرٹس کے لیے رجسٹرڈ ہے۔");
+    await noSideScroll(page);
+    await shot(page, "11-parent-app-off-students-360-urdu-rtl");
+    await context.addCookies([{ name: "fss_locale", value: "en", url: page.url() }]);
+
+    // Portal off instead: same turn-off home on the other off card.
+    setStudents(true);
+    setPortal(false);
+    expect(await status("/parent/alerts", "parent")).toMatchObject({ enabled: false, phones: 1 });
+    await page.goto("/parent");
+    await expect(page.getByText("Parent app is not available")).toBeVisible();
+    await expect(card).toContainText("This phone is still registered for phone alerts.");
+    await expect(card.getByRole("button", { name: "Turn on alerts" })).toHaveCount(0);
+    await noSideScroll(page);
+    await shot(page, "12-parent-app-off-portal-360");
+
+    // Turn off from the off screen: row gone, card gone, off card stays.
+    await card.getByRole("button", { name: "Turn off on this phone" }).click();
+    await expect(card).toHaveCount(0);
+    expect(await status("/parent/alerts", "parent")).toMatchObject({ phones: 0 });
+    await page.goto("/parent");
+    await expect(page.getByText("Parent app is not available")).toBeVisible();
+    await expect(page.getByTestId("alerts-card")).toHaveCount(0);
+    await shot(page, "13-parent-app-off-no-phone-360");
+  } finally {
+    setStudents(true);
+    setPortal(true);
+  }
+});

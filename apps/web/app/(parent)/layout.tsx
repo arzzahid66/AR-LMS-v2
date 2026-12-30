@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import type { Viewport } from "next";
 import { AppShell } from "@/components/app-shell";
-import { ParentAlertsSync } from "@/components/parent/api-alerts";
+import { ParentAlerts, ParentAlertsSync } from "@/components/parent/api-alerts";
 import { ParentPwa, ParentPwaCleanup } from "@/components/parent/pwa";
 import { SchoolStoreProvider } from "@/components/admin/school-store";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -81,10 +81,20 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
           (portal/module off): cleanup mounts on the off card too. */}
       {!pwa ? <ParentPwaCleanup slug={school.tenant.slug} owner={owner} /> : null}
       {off ? (
-        <Card role="alert" className="max-w-md">
-          <CardTitle>{t(noList ? "pp.noList.title" : "pp.off.title")}</CardTitle>
-          <CardDescription>{t(noList ? "pp.noList.body" : "pp.off.body")}</CardDescription>
-        </Card>
+        <div className="flex max-w-md flex-col gap-4">
+          <Card role="alert">
+            <CardTitle>{t(noList ? "pp.noList.title" : "pp.off.title")}</CardTitle>
+            <CardDescription>{t(noList ? "pp.noList.body" : "pp.off.body")}</CardDescription>
+          </Card>
+          {/* Children never render on this screen, so More (the usual
+              turn-off home) is unreachable: a phone registered before the
+              portal/students switch went off would be stranded. The API
+              keeps status/unsubscribe reachable; mount the turn-off-only
+              card here. It renders nothing when no phone is registered. */}
+          <Suspense fallback={null}>
+            <ParentAlerts appOff />
+          </Suspense>
+        </div>
       ) : (
         <>
           {/* Re-sending this phone to the school must not hold back the page. */}

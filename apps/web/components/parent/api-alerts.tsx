@@ -4,7 +4,7 @@ import { PartFailed } from "@/components/parent/api-shared";
 import { Card, CardTitle } from "@/components/ui/card";
 import { sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
-import { alertsEnabled } from "@/lib/parent/alerts";
+import { alertsEnabled, parentAlertsCard } from "@/lib/parent/alerts";
 import { getAlerts, parentUser } from "@/lib/parent/data";
 import type { Worker } from "@/lib/parent/push";
 import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
@@ -46,16 +46,23 @@ export async function ParentAlertsSync() {
  * stays in turn-off-only form. The "present" mute switch is
  * attendance-specific, so it shows only when the status says
  * `mute_available` — never at a live/chat-only school.
+ *
+ * `appOff`: the layout's app-off screen (parent portal or `students`
+ * module off). Children never render there, so More/Home are unreachable
+ * and this is the only turn-off home left; the API keeps status and
+ * unsubscribe reachable for exactly this. Turn-off only, no mute switch,
+ * and nothing (not even an error card) when no phone is registered.
  */
-export async function ParentAlerts({ home = false }: { home?: boolean }) {
+export async function ParentAlerts({ home = false, appOff = false }: { home?: boolean; appOff?: boolean }) {
   const school = await getCurrentTenant();
   const pairOn = alertsEnabled(school);
-  const me = await parentUser(home ? "/parent" : "/parent/more");
+  const me = await parentUser(home || appOff ? "/parent" : "/parent/more");
   const settings = await getAlerts();
   if (settings.kind !== "ok") {
     // No pair on and the status could not be read: stay invisible rather than
-    // adding an error card at schools without the feature.
-    if (home || !pairOn) return null;
+    // adding an error card at schools without the feature. Same on the
+    // app-off screen: its one job is the off message.
+    if (home || appOff || !pairOn) return null;
     return (
       <Card id="phone-alerts" className="flex scroll-mt-24 flex-col gap-3">
         <CardTitle>{getT()("al.title")}</CardTitle>
@@ -64,16 +71,15 @@ export async function ParentAlerts({ home = false }: { home?: boolean }) {
     );
   }
   const { enabled, phones, public_key, sending_configured, mute_present, mute_available } = settings.data;
-  if (!enabled && (home || phones === 0)) return null;
-  // Turn-off only when subscribing would be refused (alerts off), or when
-  // the server cannot send yet but a phone is registered to remove.
-  const turnOffOnly = !enabled || (!sending_configured && phones > 0);
+  const card = parentAlertsCard({ enabled, phones, sendingConfigured: sending_configured, home, appOff });
+  if (card === "hidden") return null;
+  const turnOffOnly = card === "turn-off-only";
   return (
     <AlertsCard
       worker={await workerFor(me.id, school)}
-      publicKey={sending_configured ? public_key : null}
-      mutePresent={mute_available ? mute_present : undefined}
-      intro={turnOffOnly ? "al.introOff" : "al.intro"}
+      publicKey={!appOff && sending_configured ? public_key : null}
+      mutePresent={!appOff && mute_available ? mute_present : undefined}
+      intro={appOff ? "al.introAppOff" : turnOffOnly ? "al.introOff" : "al.intro"}
       home={home}
       turnOffOnly={turnOffOnly}
     />

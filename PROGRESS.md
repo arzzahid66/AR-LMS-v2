@@ -6,6 +6,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-30: Parent turn-off alerts on the app-off screen (QA residual, `fix/parent-alerts-app-off`)
+- Root cause: parent layout renders only the app-off card when children 403 (portal or `students` module off) and never renders children, so More/Home (the turn-off card's homes) were unreachable while API status/unsubscribe stayed reachable — a registered phone was stranded in the UI
+- Fix: off branch mounts `ParentAlerts appOff` under the off card — turn-off-only whenever a phone is registered (even students-off, where status `enabled` stays true; no Turn on, no mute, no error card), nothing when no phone; pure `parentAlertsCard()` decision unit-tested; `al.introAppOff` EN/Roman/Urdu, i18n 4178/4178
+- Verified isolated Postgres (migrate 0062 + seed + VAPID, fake push): e2e-api 70 3 passed (new app-off journey students-off → portal-off → turn off → card gone), screenshots 09-13 360/desktop/Urdu RTL visually checked, no side scroll; web unit 90 files/680, tsc/eslint/build clean; handoff `docs/handoffs/push-alerts-coverage.md`
+- Next: merge `develop`, snapshot-push text files (PNG excluded), live verify; source AR-LMS/`main` untouched
+
 ### 2026-12-30: Push alerts coverage — frontend (`feature/push-alerts-coverage`, not pushed)
 - Parent gate widened to portal + any pair (attendance/live/chat), office panel kept attendance-only via new `attendanceAlertsEnabled`, staff gate gains chat pair; parent card status-driven (turn-off-only when `!enabled && phones > 0`, mute only when `mute_available`), sync gates follow; feature-neutral intro/fallback + `al.introOff`/`al.chatHint` EN/Roman/Urdu 100%
 - Placement: full card parent More/Home + teacher live-classes/profile (unchanged homes); both chat screens get one hint line only while no phone registered, linking to the card — gone once on, no clutter
