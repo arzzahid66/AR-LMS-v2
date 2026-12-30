@@ -1,11 +1,8 @@
 import { ParentAlerts } from "@/components/parent/api-alerts";
 import { ParentInstallCard } from "@/components/parent/pwa";
-import { SignOutForm } from "@/components/sign-out-form";
 import { PageHeader } from "@/components/school/bits";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { logout } from "@/lib/auth/actions";
-import { sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
 import { parentUser } from "@/lib/parent/data";
 import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
@@ -26,11 +23,6 @@ export async function ApiParentMorePage() {
         <a href="/change-password" className={buttonVariants({ variant: "outline" })}>
           {t("auth.home.changePassword")}
         </a>
-        <SignOutForm action={logout} owner={await sessionOwner(me.id)}>
-          <Button type="submit" variant="outline" className="w-full">
-            {t("shell.signOut")}
-          </Button>
-        </SignOutForm>
       </Card>
     </div>
   );

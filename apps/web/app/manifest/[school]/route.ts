@@ -1,3 +1,4 @@
+import { pwaShortName } from "@/lib/branding/short-name";
 import { resolveTenant } from "@/lib/tenant";
 
 const STATUS = { no_school: 404, not_found: 404, suspended: 403, unavailable: 503 } as const;
@@ -16,7 +17,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sch
   const manifest = {
     id: startUrl,
     name: tenant.name,
-    short_name: branding.short_name,
+    short_name: pwaShortName(branding.short_name),
     start_url: startUrl,
     scope: "/",
     display: "standalone",

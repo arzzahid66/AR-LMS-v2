@@ -14,9 +14,12 @@ import { getT, saveLocaleChoice, type Locale } from "@/lib/i18n";
 export function LanguageSwitcher({
   locale,
   className,
+  menu = false,
 }: {
   locale: Locale;
   className?: string;
+  /** Inside the profile dropdown: full-width, full labels at every size. */
+  menu?: boolean;
 }) {
   const router = useRouter();
   const t = getT(locale);
@@ -33,6 +36,7 @@ export function LanguageSwitcher({
       aria-label={t("locale.label")}
       className={cn(
         "inline-flex shrink-0 items-center rounded-full border border-border bg-card p-0.5 shadow-[var(--shadow-card)]",
+        menu && "flex w-full shadow-none",
         className,
       )}
     >
@@ -47,14 +51,21 @@ export function LanguageSwitcher({
           className={cn(
             // 44px touch target; compact labels on phones so the top bar
             // never squeezes the school name / sign-out off screen.
-            "min-h-11 cursor-pointer rounded-full px-2.5 text-[13px] font-semibold leading-none transition-colors lg:px-3 lg:text-sm",
+            "min-h-11 cursor-pointer rounded-full px-2 text-[13px] font-semibold leading-none transition-colors lg:px-3 lg:text-sm",
+            menu && "flex-1 whitespace-nowrap px-1 text-xs lg:text-[13px]",
             locale === option
               ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_6px_16px_-8px_var(--primary)]"
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >
-          <span className="lg:hidden">{option === "en" ? "EN" : option === "roman" ? "Roman" : t("locale.ur")}</span>
-          <span className="hidden lg:inline">{t(`locale.${option}`)}</span>
+          {menu ? (
+            <span>{t(`locale.${option}`)}</span>
+          ) : (
+            <>
+              <span className="lg:hidden">{option === "en" ? "EN" : option === "roman" ? "Roman" : t("locale.ur")}</span>
+              <span className="hidden lg:inline">{t(`locale.${option}`)}</span>
+            </>
+          )}
         </button>
       ))}
     </div>

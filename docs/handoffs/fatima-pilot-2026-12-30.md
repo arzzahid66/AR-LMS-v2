@@ -12,7 +12,7 @@
   modules_on=19, pilot_flags=30; demo data present (9 students, 5 staff,
   4 classes, 2 sections). Neon alembic 0061.
 - Live: API health/db ok, web login 307, Super Admin 200. Recurring live
-  classes code is deployed (develop c5482a9). Staff late-rules code is merged
-  locally (40b5201) but its GitHub snapshot-push approval expired, so
-  `/attendance/staff/late-settings` is still 404 live until Abdul approves
-  the push; the flag/settings table are ready in Neon.
+  classes and staff late-rules code are deployed (snapshot-pushed GitHub
+  `develop` 25843b2); live verified 2026-12-30:
+  `GET /api/v1/attendance/staff/late-settings` unauthenticated 401 (route
+  deployed, was 404 before the push).

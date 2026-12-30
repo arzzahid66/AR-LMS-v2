@@ -36,6 +36,30 @@ test("admin phone: bottom tabs Home/Students/Attendance/Fees/More, More opens dr
   await expect(page.getByTestId("shell-drawer")).toBeHidden();
 });
 
+test("admin phone 360: clean top bar, language + sign out in profile dropdown", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, "phone top bar");
+  await signIn(page, "School admin");
+  // Nothing language/sign-out shaped sits in the bar itself.
+  await expect(page.getByRole("group", { name: /language/i })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeHidden();
+  await page.getByRole("button", { name: /signed in as/i }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  const group = menu.getByRole("group", { name: /language/i });
+  await expect(group).toBeVisible();
+  const box = await group.boundingBox();
+  const width = page.viewportSize()?.width ?? 360;
+  expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+  await expect(group.getByRole("button")).toHaveCount(3);
+  for (const name of [/english/i, /roman urdu/i]) {
+    await expect(group.getByRole("button", { name })).toBeVisible();
+  }
+  await expect(menu.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(menu).not.toContainText("Need help?");
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
 test("teacher phone: bottom bar carries their daily jobs", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 768, "phone bottom bar");
   await signIn(page, "Teacher");
@@ -72,37 +96,28 @@ test("desktop 1440: full sidebar, no bottom bar @desktop", async ({ page }) => {
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
-test("desktop 1440: sidebar footer pinned with user, help and sign out @desktop", async ({ page }) => {
+test("desktop 1440: no sidebar footer/help box, profile dropdown carries language + sign out @desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, "School admin");
-  const footer = page.getByTestId("shell-sidebar-footer");
-  await expect(footer).toBeVisible();
-  await expect(footer).toContainText("Need help?");
-  await expect(footer.getByRole("button", { name: "Sign out" })).toBeVisible();
-  const box = await footer.boundingBox();
-  // Pinned: the footer ends at the bottom of the viewport-height sidebar.
-  expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - 900)).toBeLessThanOrEqual(2);
-  // Collapsed rail keeps an icon sign-out (44px) in the pinned footer.
-  await page.getByRole("button", { name: "Collapse sidebar" }).click();
-  const railSignOut = footer.getByRole("button", { name: "Sign out" });
-  await expect(railSignOut).toBeVisible();
-  const railBox = await railSignOut.boundingBox();
-  expect(railBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await expect(page.getByTestId("shell-sidebar-footer")).toHaveCount(0);
+  await expect(page.getByText("Need help?")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: /language/i })).toBeHidden();
+  await page.getByRole("button", { name: /signed in as/i }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("group", { name: /language/i })).toBeVisible();
+  const signOut = menu.getByRole("button", { name: "Sign out" });
+  await expect(signOut).toBeVisible();
+  expect((await signOut.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
-test("phone drawer: footer pinned with help and sign out", async ({ page }) => {
+test("phone drawer: no footer, help box or sign out inside", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 768, "phone drawer");
   await signIn(page, "School admin");
   await page.getByTestId("shell-bottom-nav").getByRole("button", { name: "More" }).click();
   const drawer = page.getByTestId("shell-drawer");
-  const footer = drawer.getByTestId("shell-sidebar-footer");
-  await expect(footer).toBeVisible();
-  await expect(footer).toContainText("Need help?");
-  const signOut = footer.getByRole("button", { name: "Sign out" });
-  await expect(signOut).toBeVisible();
-  expect((await signOut.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-  const viewport = page.viewportSize();
-  const box = await footer.boundingBox();
-  expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - (viewport?.height ?? 0))).toBeLessThanOrEqual(2);
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByTestId("shell-sidebar-footer")).toHaveCount(0);
+  await expect(drawer).not.toContainText("Need help?");
+  await expect(drawer.getByRole("button", { name: "Sign out" })).toHaveCount(0);
 });

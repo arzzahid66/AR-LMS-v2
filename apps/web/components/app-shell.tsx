@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/auth-actions";
 import { getT, type Locale } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { ProfileMenu } from "@/components/profile-menu";
 import { groupMenuItems, NAV_GROUP_LABEL, navFor, type ShellMenuItem } from "@/lib/nav";
 import type { Role } from "@/lib/roles";
 import { enabledModules, isApiMode, type ShellTenant } from "@/lib/tenant";
@@ -62,6 +63,13 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
     }));
   const title = school ? school.tenant.name : t("shell.platformConsole");
   const userLabel = admin ?? t("shell.signedInAs", { role: t(`role.${role}`) });
+  const userInitials =
+    (admin ?? t(`role.${role}`))
+      .split(/[\s@._-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "?";
 
   if (role === "parent" || bottomNav) {
     return (
@@ -73,15 +81,22 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             <p className="truncate text-[15px] font-semibold leading-tight sm:text-base">{title}</p>
             <p className="hidden truncate text-xs opacity-90 sm:block">{userLabel}</p>
           </div>
-          <LanguageSwitcher locale={locale} className="border-white/25 bg-white/10 shadow-none" />
-          {/* Desktop parent sidebar footer carries sign out; header keeps it on phones. */}
-          <div className={items.length > 0 ? "md:hidden" : undefined}>
-            <SignOutForm action={signOutAction ?? signOut} owner={owner}>
-              <Button type="submit" variant="ghost" className="whitespace-nowrap px-2 text-primary-foreground hover:bg-white/15 sm:px-3">
-                {t("shell.signOut")}
-              </Button>
-            </SignOutForm>
-          </div>
+          {/* Language + sign out live in the profile dropdown, not the bar. */}
+          <ProfileMenu
+            title={title}
+            userLabel={userLabel}
+            userInitials={userInitials}
+            languageLabel={t("locale.label")}
+            languageSwitcher={<LanguageSwitcher locale={locale} menu />}
+            onGradient
+            signOut={
+              <SignOutForm action={signOutAction ?? signOut} owner={owner}>
+                <Button type="submit" variant="outline" className="px-3">
+                  {t("shell.signOut")}
+                </Button>
+              </SignOutForm>
+            }
+          />
         </header>
 
         {items.length > 0 && !bottomNav ? (
@@ -98,21 +113,6 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             >
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
                 <NavLinks items={items} label={t("nav.menu")} keepParam={keepParam} vertical />
-              </div>
-              <div data-testid="parent-sidebar-footer" className="shrink-0 border-t px-3 pb-3 pt-3">
-                <p className="truncate px-1 text-sm font-semibold leading-tight">{title}</p>
-                <p className="truncate px-1 text-xs text-muted-foreground">{userLabel}</p>
-                <p className="mt-2.5 rounded-xl bg-muted/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                  <span className="block font-semibold text-foreground">{t("shell.help")}</span>
-                  {t("shell.helpHint")}
-                </p>
-                <div className="mt-2.5 [&_button]:flex [&_button]:min-h-11 [&_button]:w-full [&_button]:items-center [&_button]:justify-center">
-                  <SignOutForm action={signOutAction ?? signOut} owner={owner}>
-                    <Button type="submit" variant="outline" className="px-3">
-                      {t("shell.signOut")}
-                    </Button>
-                  </SignOutForm>
-                </div>
               </div>
             </aside>
           ) : null}
@@ -167,13 +167,6 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
     : noticeItem
       ? { href: noticeItem.href, badge: noticeItem.badge }
       : null;
-  const initials = (admin ?? t(`role.${role}`))
-    .split(/[\s@._-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-
   return (
     <div style={school ? undefined : NEUTRAL_THEME}>
       <SchoolBackground url={school?.branding.background_on_app ? school.branding.background_url : null} variant="app" />
@@ -181,7 +174,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
         groups={groups}
         title={title}
         userLabel={userLabel}
-        userInitials={initials || "?"}
+        userInitials={userInitials}
         keepParam={keepParam}
         notifications={notifications}
         strings={{
@@ -199,9 +192,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
           home: t("nav.home"),
           more: t("nav.more"),
           quickMenu: t("nav.quickMenu"),
-          help: t("shell.help"),
-          helpHint: t(school ? "shell.helpHint" : "shell.helpHintPlatform"),
-          signOut: t("shell.signOut"),
+          language: t("locale.label"),
         }}
         brand={
           <>
@@ -216,7 +207,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             </span>
           </>
         }
-        languageSwitcher={<LanguageSwitcher locale={locale} />}
+        languageSwitcher={<LanguageSwitcher locale={locale} menu />}
         signOut={
           <SignOutForm action={signOutAction ?? signOut} owner={owner}>
             <Button type="submit" variant="outline" className="px-3">

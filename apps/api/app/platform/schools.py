@@ -323,6 +323,22 @@ async def get_school(tenant_id: UUID, db: CurrentPlatformDB) -> SchoolDetail:
     return await school_detail(db, tenant_id)
 
 
+def default_short_name(name: str) -> str:
+    """Short name when onboarding leaves it blank: whole words up to 12
+    characters, the length phone launchers show under the PWA icon without
+    cutting mid-word. Defaulting to the full name made every long-named
+    school's home-screen label and phone top bar truncate. Same rule as the
+    web's pwaShortName (lib/branding/short-name.ts), which also repairs
+    schools created before this default existed."""
+    short = ""
+    for word in name.split():
+        candidate = f"{short} {word}" if short else word
+        if len(candidate) > 12:
+            break
+        short = candidate
+    return short or name.strip()[:12] or "School"
+
+
 def _session_window(today: date) -> tuple[str, date, date]:
     """Pakistani school year: 1 April to 31 March."""
     start_year = today.year if today.month >= 4 else today.year - 1
@@ -429,7 +445,7 @@ async def create_school(
             ),
             {
                 "t": tid,
-                "n": body.short_name or body.name[:60],
+                "n": body.short_name or default_short_name(body.name),
                 "c": body.primary_color,
                 "g": body.gradient_color,
                 "b": body.background_color,

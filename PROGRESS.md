@@ -6,9 +6,19 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-30: Top-bar profile menu (language + sign out in dropdown, no help box)
+- Owner ask: language must not sit written-out in the top bar; language + sign out only in the top-right profile dropdown (human behaviour), and the left-sidebar bottom "Need help?" box removed completely. New shared `ProfileMenu` (school/Super Admin shell + parent header): avatar pill → dropdown with user/school, Language segmented control, Sign out. Bar is now menu/search/bell/profile on desktop + phone
+- Sidebar bottom footer (user card + help box + sign out) removed on desktop/rail/drawer; parent sidebar footer and parent More duplicate sign out removed. Audit kept: login language (pre-sign-in), settings contextual help rail, standalone /home + change-password sign out
+- Web unit 656 passed, tsc/eslint clean, e2e responsive+shell updated (clean-bar + dropdown + no-footer assertions); screenshots desktop 1440 + mobile 360 in `~/workspace/AR-LMS-v2-screenshots/topbar-profile-menu/`; handoff `docs/handoffs/topbar-profile-menu-2026-12-30.md`. Pushed together with pending final-polish a24a031
+
+### 2026-12-30: Final demo polish (manifest short name + phone top bar)
+- Root cause: onboarding defaulted `short_name` to the full school name, so Fatima's PWA manifest/home-screen label was the 25-char full name (phones cut it mid-word) and a school admin cannot edit it. Fix: whole-words-up-to-12 derivation shared by manifest + Apple title (web `pwaShortName`) and the API onboarding default (`default_short_name`); stored data untouched, full name stays in manifest `name`
+- Phone 360 top bar: search basis 40->28 + switcher padding, language pill no longer clips at the right edge; e2e assertion added. Audit: 171 routes, 0 broken href literals, no TODO/placeholder/coming-soon in web UI, empty states present on key screens (exams/diary/messages/timetable)
+- Handoff `docs/handoffs/final-polish-2026-12-30.md`; snapshot push needs owner approval (not pushed by agent); source AR-LMS/`main` untouched
+
 ### 2026-12-30: Fatima pilot switches ON (test-school only)
 - All 19 modules enabled + 30 flags pilot-listed for Fatima School and College (`test-school`) only, incl. live classes/shop/website/staff late rules; verified in Neon under tenant context (19 modules, 30 flags, demo data 9 students/5 staff/4 classes/2 sections), Neon 0061, live health/db ok
-- Staff late-rules GitHub push approval expired (code merged locally 40b5201, not yet deployed; late-settings 404 live) — needs owner approval to push; handoff `docs/handoffs/fatima-pilot-2026-12-30.md`
+- Staff late rules now LIVE: snapshot-pushed GitHub `develop` 25843b2, live verified 2026-12-30 (API health/db 200, `GET /attendance/staff/late-settings` unauthenticated 401 = route deployed, web login 307, Super Admin 200); handoff `docs/handoffs/fatima-pilot-2026-12-30.md`
 
 ### 2026-12-30: Full phases end-to-end test (`fix/full-test-2026-12-30`)
 - API full suite 629 passed (6 chunks, isolated `fss_recurring`), web unit 653 passed, next build clean, i18n 4163/4163; key flows (dashboard/students/staff/attendance/fees/diary/timetable/exams/messages/live classes) screenshot QA desktop 1440 + mobile 360, no side scroll, in `~/workspace/AR-LMS-v2-screenshots/full-test-2026-12-30/`
