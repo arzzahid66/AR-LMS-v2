@@ -4,7 +4,7 @@ import { useState } from "react";
 import { formatDateTime } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { joinLiveClass } from "@/lib/lms/live-actions";
-import type { LiveClass } from "@/lib/lms/live-rules";
+import { showLiveReminder, type LiveClass } from "@/lib/lms/live-rules";
 import { isHttpsLink } from "@/lib/lms/rules";
 
 /**
@@ -21,7 +21,7 @@ export function LiveJoinButton({
   childId: string;
   session: Pick<
     LiveClass,
-    "id" | "joinable" | "status" | "my_first_joined_at" | "my_join_count"
+    "id" | "joinable" | "status" | "reminder_at" | "my_first_joined_at" | "my_join_count"
   >;
 }) {
   const t = getT();
@@ -37,6 +37,11 @@ export function LiveJoinButton({
         {joinedAt ? <JoinedLine joinedAt={joinedAt} joinCount={joinCount} /> : null}
         {session.status === "scheduled" ? (
           <p className="mt-2 text-sm text-muted-foreground">{t("live.joinOpens")}</p>
+        ) : null}
+        {showLiveReminder(session) ? (
+          <p className="mt-1 text-sm text-muted-foreground" data-testid="live-reminder-parent">
+            {t("live.reminderParent")}
+          </p>
         ) : null}
       </>
     );

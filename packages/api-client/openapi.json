@@ -9566,6 +9566,23 @@
             "title": "Recipient Ids",
             "type": "array"
           },
+          "reminder_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder At"
+          },
+          "reminders_queued": {
+            "default": 0,
+            "title": "Reminders Queued",
+            "type": "integer"
+          },
           "roster_count": {
             "default": 0,
             "title": "Roster Count",

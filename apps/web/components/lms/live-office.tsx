@@ -6,11 +6,13 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { teacherSlots } from "@/lib/diary/rules";
-import { getT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import {
   canEditLiveClass,
   canSeeLiveAttendance,
   liveStatusParam,
+  showLiveReminder,
   uuidParam,
   type LiveAttendance,
   type LiveClass,
@@ -20,7 +22,7 @@ import { canOpenLessons, canWriteLessons, isTeacherScoped } from "@/lib/lms/rule
 import { scall, signal } from "@/lib/school/api";
 import { loadSyllabusPickers } from "@/lib/syllabus/pickers";
 
-const shell = "flex w-full flex-col gap-5 [overflow-wrap:anywhere]";
+const shell = "mx-auto flex w-full max-w-5xl flex-col gap-5 [overflow-wrap:anywhere]";
 const get = () => ({ cache: "no-store" as const, signal: signal() });
 
 export type LiveClassesQuery = {
@@ -45,7 +47,7 @@ export async function LiveClassesPage({
   base: "/admin/live-classes" | "/teacher/live-classes";
   query: LiveClassesQuery;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!canOpenLessons(me.permissions)) return <NoAccess />;
   const write = canWriteLessons(me.permissions);
@@ -196,6 +198,15 @@ export async function LiveClassesPage({
   return (
     <div className={shell}>
       {header}
+      {base === "/teacher/live-classes" ? (
+        <p
+          role="status"
+          data-testid="live-reminder-teacher"
+          className="rounded-xl border border-s-4 border-s-primary bg-card p-4 text-sm shadow-sm"
+        >
+          {t("live.reminderTeacher")}
+        </p>
+      ) : null}
       {!write ? (
         <p role="status" className="rounded-xl border border-s-4 border-s-primary bg-card p-4 text-sm shadow-sm">
           {t("live.viewOnly")}
@@ -203,7 +214,11 @@ export async function LiveClassesPage({
       ) : null}
       {filterForm}
       <Card>
-        <CardTitle>{t("live.count", { count: String(sessions.data.length) })}</CardTitle>
+        <CardTitle>
+          {sessions.data.length === 1
+            ? t("live.countOne")
+            : t("live.count", { count: String(sessions.data.length) })}
+        </CardTitle>
         <div className="mt-4 flex flex-col gap-3">
           {sessions.data.length === 0 ? (
             <p role="status" className="text-sm text-muted-foreground">
@@ -214,6 +229,7 @@ export async function LiveClassesPage({
               {sessions.data.map((session) => (
                 <LiveRow
                   key={session.id}
+                  t={t}
                   session={session}
                   base={base}
                   editable={canEditLiveClass(me.permissions, session)}
@@ -234,9 +250,13 @@ export async function LiveClassesPage({
             </p>
           ) : null}
           {canAdd ? (
-            <details className="rounded-xl border bg-background p-4" open={sessions.data.length === 0}>
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+            <details
+              className="group rounded-xl border bg-background p-4"
+              open={sessions.data.length === 0}
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
                 {t("live.add")}
+                <Chevron />
               </summary>
               <div className="mt-2 flex flex-col gap-4">
                 <p className="text-sm text-muted-foreground">{t("live.addHint")}</p>
@@ -254,7 +274,26 @@ export async function LiveClassesPage({
   );
 }
 
+/** Disclosure chevron for the Schedule/Edit <details> summaries. */
+function Chevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
 function LiveRow({
+  t,
   session,
   base,
   editable,
@@ -262,6 +301,7 @@ function LiveRow({
   attendance,
   attendanceOpen,
 }: {
+  t: Translate;
   session: LiveClass;
   base: string;
   editable: boolean;
@@ -269,7 +309,6 @@ function LiveRow({
   attendance: LiveAttendance | null;
   attendanceOpen: boolean;
 }) {
-  const t = getT();
   return (
     <li className="rounded-xl border bg-background p-4" data-testid="live-class">
       <div className="flex flex-wrap items-start gap-2">
@@ -288,6 +327,16 @@ function LiveRow({
                   index: String(session.series_index ?? ""),
                   count: String(session.series_count),
                 })}
+              </span>
+            ) : null}
+            {showLiveReminder(session) && session.reminders_queued > 0 ? (
+              <span
+                className="rounded-full border border-primary/40 bg-primary/5 px-2 py-0.5 font-semibold text-primary"
+                data-testid="live-reminder-chip"
+              >
+                {session.reminders_queued === 1
+                  ? t("live.reminderChipOne")
+                  : t("live.reminderChip", { count: String(session.reminders_queued) })}
               </span>
             ) : null}
             <span className="rounded-full border px-2 py-0.5 font-semibold">
@@ -321,22 +370,23 @@ function LiveRow({
             })}
             {attendanceOpen ? ` · ${t("live.hideAttendance")}` : ""}
           </a>
-          {attendanceOpen && attendance ? <AttendancePanel attendance={attendance} /> : null}
+          {attendanceOpen && attendance ? <AttendancePanel t={t} attendance={attendance} /> : null}
         </div>
       ) : null}
       {editable ? (
         <>
-          <div className="mt-4 border-t pt-4">
-            <LiveCancel session={session} />
-          </div>
-          <details className="mt-3 rounded-xl border bg-card px-4 py-1">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+          <details className="group mt-4 rounded-xl border bg-card px-4 py-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
               {t("live.edit")}
+              <Chevron />
             </summary>
             <div className="pt-2 pb-4">
               <LiveClassForm session={session} />
             </div>
           </details>
+          <div className="mt-4 border-t pt-4">
+            <LiveCancel session={session} />
+          </div>
         </>
       ) : null}
     </li>
@@ -345,8 +395,7 @@ function LiveRow({
 
 
 /** Joined / not-joined roster for one session (host + office only). */
-function AttendancePanel({ attendance }: { attendance: LiveAttendance }) {
-  const t = getT();
+function AttendancePanel({ t, attendance }: { t: Translate; attendance: LiveAttendance }) {
   return (
     <div className="mt-3 rounded-xl border bg-card p-4" data-testid="live-attendance">
       <p className="text-sm font-semibold">

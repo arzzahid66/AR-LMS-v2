@@ -6,6 +6,25 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-30: Phase 3 LMS live-class reminders — QA/security/UI fixes (`feature/live-class-reminders`, not pushed)
+- QA blocker: nightly purge now keys on `due_at` (was `created_at`, which would delete a weekly series' future reminders 90 days after booking); regression test: 20-week series rows backdated 100 days survive, rows due 100 days ago purged
+- Security: lifetime cap of 3 attempted sends per (session, recipient) — new `send_count` column in amended migration 0062 (not yet on Neon; DB check `<= 3`), counted at claim, never reset by edits, exhausted rows never re-queue; test moves a class repeatedly and the parent is pushed exactly 3 times
+- UI/UX: alerts link anchors to `#phone-alerts` on More; chip "Reminder set · 15 min before · N people" (1 person singular), hidden at 0 and inside the join window; "1 live class" singular; chevrons on Schedule/Edit; teacher reminder notice strip; schedule hints merged into one paragraph; alerts-link spacing tightened; desktop max width on office (5xl) + parent (3xl) live pages; Cancel below Edit; live pages now read the locale server-side so Urdu renders in first HTML; all strings EN/Roman/Urdu
+- Verified isolated `fss_reminders_fix` (fresh migrate amended 0062 + downgrade/upgrade clean): reminders 7 passed, live+isolation 27 passed, web unit targeted 21 passed, tsc/eslint/ruff/format/mypy clean on touched files, next build clean, e2e-api 69 4 passed; screenshots 01–14 desktop 1440 + mobile 360 incl. Urdu RTL + alerts anchor in `~/workspace/AR-LMS-v2-screenshots/phase3-lms-live-reminders-fix/` visually checked, 0 side scroll
+- Next: pipeline re-check (security/qa), then push/merge/Neon only after pipeline
+
+### 2026-12-30: Phase 3 LMS live-class reminders — frontend (`feature/live-class-reminders`, not pushed)
+- Staff rows: tenant-tinted chip "Reminder 15 min before · queued for N" on scheduled classes + schedule-form hint; teacher view one reminder line under the header; parent card hint under join-opens copy + one "Turn on phone alerts" link to the existing alerts card on More, only when that flow is enabled for the school and a reminder is ahead (no new endpoint, no dead-end link)
+- i18n 6 keys EN/Roman Urdu/Urdu (4169/4169 = 100%); `showLiveReminder` helper unit-tested; e2e spec 69 chip/hint assertions + reminders cleanup
+- Verified isolated `fss_reminders` seeded demo: web unit full pass, tsc/eslint/next build clean, e2e-api 69 4 passed, screenshots 01–12 desktop 1440 + mobile 360 in `~/workspace/AR-LMS-v2-screenshots/phase3-lms-live-reminders/` visually checked; handoff `docs/handoffs/phase3-lms-live-reminders.md` (teacher no-subscribe-surface limitation noted)
+- Next: pwa-mobile, security, qa; push/merge/Neon only after pipeline
+
+### 2026-12-30: Phase 3 LMS live-class reminders — backend (`feature/live-class-reminders`, not pushed)
+- Scheduling a live class (one-off/series occurrence, whole section/selected students) queues a push reminder due 15 min before start for recipient parents + host teacher; one reconcile (`sync_reminders`) in every create/edit/cancel/series transaction cancels/moves/re-queues rows so no stale reminder survives; generic payload (school name + "live class soon", no meeting link/child name/title), eligibility rechecked at send, expire start+5m; module `lms` + flag `lms_live_classes` unchanged, still OFF/pilot-first
+- Migration 0062 `live_class_reminders` (RLS forced, composite FKs, unique per session+recipient+kind, audit stamp, leak test); worker cron 30s + nightly purge; `LiveClassOut.reminder_at`/`reminders_queued` added, OpenAPI + TS client regenerated
+- Verified isolated local Postgres `fss_reminders`: fresh migrate to 0062 + downgrade/upgrade clean, reminders+live 13 passed, isolation+openapi+guards 37 passed, ruff/format/mypy clean on touched files; handoff `docs/handoffs/phase3-lms-live-reminders.md` (API contract + push opt-in caveat for frontend)
+- Next: frontend agent (hint/chip + i18n), then pwa/security/qa; push/merge/Neon only after pipeline
+
 ### 2026-12-30: Human-behavior UI audit (placement + duplicates, all areas)
 - Account links (My profile, Change password) moved from sidebar Settings group / parent More card into the top-right profile dropdown; breadcrumb no longer repeats the section title (deeper pages only, section crumb links back, hidden on phones); sidebar self-children ("All students/staff/schools", "Fees overview") removed; phone top hamburger removed where bottom More opens the same drawer
 - Parent phone bar capped at 5 tabs (Home/Attendance/Fees/Messages/More) instead of a scrolling ~15-tab bar; menu builder extracted to `lib/parent/menu.ts`, More page lists the overflow sections; destructive confirms wear a new danger button variant instead of the brand gradient (delete/cancel/reverse/revoke/unlink), challan reverse aligned to house primary-first order

@@ -60,6 +60,25 @@ export function canSeeLiveAttendance(
 
 export type LiveAttendance = S["LiveAttendanceOut"];
 
+/**
+ * Show the reminder chip/hint only while it is still ahead: a
+ * scheduled class whose reminder time has not arrived yet. Inside
+ * the join window (reminder_at reached) the reminder is already due
+ * or sent, so "will get / set for" copy would be stale; live,
+ * completed and cancelled classes get no chip either (cancelled
+ * also has reminder_at null).
+ */
+export function showLiveReminder(
+  session: Pick<LiveClass, "status" | "reminder_at">,
+  nowMs: number = Date.now(),
+): boolean {
+  return (
+    session.status === "scheduled" &&
+    Boolean(session.reminder_at) &&
+    new Date(session.reminder_at as string).getTime() > nowMs
+  );
+}
+
 /** The status filter the screen asked for; anything else means all. */
 export function liveStatusParam(value: string | undefined): LiveStatus | undefined {
   return value === "scheduled" || value === "live" || value === "completed" || value === "cancelled"

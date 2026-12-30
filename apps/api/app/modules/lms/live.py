@@ -38,6 +38,12 @@ occurrences (a start/end change shifts each by the same delta, so
 weekly spacing holds); POST /live-classes/{id}/cancel-series
 cancels this and future scheduled occurrences. Editing/cancelling
 one occurrence alone stays the plain PATCH/cancel.
+
+Reminders (migration 0062, reminders.py): scheduling queues a push
+reminder 15 minutes before start for the recipient students'
+parents and the host teacher; every create/edit/cancel reconciles
+the queue in the same transaction, so no stale reminder survives a
+move, a recipient change or a cancellation.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -65,6 +71,7 @@ from app.modules.lms.lessons import (
     require_lms_writer,
     require_student,
 )
+from app.modules.lms.reminders import sync_reminders
 
 FLAG = "lms_live_classes"
 JOIN_EARLY = timedelta(minutes=15)
@@ -157,6 +164,12 @@ class LiveClassOut(BaseModel):
     series_id: UUID | None = None
     series_index: int | None = None
     series_count: int = 0
+    # Push reminder (15 min before start) for recipient parents + host
+    # teacher. reminder_at is when it is due (None once cancelled);
+    # reminders_queued counts pending+sent rows and is filled only on
+    # staff answers (families get 0; it is not their business).
+    reminder_at: datetime | None = None
+    reminders_queued: int = 0
     created_by: UUID
     created_at: datetime
     updated_at: datetime
@@ -214,6 +227,8 @@ _SELECT = (
     "   AS series_count,"
     " (SELECT count(*) FROM live_class_joins j WHERE j.session_id = s.id)"
     "   AS joined_count,"
+    " (SELECT count(*) FROM live_class_reminders n WHERE n.session_id = s.id"
+    "   AND n.state IN ('pending', 'sent')) AS reminders_queued,"
     " (SELECT count(*) FROM live_class_recipients r"
     "   WHERE r.session_id = s.id AND r.removed_at IS NULL) AS recipient_count,"
     " coalesce((SELECT array_agg(r.student_id ORDER BY r.created_at, r.student_id)"
@@ -276,6 +291,7 @@ def _out(row: Any, now: datetime, *, reveal_link: bool) -> LiveClassOut:
     # The host/office may open the link any time (to set the meeting
     # up); joinable still reports the family window honestly.
     data["meeting_url"] = row.meeting_url if reveal_link else None
+    data["reminder_at"] = row.starts_at - JOIN_EARLY if row.stored_status == "scheduled" else None
     if not reveal_link:
         data["recipient_ids"] = []
     return LiveClassOut(**data, status=_status(row, now), joinable=joinable)
@@ -676,6 +692,7 @@ async def create_live_class(
         raise HTTPException(
             status_code=409, detail="teacher already has a live class at that time"
         ) from None
+    await sync_reminders(db.session, [session_id])
     row = await _row(db, session_id)
     return _out(row, now, reveal_link=True)
 
@@ -720,6 +737,7 @@ async def create_live_class_series(
         raise HTTPException(
             status_code=409, detail="teacher already has a live class at that time"
         ) from None
+    await sync_reminders(db.session, ids)
     return [_out(await _row(db, session_id), now, reveal_link=True) for session_id in ids]
 
 
@@ -782,6 +800,7 @@ async def update_live_class(
         raise HTTPException(status_code=409, detail="live class can no longer be changed")
     if recipients is not None:
         await _set_recipients(db, session_id, recipients)
+    await sync_reminders(db.session, [session_id])
     return _out(await _row(db, session_id), now, reveal_link=True)
 
 
@@ -806,6 +825,7 @@ async def cancel_live_class(
     ).first()
     if updated is None:
         raise HTTPException(status_code=409, detail="live class can no longer be cancelled")
+    await sync_reminders(db.session, [session_id])
     return _out(await _row(db, session_id), now, reveal_link=True)
 
 
@@ -889,6 +909,7 @@ async def update_live_class_series(
         raise HTTPException(
             status_code=409, detail="teacher already has a live class at that time"
         ) from None
+    await sync_reminders(db.session, future_ids)
     return [_out(await _row(db, occ.id), now, reveal_link=True) for occ, _s, _e in planned]
 
 
@@ -914,6 +935,7 @@ async def cancel_live_class_series(
             ),
             {"id": occ.id},
         )
+    await sync_reminders(db.session, [occ.id for occ in future])
     return [_out(await _row(db, occ.id), now, reveal_link=True) for occ in future]
 
 
@@ -938,7 +960,7 @@ async def section_sessions(
                 " (SELECT count(*) FROM live_class_sessions x"
                 "   WHERE x.series_id = s.series_id) AS series_count,"
                 " (SELECT count(*) FROM live_class_joins j WHERE j.session_id = s.id)"
-                "   AS joined_count,"
+                "   AS joined_count, 0 AS reminders_queued,"
                 " (SELECT count(*) FROM live_class_recipients r"
                 "   WHERE r.session_id = s.id AND r.removed_at IS NULL)"
                 "   AS recipient_count,"

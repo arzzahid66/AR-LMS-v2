@@ -112,7 +112,7 @@ function setPilot(on: boolean) {
 
 const cleanup = () => {
   sql(
-    `DELETE FROM live_class_joins; DELETE FROM live_class_sessions;` +
+    `DELETE FROM live_class_reminders; DELETE FROM live_class_joins; DELETE FROM live_class_sessions;` +
       `UPDATE users SET must_change_password=true WHERE username = 'teacher';`,
   );
 };
@@ -222,6 +222,10 @@ test("office schedules, parent join window, cancel", async ({ page }) => {
   const row = page.getByTestId("live-class").filter({ hasText: TITLE });
   await expect(row).toHaveCount(1, { timeout: 30_000 });
   await expect(row).toContainText("Scheduled");
+  await expect(row.getByTestId("live-reminder-chip")).toContainText(
+    /Reminder set · 15 min before · \d+ (person|people)/,
+  );
+  await expect(page.getByText("1 live class", { exact: true })).toBeVisible();
   await expect(row.getByRole("link", { name: "Open meeting link" })).toHaveAttribute("href", MEET);
   await noSideScroll(page);
   await shot(page, "02-office-list-360");
@@ -271,8 +275,13 @@ test("office schedules, parent join window, cancel", async ({ page }) => {
   await expect(laterRow).toHaveCount(1, { timeout: 30_000 });
   await expect(laterRow.getByRole("button", { name: "Join class" })).toHaveCount(0);
   await expect(laterRow).toContainText("Join button opens 15 minutes before");
+  await expect(laterRow.getByTestId("live-reminder-parent")).toContainText(
+    "phone reminder 15 minutes before",
+  );
   const soonRow = page.getByTestId("parent-live-class").filter({ hasText: SOON_TITLE });
   await expect(soonRow.getByRole("button", { name: "Join class" })).toBeVisible();
+  // Inside the join window the reminder is already due: no stale hint.
+  await expect(soonRow.getByTestId("live-reminder-parent")).toHaveCount(0);
   await expect(soonRow).toContainText("Tapping Join tells the teacher");
   await noSideScroll(page);
   await shot(page, "04-parent-live-classes-360");
@@ -354,6 +363,10 @@ test("teacher schedules her own; accountant no access", async ({ page }) => {
   const row = page.getByTestId("live-class").filter({ hasText: TEACHER_TITLE });
   await expect(row).toHaveCount(1, { timeout: 30_000 });
   await expect(row).toContainText("Scheduled");
+  await expect(page.getByTestId("live-reminder-teacher")).toContainText(
+    "You and the parents get a phone reminder",
+  );
+  await expect(row.getByTestId("live-reminder-chip")).toBeVisible();
   await noSideScroll(page);
   await shot(page, "06-teacher-live-classes-360");
 

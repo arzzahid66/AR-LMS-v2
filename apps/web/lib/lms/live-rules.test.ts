@@ -13,6 +13,7 @@ import {
   liveStatusParam,
   pktIso,
   pktLocalValue,
+  showLiveReminder,
 } from "@/lib/lms/live-rules";
 
 const t = getT("en");
@@ -45,6 +46,19 @@ describe("live class menu + edit rights", () => {
     expect(canSeeLiveAttendance(["lms.write"], others)).toBe(false);
     expect(canSeeLiveAttendance(["lms.view"], own)).toBe(false);
     expect(canSeeLiveAttendance([], own)).toBe(false);
+  });
+
+  it("reminder chip only while a scheduled class reminder is ahead", () => {
+    const at = "2026-12-30T09:45:00+05:00"; // class starts 10:00, join opens 09:45
+    const before = new Date("2026-12-30T09:30:00+05:00").getTime();
+    const insideWindow = new Date("2026-12-30T09:50:00+05:00").getTime();
+    expect(showLiveReminder({ status: "scheduled", reminder_at: at }, before)).toBe(true);
+    // Inside the join window the reminder is already due: no chip/hint.
+    expect(showLiveReminder({ status: "scheduled", reminder_at: at }, insideWindow)).toBe(false);
+    expect(showLiveReminder({ status: "scheduled", reminder_at: null }, before)).toBe(false);
+    expect(showLiveReminder({ status: "live", reminder_at: at }, before)).toBe(false);
+    expect(showLiveReminder({ status: "completed", reminder_at: at }, before)).toBe(false);
+    expect(showLiveReminder({ status: "cancelled", reminder_at: null }, before)).toBe(false);
   });
 
   it("status filter only accepts known statuses", () => {

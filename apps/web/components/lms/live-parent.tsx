@@ -1,12 +1,16 @@
+import Link from "next/link";
 import { LiveCountdown, LiveStatusPill, LiveWhen } from "@/components/lms/live-bits";
 import { LiveJoinButton } from "@/components/lms/live-join-button";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
 import { LoadProblem, PageHeader } from "@/components/school/bits";
 import { Card, CardDescription } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
+import { showLiveReminder } from "@/lib/lms/live-rules";
+import { alertsEnabled } from "@/lib/parent/alerts";
+import { getCurrentTenant } from "@/lib/tenant";
 import { getChildLiveClasses } from "@/lib/parent/data";
 
-const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = "mx-auto flex w-full max-w-3xl flex-col gap-4 [overflow-wrap:anywhere]";
 
 /**
  * Parent live classes: the selected child's section's upcoming and
@@ -16,7 +20,7 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
  * Join records the tap for the teacher (join attendance).
  */
 export async function ParentLiveClassesPage({ childId }: { childId: string | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/live-classes", childId);
   if (!child) return stop;
   const result = await getChildLiveClasses(child.id);
@@ -33,6 +37,11 @@ export async function ParentLiveClassesPage({ childId }: { childId: string | und
     );
   }
   const data = result.data;
+  // Reminders only reach a subscribed phone. Point at the existing
+  // phone-alerts card (More) once, only when that flow is on for this
+  // school and a reminder is actually ahead — no dead-end link.
+  const showAlertsLink =
+    alertsEnabled(await getCurrentTenant()) && data.sessions.some(showLiveReminder);
   return (
     <div className={shell}>
       {header}
@@ -40,6 +49,17 @@ export async function ParentLiveClassesPage({ childId }: { childId: string | und
       {data.class_name && data.section_name ? (
         <p className="text-sm font-medium text-muted-foreground">
           {t("lms.classLine", { className: data.class_name, sectionName: data.section_name })}
+        </p>
+      ) : null}
+      {showAlertsLink ? (
+        <p className="text-sm leading-6 text-muted-foreground" data-testid="live-reminder-alerts">
+          {t("live.reminderAlertsHint")}{" "}
+          <Link
+            href="/parent/more#phone-alerts"
+            className="-my-2.5 inline-flex min-h-11 items-center align-middle font-semibold text-primary underline underline-offset-2"
+          >
+            {t("live.reminderAlertsLink")}
+          </Link>
         </p>
       ) : null}
       {!data.section_id ? (

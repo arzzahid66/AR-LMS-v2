@@ -89,6 +89,7 @@ ACADEMICS_TABLES = (
     "live_class_sessions",
     "live_class_joins",
     "live_class_recipients",
+    "live_class_reminders",
     "ai_quiz_drafts",
     "ai_quiz_generations",
     "ai_tutor_settings",
@@ -568,6 +569,13 @@ async def test_academics_tables_are_isolated(
                 "INSERT INTO live_class_recipients (session_id, student_id) VALUES (:s, :stu)",
                 s=live_session,
                 stu=st,
+            )
+            await q(
+                "INSERT INTO live_class_reminders"
+                " (session_id, recipient_user_id, recipient_kind, due_at)"
+                " VALUES (:s, :u, 'parent', now())",
+                s=live_session,
+                u=school.user_id,
             )
             quiz = (
                 await q(

@@ -9859,6 +9859,13 @@ export interface components {
              * @default []
              */
             recipient_ids: string[];
+            /** Reminder At */
+            reminder_at?: string | null;
+            /**
+             * Reminders Queued
+             * @default 0
+             */
+            reminders_queued: number;
             /**
              * Roster Count
              * @default 0

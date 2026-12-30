@@ -109,7 +109,11 @@ export function AlertsCard({
   if (home && (hidden || !publicKey || !(state === "off" || state === "ios" || turnedOnHere))) return null;
 
   return (
-    <Card className="flex flex-col gap-3" data-testid="alerts-card">
+    <Card
+      id={home ? undefined : "phone-alerts"}
+      className="flex scroll-mt-24 flex-col gap-3"
+      data-testid="alerts-card"
+    >
       <CardTitle>{t("al.title")}</CardTitle>
       <CardDescription className="mt-0">{t("al.intro")}</CardDescription>
       {!publicKey ? (

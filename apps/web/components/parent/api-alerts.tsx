@@ -38,7 +38,7 @@ export async function ParentAlerts({ home = false }: { home?: boolean }) {
   const settings = await getAlerts();
   if (settings.kind !== "ok") {
     return home ? null : (
-      <Card className="flex flex-col gap-3">
+      <Card id="phone-alerts" className="flex scroll-mt-24 flex-col gap-3">
         <CardTitle>{getT()("al.title")}</CardTitle>
         <PartFailed />
       </Card>
