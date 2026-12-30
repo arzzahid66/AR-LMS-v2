@@ -401,6 +401,10 @@ async def test_parent_gets_nothing_from_any_other_route(
     open_paths = {
         f"{API}/tenant",
         f"{API}/parent/children",
+        # own-device push status/unsubscribe: reachable with every feature
+        # off so a phone is never stranded (subscribe itself stays gated)
+        f"{API}/parent/alerts",
+        f"{API}/parent/alerts/phone/off",
         *(f"{API}/auth/{p}" for p in ("login", "refresh", "logout", "me", "change-password")),
         *(f"{API}/auth/{p}" for p in ("forgot-password", "reset-password")),
     }

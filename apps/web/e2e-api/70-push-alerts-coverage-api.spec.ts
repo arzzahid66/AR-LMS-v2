@@ -1,0 +1,235 @@
+import { execSync } from "node:child_process";
+import { createECDH, randomBytes } from "node:crypto";
+import { expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+
+// Push alerts coverage: a chat-only school (no attendance alerts, no live
+// classes) still lets a parent and a teacher turn phone alerts on — the
+// card on parent More / teacher My profile, a quiet hint on both chat
+// screens while no phone is registered, no attendance mute switch, and a
+// turn-off-only card (never a stranded phone) once every feature goes
+// off. Push manager is a stub in the page. Throwaway database only
+// (QA_PSQL, as in 69-lms-live-classes-api.spec.ts).
+
+const PW = "fss-dev-pass-2026";
+const API = process.env.API_URL ?? "http://127.0.0.1:8000";
+const PSQL = process.env.QA_PSQL ?? "";
+const S = "al-noor";
+const RUN = Date.now().toString(36);
+const SHOTS = process.env.SHOTS_DIR;
+
+test.skip(!PSQL, "needs a throwaway database (QA_PSQL set)");
+test.use({ channel: "chromium" });
+test.describe.configure({ mode: "serial", timeout: 180_000 });
+
+let api: APIRequestContext;
+
+const sql = (statement: string) =>
+  execSync(`${PSQL} -v ON_ERROR_STOP=1 -tA`, {
+    input: `SET app.user_id = '00000000-0000-0000-0000-000000000000';\nSELECT set_config('app.tenant_id', id::text, false) FROM tenants WHERE slug = '${S}';\n${statement}`,
+  }).toString();
+
+const PAIRS = [
+  ["attendance", "attendance_alerts"],
+  ["lms", "lms_live_classes"],
+  ["chat", "teacher_parent_chat"],
+] as const;
+
+/** Exactly these pairs on (portal always on); every other pair fully off. */
+function setPairs(on: string[]) {
+  let statement =
+    "UPDATE feature_flags SET stage = 'pilot' WHERE key IN ('parent_portal','attendance_alerts','lms_live_classes','teacher_parent_chat') AND stage = 'off';" +
+    "INSERT INTO feature_flag_tenants (tenant_id, flag_key) SELECT current_setting('app.tenant_id')::uuid, 'parent_portal' ON CONFLICT DO NOTHING;";
+  for (const [module, flag] of PAIRS) {
+    statement += on.includes(module)
+      ? `INSERT INTO feature_flag_tenants (tenant_id, flag_key) SELECT current_setting('app.tenant_id')::uuid, '${flag}' ON CONFLICT DO NOTHING;` +
+        `INSERT INTO tenant_modules (tenant_id, module_key, enabled) SELECT current_setting('app.tenant_id')::uuid, '${module}', true ON CONFLICT (tenant_id, module_key) DO UPDATE SET enabled = true;`
+      : // Flag off, module on: the realistic chat-only school (attendance
+        // module off would close the whole teacher area, chat included).
+        `DELETE FROM feature_flag_tenants WHERE flag_key = '${flag}' AND tenant_id = current_setting('app.tenant_id')::uuid;` +
+        `INSERT INTO tenant_modules (tenant_id, module_key, enabled) SELECT current_setting('app.tenant_id')::uuid, '${module}', true ON CONFLICT (tenant_id, module_key) DO UPDATE SET enabled = true;`;
+  }
+  sql(statement);
+}
+
+async function token(username: string) {
+  const res = await api.fetch(`${API}/api/v1/auth/login`, {
+    method: "POST",
+    data: { username, password: PW },
+    headers: { "X-Tenant": S },
+  });
+  expect(res.ok(), `login ${username}: ${res.status()}`).toBe(true);
+  return (await res.json()).access_token as string;
+}
+
+async function status(path: string, username: string) {
+  const res = await api.fetch(`${API}/api/v1${path}`, {
+    headers: { "X-Tenant": S, Authorization: `Bearer ${await token(username)}` },
+  });
+  expect(res.ok(), `${path}: ${res.status()}`).toBe(true);
+  return res.json();
+}
+
+const fakeKeys = () => {
+  const ec = createECDH("prime256v1");
+  ec.generateKeys();
+  return { p256dh: ec.getPublicKey().toString("base64url"), auth: randomBytes(16).toString("base64url") };
+};
+
+/** A push manager that lives in this page (as in 39-attendance-alerts). */
+async function fakePush(context: BrowserContext) {
+  const endpoint = `https://fcm.googleapis.com/fcm/send/coverage-${RUN}-${Math.random().toString(36).slice(2)}`;
+  await context.grantPermissions(["notifications"]);
+  await context.addInitScript(
+    ({ endpoint, keys }) => {
+      Object.defineProperty(Notification, "permission", { configurable: true, get: () => "granted" });
+      Notification.requestPermission = async () => "granted";
+      const make = (key: string) => ({
+        endpoint,
+        options: { userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(key), (c) => c.charCodeAt(0)).buffer },
+        toJSON: () => ({ endpoint, keys }),
+        unsubscribe: async () => {
+          localStorage.removeItem("fake_push");
+          return true;
+        },
+      });
+      PushManager.prototype.getSubscription = async () => {
+        const key = localStorage.getItem("fake_push");
+        return key ? (make(key) as unknown as PushSubscription) : null;
+      };
+      PushManager.prototype.subscribe = async (options) => {
+        const key = btoa(String.fromCharCode(...new Uint8Array(options!.applicationServerKey as Uint8Array<ArrayBuffer>)));
+        localStorage.setItem("fake_push", key);
+        return make(key) as unknown as PushSubscription;
+      };
+    },
+    { endpoint, keys: fakeKeys() },
+  );
+}
+
+async function signIn(page: Page, username: string) {
+  await page.goto(`/login?school=${S}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Password", { exact: true }).fill(PW);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/(home|teacher|admin|parent)$/, { timeout: 30_000 });
+}
+
+const noSideScroll = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), page.url()).toBe(true);
+const shot = async (page: Page, name: string) => {
+  if (SHOTS) {
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+  }
+};
+
+test.beforeAll(async ({ playwright }) => {
+  api = await playwright.request.newContext();
+  sql("UPDATE users SET must_change_password = false WHERE username = 'teacher';");
+  // My profile (the card's home) exists only with the staff_profile flag.
+  sql(
+    "UPDATE feature_flags SET stage = 'pilot' WHERE key = 'staff_profile' AND stage = 'off';" +
+      "INSERT INTO feature_flag_tenants (tenant_id, flag_key) SELECT current_setting('app.tenant_id')::uuid, 'staff_profile' ON CONFLICT DO NOTHING;",
+  );
+});
+
+test.afterAll(async () => {
+  setPairs([]);
+  await api.dispose();
+});
+
+test("chat-only parent: chat hint, More card without mute, turn on, then feature-off turn-off-only", async ({ page, context }) => {
+  setPairs(["chat"]);
+  const before = await status("/parent/alerts", "parent");
+  expect(before).toMatchObject({ enabled: true, mute_available: false, phones: 0 });
+
+  await fakePush(context);
+  await signIn(page, "parent");
+
+  // Where a parent who came for messages looks: one quiet line, no card.
+  await page.goto("/parent/chat");
+  const hint = page.getByTestId("chat-alerts-hint");
+  await expect(hint).toContainText("New messages reach this phone only when phone alerts are on.");
+  await noSideScroll(page);
+  await shot(page, "01-parent-chat-hint-360");
+  await hint.getByRole("link", { name: "Turn on alerts" }).click();
+  await expect(page).toHaveURL(/\/parent\/more/);
+
+  const card = page.getByTestId("alerts-card");
+  await expect(card).toContainText("Alerts on this phone");
+  await expect(card).toContainText("Get school alerts on this phone even when the app is closed.");
+  // The "present" mute is attendance-only: absent at a chat-only school.
+  await expect(card).not.toContainText("present");
+  await noSideScroll(page);
+  await shot(page, "02-parent-more-chat-only-360");
+
+  await card.getByRole("button", { name: "Turn on alerts" }).click();
+  await expect(card).toContainText("Alerts are on for this phone.");
+  expect(await status("/parent/alerts", "parent")).toMatchObject({ phones: 1 });
+
+  // A phone is on now: the chat hint goes away.
+  await page.goto("/parent/chat");
+  await expect(page.getByTestId("chat-alerts-hint")).toHaveCount(0);
+
+  // Desktop + Urdu RTL of the same card.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/parent/more");
+  await expect(card).toContainText("Alerts are on for this phone.");
+  await noSideScroll(page);
+  await shot(page, "03-parent-more-desktop");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await context.addCookies([{ name: "fss_locale", value: "ur", url: page.url() }]);
+  await page.goto("/parent/more");
+  await expect(card).toContainText("اس فون پر الرٹس");
+  await noSideScroll(page);
+  await shot(page, "04-parent-more-360-urdu-rtl");
+  await context.addCookies([{ name: "fss_locale", value: "en", url: page.url() }]);
+
+  // Every feature off: the phone is not stranded — turn-off-only on More.
+  setPairs([]);
+  expect(await status("/parent/alerts", "parent")).toMatchObject({ enabled: false, phones: 1 });
+  await page.goto("/parent/more");
+  await expect(card).toContainText("Phone alerts are not being sent right now.");
+  await expect(card.getByRole("button", { name: "Turn on alerts" })).toHaveCount(0);
+  await noSideScroll(page);
+  await shot(page, "05-parent-more-feature-off-360");
+  await card.getByRole("button", { name: "Turn off on this phone" }).click();
+  await expect(card).toHaveCount(0);
+  expect(await status("/parent/alerts", "parent")).toMatchObject({ phones: 0 });
+});
+
+test("chat-only teacher: inbox hint leads to the profile card, turn on, hint gone", async ({ page, context }) => {
+  setPairs(["chat"]);
+  expect(await status("/staff/alerts", "teacher")).toMatchObject({ enabled: true, phones: 0 });
+
+  await fakePush(context);
+  await signIn(page, "teacher");
+
+  await page.goto("/teacher/chat");
+  const hint = page.getByTestId("chat-alerts-hint");
+  await expect(hint).toContainText("New messages reach this phone only when phone alerts are on.");
+  await noSideScroll(page);
+  await shot(page, "06-teacher-chat-hint-360");
+  await hint.getByRole("link", { name: "Turn on alerts" }).click();
+  await expect(page).toHaveURL(/\/teacher\/my-profile/);
+
+  const card = page.getByTestId("staff-alerts-card");
+  await expect(card).toContainText("Alerts on this phone");
+  await noSideScroll(page);
+  await shot(page, "07-teacher-profile-chat-only-360");
+  await card.getByRole("button", { name: "Turn on alerts" }).click();
+  await expect(card).toContainText("Alerts are on for this phone.");
+
+  await page.goto("/teacher/chat");
+  await expect(page.getByTestId("chat-alerts-hint")).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/teacher/my-profile");
+  await expect(card).toContainText("Alerts are on for this phone.");
+  await noSideScroll(page);
+  await shot(page, "08-teacher-profile-desktop");
+
+  // Leave no phone behind for the next run.
+  await card.getByRole("button", { name: "Turn off on this phone" }).click();
+  expect(await status("/staff/alerts", "teacher")).toMatchObject({ phones: 0 });
+});

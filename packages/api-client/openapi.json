@@ -276,6 +276,14 @@
       },
       "AlertSettings": {
         "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "mute_available": {
+            "title": "Mute Available",
+            "type": "boolean"
+          },
           "mute_present": {
             "title": "Mute Present",
             "type": "boolean"
@@ -301,9 +309,11 @@
           }
         },
         "required": [
+          "enabled",
           "sending_configured",
           "public_key",
           "mute_present",
+          "mute_available",
           "phones"
         ],
         "title": "AlertSettings",
@@ -40268,7 +40278,7 @@
                 }
               }
             },
-            "description": "Not a parent, or off"
+            "description": "Not a parent, or phone alerts are off"
           },
           "404": {
             "content": {
@@ -40278,7 +40288,7 @@
                 }
               }
             },
-            "description": "Not your child"
+            "description": "Unknown school (host not registered)"
           },
           "409": {
             "content": {
@@ -40352,16 +40362,6 @@
             },
             "description": "Not your child"
           },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Alerts are not set up on the server"
-          },
           "422": {
             "content": {
               "application/json": {
@@ -40381,7 +40381,7 @@
     },
     "/api/v1/parent/alerts/phone": {
       "put": {
-        "description": "Safe to repeat (call it on app start while the browser has a subscription). The phone\nleaves whatever other login had it.",
+        "description": "Safe to repeat (call it on app start while the browser has a subscription). The phone\nleaves whatever other login in this school had it.",
         "operationId": "turnOnMyAlerts",
         "requestBody": {
           "content": {
@@ -40422,7 +40422,7 @@
                 }
               }
             },
-            "description": "Not a parent, or off"
+            "description": "Not a parent, or phone alerts are off"
           },
           "404": {
             "content": {
@@ -40432,7 +40432,7 @@
                 }
               }
             },
-            "description": "Not your child"
+            "description": "Unknown school (host not registered)"
           },
           "409": {
             "content": {
@@ -40463,6 +40463,7 @@
     },
     "/api/v1/parent/alerts/phone/off": {
       "post": {
+        "description": "Own device only, and reachable even when every feature is off, so a phone\ncan always be removed. Another login's phone is untouched.",
         "operationId": "turnOffMyAlerts",
         "requestBody": {
           "content": {
@@ -40496,7 +40497,7 @@
                 }
               }
             },
-            "description": "Not a parent, or off"
+            "description": "Not a parent, or phone alerts are off"
           },
           "404": {
             "content": {
@@ -40506,7 +40507,7 @@
                 }
               }
             },
-            "description": "Not your child"
+            "description": "Unknown school (host not registered)"
           },
           "409": {
             "content": {

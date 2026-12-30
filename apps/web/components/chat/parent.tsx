@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BlockedNotice, ChatEmpty, ChatSelectPrompt, ChatShell, ChatTwoPane, ConversationRow, firstFailure, MessageList, ModerationNotice, QuietNotice, UnreadBadge, officeHoursText } from "@/components/chat/bits";
 import { LiveRefresh, MarkRead, ReportForm, SendForm, StartChatButton } from "@/components/chat/forms";
+import { ParentChatAlertsHint } from "@/components/parent/api-alerts";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
 import { LoadProblem, PageHeader, Pill } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export async function ParentChatPage({ childId, error }: { childId: string | und
       {header}
       <LiveRefresh />
       <ChildSwitch items={items} current={child.id} path="/parent/chat" />
+      <ParentChatAlertsHint />
       <ChatTwoPane
         list={
           <>

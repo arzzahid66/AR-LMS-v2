@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BlockedNotice, ChatEmpty, ChatSelectPrompt, ChatShell, ChatTwoPane, ConversationRow, firstFailure, FilterPills, MessageList, ModerationNotice, QuietNotice, officeHoursText } from "@/components/chat/bits";
 import { LiveRefresh, MarkRead, ReportForm, SendForm } from "@/components/chat/forms";
 import { ParticipantsManager } from "@/components/chat/new-conversation";
+import { StaffChatAlertsHint } from "@/components/staff/api-alerts";
 import { requireUser } from "@/lib/auth/api";
 import { LoadProblem, PageHeader } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
@@ -54,6 +55,7 @@ export async function StaffInboxPage({
   return (
     <ChatShell wide>
       {header}
+      <StaffChatAlertsHint base={base} />
       <LiveRefresh />
       <ChatTwoPane
         list={

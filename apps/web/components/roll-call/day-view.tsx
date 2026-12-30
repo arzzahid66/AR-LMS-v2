@@ -12,7 +12,7 @@ import { fieldClass } from "@/components/ui/field";
 import { formatDate } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { leaveEnabled } from "@/lib/leave/flags";
-import { alertsEnabled } from "@/lib/parent/alerts";
+import { attendanceAlertsEnabled } from "@/lib/parent/alerts";
 import { pageParam } from "@/lib/parent/views";
 import { isoDate } from "@/lib/roll-call/sheet";
 import { settingsUser } from "@/lib/school/access";
@@ -91,7 +91,7 @@ export async function ApiDayView({ date, alertsPage }: { date?: string; alertsPa
           ))}
         </ul>
       )}
-      {alertsEnabled(school) ? (
+      {attendanceAlertsEnabled(school) ? (
         // The class list never waits for the alert numbers (slow mobile data).
         <Suspense fallback={null}>
           <AlertsPanel

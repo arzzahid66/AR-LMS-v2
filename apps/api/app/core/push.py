@@ -1,6 +1,7 @@
 """Web Push (RFC 8030, 8291, 8292): the VAPID key, the allow-list of push services, sending one
-message, and the phones (`push_subscriptions`) of a login. Attendance alerts use it; anything
-that notifies later does too.
+message, the phones (`push_subscriptions`) of a login, and which (module, flag) features may
+open a subscribe surface. Attendance alerts, live-class reminders and chat use it; anything
+that notifies later adds its pair to `PUSH_FEATURES`.
 
 Payload encryption is `http-ece` (web-push-libs); the VAPID token is PyJWT; the request is ours,
 so redirects are never followed and only allow-listed hosts are ever called. Endpoints and keys
@@ -29,6 +30,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.flags import enabled_flags
+
 logger = logging.getLogger("app.push")
 # Their INFO/DEBUG lines carry the request URL (the phone's secret address) and headers.
 for _name in ("httpx", "httpcore"):
@@ -43,6 +46,50 @@ MAX_PHONES = 5  # per login; the oldest is dropped
 SEND_TIMEOUT = 10.0  # seconds, the whole request
 
 Sent = Literal["ok", "gone", "retry", "rejected"]
+
+# The (module, flag) pairs that send Web Push today, shared by the parent and
+# staff subscribe surfaces (app.parent_alerts / app.staff_alerts) so the two
+# can never drift apart again: a login may subscribe its own phone when ANY
+# pair is fully on (parents also need `parent_portal`), and every sender
+# rechecks its own eligibility at send time, so a phone subscribed under one
+# feature never receives another feature's pushes. A new push feature adds
+# its pair here; nothing else changes.
+PUSH_FEATURES = (
+    ("attendance", "attendance_alerts"),
+    ("lms", "lms_live_classes"),
+    ("chat", "teacher_parent_chat"),
+)
+
+
+@dataclass(frozen=True)
+class PushGate:
+    """Which push pairs are fully on for the current school, and its flags."""
+
+    on: frozenset[tuple[str, str]]  # pairs with module AND flag on
+    flags: frozenset[str]
+
+    @property
+    def any_on(self) -> bool:
+        return bool(self.on)
+
+
+async def push_gate(s: AsyncSession) -> PushGate:
+    """Read in the caller's tenant transaction, so RLS scopes it to this school.
+    A flag left on while its module is off is not a pair and opens nothing."""
+    modules = set(
+        (
+            await s.execute(
+                text(
+                    "SELECT module_key FROM tenant_modules"
+                    " WHERE enabled AND module_key = ANY(:keys)"
+                ),
+                {"keys": [module for module, _ in PUSH_FEATURES]},
+            )
+        ).scalars()
+    )
+    flags = frozenset(await enabled_flags(s))
+    on = frozenset(pair for pair in PUSH_FEATURES if pair[0] in modules and pair[1] in flags)
+    return PushGate(on=on, flags=flags)
 
 
 class PushSettings(BaseSettings):

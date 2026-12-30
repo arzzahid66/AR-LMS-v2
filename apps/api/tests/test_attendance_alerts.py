@@ -979,10 +979,15 @@ async def test_flag_off(
     await w.sql("DELETE FROM feature_flag_tenants WHERE flag_key = 'attendance_alerts'")
     await w.save("A", "P", "P")
     assert await w.rows() == []
+    # The phone surface itself is shared (app.parent_alerts): status and
+    # unsubscribe stay reachable so the phone is never stranded, but with
+    # no push pair on, subscribing is refused and the mute stays closed.
+    r = await w.client.get(P, headers=parent.h)
+    assert r.status_code == 200, r.text
+    assert r.json()["enabled"] is False and r.json()["mute_available"] is False
+    assert r.json()["phones"] == 1
     for method, url, h in (
-        ("GET", P, parent.h),
         ("PUT", f"{P}/phone", parent.h),
-        ("POST", f"{P}/phone/off", parent.h),
         ("PUT", f"{P}/mute", parent.h),
         ("GET", f"{A}/alerts", _h(w.school)),
         ("GET", f"{A}/alerts/settings", _h(w.school)),
@@ -990,6 +995,11 @@ async def test_flag_off(
     ):
         r = await w.client.request(method, url, headers=h, json={})
         assert r.status_code == 403, (method, url, r.text)
+    r = await w.client.post(
+        f"{P}/phone/off", headers=parent.h, json={"endpoint": parent.phone.endpoint}
+    )
+    assert r.status_code == 204
+    assert (await w.client.get(P, headers=parent.h)).json()["phones"] == 0
     assert (await on.client.get(f"{A}/alerts", headers=_h(on.school))).status_code == 200
 
 

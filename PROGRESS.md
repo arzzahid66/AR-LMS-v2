@@ -6,6 +6,17 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-30: Push alerts coverage — frontend (`feature/push-alerts-coverage`, not pushed)
+- Parent gate widened to portal + any pair (attendance/live/chat), office panel kept attendance-only via new `attendanceAlertsEnabled`, staff gate gains chat pair; parent card status-driven (turn-off-only when `!enabled && phones > 0`, mute only when `mute_available`), sync gates follow; feature-neutral intro/fallback + `al.introOff`/`al.chatHint` EN/Roman/Urdu 100%
+- Placement: full card parent More/Home + teacher live-classes/profile (unchanged homes); both chat screens get one hint line only while no phone registered, linking to the card — gone once on, no clutter
+- Verified isolated Postgres (migrate 0062 + seed + VAPID, fake push): new e2e-api 70 (chat-only parent + teacher journeys incl. feature-off turn-off) 2 passed, screenshots 01–08 desktop/360/Urdu-RTL visually checked, no side scroll; web unit 90 files/678, tsc/eslint/build clean; spec 39 flag-off card-absence ok, then pre-existing stale Sign-out assertion fails
+- Next: pwa-mobile → security → qa; push/merge/Neon only after pipeline (handoff `docs/handoffs/push-alerts-coverage.md`)
+
+### 2026-12-30: Push alerts coverage — backend (`feature/push-alerts-coverage`, not pushed)
+- Both residuals closed at the root: one shared gate `push.PUSH_FEATURES` (attendance/live/chat pairs) + `push_gate()` in core, read by both subscribe surfaces. Parent phone surface moved out of the attendance module to core `app/parent_alerts.py` (same paths/ids): subscribe needs `parent_portal` + any whole pair, so live-only/chat-only parents can turn alerts on; staff surface gains the chat pair. Status/unsubscribe reachable with every feature off (no stranded phone); mute-present stays in attendance, gated by its pair; status gains `enabled` + `mute_available`; no migration/new flag/permission, senders untouched (checked: no attendance re-block for live/chat)
+- Verified isolated local Postgres (fresh migrate 0062): new `test_push_alerts_coverage.py` 4 passed (pair matrix, stranded/own-device, parent live-only reminder delivered, chat-only staff+parent both-way delivery); related staff/attendance-alerts/reminders/chat/isolation/modules-flags/openapi/guards/roles/parent/dashboard/auth suites green after 3 checker/sweep updates the move exposed; ruff/format/mypy clean; OpenAPI + TS client regenerated
+- Next: frontend (widen `alertsEnabled` + staff pair gate, card from status `enabled`, mute only when `mute_available`, copy/i18n), then pwa-mobile/security/qa; push/merge/Neon only after pipeline (handoff `docs/handoffs/push-alerts-coverage.md`)
+
 ### 2026-12-30: Teacher/staff phone push alerts — UI/UX check (`feature/teacher-push-alerts`, not pushed)
 - PASS after fixes: Live-classes card compacts to one status line + Manage link once alerts are on (full confirmation kept the visit it is turned on; full card/Turn off stays on My profile), feature-off card no longer says "not being sent" and "alerts are on" together, profile intro is neutral once on, desktop Turn on/off no longer stretches full width, "Turning off..." busy label; EN/Roman/Urdu
 - Screenshots 06–08 desktop/360/360-Urdu-RTL in `docs/handoffs/screenshots/teacher-push-alerts/`, no side scroll; web unit 89 files/671, tsc/eslint clean

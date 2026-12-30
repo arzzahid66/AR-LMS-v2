@@ -23,7 +23,7 @@ from typing import Annotated
 from uuid import UUID, uuid4
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -32,7 +32,6 @@ from app.core import push
 from app.core.flags import enabled_flags, require_flag
 from app.core.parents import FLAG as PARENT_FLAG
 from app.core.rbac import Access, require_parent
-from app.core.schemas import ApiError
 from app.core.tenancy import CurrentTenantDB, set_job_context
 
 logger = logging.getLogger("app.attendance.alerts")
@@ -472,89 +471,21 @@ async def purge_old(engine: AsyncEngine) -> int:
     return removed
 
 
-# ---- The parent's side: mounted under /api/v1/parent by the attendance parent router ----
+# ---- The parent's side: only the attendance mute stays here ----
+# Phone subscribe/status/unsubscribe moved to app.parent_alerts (core): three
+# features push to parents, so gating that surface by this module alone left
+# live-classes-only and chat-only schools with queued pushes and no way to
+# subscribe. The mute is attendance-specific, so it keeps this module's gate
+# (mounted under /api/v1/parent: module `attendance` + `parent_portal`, plus
+# the `attendance_alerts` flag below).
 
-parent_router = APIRouter(
-    dependencies=[Depends(require_flag(FLAG))],
-    responses={409: {"model": ApiError, "description": "Alerts are not set up on the server"}},
-)
+parent_router = APIRouter(dependencies=[Depends(require_flag(FLAG))])
 
 Parent = Annotated[Access, Depends(require_parent)]
 
 
-class AlertSettings(BaseModel):
-    sending_configured: bool
-    public_key: str | None  # the browser's applicationServerKey (base64url)
-    mute_present: bool
-    phones: int  # this login's phones that are turned on
-
-
-class PhoneIn(BaseModel):
-    # no constraints here: a validation error would echo the values back
-    endpoint: str = ""
-    p256dh: str = ""
-    auth: str = ""
-
-
-class PhoneOff(BaseModel):
-    endpoint: str = ""
-
-
-class Phones(BaseModel):
-    phones: int
-
-
 class Mute(BaseModel):
     mute_present: bool
-
-
-@parent_router.get("/alerts", operation_id="getMyAlertSettings")
-async def get_my_alert_settings(
-    request: Request, db: CurrentTenantDB, access: Parent
-) -> AlertSettings:
-    muted: bool = (
-        await db.session.execute(
-            text("SELECT mute_present_alerts FROM users WHERE id = :u"), {"u": access.user_id}
-        )
-    ).scalar_one()
-    key = push.public_key()
-    return AlertSettings(
-        sending_configured=key is not None,
-        public_key=key,
-        mute_present=muted,
-        phones=await push.count_phones(db.session, access.user_id, request.state.token_version),
-    )
-
-
-@parent_router.put(
-    "/alerts/phone",
-    operation_id="turnOnMyAlerts",
-    responses={422: {"model": ApiError, "description": "Not a supported push subscription"}},
-)
-async def turn_on_my_alerts(
-    body: PhoneIn, request: Request, db: CurrentTenantDB, access: Parent
-) -> Phones:
-    """Safe to repeat (call it on app start while the browser has a subscription). The phone
-    leaves whatever other login had it."""
-    if push.public_key() is None:
-        raise HTTPException(status_code=409, detail="alerts are not set up yet")
-    if not push.allowed_endpoint(body.endpoint) or not push.valid_keys(body.p256dh, body.auth):
-        raise HTTPException(status_code=422, detail="this browser's push service is not supported")
-    n = await push.add_phone(
-        db.session,
-        access.user_id,
-        request.state.token_version,
-        body.endpoint,
-        body.p256dh,
-        body.auth,
-    )
-    return Phones(phones=n)
-
-
-@parent_router.post("/alerts/phone/off", operation_id="turnOffMyAlerts", status_code=204)
-async def turn_off_my_alerts(body: PhoneOff, db: CurrentTenantDB, access: Parent) -> Response:
-    await push.drop_phone(db.session, body.endpoint, only_user=access.user_id)
-    return Response(status_code=204)
 
 
 @parent_router.put("/alerts/mute", operation_id="setMyAlertMute")

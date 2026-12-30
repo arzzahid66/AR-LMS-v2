@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cache } from "react";
 import { AlertsCard, PhoneAlertsSync } from "@/components/parent/alerts-card";
 import { PartFailed } from "@/components/parent/api-shared";
@@ -95,5 +96,34 @@ export async function StaffAlerts({ from, userId, intro = "al.staff.intro" }: { 
       compactWhenOn={intro === "al.staff.introLive"}
       manageHref="/teacher/my-profile#phone-alerts"
     />
+  );
+}
+
+/**
+ * Chat inbox: one quiet line pointing at the My profile card, only while
+ * no phone is registered yet — a teacher whose school runs chat (maybe
+ * without live classes) learns here that new parent messages can reach
+ * their phone, without a second full card crowding the inbox. Gone once
+ * any phone is on.
+ */
+export async function StaffChatAlertsHint({ base }: { base: string }) {
+  const school = await getCurrentTenant();
+  if (!staffAlertsEnabled(school)) return null;
+  const settings = await getStaffAlerts();
+  if (settings.kind !== "ok") return null;
+  const { enabled, phones, sending_configured } = settings.data;
+  if (!enabled || !sending_configured || phones > 0) return null;
+  const t = getT();
+  const profile = base.startsWith("/teacher") ? "/teacher/my-profile" : "/admin/my-profile";
+  return (
+    <p className="text-sm leading-6 text-muted-foreground" data-testid="chat-alerts-hint">
+      {t("al.chatHint")}{" "}
+      <Link
+        href={`${profile}#phone-alerts`}
+        className="-my-2.5 inline-flex min-h-11 items-center align-middle font-semibold text-primary underline underline-offset-2"
+      >
+        {t("al.turnOn")}
+      </Link>
+    </p>
   );
 }

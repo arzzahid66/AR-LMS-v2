@@ -3039,7 +3039,7 @@ export interface paths {
         /**
          * Turn On My Alerts
          * @description Safe to repeat (call it on app start while the browser has a subscription). The phone
-         *     leaves whatever other login had it.
+         *     leaves whatever other login in this school had it.
          */
         put: operations["turnOnMyAlerts"];
         post?: never;
@@ -3058,7 +3058,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Turn Off My Alerts */
+        /**
+         * Turn Off My Alerts
+         * @description Own device only, and reachable even when every feature is off, so a phone
+         *     can always be removed. Another login's phone is untouched.
+         */
         post: operations["turnOffMyAlerts"];
         delete?: never;
         options?: never;
@@ -6306,6 +6310,10 @@ export interface components {
         };
         /** AlertSettings */
         AlertSettings: {
+            /** Enabled */
+            enabled: boolean;
+            /** Mute Available */
+            mute_available: boolean;
             /** Mute Present */
             mute_present: boolean;
             /** Phones */
@@ -27623,7 +27631,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Not a parent, or off */
+            /** @description Not a parent, or phone alerts are off */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -27632,7 +27640,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Not your child */
+            /** @description Unknown school (host not registered) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -27701,15 +27709,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Alerts are not set up on the server */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -27752,7 +27751,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Not a parent, or off */
+            /** @description Not a parent, or phone alerts are off */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -27761,7 +27760,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Not your child */
+            /** @description Unknown school (host not registered) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -27819,7 +27818,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Not a parent, or off */
+            /** @description Not a parent, or phone alerts are off */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -27828,7 +27827,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Not your child */
+            /** @description Unknown school (host not registered) */
             404: {
                 headers: {
                     [name: string]: unknown;

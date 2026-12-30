@@ -34,6 +34,17 @@ CORE_ROUTES = {
     "/api/v1/tenant/logo",
     "/api/v1/tenant/logo/icon/{size}",
     "/api/v1/permissions",
+    # Own-device push subscribe surfaces (app.parent_alerts / app.staff_alerts):
+    # core, because the gate spans modules — each handler checks the shared
+    # (module, flag) pairs itself, and status/unsubscribe stay reachable with
+    # every feature off so no phone is stranded. Exact paths only: a
+    # look-alike route stays module-gated.
+    "/api/v1/parent/alerts",
+    "/api/v1/parent/alerts/phone",
+    "/api/v1/parent/alerts/phone/off",
+    "/api/v1/staff/alerts",
+    "/api/v1/staff/alerts/phone",
+    "/api/v1/staff/alerts/phone/off",
 }
 CORE_PREFIXES = (
     "/api/v1/auth/",
@@ -92,6 +103,17 @@ def unguarded_routes(target: FastAPI) -> list[str]:
     return bad
 
 
+# The parent push surface checks `parent_portal` inside its subscribe handler
+# (with the shared module+flag pairs); status/unsubscribe deliberately stay
+# reachable with the portal off so a phone is never stranded. The parent-role
+# gate is still required and checked below.
+PUSH_PARENT_ROUTES = {
+    "/api/v1/parent/alerts",
+    "/api/v1/parent/alerts/phone",
+    "/api/v1/parent/alerts/phone/off",
+}
+
+
 def unguarded_parent_routes(target: FastAPI) -> list[str]:
     """Parent routes without the portal's flag, or naming a child without the core check."""
     bad = []
@@ -103,7 +125,9 @@ def unguarded_parent_routes(target: FastAPI) -> list[str]:
             dep = stack.pop()
             calls.append(dep.call)
             stack.extend(dep.dependencies)
-        flagged = any(getattr(c, "flag_key", None) == FLAG for c in calls)
+        flagged = any(getattr(c, "flag_key", None) == FLAG for c in calls) or (
+            path in PUSH_PARENT_ROUTES and require_parent in calls
+        )
         # A named child needs the guardian-link check; any other id
         # (e.g. a chat conversation) needs the parent-role gate, with
         # the handler's own ownership/participant check behind it.

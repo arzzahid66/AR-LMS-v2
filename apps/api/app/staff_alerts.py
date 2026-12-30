@@ -14,11 +14,12 @@ comes from the token (never the body), and every query runs in the caller's
 tenant transaction, so RLS scopes it to this school and `only_user` /
 own-id filters scope it to this login. No new table, permission or flag.
 
-Gating: subscribing needs a push-producing feature on for the school —
-(module `lms` + flag `lms_live_classes`) or (module `attendance` + flag
-`attendance_alerts`) — checked as pairs, so a flag left on while its module
+Gating: subscribing needs a push-producing feature on for the school — any
+whole (module, flag) pair in `push.PUSH_FEATURES` (attendance alerts, live
+classes, chat), the same shared gate as the parent surface
+(app.parent_alerts), checked as pairs so a flag left on while its module
 is off does not open the surface. Status and unsubscribe stay reachable for
-any staff login even with both features off, so turning a feature off never
+any staff login even with every feature off, so turning a feature off never
 strands a phone a teacher cannot remove; the senders recheck eligibility at
 send time either way. An inactive staff record may read status and
 unsubscribe, but not subscribe. Status `enabled` means "this login may turn
@@ -32,18 +33,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
-from sqlalchemy import text
 
 from app.core import push
 from app.core.csvfile import NO_STORE
-from app.core.flags import enabled_flags
 from app.core.rbac import DENIED, OwnStaff, require_staff
 from app.core.schemas import TENANT_ERRORS, UNAUTHORIZED, ApiError
 from app.core.tenancy import CurrentTenantDB
-
-# (module, flag) pairs that send Web Push to staff logins today. A new
-# staff-push feature adds its pair here; nothing else changes.
-PUSH_FEATURES = (("lms", "lms_live_classes"), ("attendance", "attendance_alerts"))
 
 
 async def _no_store(response: Response) -> None:
@@ -87,23 +82,6 @@ class StaffPhones(BaseModel):
     phones: int
 
 
-async def _enabled(db: CurrentTenantDB) -> bool:
-    """True when at least one (module, flag) push pair is fully on."""
-    modules = set(
-        (
-            await db.session.execute(
-                text(
-                    "SELECT module_key FROM tenant_modules"
-                    " WHERE enabled AND module_key = ANY(:keys)"
-                ),
-                {"keys": [module for module, _ in PUSH_FEATURES]},
-            )
-        ).scalars()
-    )
-    flags = set(await enabled_flags(db.session))
-    return any(module in modules and flag in flags for module, flag in PUSH_FEATURES)
-
-
 def _me(db: CurrentTenantDB) -> UUID:
     if db.user_id is None:  # unreachable: require_staff already authenticated the caller
         raise HTTPException(status_code=403, detail=DENIED)
@@ -116,7 +94,7 @@ async def get_my_staff_alert_settings(
 ) -> StaffAlertSettings:
     key = push.public_key()
     return StaffAlertSettings(
-        enabled=own.active and await _enabled(db),
+        enabled=own.active and (await push.push_gate(db.session)).any_on,
         sending_configured=key is not None,
         public_key=key,
         phones=await push.count_phones(db.session, _me(db), request.state.token_version),
@@ -133,7 +111,7 @@ async def turn_on_my_staff_alerts(
 ) -> StaffPhones:
     """Safe to repeat (call it on app start while the browser has a subscription). The phone
     leaves whatever other login in this school had it, as on the parent flow."""
-    if not own.active or not await _enabled(db):
+    if not own.active or not (await push.push_gate(db.session)).any_on:
         raise HTTPException(status_code=403, detail="phone alerts are not enabled")
     if push.public_key() is None:
         raise HTTPException(status_code=409, detail="alerts are not set up yet")
