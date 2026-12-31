@@ -95,13 +95,13 @@ describe("staffAlertsHref", () => {
     expect(staffAlertsHref("/teacher", true)).toBe("/teacher/my-profile#phone-alerts");
   });
   it("profile off: /home card from every area, never a 404 profile", () => {
-    expect(staffAlertsHref("/teacher/chat", false)).toBe("/home#phone-alerts");
-    expect(staffAlertsHref("/teacher/live-classes", false)).toBe("/home#phone-alerts");
-    expect(staffAlertsHref("/admin/website", false)).toBe("/home#phone-alerts");
-    expect(staffAlertsHref("/admin", false)).toBe("/home#phone-alerts");
-    expect(staffAlertsHref("/admin/my-announcements", false)).toBe("/home#phone-alerts");
-    expect(staffAlertsHref("/teacher/announcements", false)).toBe("/home#phone-alerts");
-    expect(staffAlertsHref("/admin/attendance", false)).toBe("/home#phone-alerts");
-    expect(staffAlertsHref("/teacher", false)).toBe("/home#phone-alerts");
+    expect(staffAlertsHref("/teacher/chat", false)).toBe("/home?alerts=1#phone-alerts");
+    expect(staffAlertsHref("/teacher/live-classes", false)).toBe("/home?alerts=1#phone-alerts");
+    expect(staffAlertsHref("/admin/website", false)).toBe("/home?alerts=1#phone-alerts");
+    expect(staffAlertsHref("/admin", false)).toBe("/home?alerts=1#phone-alerts");
+    expect(staffAlertsHref("/admin/my-announcements", false)).toBe("/home?alerts=1#phone-alerts");
+    expect(staffAlertsHref("/teacher/announcements", false)).toBe("/home?alerts=1#phone-alerts");
+    expect(staffAlertsHref("/admin/attendance", false)).toBe("/home?alerts=1#phone-alerts");
+    expect(staffAlertsHref("/teacher", false)).toBe("/home?alerts=1#phone-alerts");
   });
 });

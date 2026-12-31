@@ -20,7 +20,7 @@ describe("parent phone bottom bar", () => {
   it("carries four daily tabs + More, never a scrolling dozen", () => {
     expect(parentBottomMenu(FULL).map((i) => i.href)).toEqual([
       "/parent",
-      "/parent/attendance",
+      "/parent/diary",
       "/parent/fees",
       "/parent/chat",
       "/parent/more",
@@ -29,9 +29,9 @@ describe("parent phone bottom bar", () => {
 
   it("More page lists exactly the sections the bar leaves out", () => {
     expect(parentMoreMenu(FULL).map((i) => i.href)).toEqual([
+      "/parent/attendance",
       "/parent/namaz",
       "/parent/announcements",
-      "/parent/diary",
       "/parent/timetable",
       "/parent/exams",
     ]);

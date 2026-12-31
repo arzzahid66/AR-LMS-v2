@@ -1,7 +1,11 @@
 import type { ShellMenuItem } from "@/lib/nav";
 
-/** Daily tabs for the phone bar, in the order a parent reaches for them. */
-const BOTTOM_PRIORITY = ["/parent", "/parent/attendance", "/parent/fees", "/parent/chat"];
+/**
+ * Daily tabs for the phone bar, in the order a parent reaches for them.
+ * Diary (today's homework) is a daily check, so it earns a tab; attendance
+ * today already shows on Home and its full history waits under More.
+ */
+const BOTTOM_PRIORITY = ["/parent", "/parent/diary", "/parent/fees", "/parent/chat", "/parent/attendance"];
 
 /**
  * Phone bottom bar: at most five tabs (four daily + More), like every app a

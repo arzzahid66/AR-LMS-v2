@@ -73,6 +73,8 @@ export function staffAlertsHome({
 /** Where hints / the compact Manage link send a login to the full card:
  *  My profile when that route exists, else the `/home` card — never a 404. */
 export function staffAlertsHref(base: string, profileEnabled: boolean): string {
-  if (!profileEnabled) return "/home#phone-alerts";
+  // ?alerts=1: an explicit arrival for the card. /home otherwise redirects
+  // to the login's landing screen, which would strand the card.
+  if (!profileEnabled) return "/home?alerts=1#phone-alerts";
   return `${base.startsWith("/admin") ? "/admin/my-profile" : "/teacher/my-profile"}#phone-alerts`;
 }
