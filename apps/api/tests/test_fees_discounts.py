@@ -246,7 +246,13 @@ async def test_fixed_discount_pushed_above_the_limit_is_held(
     asked = await ask(client, f.h, body(f, s1, "fixed", 90_000))
     assert (await act(client, principal, asked["id"], "approve")).status_code == 200
 
-    lower = {"items": [{"fee_head_id": f.tuition, "amount_minor": 80_000}]}
+    lower = {
+        "items": [{"fee_head_id": f.tuition, "amount_minor": 80_000}],
+        "expected_items": [
+            {"fee_head_id": f.tuition, "amount_minor": TUITION},
+            {"fee_head_id": f.exam, "amount_minor": EXAM},
+        ],
+    }
     r = await client.put(f"{F}/structures/{f.mine_class}", headers=f.h, json=lower)
     assert r.status_code == 200, r.text
     shown = (await client.get(f"{F}/discounts", headers=f.h, params={"student_id": s0})).json()

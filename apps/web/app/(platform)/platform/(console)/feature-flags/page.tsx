@@ -2,14 +2,15 @@ import { FlagsList, type FlagRow } from "@/components/platform/flags-list";
 import { PrototypeNote } from "@/components/platform/prototype-note";
 import { ApiFlags } from "@/components/platform/api-flags";
 import { PlatformUnavailable } from "@/components/platform/unavailable";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { load } from "@/lib/platform/api";
 import { isApiMode } from "@/lib/tenant";
 import { mockFeatureFlagTenants, mockFeatureFlags, mockPlatformSchools } from "@/mocks/platform";
 
 // Planned API: GET /platform/feature-flags (with pilot tenant ids); PATCH stage / pilot schools.
 export default async function FeatureFlagsPage() {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   if (isApiMode()) {
     const flags = await load((c) => c.GET("/platform/v1/flags", { cache: "no-store" }));
     const schools = await load((c) => c.GET("/platform/v1/schools", { params: { query: { limit: 100 } }, cache: "no-store" }));
@@ -41,7 +42,7 @@ export default async function FeatureFlagsPage() {
         <h1 className="text-xl font-semibold">{t("flags.title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("flags.hint")}</p>
       </div>
-      <PrototypeNote />
+      <PrototypeNote locale={locale} />
       <FlagsList flags={flags} schools={schools} />
     </div>
   );

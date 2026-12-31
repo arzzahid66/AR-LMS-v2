@@ -1,6 +1,6 @@
 import { SchoolsList, type SchoolRow } from "@/components/platform/schools-list";
 import { ApiSchools } from "@/components/platform/api-schools";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { isApiMode } from "@/lib/tenant";
 import { mockPlatformSchools, planName } from "@/mocks/platform";
 
@@ -10,7 +10,7 @@ export default async function SchoolsPage({ searchParams }: { searchParams: Prom
     const { q, status, offset } = await searchParams;
     return <ApiSchools q={(q ?? "").slice(0, 100)} status={status ?? ""} offset={Math.max(0, Math.floor(Number(offset)) || 0)} />;
   }
-  const t = getT();
+  const t = await getServerT();
   const rows: SchoolRow[] = mockPlatformSchools.map((s) => ({
     slug: s.tenant.slug,
     name: s.tenant.name,

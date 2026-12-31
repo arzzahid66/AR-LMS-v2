@@ -3,7 +3,7 @@ import { SectionPlaceholder } from "@/components/section-placeholder";
 import { PageHeader } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { canManageBranding, settingsItems } from "@/lib/school/permissions";
 import { isApiMode } from "@/lib/tenant";
 import { SettingsLayout } from "@/components/school/settings-layout";
@@ -11,7 +11,7 @@ import { SettingsLayout } from "@/components/school/settings-layout";
 export default async function Page() {
   // Mock mode (prototype): the placeholder, as before. API mode: the real settings menu.
   if (!isApiMode()) return <SectionPlaceholder section="settings" />;
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/settings");
   const items = settingsItems(me.permissions);
   const branding = canManageBranding(me.permissions);

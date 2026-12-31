@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { logout } from "@/lib/auth/actions";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { isParentOnly } from "@/lib/parent/rules";
 import { attendanceHref, can, canManageBranding, settingsItems } from "@/lib/school/permissions";
 import { StaffAlerts } from "@/components/staff/api-alerts";
@@ -29,7 +29,7 @@ import { getCurrentTenant, isApiMode } from "@/lib/tenant";
 // API mode (M1 slice 1): the signed-in landing page, from GET /auth/me. Role areas come in slice 2.
 export default async function HomePage() {
   if (!isApiMode()) notFound();
-  const t = getT();
+  const t = await getServerT();
   const school = await getCurrentTenant();
   const { tenant, branding } = school;
   const me = await requireUser("/home");

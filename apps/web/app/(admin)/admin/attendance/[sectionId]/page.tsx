@@ -1,5 +1,5 @@
 import { ApiSheetPage } from "@/components/roll-call/sheet-page";
-import { NoAccess } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { isoDate } from "@/lib/roll-call/sheet";
 import { settingsUser } from "@/lib/school/access";
 import { can } from "@/lib/school/permissions";

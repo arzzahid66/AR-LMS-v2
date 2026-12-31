@@ -1615,7 +1615,9 @@ async def test_writes_behind_a_running_import_answer_503_and_save_nothing(
         f"{fees}/heads", headers=h, json={"name": "Tuition", "frequency": "monthly"}
     )
     item = {"fee_head_id": head.json()["id"], "amount_minor": 100_000}
-    r = await client.put(f"{fees}/structures/{class_id}", headers=h, json={"items": [item]})
+    r = await client.put(
+        f"{fees}/structures/{class_id}", headers=h, json={"items": [item], "expected_items": []}
+    )
     assert r.status_code == 200, r.text
     branch = str(a.branch_ids[0])
     session_id = await _session_id(owner_engine, a)

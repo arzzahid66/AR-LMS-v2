@@ -1,4 +1,5 @@
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { LogoUpload } from "@/components/branding/logo-upload";
 import { SchoolBrandingForm } from "@/components/school/branding-form";
 import { Card } from "@/components/ui/card";
@@ -11,7 +12,7 @@ import {
 import { BackgroundUpload } from "@/components/branding/background-upload";
 import { scall, signal } from "@/lib/school/api";
 import { pickColors } from "@/lib/branding/colors";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { canManageBranding } from "@/lib/school/permissions";
 import { getCurrentTenant } from "@/lib/tenant";
@@ -19,7 +20,7 @@ import { SettingsLayout } from "@/components/school/settings-layout";
 
 /** Settings → Branding & colours (API mode): this school's five white-label colours. */
 export default async function Page() {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/settings/branding");
   if (!canManageBranding(me.permissions)) return <NoAccess />;
   const school = await getCurrentTenant();

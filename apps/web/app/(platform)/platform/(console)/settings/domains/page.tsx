@@ -1,7 +1,7 @@
 import { DomainSettings } from "@/components/platform/domain-settings";
 import { PrototypeNote } from "@/components/platform/prototype-note";
 import { PlatformUnavailable } from "@/components/platform/unavailable";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import type { DomainSettingsView } from "@/lib/platform/domains";
 import { load } from "@/lib/platform/api";
 import { isApiMode } from "@/lib/tenant";
@@ -10,7 +10,8 @@ import { mockDomainSettings } from "@/mocks/platform";
 // Settings → Domains: platform base domain + subdomain pattern, custom-domain
 // switch, and display-only deployment/hosting fields. No secrets on this page.
 export default async function DomainSettingsPage() {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const header = (
     <div>
       <h1 className="text-xl font-semibold">{t("domains.title")}</h1>
@@ -21,7 +22,7 @@ export default async function DomainSettingsPage() {
     return (
       <div className="flex flex-col gap-4">
         {header}
-        <PrototypeNote />
+        <PrototypeNote locale={locale} />
         <DomainSettings initial={mockDomainSettings} mode="mock" />
       </div>
     );

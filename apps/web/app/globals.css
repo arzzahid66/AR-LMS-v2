@@ -422,6 +422,20 @@ html[lang="ur"] h3 {
 html[lang="ur"] [role="alert"] {
   line-height: 2.1;
 }
+/* The same override hits every sized text utility (text-xs/sm/base/lg/xl set
+   their own Latin line-height): Urdu labels and card text overlapped or
+   clipped their descenders. Screen only — print sheets keep their fitted
+   leading. Truncated nav labels need the room too or Nastaleeq tails clip. */
+@media screen {
+  html[lang="ur"] .text-xs,
+  html[lang="ur"] .text-sm,
+  html[lang="ur"] .text-base,
+  html[lang="ur"] .text-lg,
+  html[lang="ur"] .text-xl,
+  html[lang="ur"] .truncate {
+    line-height: 1.85;
+  }
+}
 /* Inputs that hold codes/numbers (school code, challan no., amounts) read
    left-to-right even in RTL, like the values typed into them. */
 html[dir="rtl"] input[inputmode="numeric"],

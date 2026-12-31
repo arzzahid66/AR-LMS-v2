@@ -2,6 +2,10 @@
 
 Neither touches issued challans: challan items copy the name and amount when issued.
 Nothing is deleted; a head is switched off, and a class amount of 0 means "not charged".
+A class-fee save replaces the whole list, so it must name the list the page loaded
+(`expected_items`): if another admin changed the fees since, the save answers 409 and
+writes nothing, so a stale page cannot charge a removed head again, zero a head that
+was just added, or put back an old amount.
 """
 
 from typing import Annotated, Literal
@@ -60,6 +64,9 @@ class ClassFeeItem(BaseModel):
 
 class ClassFeesSave(BaseModel):
     items: list[ClassFeeItem] = Field(max_length=100)
+    # The charged list (head + amount, amount above 0) the editor loaded. Required, so
+    # no caller can save blind over a newer edit.
+    expected_items: list[ClassFeeItem] = Field(max_length=100)
 
 
 class ClassFees(BaseModel):
@@ -170,7 +177,8 @@ async def save_class_fees(
     db: CurrentTenantDB,
     access: Annotated[Access, guard(MANAGE)],
 ) -> ClassFees:
-    """Replace the class's fees: a head left out is no longer charged."""
+    """Replace the class's fees: a head left out is no longer charged. The loaded list
+    (`expected_items`) must still be the stored one, else 409 and nothing is written."""
     session = await current_session(db.session)
     if not await _class_fees(db, access, MANAGE, session.id, class_id):
         raise not_found("class")
@@ -184,6 +192,24 @@ async def save_class_fees(
     ).scalar_one()
     if known != len(heads):
         raise not_found("fee head")
+    # The class row lock is held to commit, so the stale check and the write cannot race
+    # another save of this class: the second saver either waits and then sees the new
+    # list (409), or its expected list is the new one.
+    await db.session.execute(
+        text("SELECT id FROM classes WHERE id = :c FOR UPDATE"), {"c": class_id}
+    )
+    current = {
+        (r.fee_head_id, r.amount_minor)
+        for r in await db.session.execute(
+            text(
+                "SELECT fee_head_id, amount_minor FROM fee_structures"
+                " WHERE session_id = :s AND class_id = :c AND amount_minor > 0"
+            ),
+            {"s": session.id, "c": class_id},
+        )
+    }
+    if {(i.fee_head_id, i.amount_minor) for i in body.expected_items} != current:
+        raise conflict("someone else changed this class's fees; reload the page")
     params = {"s": session.id, "c": class_id, "ids": heads}
     await db.session.execute(
         text(

@@ -3,7 +3,7 @@ import { SchoolLogo } from "@/components/branding/school-logo";
 import { InquiryForm } from "@/components/website/forms";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getCurrentTenant } from "@/lib/tenant";
 import { publicSchoolPage } from "@/lib/website/public-server";
 import { formatPhone, telHref } from "@/lib/website/rules";
@@ -22,7 +22,7 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const q = await searchParams;
   const schoolParam = Array.isArray(q.school) ? q.school[0] : q.school;
   const result = await publicSchoolPage(schoolParam);

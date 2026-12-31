@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import { TenantStatusPage } from "@/components/tenant-status";
 import { getDir, getHtmlLang, getT, resolveLocale } from "@/lib/i18n";
-import { getServerLocale } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { cookies } from "next/headers";
 import { LOCALE_COOKIE } from "@/lib/i18n";
 import { isPlatformRequest } from "@/lib/platform/request";
@@ -13,7 +13,7 @@ import { DEFAULT_PRIMARY } from "@/lib/tenant-map";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-  if (await isPlatformRequest()) return { title: getT()("shell.platformConsole"), manifest: null, icons: null }; // never a school's identity
+  if (await isPlatformRequest()) return { title: (await getServerT())("shell.platformConsole"), manifest: null, icons: null }; // never a school's identity
   const result = await getTenantResult();
   if (result.kind !== "ok") {
     // Bare link / unknown code on a shared host: the neutral manifest, so the

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AuthPage } from "@/components/auth/auth-page";
 import { FormAlert } from "@/components/auth/form-bits";
 import { ResetForm } from "@/components/auth/reset-form";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getCurrentTenant, isApiMode } from "@/lib/tenant";
 
 // The reset token is in the URL (?token=): never send it on as a Referer to other sites.
@@ -11,7 +11,7 @@ export const metadata: Metadata = { referrer: "no-referrer" };
 
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
   if (!isApiMode()) notFound();
-  const t = getT();
+  const t = await getServerT();
   const { token } = await searchParams;
   const value = typeof token === "string" ? token : "";
 

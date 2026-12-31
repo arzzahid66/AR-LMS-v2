@@ -1,15 +1,16 @@
 import Link from "next/link";
-import { LoadProblem, NoAccess, PageHeader, Pill, RowLink } from "@/components/school/bits";
+import { PageHeader, Pill, RowLink } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { settingsUser } from "@/lib/school/access";
 import { can } from "@/lib/school/permissions";
 import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/settings/users");
   if (!can(me.permissions, "users.view")) return <NoAccess />;
   const q = ((await searchParams).q ?? "").trim().slice(0, 100);

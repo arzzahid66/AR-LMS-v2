@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/school/action-button";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { SessionForm } from "@/components/school/forms";
 import { Card } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { setCurrentSession } from "@/lib/school/actions";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { settingsUser } from "@/lib/school/access";
@@ -11,7 +12,7 @@ import { can } from "@/lib/school/permissions";
 import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const t = getT();
+  const t = await getServerT();
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
   const me = await settingsUser(`/admin/settings/sessions/${id}`);

@@ -2,16 +2,17 @@ import Link from "next/link";
 import { StatusBadge } from "@/components/platform/status-badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { ApiHome } from "@/components/platform/api-home";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { isApiMode } from "@/lib/tenant";
 import { mockFeatureFlags, mockPlatformSchools } from "@/mocks/platform";
 import type { TenantStatus } from "@/mocks/tenants";
 
 const STATUSES: TenantStatus[] = ["active", "trial", "suspended"];
 
-export default function PlatformHomePage() {
+export default async function PlatformHomePage() {
   if (isApiMode()) return <ApiHome />;
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const schools = mockPlatformSchools;
   const inPilot = mockFeatureFlags.filter((f) => f.stage === "pilot").length;
 
@@ -26,7 +27,7 @@ export default function PlatformHomePage() {
             <ul className="mt-3 flex flex-wrap gap-3 text-sm">
               {STATUSES.map((status) => (
                 <li key={status} className="flex items-center gap-1.5">
-                  <StatusBadge status={status} />
+                  <StatusBadge status={status} locale={locale} />
                   <span className="font-semibold">{schools.filter((s) => s.tenant.status === status).length}</span>
                 </li>
               ))}

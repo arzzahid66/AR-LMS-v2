@@ -1,13 +1,14 @@
-import { LoadProblem, NoAccess, PageHeader, Pill, RowLink } from "@/components/school/bits";
+import { PageHeader, Pill, RowLink } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { SessionForm } from "@/components/school/forms";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { settingsUser } from "@/lib/school/access";
 import { can } from "@/lib/school/permissions";
 import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page() {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/settings/sessions");
   if (!can(me.permissions, "sessions.view")) return <NoAccess />;
   const r = await scall((c) => c.GET("/api/v1/academic-sessions", { cache: "no-store", signal: signal() }));

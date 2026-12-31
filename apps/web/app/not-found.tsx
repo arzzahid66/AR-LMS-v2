@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * (`--primary-gradient`, deep violet → indigo on the pilot school; the
  * platform console's neutral theme overrides it), so no school ever sees
  * another school's brand here. Copy is the existing app.notFound* strings,
- * read with the device's chosen language on the server — a bare getT() here
+ * read with the device's chosen language on the server — a bare client-side translate here
  * would always render English under an RTL <html> for Urdu users.
  *
  * The same card renders standalone (layout-thrown / unknown route: full

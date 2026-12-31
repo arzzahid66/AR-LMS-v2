@@ -1,14 +1,14 @@
 import { PlanForm, type PlanView } from "@/components/platform/plan-forms";
 import { PlatformUnavailable } from "@/components/platform/unavailable";
 import { SectionPlaceholder } from "@/components/section-placeholder";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { load } from "@/lib/platform/api";
 import { isApiMode } from "@/lib/tenant";
 
 // Plans = bundles of modules + a student limit. Real screen in API mode only (the prototype has no plans menu).
 export default async function PlansPage() {
   if (!isApiMode()) return <SectionPlaceholder section="plans" />;
-  const t = getT();
+  const t = await getServerT();
   const plans = await load((c) => c.GET("/platform/v1/plans", { cache: "no-store" }));
   const views: PlanView[] | null =
     plans?.map((p) => ({

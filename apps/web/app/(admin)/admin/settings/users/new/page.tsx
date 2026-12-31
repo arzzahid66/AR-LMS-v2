@@ -1,13 +1,14 @@
 import { NewUserForm } from "@/components/school/new-user-form";
-import { NoAccess, PageHeader } from "@/components/school/bits";
-import { getT } from "@/lib/i18n";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { settingsUser } from "@/lib/school/access";
 import { branchChoices, can } from "@/lib/school/permissions";
 import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page() {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/settings/users/new");
   if (!can(me.permissions, "users.manage")) return <NoAccess />;
   // Pickers are optional: without roles.view / branches.view the user is created without a role.

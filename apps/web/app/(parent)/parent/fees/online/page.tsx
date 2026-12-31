@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { ParentOnlineFees } from "@/components/online-fees/parent";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
-import { getT } from "@/lib/i18n";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
+import { getServerT } from "@/lib/i18n-server";
 import { onlineFeesEnabled } from "@/lib/online-fees/flags";
 import { getChallans, getFees, getOnlineFees } from "@/lib/parent/data";
 import { one } from "@/lib/parent/views";
@@ -14,7 +15,7 @@ export default async function Page({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (!isApiMode() || !onlineFeesEnabled(await getCurrentTenant())) notFound();
-  const t = getT();
+  const t = await getServerT();
   const q = await searchParams;
   const { stop, child, items } = await loadChild("/parent/fees/online", one(q.child));
   if (!child) return stop;

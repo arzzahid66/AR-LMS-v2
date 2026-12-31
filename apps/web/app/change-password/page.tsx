@@ -5,14 +5,14 @@ import { ChangePasswordForm } from "@/components/auth/change-password-form";
 import { Button } from "@/components/ui/button";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { logout } from "@/lib/auth/actions";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getCurrentTenant, isApiMode } from "@/lib/tenant";
 
 // API mode. A first-login user (must_change_password) is sent here from every signed-in page and
 // can do nothing else but change the password or sign out.
 export default async function ChangePasswordPage() {
   if (!isApiMode()) notFound();
-  const t = getT();
+  const t = await getServerT();
   const school = await getCurrentTenant();
   const me = await requireUser("/change-password", { allowMustChange: true });
 

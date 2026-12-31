@@ -103,7 +103,9 @@ async def setup_fees(client: httpx.AsyncClient, owner: AsyncEngine, school: Scho
             {"fee_head_id": heads[0], "amount_minor": TUITION},
             {"fee_head_id": heads[1], "amount_minor": EXAM},
         ]
-        r = await client.put(f"{F}/structures/{class_id}", headers=h, json={"items": items})
+        r = await client.put(
+            f"{F}/structures/{class_id}", headers=h, json={"items": items, "expected_items": []}
+        )
         assert r.status_code == 200, r.text
     return Fees(
         school, h, today, mine, far, classes[0], classes[1], ids[:3], ids[3], heads[0], heads[1]
@@ -201,7 +203,13 @@ async def test_setup_preview_and_generate(
     r = await client.put(
         f"{F}/structures/{f.mine_class}",
         headers=f.h,
-        json={"items": [{"fee_head_id": f.tuition, "amount_minor": 999}]},
+        json={
+            "items": [{"fee_head_id": f.tuition, "amount_minor": 999}],
+            "expected_items": [
+                {"fee_head_id": f.tuition, "amount_minor": TUITION},
+                {"fee_head_id": f.exam, "amount_minor": EXAM},
+            ],
+        },
     )
     assert r.json()["items"] == [{"fee_head_id": f.tuition, "amount_minor": 999}]
     page = (await client.get(f"{F}/challans", headers=f.h, params={"period": f.period})).json()
@@ -228,7 +236,10 @@ async def test_setup_preview_and_generate(
         r = await client.put(
             f"{F}/structures/{f.mine_class}",
             headers=f.h,
-            json={"items": [{"fee_head_id": f.tuition, "amount_minor": amount}]},
+            json={
+                "items": [{"fee_head_id": f.tuition, "amount_minor": amount}],
+                "expected_items": [{"fee_head_id": f.tuition, "amount_minor": 999}],
+            },
         )
         assert r.status_code == 422, amount
     dup = await client.post(f"{F}/heads", headers=f.h, json={"name": "tuition"})
@@ -591,7 +602,9 @@ async def test_permissions_branch_scope_other_school_and_module(
             ).status_code,
             (
                 await client.put(
-                    f"{F}/structures/{f.far_class}", headers=headers, json={"items": []}
+                    f"{F}/structures/{f.far_class}",
+                    headers=headers,
+                    json={"items": [], "expected_items": []},
                 )
             ).status_code,
             (
@@ -634,7 +647,13 @@ async def test_permissions_branch_scope_other_school_and_module(
     r = await client.put(
         f"{F}/structures/{g.mine_class}",
         headers=g.h,
-        json={"items": [{"fee_head_id": f.tuition, "amount_minor": 1}]},
+        json={
+            "items": [{"fee_head_id": f.tuition, "amount_minor": 1}],
+            "expected_items": [
+                {"fee_head_id": g.tuition, "amount_minor": TUITION},
+                {"fee_head_id": g.exam, "amount_minor": EXAM},
+            ],
+        },
     )
     assert r.status_code == 404
     # the same request key in another school is a different payment
@@ -686,3 +705,50 @@ async def test_search_says_when_there_are_more_than_20(
     assert [x["more_matches"] for x in await search()] == [False] * 20
     await add(range(20, 21))
     assert [x["more_matches"] for x in await search()] == [True] * 20
+
+
+async def test_stale_class_fees_page_cannot_restore_a_removed_head(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """The form sends the full list, so a page loaded before another admin removed a
+    head (or changed an amount) must not put it back, zero a head just added, or
+    restore the old amount. The save names the loaded list; a mismatch is 409 and
+    writes nothing."""
+    f = await setup_fees(client, owner_engine, two_schools[0])
+    url = f"{F}/structures/{f.mine_class}"
+    loaded = [
+        {"fee_head_id": f.tuition, "amount_minor": TUITION},
+        {"fee_head_id": f.exam, "amount_minor": EXAM},
+    ]
+    # Another admin removes the exam head and lowers tuition first (fresh page).
+    fresh = [{"fee_head_id": f.tuition, "amount_minor": 200_000}]
+    r = await client.put(url, headers=f.h, json={"items": fresh, "expected_items": loaded})
+    assert r.status_code == 200 and r.json()["items"] == fresh, r.text
+    # The stale page now saves its full old list.
+    r = await client.put(url, headers=f.h, json={"items": loaded, "expected_items": loaded})
+    assert r.status_code == 409, r.text
+    classes = (await client.get(f"{F}/structures", headers=f.h)).json()
+    mine = next(c for c in classes if c["class_id"] == f.mine_class)
+    assert mine["items"] == fresh  # nothing written: exam stays removed, amount stays
+    # Reloaded page (expected = current, any order, duplicates tolerated) saves fine.
+    r = await client.put(
+        url,
+        headers=f.h,
+        json={"items": loaded, "expected_items": fresh + fresh},
+    )
+    assert r.status_code == 200 and r.json()["items"] == sorted(
+        loaded, key=lambda i: i["fee_head_id"]
+    ), r.text
+    # No expected list at all is refused, not saved blind; a wrong amount in the
+    # expected list is a mismatch (409), never a write.
+    r = await client.put(url, headers=f.h, json={"items": []})
+    assert r.status_code == 422, r.text
+    wrong = [
+        {"fee_head_id": f.tuition, "amount_minor": TUITION + 1},
+        {"fee_head_id": f.exam, "amount_minor": EXAM},
+    ]
+    r = await client.put(url, headers=f.h, json={"items": [], "expected_items": wrong})
+    assert r.status_code == 409, r.text
+    classes = (await client.get(f"{F}/structures", headers=f.h)).json()
+    mine = next(c for c in classes if c["class_id"] == f.mine_class)
+    assert mine["items"] == sorted(loaded, key=lambda i: i["fee_head_id"])

@@ -8,11 +8,11 @@ import { requireUser } from "@/lib/auth/api";
 import { canManageChat } from "@/lib/chat/rules";
 import { PageHeader } from "@/components/school/bits";
 import { Card } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 
 export default async function Page() {
   if (!isApiMode() || !chatEnabled(await getCurrentTenant())) notFound();
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/chat/new");
   if (!canManageChat(me.permissions)) notFound();
   return (

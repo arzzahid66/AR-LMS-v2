@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getTenantResult } from "@/lib/tenant";
 
 // The branded offline page (M5): precached by the service worker as
@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function OfflinePage() {
-  const t = getT();
+  const t = await getServerT();
   const school = await schoolFor();
   const primary = school?.branding.primary_color ?? "#1E40AF";
   const gradient = school?.branding.gradient_color ?? "#3B82F6";

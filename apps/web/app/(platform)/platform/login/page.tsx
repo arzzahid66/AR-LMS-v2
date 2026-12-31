@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { PlatformLoginForm, PlatformTotpForm } from "@/components/platform/login-forms";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { PLATFORM_CHALLENGE_COOKIE } from "@/lib/platform/cookies";
 import { getAdminSession, readCookie } from "@/lib/platform/api";
 import { isApiMode } from "@/lib/tenant";
@@ -10,7 +10,7 @@ import { isApiMode } from "@/lib/tenant";
 // Mock mode keeps the prototype role button on /login, so this page does not exist there.
 export default async function PlatformLoginPage({ searchParams }: { searchParams: Promise<{ expired?: string; step?: string }> }) {
   if (!isApiMode()) redirect("/login");
-  const t = getT();
+  const t = await getServerT();
   const { expired, step } = await searchParams;
   const session = await getAdminSession();
   if (session.kind === "admin") redirect("/platform");

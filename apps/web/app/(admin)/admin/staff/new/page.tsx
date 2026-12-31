@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { NewStaffForm } from "@/components/students/forms";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { branchChoices, can } from "@/lib/school/permissions";
@@ -10,7 +11,7 @@ import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
 
 export default async function Page() {
   if (!isApiMode()) notFound();
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/staff/new");
   if (!can(me.permissions, "staff.manage")) return <NoAccess />;
   const [branches, users] = await Promise.all([

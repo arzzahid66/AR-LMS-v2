@@ -5,7 +5,7 @@ import { fieldClass } from "@/components/ui/field";
 import { kindKey } from "@/lib/certificates/rules";
 import { verifyCertificate } from "@/lib/certificates/verify-server";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { one } from "@/lib/parent/views";
 import { getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const q = await searchParams;
   const code = (one(q.code) ?? "").trim().slice(0, 200);
   const schoolParam = one(q.school);

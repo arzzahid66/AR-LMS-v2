@@ -6,7 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { UUID_RE, load } from "@/lib/platform/api";
 import { isApiMode } from "@/lib/tenant";
 
@@ -16,7 +16,7 @@ const ACTIONS = ["school.create", "school.suspend", "school.reactivate", "school
 // Who changed what on the platform: append-only log, filter by school and action, paged.
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ school?: string; action?: string; offset?: string }> }) {
   if (!isApiMode()) return <SectionPlaceholder section="audit" />;
-  const t = getT();
+  const t = await getServerT();
   const sp = await searchParams;
   const school = sp.school && UUID_RE.test(sp.school) ? sp.school : "";
   const action = (sp.action ?? "").trim().slice(0, 60);
