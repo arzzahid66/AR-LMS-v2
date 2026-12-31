@@ -59,6 +59,22 @@ export function getT(locale: Locale = getLocale()): Translate {
   };
 }
 
+/**
+ * An API refusal we have no translation for yet. The API's `detail` text is
+ * English only, so it is shown as-is only in English mode; in Urdu/Roman the
+ * plain translated refusal is shown instead of English inside the sentence.
+ * Mapped refusals (the *ErrorKey tables) never reach this fallback.
+ */
+export function detailOrPlain(
+  t: Translate,
+  locale: Locale,
+  withDetail: MessageKey,
+  plain: MessageKey,
+  detail: string,
+): string {
+  return locale === "en" && detail ? t(withDetail, { detail }) : t(plain);
+}
+
 /** Save the switcher's choice on this device (cookie is the source of truth). */
 export function saveLocaleChoice(next: Locale): void {
   const secure = window.location.protocol === "https:" ? "; secure" : "";

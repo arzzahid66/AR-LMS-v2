@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import { isNamazDate, isPrayer, isStatus, namazErrorKey } from "@/lib/namaz/rules";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { scall, UUID_RE } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Namaz writes (API mode). The API checks the module, flag, guardian link /
 // permission and the edit window; these actions only shape the form and
@@ -31,8 +31,8 @@ async function write<T>(run: Parameters<typeof scall<T>>[0]) {
   return { result, status };
 }
 
-function finish(kind: string, status: number): AuthFormState {
-  const t = getT();
+async function finish(kind: string, status: number): Promise<AuthFormState> {
+  const t = await getServerT();
   if (kind === "ok") return { done: true };
   if (status === 0 || status >= 500) return { error: t("namaz.err.lost") };
   return { error: t(namazErrorKey(status)) };
@@ -52,7 +52,7 @@ export async function setPrayer(_prev: AuthFormState, form: FormData): Promise<A
   const prayer = field(form, "prayer");
   const status = field(form, "status");
   if (!UUID_RE.test(student_id) || !isNamazDate(log_date) || !isPrayer(prayer) || !isStatus(status)) {
-    return { error: getT()("namaz.err.generic") };
+    return { error: (await getServerT())("namaz.err.generic") };
   }
   const { result, status: httpStatus } = await write((c) =>
     // log_date in the body, never the URL, so access logs carry no date.
@@ -63,7 +63,7 @@ export async function setPrayer(_prev: AuthFormState, form: FormData): Promise<A
     }),
   );
   refresh();
-  return finish(result.kind, httpStatus);
+  return await finish(result.kind, httpStatus);
 }
 
 /** Parent clears one prayer entry (allowed any past day; idempotent on the API). */
@@ -73,7 +73,7 @@ export async function clearPrayer(_prev: AuthFormState, form: FormData): Promise
   const log_date = field(form, "log_date");
   const prayer = field(form, "prayer");
   if (!UUID_RE.test(student_id) || !isNamazDate(log_date) || !isPrayer(prayer)) {
-    return { error: getT()("namaz.err.generic") };
+    return { error: (await getServerT())("namaz.err.generic") };
   }
   const { result, status } = await write((c) =>
     c.POST("/api/v1/parent/children/{student_id}/namaz/clear", {
@@ -83,7 +83,7 @@ export async function clearPrayer(_prev: AuthFormState, form: FormData): Promise
     }),
   );
   refresh();
-  return finish(result.kind, status);
+  return await finish(result.kind, status);
 }
 
 /** Office switch: may teachers see the aggregate-only class summary? (manage only) */
@@ -97,5 +97,5 @@ export async function saveNamazSettings(_prev: AuthFormState, form: FormData): P
     }),
   );
   refresh();
-  return finish(result.kind, status);
+  return await finish(result.kind, status);
 }

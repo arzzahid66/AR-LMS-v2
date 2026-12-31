@@ -225,6 +225,8 @@ export function liveClassErrorKey(status: number, detail: string): MessageKey {
   if (status === 404) return "live.err.notFound";
   if (status === 403) return "live.err.noAccess";
   if (status === 409 && detail.includes("already has")) return "live.err.overlap";
+  if (status === 409 && detail.includes("not part of a series")) return "live.err.notSeries";
+  if (status === 409 && detail.includes("join window")) return "live.err.joinWindow";
   if (status === 409) return "live.err.state";
   if (status === 422 && detail.includes("past")) return "live.err.past";
   if (status === 422 && detail.includes("not taught")) return "live.err.notTaught";

@@ -417,11 +417,6 @@ html[lang="ur"] h2,
 html[lang="ur"] h3 {
   line-height: 1.7;
 }
-/* Form alerts are text-sm, whose line-height overrides the body leading above;
-   a multi-line Urdu refusal then overlaps itself. Restore Nastaleeq room. */
-html[lang="ur"] [role="alert"] {
-  line-height: 2.1;
-}
 /* The same override hits every sized text utility (text-xs/sm/base/lg/xl set
    their own Latin line-height): Urdu labels and card text overlapped or
    clipped their descenders. Screen only — print sheets keep their fitted
@@ -434,6 +429,15 @@ html[lang="ur"] [role="alert"] {
   html[lang="ur"] .text-xl,
   html[lang="ur"] .truncate {
     line-height: 1.85;
+  }
+}
+/* Form alerts are multi-line text-sm refusals: Nastaleeq needs more room
+   than the 1.85 above or the lines look squeezed together. This rule must
+   stay AFTER the sized-text utilities — it has the same specificity, so
+   coming first silently lost to .text-sm (guarded in lib/i18n.test.ts). */
+@media screen {
+  html[lang="ur"] [role="alert"] {
+    line-height: 2.3;
   }
 }
 /* Inputs that hold codes/numbers (school code, challan no., amounts) read

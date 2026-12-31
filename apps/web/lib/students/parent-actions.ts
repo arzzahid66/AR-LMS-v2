@@ -2,12 +2,12 @@
 
 import { redirect, unstable_rethrow } from "next/navigation";
 import type { ApiClient, components } from "@fss/api-client";
-import { getT } from "@/lib/i18n";
 import { USERNAME_RE } from "@/lib/parent/rules";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, scall, signal, type SResult } from "@/lib/school/api";
 import { writeProblemKey, writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Parent logins (API mode only). The API checks the flag, `students.manage` and the family's branch.
 // The temporary password is only ever part of an action's answer: never logged, stored or revalidated.
@@ -32,7 +32,7 @@ type Call<T> = (c: ApiClient) => Promise<{ data?: T; error?: unknown; response: 
 
 /** One write. A refusal comes back as a sentence, with the state read again. */
 async function write<T>(guardianId: string, run: Call<T>, done: (data: T) => LoginResult | Promise<LoginResult>): Promise<LoginResult> {
-  const t = getT();
+  const t = await getServerT();
   let status = 0;
   let body: unknown;
   let retryAfter = false; // the API sends it when it was too busy to start
@@ -59,11 +59,11 @@ async function write<T>(guardianId: string, run: Call<T>, done: (data: T) => Log
   return { kind: "error", error, login: now.kind === "ok" ? now.data : undefined };
 }
 
-const bad = (): LoginResult => ({ kind: "error", error: getT()("sch.err.generic") });
+const bad = async (): Promise<LoginResult> => ({ kind: "error", error: (await getServerT())("sch.err.generic") });
 
 export async function createParentLogin(guardianId: string, username: string): Promise<LoginResult> {
   await requireApiMode();
-  if (!UUID_RE.test(guardianId) || !USERNAME_RE.test(username)) return bad();
+  if (!UUID_RE.test(guardianId) || !USERNAME_RE.test(username)) return await bad();
   return write(
     guardianId,
     (c) => c.POST("/api/v1/students/guardians/{guardian_id}/login", { params: { path: { guardian_id: guardianId } }, body: { username }, signal: writeSignal() }),
@@ -73,7 +73,7 @@ export async function createParentLogin(guardianId: string, username: string): P
 
 export async function resetParentPassword(guardianId: string): Promise<LoginResult> {
   await requireApiMode();
-  if (!UUID_RE.test(guardianId)) return bad();
+  if (!UUID_RE.test(guardianId)) return await bad();
   return write(
     guardianId,
     (c) => c.POST("/api/v1/students/guardians/{guardian_id}/login/reset-password", { params: { path: { guardian_id: guardianId } }, signal: writeSignal() }),
@@ -83,7 +83,7 @@ export async function resetParentPassword(guardianId: string): Promise<LoginResu
 
 export async function setParentLoginEnabled(guardianId: string, enable: boolean): Promise<LoginResult> {
   await requireApiMode();
-  if (!UUID_RE.test(guardianId)) return bad();
+  if (!UUID_RE.test(guardianId)) return await bad();
   const init = { params: { path: { guardian_id: guardianId } }, signal: writeSignal() };
   return write(
     guardianId,
@@ -94,13 +94,13 @@ export async function setParentLoginEnabled(guardianId: string, enable: boolean)
 
 export async function linkSibling(guardianId: string, studentId: string): Promise<LoginResult> {
   await requireApiMode();
-  if (!UUID_RE.test(guardianId) || !UUID_RE.test(studentId)) return bad();
+  if (!UUID_RE.test(guardianId) || !UUID_RE.test(studentId)) return await bad();
   return write(
     guardianId,
     (c) => c.POST("/api/v1/students/{student_id}/guardians/{guardian_id}", { params: { path: { student_id: studentId, guardian_id: guardianId } }, signal: writeSignal() }),
     async () => {
       const now = await stateOf(guardianId);
-      return now.kind === "ok" ? { kind: "ok", login: now.data } : { kind: "error", error: getT()("pl.err.noAnswer") };
+      return now.kind === "ok" ? { kind: "ok", login: now.data } : { kind: "error", error: (await getServerT())("pl.err.noAnswer") };
     },
   );
 }
@@ -108,12 +108,12 @@ export async function linkSibling(guardianId: string, studentId: string): Promis
 /** Read the state again, after an answer that never arrived. */
 export async function reloadParentLogin(guardianId: string): Promise<LoginResult> {
   await requireApiMode();
-  if (!UUID_RE.test(guardianId)) return bad();
+  if (!UUID_RE.test(guardianId)) return await bad();
   try {
     const now = await stateOf(guardianId);
-    return now.kind === "ok" ? { kind: "ok", login: now.data } : { kind: "error", error: getT()("sch.err.unavailable") };
+    return now.kind === "ok" ? { kind: "ok", login: now.data } : { kind: "error", error: (await getServerT())("sch.err.unavailable") };
   } catch (error) {
     unstable_rethrow(error);
-    return { kind: "error", error: getT()("sch.err.unavailable") };
+    return { kind: "error", error: (await getServerT())("sch.err.unavailable") };
   }
 }

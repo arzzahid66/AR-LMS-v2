@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
@@ -18,6 +17,7 @@ import {
   uuidParam,
 } from "@/lib/syllabus/rules";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Syllabus writes (API mode). The API checks the module, the flag, permissions
 // and branch/assignment scope; these actions only shape the form and translate
@@ -29,8 +29,8 @@ async function guard(): Promise<void> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-function finish(kind: string, status: number, detail: string, values?: Record<string, string>): AuthFormState {
-  const t = getT();
+async function finish(kind: string, status: number, detail: string, values?: Record<string, string>): Promise<AuthFormState> {
+  const t = await getServerT();
   if (kind === "ok") return { done: true, values };
   if (status === 0 || status >= 500) return { error: t("syl.err.lost"), values };
   return { error: t(syllabusErrorKey(status, detail)), values };
@@ -45,7 +45,7 @@ function revalidate() {
 /** Add a topic, or save an edited one when topic_id is present. */
 export async function saveTopic(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     topic_id: field(form, "topic_id"),
     class_id: field(form, "class_id"),
@@ -77,7 +77,7 @@ export async function saveTopic(_prev: AuthFormState, form: FormData): Promise<A
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Switch a topic on/off (off = kept in the plan, hidden from parents). */
@@ -97,7 +97,7 @@ export async function setTopicActive(_prev: AuthFormState, form: FormData): Prom
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }
 
 /** Save a new teaching order: the form carries the full topic id list. */
@@ -113,7 +113,7 @@ export async function reorderTopics(_prev: AuthFormState, form: FormData): Promi
     topicIds = [];
   }
   if (!classId || !subjectId || topicIds.length === 0) {
-    return { error: getT()("syl.err.reorder") };
+    return { error: (await getServerT())("syl.err.reorder") };
   }
   let status = 0;
   let detail = "";
@@ -127,13 +127,13 @@ export async function reorderTopics(_prev: AuthFormState, form: FormData): Promi
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }
 
 /** Mark one topic covered for one section (re-marking updates date/note). */
 export async function markCovered(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     topic_id: field(form, "topic_id"),
     section_id: field(form, "section_id"),
@@ -155,7 +155,7 @@ export async function markCovered(_prev: AuthFormState, form: FormData): Promise
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Undo a covered mark for one section (idempotent on the API). */
@@ -176,5 +176,5 @@ export async function unmarkCovered(_prev: AuthFormState, form: FormData): Promi
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }

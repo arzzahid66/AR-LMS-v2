@@ -320,8 +320,8 @@ export function ParticipantsManager({
   const t = getT();
   const [tab, setTab] = useState<"parents" | "teachers">("parents");
   const [items, setItems] = useState<Item[]>([]);
-  const [, addAction, addPending] = useActionState(orLost(addChatParticipants), initialAuthState);
-  const [, removeAction, removePending] = useActionState(
+  const [addState, addAction, addPending] = useActionState(orLost(addChatParticipants), initialAuthState);
+  const [removeState, removeAction, removePending] = useActionState(
     orLost(removeChatParticipant),
     initialAuthState,
   );
@@ -331,6 +331,11 @@ export function ParticipantsManager({
       <h2 className="text-base font-semibold">
         {t("chat.group.membersTitle")} · {t("chat.group.members", { count: String(activeIds.size) })}
       </h2>
+      {removeState.error || addState.error ? (
+        <p role="alert" className="rounded-md bg-danger px-3 py-2 text-sm text-danger-foreground">
+          {removeState.error ?? addState.error}
+        </p>
+      ) : null}
       <ul className="flex flex-col gap-1.5">
         {participants.map((person) => (
           <li

@@ -1,5 +1,5 @@
 // Friendly text for the students module's plain-English refusals (409 / 422). Unknown messages fall back
-// to the school settings list, then to the API's own wording.
+// to the school settings list, then to detailOrPlain (API wording in English mode only).
 import type { MessageKey } from "@/messages/en";
 
 const KNOWN: Record<string, MessageKey> = {
@@ -33,5 +33,8 @@ export function studentsErrorKey(detail: string): MessageKey | null {
   // give (view-gated there); the friendly text stays generic either way.
   if (d.endsWith("already teaches this subject in this section")) return "acd.err.teachDuplicate";
   if (d.startsWith("teachers are assigned to ")) return "acd.err.teachInUse";
+  // "<field> looks masked; enter the full value" — the field name is the API's.
+  if (d.includes("looks masked")) return "acd.err.maskedValue";
+  if (d === "relation cannot be empty") return "acd.err.relation";
   return KNOWN[d] ?? null;
 }

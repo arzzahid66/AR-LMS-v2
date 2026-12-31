@@ -227,7 +227,7 @@ export function SchoolDomains({
     const clean = normalizeHostInput(parsed.data.host);
     if (mode === "mock") {
       if (items.some((d) => d.host === clean)) {
-        setError(t("platform.err.rejected", { detail: "that hostname is already used by a school" }));
+        setError(t("domains.err.hostUsed"));
         return;
       }
       const data = mockVerification(clean);

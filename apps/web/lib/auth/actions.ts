@@ -15,11 +15,11 @@ import { REFRESH_COOKIE } from "@/lib/auth/cookies";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { PASSWORD_MAX, PASSWORD_MIN, apiErrorKey, changePasswordSchema, fieldErrors, forgotSchema, loginSchema, resetPasswordSchema } from "@/lib/auth/schemas";
 import { currentClientIp } from "@/lib/client-ip-server";
-import { getT } from "@/lib/i18n";
 import { rateLimitMessage } from "@/lib/retry-after";
 import { LEAVING_COOKIE } from "@/lib/parent/push";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // API-mode auth actions (M1). Mock mode keeps the role buttons (lib/auth-actions.ts) and refuses these.
 // Every input is validated again here with the same zod rules as the form.
@@ -43,7 +43,7 @@ async function requireApiMode() {
 
 export async function login(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const parsed = loginSchema(t).safeParse({ username: field(formData, "username"), password: field(formData, "password") });
   const values = { username: field(formData, "username") };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -91,7 +91,7 @@ export async function logout(formData?: FormData): Promise<void> {
 
 export async function changePassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/change-password", { allowMustChange: true });
   const parsed = changePasswordSchema(t, me.username).safeParse({
     current_password: field(formData, "current_password"),
@@ -125,7 +125,7 @@ export async function changePassword(_prev: AuthFormState, formData: FormData): 
 
 export async function forgotPassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const parsed = forgotSchema(t).safeParse({ username: field(formData, "username") });
   const values = { username: field(formData, "username") };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -143,7 +143,7 @@ export async function forgotPassword(_prev: AuthFormState, formData: FormData): 
 
 export async function resetPassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const parsed = resetPasswordSchema(t).safeParse({
     token: field(formData, "token"),
     new_password: field(formData, "new_password"),

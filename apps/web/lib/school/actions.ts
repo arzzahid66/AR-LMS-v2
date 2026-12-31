@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
-import { getServerT } from "@/lib/i18n-server";
+import { detailOrPlain } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, scall, type SResult } from "@/lib/school/api";
 import { schoolErrorKey } from "@/lib/school/errors";
@@ -34,18 +34,18 @@ async function requireApiMode() {
 }
 
 /** The API's refusal as a sentence a person can read. */
-function message(r: Exclude<SResult<unknown>, { kind: "ok" }>): string {
-  const t = getT();
+async function message(r: Exclude<SResult<unknown>, { kind: "ok" }>): Promise<string> {
+  const t = await getServerT();
   if (r.kind === "unavailable") return t(writeProblemKey(r));
   if (r.kind === "not_found") return t("sch.err.notFound");
   const key = schoolErrorKey(r.detail);
   if (key) return t(key);
   if (r.kind === "forbidden") return t("sch.err.forbidden");
-  return r.detail ? t("sch.err.rejected", { detail: r.detail }) : t("sch.err.generic");
+  return detailOrPlain(t, await getServerLocale(), "sch.err.rejected", "sch.err.rejectedPlain", r.detail);
 }
 
-function failure(r: Exclude<SResult<unknown>, { kind: "ok" }>, values?: Record<string, string>): AuthFormState {
-  return { error: message(r), values };
+async function failure(r: Exclude<SResult<unknown>, { kind: "ok" }>, values?: Record<string, string>): Promise<AuthFormState> {
+  return { error: await message(r), values };
 }
 
 const done = (): AuthFormState => {
@@ -57,7 +57,7 @@ const done = (): AuthFormState => {
 
 export async function createUser(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const raw = Object.fromEntries(["username", "email", "phone", "role_id", "branch_id"].map((n) => [n, field(formData, n)]));
   const parsed = userSchema(t).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
@@ -68,7 +68,7 @@ export async function createUser(_prev: AuthFormState, formData: FormData): Prom
   const created = await scall((c) =>
     c.POST("/api/v1/users", { body: { username, temporary_password, email: email || null, phone: phone || null }, signal: writeSignal() }),
   );
-  if (created.kind !== "ok") return failure(created, raw);
+  if (created.kind !== "ok") return await failure(created, raw);
 
   let roleError = "";
   if (roleId) {
@@ -79,7 +79,7 @@ export async function createUser(_prev: AuthFormState, formData: FormData): Prom
         signal: writeSignal(),
       }),
     );
-    if (assigned.kind !== "ok") roleError = message(assigned);
+    if (assigned.kind !== "ok") roleError = await message(assigned);
   }
   revalidatePath(ROOT, "layout");
   // The temporary password is shown once, then gone: we do not store it.
@@ -90,13 +90,13 @@ export async function setUserStatus(_prev: AuthFormState, formData: FormData): P
   await requireApiMode();
   const id = asId(field(formData, "user_id"));
   const enable = field(formData, "enable") === "1";
-  if (!id) return { error: getT()("sch.err.generic") };
+  if (!id) return { error: (await getServerT())("sch.err.generic") };
   const r = await scall((c) =>
     enable
       ? c.POST("/api/v1/users/{user_id}/enable", { params: { path: { user_id: id } }, signal: writeSignal() })
       : c.POST("/api/v1/users/{user_id}/disable", { params: { path: { user_id: id } }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done() : failure(r);
+  return r.kind === "ok" ? done() : await failure(r);
 }
 
 export async function assignRole(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -105,7 +105,7 @@ export async function assignRole(_prev: AuthFormState, formData: FormData): Prom
   const roleId = asId(field(formData, "role_id"));
   const branchRaw = field(formData, "branch_id");
   const branchId = asId(branchRaw);
-  if (!userId || !roleId || (branchRaw !== "" && !branchId)) return { error: getT()("sch.err.generic") };
+  if (!userId || !roleId || (branchRaw !== "" && !branchId)) return { error: (await getServerT())("sch.err.generic") };
   const r = await scall((c) =>
     c.POST("/api/v1/users/{user_id}/roles", {
       params: { path: { user_id: userId } },
@@ -113,59 +113,59 @@ export async function assignRole(_prev: AuthFormState, formData: FormData): Prom
       signal: writeSignal(),
     }),
   );
-  return r.kind === "ok" ? done() : failure(r);
+  return r.kind === "ok" ? done() : await failure(r);
 }
 
 export async function removeRole(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const userId = asId(field(formData, "user_id"));
   const assignmentId = asId(field(formData, "assignment_id"));
-  if (!userId || !assignmentId) return { error: getT()("sch.err.generic") };
+  if (!userId || !assignmentId) return { error: (await getServerT())("sch.err.generic") };
   const r = await scall((c) =>
     c.DELETE("/api/v1/users/{user_id}/roles/{assignment_id}", {
       params: { path: { user_id: userId, assignment_id: assignmentId } },
       signal: writeSignal(),
     }),
   );
-  return r.kind === "ok" ? done() : failure(r);
+  return r.kind === "ok" ? done() : await failure(r);
 }
 
 // ---- roles ------------------------------------------------------------------------------------
 
 export async function createRole(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const raw = { name: field(formData, "name") };
   const parsed = roleSchema(t).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const key = roleKeyFromName(parsed.data.name);
   if (!key) return { fields: { name: t("sch.err.roleName") }, values: raw };
   const r = await scall((c) => c.POST("/api/v1/roles", { body: { key, name: parsed.data.name, permissions: [] }, signal: writeSignal() }));
-  if (r.kind !== "ok") return failure(r, raw);
+  if (r.kind !== "ok") return await failure(r, raw);
   revalidatePath(ROOT, "layout");
   redirect(`${ROOT}/roles/${r.data.id}`); // pick its permissions next
 }
 
 export async function renameRole(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const id = asId(field(formData, "role_id"));
   const raw = { name: field(formData, "name") };
   const parsed = renameRoleSchema(t).safeParse(raw);
   if (!id) return { error: t("sch.err.generic") };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const r = await scall((c) => c.PATCH("/api/v1/roles/{role_id}", { params: { path: { role_id: id } }, body: { name: parsed.data.name }, signal: writeSignal() }));
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }
 
 export async function setRolePermissions(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(formData, "role_id"));
-  if (!id) return { error: getT()("sch.err.generic") };
+  if (!id) return { error: (await getServerT())("sch.err.generic") };
   // The list the page loaded. Missing means a page cached from before this guard existed:
   // refuse with the reload message instead of saving blind over a newer edit.
   const loaded = formData.get("expected_permissions");
-  // getServerT, not getT: a server action has no document cookie, so bare getT() is
+  // getServerT, not getT: a server action has no document cookie, so a bare client translator is
   // always English (the not-found slice fixed the same bug on its surface).
   if (typeof loaded !== "string") return { error: (await getServerT())("sch.err.roleChanged") };
   const permissions = submittedPermissions(formData.getAll("perm"));
@@ -181,15 +181,15 @@ export async function setRolePermissions(_prev: AuthFormState, formData: FormDat
   if (r.kind === "invalid" && schoolErrorKey(r.detail) === "sch.err.roleChanged") {
     return { error: (await getServerT())("sch.err.roleChanged") };
   }
-  return failure(r);
+  return await failure(r);
 }
 
 export async function deleteRole(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(formData, "role_id"));
-  if (!id) return { error: getT()("sch.err.generic") };
+  if (!id) return { error: (await getServerT())("sch.err.generic") };
   const r = await scall((c) => c.DELETE("/api/v1/roles/{role_id}", { params: { path: { role_id: id } }, signal: writeSignal() }));
-  if (r.kind !== "ok") return failure(r);
+  if (r.kind !== "ok") return await failure(r);
   revalidatePath(ROOT, "layout");
   redirect(`${ROOT}/roles`);
 }
@@ -199,16 +199,16 @@ export async function deleteRole(_prev: AuthFormState, formData: FormData): Prom
 export async function createBranch(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const raw = { name: field(formData, "name"), address: field(formData, "address") };
-  const parsed = branchSchema(getT()).safeParse(raw);
+  const parsed = branchSchema(await getServerT()).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const { name, address } = parsed.data;
   const r = await scall((c) => c.POST("/api/v1/branches", { body: { name, address: address || null }, signal: writeSignal() }));
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }
 
 export async function updateBranch(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const id = asId(field(formData, "branch_id"));
   const raw = { name: field(formData, "name"), address: field(formData, "address") };
   const parsed = branchSchema(t).safeParse(raw);
@@ -217,16 +217,16 @@ export async function updateBranch(_prev: AuthFormState, formData: FormData): Pr
   const { name, address } = parsed.data;
   // An empty string clears the address (null would mean "leave as is").
   const r = await scall((c) => c.PATCH("/api/v1/branches/{branch_id}", { params: { path: { branch_id: id } }, body: { name, address }, signal: writeSignal() }));
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }
 
 export async function setBranchActive(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(formData, "branch_id"));
-  if (!id) return { error: getT()("sch.err.generic") };
+  if (!id) return { error: (await getServerT())("sch.err.generic") };
   const is_active = field(formData, "active") === "1";
   const r = await scall((c) => c.PATCH("/api/v1/branches/{branch_id}", { params: { path: { branch_id: id } }, body: { is_active }, signal: writeSignal() }));
-  return r.kind === "ok" ? done() : failure(r);
+  return r.kind === "ok" ? done() : await failure(r);
 }
 
 // ---- academic sessions ------------------------------------------------------------------------
@@ -234,7 +234,7 @@ export async function setBranchActive(_prev: AuthFormState, formData: FormData):
 export async function createSession(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const raw = { name: field(formData, "name"), starts_on: field(formData, "starts_on"), ends_on: field(formData, "ends_on") };
-  const parsed = sessionSchema(getT()).safeParse(raw);
+  const parsed = sessionSchema(await getServerT()).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const r = await scall((c) =>
     c.POST("/api/v1/academic-sessions", {
@@ -242,12 +242,12 @@ export async function createSession(_prev: AuthFormState, formData: FormData): P
       signal: writeSignal(),
     }),
   );
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }
 
 export async function updateSession(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const id = asId(field(formData, "session_id"));
   const raw = { name: field(formData, "name"), starts_on: field(formData, "starts_on"), ends_on: field(formData, "ends_on") };
   const parsed = sessionSchema(t).safeParse(raw);
@@ -257,15 +257,15 @@ export async function updateSession(_prev: AuthFormState, formData: FormData): P
   const r = await scall((c) =>
     c.PATCH("/api/v1/academic-sessions/{session_id}", { params: { path: { session_id: id } }, body: { name, starts_on, ends_on }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }
 
 export async function setCurrentSession(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(formData, "session_id"));
-  if (!id) return { error: getT()("sch.err.generic") };
+  if (!id) return { error: (await getServerT())("sch.err.generic") };
   const r = await scall((c) => c.POST("/api/v1/academic-sessions/{session_id}/set-current", { params: { path: { session_id: id } }, signal: writeSignal() }));
-  return r.kind === "ok" ? done() : failure(r);
+  return r.kind === "ok" ? done() : await failure(r);
 }
 
 // ---- branding colours --------------------------------------------------------------------------
@@ -276,7 +276,7 @@ export async function setCurrentSession(_prev: AuthFormState, formData: FormData
  */
 export async function updateSchoolBranding(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const raw = { ...Object.fromEntries(COLOR_FIELDS.map((n) => [n, field(formData, n)])), default_locale: field(formData, "default_locale") || "en" };
   const parsed = brandingColorsSchema(t).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
@@ -284,7 +284,7 @@ export async function updateSchoolBranding(_prev: AuthFormState, formData: FormD
     const patch = c.PATCH as unknown as (path: string, init: unknown) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
     return patch("/api/v1/tenant/branding", { body: parsed.data, signal: writeSignal() });
   });
-  if (r.kind !== "ok") return failure(r, raw);
+  if (r.kind !== "ok") return await failure(r, raw);
   revalidatePath("/", "layout"); // theme vars live in the root layout
   return { done: true, values: raw };
 }
@@ -294,7 +294,7 @@ export async function updateSchoolBranding(_prev: AuthFormState, formData: FormD
 /** Upload/replace this school's logo (settings.manage; the API sniffs + sanitises). */
 export async function uploadSchoolLogo(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const file = formData.get("logo");
   if (!(file instanceof File) || file.size === 0) return { error: t("brand.logoErrPick") };
   if (file.size > 512 * 1024) return { error: t("brand.logoErrSize") };
@@ -308,7 +308,7 @@ export async function uploadSchoolLogo(_prev: AuthFormState, formData: FormData)
       signal: writeSignal(),
     }),
   );
-  if (r.kind !== "ok") return failure(r);
+  if (r.kind !== "ok") return await failure(r);
   revalidatePath("/", "layout");
   return { done: true };
 }
@@ -319,7 +319,7 @@ export async function removeSchoolLogo(_prev: AuthFormState, _formData: FormData
   void _formData;
   await requireApiMode();
   const r = await scall((c) => c.DELETE("/api/v1/tenant/branding/logo", { signal: writeSignal() }));
-  if (r.kind !== "ok") return failure(r);
+  if (r.kind !== "ok") return await failure(r);
   revalidatePath("/", "layout");
   return { done: true };
 }
@@ -329,7 +329,7 @@ export async function removeSchoolLogo(_prev: AuthFormState, _formData: FormData
 /** Upload/replace this school's background photo (settings.manage; API compresses). */
 export async function uploadSchoolBackground(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const file = formData.get("background");
   if (!(file instanceof File) || file.size === 0) return { error: t("brand.bgErrPick") };
   if (file.size > 8 * 1024 * 1024) return { error: t("brand.bgErrSize") };
@@ -343,7 +343,7 @@ export async function uploadSchoolBackground(_prev: AuthFormState, formData: For
       signal: writeSignal(),
     });
   });
-  if (r.kind !== "ok") return failure(r);
+  if (r.kind !== "ok") return await failure(r);
   revalidatePath("/", "layout");
   return { done: true };
 }
@@ -356,7 +356,7 @@ export async function removeSchoolBackground(_prev: AuthFormState, _formData: Fo
     const del = c.DELETE as unknown as (path: string, init: unknown) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
     return del("/api/v1/tenant/branding/background", { signal: writeSignal() });
   });
-  if (r.kind !== "ok") return failure(r);
+  if (r.kind !== "ok") return await failure(r);
   revalidatePath("/", "layout");
   return { done: true };
 }
@@ -369,7 +369,7 @@ export async function removeSchoolBackground(_prev: AuthFormState, _formData: Fo
  */
 export async function saveSchoolBackground(prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const onLogin = formData.get("background_on_login") === "on";
   const onApp = formData.get("background_on_app") === "on";
   const file = formData.get("background");
@@ -395,7 +395,7 @@ export async function updateBackgroundToggles(_prev: AuthFormState, formData: Fo
     const patch = c.PATCH as unknown as (path: string, init: unknown) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
     return patch("/api/v1/tenant/branding", { body, signal: writeSignal() });
   });
-  if (r.kind !== "ok") return failure(r);
+  if (r.kind !== "ok") return await failure(r);
   revalidatePath("/", "layout");
   return { done: true };
 }

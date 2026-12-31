@@ -15,11 +15,11 @@ import {
 } from "@/lib/exams/rules";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Exam writes (API mode). The API checks the module, the flag, permissions,
 // branch scope, the published lock and every shape rule; these actions only
@@ -47,8 +47,8 @@ function revalidateExams(examId?: string) {
 type WriteResult = { kind: string };
 
 /** Shared ending: saved, lost answer, or the API's refusal in plain words. */
-function finish(result: WriteResult, status: number, detail: string, values?: Record<string, string>): AuthFormState {
-  const t = getT();
+async function finish(result: WriteResult, status: number, detail: string, values?: Record<string, string>): Promise<AuthFormState> {
+  const t = await getServerT();
   if (result.kind === "ok") return { done: true, values };
   if (status === 0 || status >= 500) return { error: t("ex.err.lost"), values };
   return { error: t(examsErrorKey(status, detail)), values };
@@ -57,7 +57,7 @@ function finish(result: WriteResult, status: number, detail: string, values?: Re
 /** Create an exam (with bands), or edit one (exam fields, then its bands). */
 export async function saveExam(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     exam_id: field(form, "exam_id"),
     session_id: field(form, "session_id"),
@@ -96,12 +96,12 @@ export async function saveExam(_prev: AuthFormState, form: FormData): Promise<Au
     return bands;
   });
   revalidateExams(examId || undefined);
-  return finish(result, status, detail, values);
+  return await finish(result, status, detail, values);
 }
 
 export async function deleteExam(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const examId = uuidParam(field(form, "exam_id"));
   if (!examId) return { error: t("ex.err.gone") };
   let status = 0;
@@ -117,13 +117,13 @@ export async function deleteExam(_prev: AuthFormState, form: FormData): Promise<
   });
   revalidateExams(examId);
   if (result.kind === "ok") redirect("/admin/exams");
-  return finish(result, status, detail);
+  return await finish(result, status, detail);
 }
 
 /** Publish (locks edits, parents see results) or unpublish (unlocks, hides). */
 export async function setExamPublished(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const examId = uuidParam(field(form, "exam_id"));
   const publish = field(form, "publish") === "1";
   if (!examId) return { error: t("ex.err.gone") };
@@ -144,13 +144,13 @@ export async function setExamPublished(_prev: AuthFormState, form: FormData): Pr
     return res;
   });
   revalidateExams(examId);
-  return finish(result, status, detail);
+  return await finish(result, status, detail);
 }
 
 /** Add or edit one date-sheet paper. */
 export async function savePaper(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     exam_id: field(form, "exam_id"),
     paper_id: field(form, "paper_id"),
@@ -184,12 +184,12 @@ export async function savePaper(_prev: AuthFormState, form: FormData): Promise<A
     return res;
   });
   revalidateExams(parsed.data.exam_id);
-  return finish(result, status, detail, values);
+  return await finish(result, status, detail, values);
 }
 
 export async function deletePaper(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const examId = uuidParam(field(form, "exam_id"));
   const paperId = uuidParam(field(form, "paper_id"));
   if (!examId || !paperId) return { error: t("ex.err.gone") };
@@ -205,7 +205,7 @@ export async function deletePaper(_prev: AuthFormState, form: FormData): Promise
     return res;
   });
   revalidateExams(examId);
-  return finish(result, status, detail);
+  return await finish(result, status, detail);
 }
 
 /**
@@ -215,7 +215,7 @@ export async function deletePaper(_prev: AuthFormState, form: FormData): Promise
  */
 export async function saveMarks(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const examId = uuidParam(field(form, "exam_id"));
   const paperId = uuidParam(field(form, "paper_id"));
   const total = Number(field(form, "total_marks"));
@@ -242,6 +242,6 @@ export async function saveMarks(_prev: AuthFormState, form: FormData): Promise<A
     return res;
   });
   revalidateExams(examId);
-  return finish(result, status, detail);
+  return await finish(result, status, detail);
 }
 

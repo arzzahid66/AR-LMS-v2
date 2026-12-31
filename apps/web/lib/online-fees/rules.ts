@@ -28,6 +28,8 @@ export function onlineErrorKey(status: number, detail: string): MessageKey {
   if (detail.includes("not available right now")) return "of.err.methodOff";
   if (detail.includes("still checking")) return "of.err.tooMany";
   if (detail.includes("bank name")) return "of.err.account";
+  if (detail.includes("date you actually paid")) return "of.err.paidDate";
+  if (status === 429 || detail.includes("too many submissions")) return "of.err.submissionsWait";
   return "of.err.generic";
 }
 

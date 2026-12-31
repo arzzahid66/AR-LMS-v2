@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import { onlineErrorKey, type OnlineMethod } from "@/lib/online-fees/rules";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Office online-fee writes (API mode). The API checks the module, the flag,
 // permissions and branch scope; these actions only shape the form and
@@ -21,8 +21,8 @@ async function guard(): Promise<void> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-function finish(kind: string, status: number, detail: string, values?: Record<string, string>): AuthFormState {
-  const t = getT();
+async function finish(kind: string, status: number, detail: string, values?: Record<string, string>): Promise<AuthFormState> {
+  const t = await getServerT();
   if (kind === "ok") return { done: true, values };
   if (status === 0 || status >= 500) return { error: t("of.err.lost"), values };
   return { error: t(onlineErrorKey(status, detail)), values };
@@ -41,7 +41,7 @@ export async function saveOnlineAccount(_prev: AuthFormState, form: FormData): P
     is_enabled: field(form, "is_enabled"),
   };
   if (!values.account_title || values.account_number.length < 4 || (method === "bank" && !values.bank_name)) {
-    return { error: getT()("of.err.account"), values };
+    return { error: (await getServerT())("of.err.account"), values };
   }
   let status = 0;
   let detail = "";
@@ -62,7 +62,7 @@ export async function saveOnlineAccount(_prev: AuthFormState, form: FormData): P
     return res;
   });
   revalidatePath("/admin/fees/online");
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 async function decide(
@@ -72,7 +72,7 @@ async function decide(
   await guard();
   const submission_id = field(form, "submission_id");
   const reason = field(form, "reason").trim();
-  if (action !== "verify" && !reason) return { error: getT()("of.err.reason"), values: { submission_id, reason } };
+  if (action !== "verify" && !reason) return { error: (await getServerT())("of.err.reason"), values: { submission_id, reason } };
   let status = 0;
   let detail = "";
   const result = await scall(async (client) => {
@@ -98,7 +98,7 @@ async function decide(
     return res;
   });
   revalidatePath("/admin/fees/online");
-  return finish(result.kind, status, detail, { submission_id, reason });
+  return await finish(result.kind, status, detail, { submission_id, reason });
 }
 
 export async function verifyOnlinePayment(prev: AuthFormState, form: FormData): Promise<AuthFormState> {

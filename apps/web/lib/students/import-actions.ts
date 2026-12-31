@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE } from "@/lib/school/api";
 import { CALL_MS, RUN_MS, compactReport, refusal, toDecisions, type Busy, type Pending, type Refusal, type Report } from "@/lib/students/import";
 import { queued } from "@/lib/students/import-route";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Server actions of the student import (API mode only). The API checks the module, `students.manage`
 // and the branch, and re-checks every row inside the import's own transaction.
@@ -36,7 +36,7 @@ async function fetchReport(id: string): Promise<ImportResult> {
 async function refused(id: string, detail: string): Promise<ImportResult> {
   const now = await fetchReport(id);
   if (now.kind === "gone") return now;
-  return { kind: "refused", reason: refusal(detail), report: now.kind === "ok" ? now.report : null };
+  return { kind: "refused", reason: await refusal(detail), report: now.kind === "ok" ? now.report : null };
 }
 
 export async function reloadImport(id: string): Promise<ImportResult> {
@@ -78,7 +78,7 @@ export async function runImport(id: string, token: string): Promise<ImportResult
 /** Throw away an open upload (the uploaded rows are cleared). */
 export async function discardImport(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const id = String(fd.get("import_id") ?? "");
   if (!UUID_RE.test(id)) return { error: t("sch.err.generic") };
   const r = await queued((c) => c.DELETE("/api/v1/students/imports/{import_id}", { params: { path: { import_id: id } }, signal: AbortSignal.timeout(CALL_MS) }));

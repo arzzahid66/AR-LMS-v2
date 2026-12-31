@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import {
   categorySchema,
   categoryToggleSchema,
@@ -23,6 +22,7 @@ import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Salary & expense writes (API mode). The API checks the module, the flag,
 // permissions, branch scope and every money rule; these actions only shape
@@ -49,14 +49,14 @@ function revalidatePayroll(payslipId?: string) {
 type WriteResult = { kind: string };
 
 /** Shared ending: saved, lost answer, or the API's refusal in plain words. */
-function finish(
+async function finish(
   result: WriteResult,
   status: number,
   detail: string,
   values?: Record<string, string>,
   notice?: string,
-): AuthFormState {
-  const t = getT();
+): Promise<AuthFormState> {
+  const t = await getServerT();
   if (result.kind === "ok") return { done: true, values, data: notice ? { notice } : undefined };
   if (status === 0 || status >= 500) return { error: t("pr.err.lost"), values };
   return { error: t(payrollErrorKey(status, detail)), values };
@@ -65,7 +65,7 @@ function finish(
 /** Add a salary structure version for one staff member. */
 export async function saveStructure(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     staff_id: field(form, "staff_id"),
     effective_month: field(form, "effective_month"),
@@ -88,13 +88,13 @@ export async function saveStructure(_prev: AuthFormState, form: FormData): Promi
     return res;
   });
   revalidatePayroll();
-  return finish(result, status, detail, values, t("pr.structureSaved"));
+  return await finish(result, status, detail, values, t("pr.structureSaved"));
 }
 
 /** Generate (or re-generate) one month's payslips; the counts come back as a notice. */
 export async function generatePayslips(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = { period: field(form, "period"), branch_id: field(form, "branch_id") };
   const parsed = generateSchema(t).safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -119,13 +119,13 @@ export async function generatePayslips(_prev: AuthFormState, form: FormData): Pr
     return res;
   });
   revalidatePayroll();
-  return finish(result, status, detail, values, notice);
+  return await finish(result, status, detail, values, notice);
 }
 
 /** Record a (possibly partial) salary payment against one payslip. */
 export async function recordPayment(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     payslip_id: field(form, "payslip_id"),
     amount: field(form, "amount"),
@@ -149,13 +149,13 @@ export async function recordPayment(_prev: AuthFormState, form: FormData): Promi
     return res;
   });
   revalidatePayroll(parsed.data.payslip_id);
-  return finish(result, status, detail, values, t("pr.paymentSaved"));
+  return await finish(result, status, detail, values, t("pr.paymentSaved"));
 }
 
 /** Reverse one salary payment (payroll.reverse + reason; insert-only ledger). */
 export async function reversePayment(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     payment_id: field(form, "payment_id"),
     payslip_id: field(form, "payslip_id"),
@@ -176,13 +176,13 @@ export async function reversePayment(_prev: AuthFormState, form: FormData): Prom
     return res;
   });
   revalidatePayroll(values.payslip_id || undefined);
-  return finish(result, status, detail, values, t("pr.expenseDone"));
+  return await finish(result, status, detail, values, t("pr.expenseDone"));
 }
 
 /** Add an expense category (whole school when no branch is chosen). */
 export async function saveCategory(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = { name: field(form, "name"), branch_id: field(form, "branch_id") };
   const parsed = categorySchema(t).safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -198,13 +198,13 @@ export async function saveCategory(_prev: AuthFormState, form: FormData): Promis
     return res;
   });
   revalidatePayroll();
-  return finish(result, status, detail, values, t("pr.categorySaved"));
+  return await finish(result, status, detail, values, t("pr.categorySaved"));
 }
 
 /** Switch a category on or off. */
 export async function toggleCategory(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = { category_id: field(form, "category_id"), is_active: field(form, "is_active") };
   const parsed = categoryToggleSchema(t).safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -221,13 +221,13 @@ export async function toggleCategory(_prev: AuthFormState, form: FormData): Prom
     return res;
   });
   revalidatePayroll();
-  return finish(result, status, detail, values, t("pr.expenseDone"));
+  return await finish(result, status, detail, values, t("pr.expenseDone"));
 }
 
 /** Record an expense (starts pending approval). */
 export async function saveExpense(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     branch_id: field(form, "branch_id"),
     category_id: field(form, "category_id"),
@@ -249,13 +249,13 @@ export async function saveExpense(_prev: AuthFormState, form: FormData): Promise
     return res;
   });
   revalidatePayroll();
-  return finish(result, status, detail, values, t("pr.expenseSaved"));
+  return await finish(result, status, detail, values, t("pr.expenseSaved"));
 }
 
 /** Approve, reject or cancel one expense (permission checked by the API). */
 export async function decideExpense(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     expense_id: field(form, "expense_id"),
     decision: field(form, "decision"),
@@ -291,5 +291,5 @@ export async function decideExpense(_prev: AuthFormState, form: FormData): Promi
     return res;
   });
   revalidatePayroll();
-  return finish(result, status, detail, values, t("pr.expenseDone"));
+  return await finish(result, status, detail, values, t("pr.expenseDone"));
 }

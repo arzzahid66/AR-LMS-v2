@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import {
   lessonCreateBody,
   lessonErrorKey,
@@ -16,6 +15,7 @@ import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // LMS lesson writes (API mode). The API checks the module, the flag,
 // permissions and branch/assignment scope; these actions only shape the
@@ -27,8 +27,8 @@ async function guard(): Promise<void> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-function finish(kind: string, status: number, detail: string, values?: Record<string, string>): AuthFormState {
-  const t = getT();
+async function finish(kind: string, status: number, detail: string, values?: Record<string, string>): Promise<AuthFormState> {
+  const t = await getServerT();
   if (kind === "ok") return { done: true, values };
   if (status === 0 || status >= 500) return { error: t("lms.err.lost"), values };
   return { error: t(lessonErrorKey(status, detail)), values };
@@ -43,7 +43,7 @@ function revalidate() {
 /** Add a draft lesson, or save an edited one when lesson_id is present. */
 export async function saveLesson(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     lesson_id: field(form, "lesson_id"),
     class_id: field(form, "class_id"),
@@ -76,7 +76,7 @@ export async function saveLesson(_prev: AuthFormState, form: FormData): Promise<
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Publish, unpublish or archive one lesson (the API guards the state). */
@@ -85,7 +85,7 @@ export async function transitionLesson(_prev: AuthFormState, form: FormData): Pr
   const lessonId = uuidParam(field(form, "lesson_id"));
   const move = field(form, "move");
   if (!lessonId || (move !== "publish" && move !== "unpublish" && move !== "archive")) {
-    return { error: getT()("lms.err.generic") };
+    return { error: (await getServerT())("lms.err.generic") };
   }
   let status = 0;
   let detail = "";
@@ -110,5 +110,5 @@ export async function transitionLesson(_prev: AuthFormState, form: FormData): Pr
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }

@@ -5,11 +5,11 @@ import { redirect } from "next/navigation";
 import { announcementBody, announcementErrorKey, announcementSchema } from "@/lib/announcements/rules";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Announcement writes (API mode). The API checks the module, the flag, the permission
 // and the branch scope; these actions only shape the form and translate refusals.
@@ -59,7 +59,7 @@ function formValues(form: FormData) {
 
 export async function createAnnouncement(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = formValues(form);
   const parsed = announcementSchema(t).safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -71,7 +71,7 @@ export async function createAnnouncement(_prev: AuthFormState, form: FormData): 
 
 export async function updateAnnouncement(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const announcement_id = field(form, "announcement_id");
   const values = formValues(form);
   if (!UUID_RE.test(announcement_id)) return { error: t("ann.err.gone"), values };
@@ -93,7 +93,7 @@ export async function updateAnnouncement(_prev: AuthFormState, form: FormData): 
 
 export async function deleteAnnouncement(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const announcement_id = field(form, "announcement_id");
   if (!UUID_RE.test(announcement_id)) return { error: t("ann.err.gone") };
   const r = await write((c) =>

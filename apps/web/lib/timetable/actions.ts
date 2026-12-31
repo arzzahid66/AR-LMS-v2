@@ -5,11 +5,11 @@ import { redirect } from "next/navigation";
 import { timetableBody, timetableErrorKey, timetableSchema } from "@/lib/timetable/rules";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Timetable writes (API mode, office only). The API checks the module, the
 // flag, `timetable.manage`, branch scope, class subjects and clashes; these
@@ -26,7 +26,7 @@ function revalidateTimetable() {
 
 export async function saveTimetableEntry(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
-  const t = getT();
+  const t = await getServerT();
   const values = {
     entry_id: field(form, "entry_id"),
     section_id: field(form, "section_id"),
@@ -67,7 +67,7 @@ export async function saveTimetableEntry(_prev: AuthFormState, form: FormData): 
 
 export async function deleteTimetableEntry(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
-  const t = getT();
+  const t = await getServerT();
   const entryId = field(form, "entry_id");
   if (!/^[0-9a-f-]{36}$/i.test(entryId)) return { error: t("tt.err.gone") };
   let status = 0;

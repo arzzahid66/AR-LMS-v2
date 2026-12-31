@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import type { components } from "@fss/api-client";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, scall, type SResult } from "@/lib/school/api";
 import { schoolErrorKey } from "@/lib/school/errors";
@@ -13,6 +12,8 @@ import { studentsErrorKey } from "@/lib/students/errors";
 import { classSchema, enrollSchema, sectionSchema, shiftSchema, staffEditSchema, staffSchema, studentEditSchema, studentSchema, subjectSchema } from "@/lib/students/schemas";
 import { isApiMode } from "@/lib/tenant";
 import { writeProblemKey, writeSignal } from "@/lib/school/write";
+import { detailOrPlain } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 
 // Server actions for classes, students and staff (API mode only). Every input is validated again with the
 // same zod rules as the form; the API checks permissions, branch scope and the module flag.
@@ -29,17 +30,17 @@ async function requireApiMode() {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-function message(r: Exclude<SResult<unknown>, { kind: "ok" }>): string {
-  const t = getT();
+async function message(r: Exclude<SResult<unknown>, { kind: "ok" }>): Promise<string> {
+  const t = await getServerT();
   if (r.kind === "unavailable") return t(writeProblemKey(r));
   if (r.kind === "not_found") return t("sch.err.notFound");
   const key = studentsErrorKey(r.detail) ?? schoolErrorKey(r.detail);
   if (key) return t(key);
   if (r.kind === "forbidden") return t("sch.err.forbidden");
-  return r.detail ? t("sch.err.rejected", { detail: r.detail }) : t("sch.err.generic");
+  return detailOrPlain(t, await getServerLocale(), "sch.err.rejected", "sch.err.rejectedPlain", r.detail);
 }
 
-const failure = (r: Exclude<SResult<unknown>, { kind: "ok" }>, values?: Record<string, string>): AuthFormState => ({ error: message(r), values });
+const failure = async (r: Exclude<SResult<unknown>, { kind: "ok" }>, values?: Record<string, string>): Promise<AuthFormState> => ({ error: await message(r), values });
 
 function done(values?: Record<string, string>): AuthFormState {
   revalidatePath("/admin", "layout");
@@ -47,7 +48,7 @@ function done(values?: Record<string, string>): AuthFormState {
 }
 
 const names = (fd: FormData, list: string[]) => Object.fromEntries(list.map((n) => [n, field(fd, n)]));
-const generic = (): AuthFormState => ({ error: getT()("sch.err.generic") });
+const generic = async (): Promise<AuthFormState> => ({ error: (await getServerT())("sch.err.generic") });
 
 // ---- guardians ------------------------------------------------------------------------------
 
@@ -55,13 +56,13 @@ export async function unlinkGuardian(_prev: AuthFormState, fd: FormData): Promis
   await requireApiMode();
   const student_id = asId(field(fd, "student_id"));
   const guardian_id = asId(field(fd, "guardian_id"));
-  if (!student_id || !guardian_id) return generic();
+  if (!student_id || !guardian_id) return await generic();
   const r = await scall((c) =>
     c.DELETE("/api/v1/students/{student_id}/guardians/{guardian_id}", { params: { path: { student_id, guardian_id } }, signal: writeSignal() }),
   );
   if (r.kind === "ok") return done();
-  if (r.kind === "invalid" && r.detail.startsWith("a student needs a guardian")) return { error: getT()("pl.unlink.last") };
-  return failure(r);
+  if (r.kind === "invalid" && r.detail.startsWith("a student needs a guardian")) return { error: (await getServerT())("pl.unlink.last") };
+  return await failure(r);
 }
 
 // ---- classes, sections, subjects --------------------------------------------------------------
@@ -69,54 +70,54 @@ export async function unlinkGuardian(_prev: AuthFormState, fd: FormData): Promis
 export async function createClass(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const raw = names(fd, ["name", "level_order", "branch_id"]);
-  const parsed = classSchema(getT()).safeParse(raw);
+  const parsed = classSchema(await getServerT()).safeParse(raw);
   const branch = asId(raw.branch_id);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
-  if (!branch) return generic();
+  if (!branch) return await generic();
   const r = await scall((c) =>
     c.POST("/api/v1/students/classes", { body: { name: parsed.data.name, level_order: num(raw.level_order) ?? 0, branch_id: branch }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }
 
 export async function deleteClass(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(fd, "class_id"));
-  if (!id) return generic();
+  if (!id) return await generic();
   const r = await scall((c) => c.DELETE("/api/v1/students/classes/{class_id}", { params: { path: { class_id: id } }, signal: writeSignal() }));
-  return r.kind === "ok" ? done() : failure(r);
+  return r.kind === "ok" ? done() : await failure(r);
 }
 
 export async function setClassSubjects(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(fd, "class_id"));
-  if (!id) return generic();
+  if (!id) return await generic();
   const subject_ids = fd.getAll("subject_id").filter((v): v is string => typeof v === "string" && UUID_RE.test(v));
   const r = await scall((c) =>
     c.PUT("/api/v1/students/classes/{class_id}/subjects", { params: { path: { class_id: id } }, body: { subject_ids }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done() : failure(r, { subject_ids: subject_ids.join(",") });
+  return r.kind === "ok" ? done() : await failure(r, { subject_ids: subject_ids.join(",") });
 }
 
 export async function createSection(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const raw = names(fd, ["name", "capacity", "class_id"]);
-  const parsed = sectionSchema(getT()).safeParse(raw);
+  const parsed = sectionSchema(await getServerT()).safeParse(raw);
   const classId = asId(raw.class_id);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
-  if (!classId) return generic();
+  if (!classId) return await generic();
   const r = await scall((c) =>
     c.POST("/api/v1/students/sections", { body: { name: parsed.data.name, capacity: num(raw.capacity), class_id: classId }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }
 
 export async function deleteSection(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(fd, "section_id"));
-  if (!id) return generic();
+  if (!id) return await generic();
   const r = await scall((c) => c.DELETE("/api/v1/students/sections/{section_id}", { params: { path: { section_id: id } }, signal: writeSignal() }));
-  return r.kind === "ok" ? done() : failure(r);
+  return r.kind === "ok" ? done() : await failure(r);
 }
 
 export async function setClassTeacher(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
@@ -124,11 +125,11 @@ export async function setClassTeacher(_prev: AuthFormState, fd: FormData): Promi
   const id = asId(field(fd, "section_id"));
   const raw = field(fd, "staff_id");
   const staff = asId(raw);
-  if (!id || (raw !== "" && !staff)) return generic();
+  if (!id || (raw !== "" && !staff)) return await generic();
   const r = await scall((c) =>
     c.PUT("/api/v1/students/sections/{section_id}/class-teacher", { params: { path: { section_id: id } }, body: { staff_id: staff }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done({ staff_id: raw }) : failure(r, { staff_id: raw });
+  return r.kind === "ok" ? done({ staff_id: raw }) : await failure(r, { staff_id: raw });
 }
 
 // ---- subject teachers (flag teaching_assignments; the API checks manage + branch) ------------
@@ -139,11 +140,11 @@ export async function assignSubjectTeacher(_prev: AuthFormState, fd: FormData): 
   const subject_id = asId(field(fd, "subject_id"));
   const raw = field(fd, "staff_id");
   const staff_id = asId(raw);
-  if (!section_id || !subject_id || !staff_id) return { error: getT()("acd.teach.pick"), values: { staff_id: raw } };
+  if (!section_id || !subject_id || !staff_id) return { error: (await getServerT())("acd.teach.pick"), values: { staff_id: raw } };
   const r = await scall((c) =>
     c.POST("/api/v1/students/teaching-assignments", { body: { staff_id, section_id, subject_id }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done() : failure(r, { staff_id: raw });
+  return r.kind === "ok" ? done() : await failure(r, { staff_id: raw });
 }
 
 export async function replaceSubjectTeacher(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
@@ -151,7 +152,7 @@ export async function replaceSubjectTeacher(_prev: AuthFormState, fd: FormData):
   const id = asId(field(fd, "assignment_id"));
   const raw = field(fd, "staff_id");
   const staff_id = asId(raw);
-  if (!id || !staff_id) return { error: getT()("acd.teach.pick"), values: { staff_id: raw } };
+  if (!id || !staff_id) return { error: (await getServerT())("acd.teach.pick"), values: { staff_id: raw } };
   const r = await scall((c) =>
     c.PUT("/api/v1/students/teaching-assignments/{assignment_id}", {
       params: { path: { assignment_id: id } },
@@ -159,36 +160,36 @@ export async function replaceSubjectTeacher(_prev: AuthFormState, fd: FormData):
       signal: writeSignal(),
     }),
   );
-  return r.kind === "ok" ? done() : failure(r, { staff_id: raw });
+  return r.kind === "ok" ? done() : await failure(r, { staff_id: raw });
 }
 
 export async function removeSubjectTeacher(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(fd, "assignment_id"));
-  if (!id) return generic();
+  if (!id) return await generic();
   const r = await scall((c) =>
     c.DELETE("/api/v1/students/teaching-assignments/{assignment_id}", { params: { path: { assignment_id: id } }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done() : failure(r);
+  return r.kind === "ok" ? done() : await failure(r);
 }
 
 export async function createSubject(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const raw = names(fd, ["name", "code"]);
-  const parsed = subjectSchema(getT()).safeParse(raw);
+  const parsed = subjectSchema(await getServerT()).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const r = await scall((c) =>
     c.POST("/api/v1/students/subjects", { body: { name: parsed.data.name, code: orNull(parsed.data.code) }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }
 
 export async function deleteSubject(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(fd, "subject_id"));
-  if (!id) return generic();
+  if (!id) return await generic();
   const r = await scall((c) => c.DELETE("/api/v1/students/subjects/{subject_id}", { params: { path: { subject_id: id } }, signal: writeSignal() }));
-  return r.kind === "ok" ? done() : failure(r);
+  return r.kind === "ok" ? done() : await failure(r);
 }
 
 // ---- students ---------------------------------------------------------------------------------
@@ -197,7 +198,7 @@ type GuardianIn = components["schemas"]["GuardianIn"];
 
 export async function createStudent(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const raw = names(fd, [
     "first_name", "last_name", "gender", "dob", "admission_no", "section_id", "roll_no", "family_id", "family_address",
     "g1_name", "g1_relation", "g1_phone", "g1_cnic", "g2_name", "g2_relation", "g2_phone", "g2_cnic",
@@ -207,7 +208,7 @@ export async function createStudent(_prev: AuthFormState, fd: FormData): Promise
   const v = parsed.data;
   const familyId = asId(v.family_id);
   const sectionId = asId(v.section_id);
-  if ((v.family_id && !familyId) || (v.section_id && !sectionId)) return generic();
+  if ((v.family_id && !familyId) || (v.section_id && !sectionId)) return await generic();
   const guardians: GuardianIn[] = [];
   for (const n of ["g1", "g2"] as const) {
     const name = v[`${n}_name`];
@@ -239,7 +240,7 @@ export async function createStudent(_prev: AuthFormState, fd: FormData): Promise
       signal: writeSignal(),
     }),
   );
-  if (r.kind !== "ok") return failure(r, raw);
+  if (r.kind !== "ok") return await failure(r, raw);
   revalidatePath("/admin", "layout");
   redirect(`/admin/students/${r.data.id}`);
 }
@@ -248,8 +249,8 @@ export async function updateStudent(_prev: AuthFormState, fd: FormData): Promise
   await requireApiMode();
   const id = asId(field(fd, "student_id"));
   const raw = names(fd, ["first_name", "last_name", "gender", "dob", "admission_no"]);
-  const parsed = studentEditSchema(getT()).safeParse(raw);
-  if (!id) return generic();
+  const parsed = studentEditSchema(await getServerT()).safeParse(raw);
+  if (!id) return await generic();
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const v = parsed.data;
   const r = await scall((c) =>
@@ -259,29 +260,29 @@ export async function updateStudent(_prev: AuthFormState, fd: FormData): Promise
       signal: writeSignal(),
     }),
   );
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }
 
 export async function setStudentStatus(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(fd, "student_id"));
   const status = field(fd, "status");
-  if (!id || !["active", "inactive", "alumni"].includes(status)) return generic();
+  if (!id || !["active", "inactive", "alumni"].includes(status)) return await generic();
   const r = await scall((c) =>
     c.PUT("/api/v1/students/{student_id}/status", { params: { path: { student_id: id } }, body: { status: status as "active" }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done() : failure(r);
+  return r.kind === "ok" ? done() : await failure(r);
 }
 
 export async function enrollStudent(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(fd, "student_id"));
   const raw = names(fd, ["section_id", "roll_no"]);
-  const parsed = enrollSchema(getT()).safeParse(raw);
-  if (!id) return generic();
+  const parsed = enrollSchema(await getServerT()).safeParse(raw);
+  if (!id) return await generic();
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const section = asId(raw.section_id);
-  if (!section) return generic();
+  if (!section) return await generic();
   const r = await scall((c) =>
     c.PUT("/api/v1/students/{student_id}/enrollment", {
       params: { path: { student_id: id } },
@@ -289,7 +290,7 @@ export async function enrollStudent(_prev: AuthFormState, fd: FormData): Promise
       signal: writeSignal(),
     }),
   );
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }
 
 // ---- staff ------------------------------------------------------------------------------------
@@ -297,12 +298,12 @@ export async function enrollStudent(_prev: AuthFormState, fd: FormData): Promise
 export async function createStaff(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const raw = names(fd, ["name", "designation", "phone", "email", "address", "cnic", "joined_on", "employee_no", "branch_id", "user_id", "shift_start", "shift_end"]);
-  const parsed = staffSchema(getT()).safeParse(raw);
+  const parsed = staffSchema(await getServerT()).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const v = parsed.data;
   const branch = asId(v.branch_id);
   const user = asId(v.user_id);
-  if (!branch || (v.user_id && !user)) return generic();
+  if (!branch || (v.user_id && !user)) return await generic();
   const r = await scall((c) =>
     c.POST("/api/v1/students/staff", {
       body: {
@@ -322,7 +323,7 @@ export async function createStaff(_prev: AuthFormState, fd: FormData): Promise<A
       signal: writeSignal(),
     }),
   );
-  if (r.kind !== "ok") return failure(r, raw);
+  if (r.kind !== "ok") return await failure(r, raw);
   revalidatePath("/admin", "layout");
   redirect("/admin/staff");
 }
@@ -332,8 +333,8 @@ export async function updateStaffShift(_prev: AuthFormState, fd: FormData): Prom
   await requireApiMode();
   const id = asId(field(fd, "staff_id"));
   const raw = names(fd, ["shift_start", "shift_end"]);
-  const parsed = shiftSchema(getT()).safeParse(raw);
-  if (!id) return generic();
+  const parsed = shiftSchema(await getServerT()).safeParse(raw);
+  if (!id) return await generic();
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const r = await scall((c) =>
     c.PATCH("/api/v1/students/staff/{staff_id}", {
@@ -342,18 +343,18 @@ export async function updateStaffShift(_prev: AuthFormState, fd: FormData): Prom
       signal: writeSignal(),
     }),
   );
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }
 
 export async function setStaffStatus(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = asId(field(fd, "staff_id"));
   const status = field(fd, "status");
-  if (!id || (status !== "active" && status !== "inactive")) return generic();
+  if (!id || (status !== "active" && status !== "inactive")) return await generic();
   const r = await scall((c) =>
     c.PATCH("/api/v1/students/staff/{staff_id}", { params: { path: { staff_id: id } }, body: { status }, signal: writeSignal() }),
   );
-  return r.kind === "ok" ? done() : failure(r);
+  return r.kind === "ok" ? done() : await failure(r);
 }
 
 /** Edit every profile field in one save (staff.manage in branch; the API re-checks, incl. branch moves).
@@ -362,13 +363,13 @@ export async function updateStaffProfile(_prev: AuthFormState, fd: FormData): Pr
   await requireApiMode();
   const id = asId(field(fd, "staff_id"));
   const raw = names(fd, ["name", "designation", "phone", "email", "address", "cnic", "joined_on", "employee_no", "branch_id", "user_id", "shift_start", "shift_end"]);
-  const parsed = staffEditSchema(getT()).safeParse(raw);
-  if (!id) return generic();
+  const parsed = staffEditSchema(await getServerT()).safeParse(raw);
+  if (!id) return await generic();
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const v = parsed.data;
   const branch = asId(v.branch_id);
   const user = asId(v.user_id);
-  if (!branch || (v.user_id && !user)) return generic();
+  if (!branch || (v.user_id && !user)) return await generic();
   const r = await scall((c) =>
     c.PATCH("/api/v1/students/staff/{staff_id}", {
       params: { path: { staff_id: id } },
@@ -390,5 +391,5 @@ export async function updateStaffProfile(_prev: AuthFormState, fd: FormData): Pr
       signal: writeSignal(),
     }),
   );
-  return r.kind === "ok" ? done() : failure(r, raw);
+  return r.kind === "ok" ? done() : await failure(r, raw);
 }

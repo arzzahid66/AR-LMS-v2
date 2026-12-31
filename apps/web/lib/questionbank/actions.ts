@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import {
   compositionBody,
@@ -22,6 +21,7 @@ import {
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Question-bank writes (API mode). The API checks module, flag, permissions,
 // branch/assignment scope, the duplicate guard and approved-only papers;
@@ -36,8 +36,8 @@ async function guard(): Promise<void> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-function finish(kind: string, status: number, detail: string, values?: Record<string, string>): AuthFormState {
-  const t = getT();
+async function finish(kind: string, status: number, detail: string, values?: Record<string, string>): Promise<AuthFormState> {
+  const t = await getServerT();
   if (kind === "ok") return { done: true, values };
   if (status === 0 || status >= 500) return { error: t("qb.err.lost"), values };
   return { error: t(qbErrorKey(status, detail)), values };
@@ -59,7 +59,7 @@ type Call = { kind: string; status: number; detail: string };
 /** Add a question, or save an edited draft / sent-back one. */
 export async function saveQuestion(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     question_id: field(form, "question_id"),
     class_id: field(form, "class_id"),
@@ -95,7 +95,7 @@ export async function saveQuestion(_prev: AuthFormState, form: FormData): Promis
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Send a draft for approval, or take a pending question back to draft. */
@@ -104,7 +104,7 @@ export async function transitionQuestion(_prev: AuthFormState, form: FormData): 
   const questionId = uuidParam(field(form, "question_id"));
   const move = field(form, "move");
   if (!questionId || (move !== "submit" && move !== "withdraw")) {
-    return { error: getT()("qb.err.generic") };
+    return { error: (await getServerT())("qb.err.generic") };
   }
   let status = 0;
   let detail = "";
@@ -124,13 +124,13 @@ export async function transitionQuestion(_prev: AuthFormState, form: FormData): 
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }
 
 /** Approve into the bank, or send back with a note (never own question). */
 export async function reviewQuestion(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     question_id: field(form, "question_id"),
     decision: field(form, "decision"),
@@ -158,13 +158,13 @@ export async function reviewQuestion(_prev: AuthFormState, form: FormData): Prom
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Create a paper (then open it to add questions), or save its details. */
 export async function savePaper(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     paper_id: field(form, "paper_id"),
     class_id: field(form, "class_id"),
@@ -200,13 +200,13 @@ export async function savePaper(_prev: AuthFormState, form: FormData): Promise<A
   if (result.kind === "ok" && !values.paper_id && createdId) {
     redirect(`${baseOf(form)}/papers/${createdId}`);
   }
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Replace the whole composition (sections + questions) while drafting. */
 export async function saveComposition(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const paperId = uuidParam(field(form, "paper_id"));
   let sections: ComposeSection[] = [];
   try {
@@ -229,14 +229,14 @@ export async function saveComposition(_prev: AuthFormState, form: FormData): Pro
     return res;
   });
   revalidate(paperId);
-  return finish(result.kind, call.status, call.detail);
+  return await finish(result.kind, call.status, call.detail);
 }
 
 /** Lock a draft paper as final (author or approver; API re-checks). */
 export async function finalizePaper(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
   const paperId = uuidParam(field(form, "paper_id"));
-  if (!paperId) return { error: getT()("qb.err.generic") };
+  if (!paperId) return { error: (await getServerT())("qb.err.generic") };
   let status = 0;
   let detail = "";
   const result = await scall(async (client) => {
@@ -249,5 +249,5 @@ export async function finalizePaper(_prev: AuthFormState, form: FormData): Promi
     return res;
   });
   revalidate(paperId);
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }

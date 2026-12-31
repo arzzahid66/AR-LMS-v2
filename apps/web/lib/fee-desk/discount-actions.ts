@@ -6,10 +6,10 @@ import type { AuthFormState } from "@/lib/auth/form-state";
 import { discountSchema, readPercent, type DiscountInput } from "@/lib/fee-desk/discount";
 import { feeErrorKey } from "@/lib/fee-desk/errors";
 import { writeMessage } from "@/lib/fee-desk/message";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Discount server actions (API mode only). The API checks permissions, branch scope, the school's limit,
 // that nobody decides their own request, and overlaps.
@@ -30,9 +30,9 @@ export type CreateResult = { ok: true; status: "approved" | "pending" } | { ok: 
 export async function createDiscount(input: DiscountInput): Promise<CreateResult> {
   await requireApiMode();
   const parsed = discountSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: getT()("sch.err.generic") };
+  if (!parsed.success) return { ok: false, error: (await getServerT())("sch.err.generic") };
   const r = await scall((c) => c.POST("/api/v1/fees/discounts", { body: parsed.data, signal: signal() }));
-  if (r.kind !== "ok") return { ok: false, error: writeMessage(r) };
+  if (r.kind !== "ok") return { ok: false, error: await writeMessage(r) };
   refresh();
   return { ok: true, status: r.data.status === "approved" ? "approved" : "pending" };
 }
@@ -43,7 +43,7 @@ const TABS = ["pending", "active", "all"];
 /** Approve, reject or end. On the discounts list the page is reopened with a confirmation. */
 export async function decideDiscount(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const id = field(fd, "id");
   const decision = DECISIONS.find((d) => d === field(fd, "decision"));
   const reason = field(fd, "reason").trim();
@@ -59,7 +59,7 @@ export async function decideDiscount(_prev: AuthFormState, fd: FormData): Promis
   );
   if (r.kind !== "ok") {
     const stale = r.kind === "invalid" && feeErrorKey(r.detail) === "fd.err.discountChanged";
-    return { error: writeMessage(r), values: { reason }, stale };
+    return { error: await writeMessage(r), values: { reason }, stale };
   }
   refresh();
   const tab = field(fd, "tab");
@@ -70,12 +70,12 @@ export async function decideDiscount(_prev: AuthFormState, fd: FormData): Promis
 
 export async function saveDiscountLimit(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const text = field(fd, "limit_pct").trim();
   const limit = text === "0" ? 0 : readPercent(text);
   if (limit === null) return { fields: { limit_pct: t("fd.disc.limitError") }, values: { limit_pct: text } };
   const r = await scall((c) => c.PUT("/api/v1/fees/discount-settings", { body: { limit_pct: limit }, signal: signal() }));
-  if (r.kind !== "ok") return { error: writeMessage(r), values: { limit_pct: text } };
+  if (r.kind !== "ok") return { error: await writeMessage(r), values: { limit_pct: text } };
   refresh();
   return { done: true, values: { limit_pct: String(limit) } };
 }

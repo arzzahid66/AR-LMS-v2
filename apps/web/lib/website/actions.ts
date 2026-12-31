@@ -5,12 +5,12 @@ import { redirect } from "next/navigation";
 import { createApiClient } from "@fss/api-client";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { currentClientIp } from "@/lib/client-ip-server";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall, UUID_RE } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { currentTenantSelection, isApiMode, schoolHeaders } from "@/lib/tenant";
 import { INQUIRY_STATUSES, websiteErrorKey, type InquiryStatus } from "@/lib/website/rules";
+import { getServerT } from "@/lib/i18n-server";
 
 // School website writes (API mode). The API checks module, flag and
 // permission (office) or honeypot/rate-limit/consent/admissions window
@@ -24,8 +24,8 @@ async function guard(): Promise<void> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-function finish(kind: string, status: number, detail: string, values?: Record<string, string>): AuthFormState {
-  const t = getT();
+async function finish(kind: string, status: number, detail: string, values?: Record<string, string>): Promise<AuthFormState> {
+  const t = await getServerT();
   if (kind === "ok") return { done: true, values };
   if (status === 0 || status >= 500) return { error: t("website.err.lost"), values };
   return { error: t(websiteErrorKey(status, detail)), values };
@@ -68,7 +68,7 @@ export async function saveWebsiteSettings(_prev: AuthFormState, form: FormData):
   });
   revalidatePath("/admin/website");
   revalidatePath("/school");
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Office: move one inquiry along and/or save its note. */
@@ -79,7 +79,7 @@ export async function updateInquiry(_prev: AuthFormState, form: FormData): Promi
   const note = field(form, "office_note");
   const values = { inquiry_id: id, status: statusValue, office_note: note };
   if (!UUID_RE.test(id) || !(INQUIRY_STATUSES as readonly string[]).includes(statusValue)) {
-    return { error: getT()("website.err.generic"), values };
+    return { error: (await getServerT())("website.err.generic"), values };
   }
   let status = 0;
   let detail = "";
@@ -98,7 +98,7 @@ export async function updateInquiry(_prev: AuthFormState, form: FormData): Promi
     return res;
   });
   revalidatePath("/admin/website");
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /**
@@ -108,7 +108,7 @@ export async function updateInquiry(_prev: AuthFormState, form: FormData): Promi
  * not per web server. The honeypot field rides along untouched.
  */
 export async function submitInquiry(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  const t = getT();
+  const t = await getServerT();
   const values = {
     parent_name: field(form, "parent_name").trim(),
     phone: field(form, "phone").trim(),
@@ -146,7 +146,7 @@ export async function submitInquiry(_prev: AuthFormState, form: FormData): Promi
       signal: writeSignal(),
     });
     if (res.data) return { done: true, values: { ...values, message: "" } };
-    return finish("invalid", res.response.status, errorDetail(res.error), values);
+    return await finish("invalid", res.response.status, errorDetail(res.error), values);
   } catch {
     return { error: t("website.err.lost"), values };
   }

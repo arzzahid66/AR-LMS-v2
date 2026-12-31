@@ -1,5 +1,5 @@
-// Friendly text for the API's plain-English refusals (403 / 409 / 422 / 400). Unknown messages are
-// shown as the API wrote them (they are written for people, never contain secrets).
+// Friendly text for the API's plain-English refusals (403 / 409 / 422 / 400). Unknown messages
+// fall back through detailOrPlain (lib/i18n.ts): API wording in English mode only.
 import type { MessageKey } from "@/messages/en";
 
 const KNOWN: Record<string, MessageKey> = {

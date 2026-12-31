@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import {
   bulkBody,
   bulkSchema,
@@ -23,6 +22,7 @@ import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // ID card writes (API mode). The API checks the module, the flag, permissions
 // and branch scope; these actions only shape the form and translate refusals
@@ -43,15 +43,15 @@ function revalidateCards() {
 type WriteResult = { kind: string };
 
 /** Shared ending: the issued cards for the print sheet, or a plain refusal. */
-function finish(
+async function finish(
   result: WriteResult,
   status: number,
   detail: string,
   issued: IssuedCard[],
   skipped: number,
   values?: Record<string, string>,
-): AuthFormState {
-  const t = getT();
+): Promise<AuthFormState> {
+  const t = await getServerT();
   if (result.kind === "ok") {
     return { done: true, values, data: { issued: JSON.stringify(issued), skipped: String(skipped) } };
   }
@@ -62,7 +62,7 @@ function finish(
 /** Issue one card; the answer opens the print sheet. */
 export async function issueCard(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     person_type: field(form, "person_type"),
     person_id: field(form, "person_id"),
@@ -81,13 +81,13 @@ export async function issueCard(_prev: AuthFormState, form: FormData): Promise<A
     return res;
   });
   revalidateCards();
-  return finish(result, status, detail, issued, 0, values);
+  return await finish(result, status, detail, issued, 0, values);
 }
 
 /** Bulk issue for a section / class / staff branch; print-ready answer. */
 export async function bulkIssueCards(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     target: field(form, "target"),
     section_id: field(form, "section_id"),
@@ -115,13 +115,13 @@ export async function bulkIssueCards(_prev: AuthFormState, form: FormData): Prom
     return res;
   });
   revalidateCards();
-  return finish(result, status, detail, issued, skipped, values);
+  return await finish(result, status, detail, issued, skipped, values);
 }
 
 /** Regenerate one card (also the reprint path and the revoked-card revival). */
 export async function regenerateCard(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = { card_id: field(form, "card_id"), expires_on: field(form, "expires_on") };
   const parsed = regenerateSchema(t).safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -142,13 +142,13 @@ export async function regenerateCard(_prev: AuthFormState, form: FormData): Prom
     return res;
   });
   revalidateCards();
-  return finish(result, status, detail, issued, 0, values);
+  return await finish(result, status, detail, issued, 0, values);
 }
 
 /** Revoke one card; it stops working at the gate at once. */
 export async function revokeCard(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = { card_id: field(form, "card_id") };
   const parsed = revokeSchema(t).safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -187,7 +187,7 @@ export async function searchPeople(
   query: string,
 ): Promise<{ people: PersonChoice[]; error?: string }> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const q = query.trim().slice(0, 100);
   if (q.length < 2) return { people: [] };
   if (personType === "student") {
@@ -241,7 +241,7 @@ export async function scanCard(input: {
   manualCode?: string;
 }): Promise<ScanAnswer> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const token = input.token?.trim() ?? "";
   const manualCode = normalizeManualCode(input.manualCode ?? "");
   if (!token && manualCode.length < 6) return { error: t("id.err.code") };

@@ -4,13 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { aiErrorKey, aiGenerateBody, aiGenerateSchema } from "@/lib/questionbank/ai-rules";
 import { questionFields, questionSchema, uuidParam } from "@/lib/questionbank/rules";
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // AI quiz draft writes (API mode). The API checks the module, both flags,
 // the teacher pen and class+subject scope, the daily limits and the
@@ -26,8 +26,8 @@ async function guard(): Promise<void> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-function finish(kind: string, status: number, detail: string, values?: Record<string, string>): AuthFormState {
-  const t = getT();
+async function finish(kind: string, status: number, detail: string, values?: Record<string, string>): Promise<AuthFormState> {
+  const t = await getServerT();
   if (kind === "ok") return { done: true, values };
   if (status === 0 || status >= 500) return { error: t("qb.ai.err.lost"), values };
   return { error: t(aiErrorKey(status, detail)), values };
@@ -40,7 +40,7 @@ function revalidate() {
 /** Make draft questions from pasted text or a lesson (daily limits apply). */
 export async function generateAiDrafts(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     class_id: field(form, "class_id"),
     subject_id: field(form, "subject_id"),
@@ -73,13 +73,13 @@ export async function generateAiDrafts(_prev: AuthFormState, form: FormData): Pr
     // The pasted text is not handed back after success: it is not kept.
     return { done: true, data: { made: String(made) }, values: { ...values, source_text: "" } };
   }
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Teacher edits one of their own drafts before accepting it. */
 export async function saveAiDraft(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const draftId = uuidParam(field(form, "draft_id"));
   const values = {
     draft_id: field(form, "draft_id"),
@@ -114,7 +114,7 @@ export async function saveAiDraft(_prev: AuthFormState, form: FormData): Promise
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Accept into the bank (as a draft question) or reject the draft. */
@@ -123,7 +123,7 @@ export async function decideAiDraft(_prev: AuthFormState, form: FormData): Promi
   const draftId = uuidParam(field(form, "draft_id"));
   const move = field(form, "move");
   if (!draftId || (move !== "accept" && move !== "reject")) {
-    return { error: getT()("qb.ai.err.generic") };
+    return { error: (await getServerT())("qb.ai.err.generic") };
   }
   let status = 0;
   let detail = "";
@@ -143,5 +143,5 @@ export async function decideAiDraft(_prev: AuthFormState, form: FormData): Promi
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }

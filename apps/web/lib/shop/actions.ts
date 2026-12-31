@@ -3,13 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import { parseRupees } from "@/lib/money";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall, UUID_RE } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
 import { PAYMENT_METHODS, shopErrorKey, type PaymentMethod } from "@/lib/shop/rules";
+import { detailOrPlain } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 
 // School shop writes (API mode). The API checks module, flag, permission,
 // branch scope, stock and amounts; these actions only shape the form and
@@ -25,16 +26,17 @@ async function guard(): Promise<void> {
     redirect("/login");
 }
 
-function finish(
+async function finish(
   status: number,
   detail: string,
   values?: Record<string, string>,
   data?: Record<string, string>,
-): AuthFormState {
-  const t = getT();
+): Promise<AuthFormState> {
+  const t = await getServerT();
   if (status === 200 || status === 201) return { done: true, values, data };
   if (status === 0 || status >= 500) return { error: t("shop.err.lost"), values };
-  if (status === 409 && detail) return { error: t("shop.err.conflict", { detail }), values };
+  if (status === 409 && detail)
+    return { error: detailOrPlain(t, await getServerLocale(), "shop.err.conflict", "shop.err.conflictPlain", detail), values };
   return { error: t(shopErrorKey(status)), values };
 }
 
@@ -88,7 +90,7 @@ export async function createShopSale(
     tendered === null ||
     method === null
   )
-    return finish(422, "", values);
+    return await finish(422, "", values);
   let status = 0;
   let detail = "";
   let receipt: Record<string, string> | undefined;
@@ -120,7 +122,7 @@ export async function createShopSale(
     return res;
   });
   revalidatePath("/admin/shop");
-  return finish(status, detail, values, receipt);
+  return await finish(status, detail, values, receipt);
 }
 
 /** Add a product (with optional opening stock) or edit one. */
@@ -153,7 +155,7 @@ export async function saveShopProduct(
     opening === null ||
     (!values.product_id && !UUID_RE.test(values.branch_id))
   )
-    return finish(422, "", values);
+    return await finish(422, "", values);
   let status = 0;
   let detail = "";
   await scall(async (client) => {
@@ -189,7 +191,7 @@ export async function saveShopProduct(
     return res;
   });
   revalidatePath("/admin/shop");
-  return finish(status, detail, values);
+  return await finish(status, detail, values);
 }
 
 /** Stock in / adjustment for one product. */
@@ -220,7 +222,7 @@ export async function addShopStock(
     (values.unit_cost.trim() && unitCost === null) ||
     ((kind === "adjustment_in" || kind === "adjustment_out") && !values.reason.trim())
   )
-    return finish(422, "", values);
+    return await finish(422, "", values);
   let status = 0;
   let detail = "";
   await scall(async (client) => {
@@ -240,7 +242,7 @@ export async function addShopStock(
     return res;
   });
   revalidatePath("/admin/shop");
-  return finish(status, detail, values);
+  return await finish(status, detail, values);
 }
 
 /** Reverse a sale with a reason (shop.reverse; stock goes back). */
@@ -250,7 +252,7 @@ export async function reverseShopSale(
 ): Promise<AuthFormState> {
   await guard();
   const values = { sale_id: field(form, "sale_id"), reason: field(form, "reason") };
-  if (!UUID_RE.test(values.sale_id) || !values.reason.trim()) return finish(422, "", values);
+  if (!UUID_RE.test(values.sale_id) || !values.reason.trim()) return await finish(422, "", values);
   let status = 0;
   let detail = "";
   await scall(async (client) => {
@@ -264,5 +266,5 @@ export async function reverseShopSale(
     return res;
   });
   revalidatePath("/admin/shop");
-  return finish(status, detail, values);
+  return await finish(status, detail, values);
 }

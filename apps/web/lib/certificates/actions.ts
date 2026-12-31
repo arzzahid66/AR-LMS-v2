@@ -14,11 +14,11 @@ import {
   type IssuedCertificate,
   type StudentPick,
 } from "@/lib/certificates/rules";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Certificate writes (API mode). The API checks the module, the flag,
 // permissions and branch scope; these actions only shape the form and
@@ -32,14 +32,14 @@ async function guard(): Promise<void> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-function finish(
+async function finish(
   kind: string,
   status: number,
   detail: string,
   values?: Record<string, string>,
   issued?: IssuedCertificate,
-): AuthFormState {
-  const t = getT();
+): Promise<AuthFormState> {
+  const t = await getServerT();
   if (kind === "ok") {
     return { done: true, values, data: issued ? { issued: JSON.stringify(issued) } : undefined };
   }
@@ -50,7 +50,7 @@ function finish(
 /** Create a template, or save an edited one when template_id is present. */
 export async function saveTemplate(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     template_id: field(form, "template_id"),
     name: field(form, "name"),
@@ -79,7 +79,7 @@ export async function saveTemplate(_prev: AuthFormState, form: FormData): Promis
     return res;
   });
   revalidatePath("/admin/certificates");
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Switch a template on/off (off = kept, but nothing new can be issued). */
@@ -99,13 +99,13 @@ export async function setTemplateActive(_prev: AuthFormState, form: FormData): P
     return res;
   });
   revalidatePath("/admin/certificates");
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }
 
 /** Issue one certificate; the answer opens the print sheet. */
 export async function issueCertificate(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     template_id: field(form, "template_id"),
     student_id: field(form, "student_id"),
@@ -128,13 +128,13 @@ export async function issueCertificate(_prev: AuthFormState, form: FormData): Pr
     return res;
   });
   revalidatePath("/admin/certificates");
-  return finish(result.kind, status, detail, values, issued);
+  return await finish(result.kind, status, detail, values, issued);
 }
 
 /** Revoke an issued certificate with a reason (verification then says revoked). */
 export async function revokeCertificate(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = { certificate_id: field(form, "certificate_id"), reason: field(form, "reason") };
   const parsed = revokeSchema(t).safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -151,7 +151,7 @@ export async function revokeCertificate(_prev: AuthFormState, form: FormData): P
     return res;
   });
   revalidatePath("/admin/certificates");
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 export type StudentSearch = { students: StudentPick[]; error?: string };
@@ -159,7 +159,7 @@ export type StudentSearch = { students: StudentPick[]; error?: string };
 /** Student picker search for issuing, inside the caller's manage branches. */
 export async function searchStudents(query: string): Promise<StudentSearch> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const q = query.trim().slice(0, 100);
   if (!q) return { students: [] };
   const result = await scall((c) =>

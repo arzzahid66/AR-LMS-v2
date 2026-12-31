@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import {
   liveClassCreateBody,
   liveClassErrorKey,
@@ -17,6 +16,7 @@ import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Live-class writes (API mode). The API checks the module, the flag,
 // permissions, branch/assignment scope, overlap and the join window;
@@ -28,8 +28,8 @@ async function guard(): Promise<void> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-function finish(kind: string, status: number, detail: string, values?: Record<string, string>): AuthFormState {
-  const t = getT();
+async function finish(kind: string, status: number, detail: string, values?: Record<string, string>): Promise<AuthFormState> {
+  const t = await getServerT();
   if (kind === "ok") return { done: true, values };
   if (status === 0 || status >= 500) return { error: t("live.err.lost"), values };
   return { error: t(liveClassErrorKey(status, detail)), values };
@@ -44,7 +44,7 @@ function revalidate() {
 /** Schedule a live class, or save an edited one when session_id is present. */
 export async function saveLiveClass(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = {
     session_id: field(form, "session_id"),
     section_id: field(form, "section_id"),
@@ -97,14 +97,14 @@ export async function saveLiveClass(_prev: AuthFormState, form: FormData): Promi
     };
   });
   revalidate();
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Cancel one live class (the API guards the state). */
 export async function cancelLiveClass(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
   const sessionId = uuidParam(field(form, "session_id"));
-  if (!sessionId) return { error: getT()("live.err.generic") };
+  if (!sessionId) return { error: (await getServerT())("live.err.generic") };
   let status = 0;
   let detail = "";
   const result = await scall(async (client) => {
@@ -117,7 +117,7 @@ export async function cancelLiveClass(_prev: AuthFormState, form: FormData): Pro
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }
 
 /** Cancel this and future occurrences of a weekly series. */
@@ -127,7 +127,7 @@ export async function cancelLiveClassSeries(
 ): Promise<AuthFormState> {
   await guard();
   const sessionId = uuidParam(field(form, "session_id"));
-  if (!sessionId) return { error: getT()("live.err.generic") };
+  if (!sessionId) return { error: (await getServerT())("live.err.generic") };
   let status = 0;
   let detail = "";
   const result = await scall(async (client) => {
@@ -140,7 +140,7 @@ export async function cancelLiveClassSeries(
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }
 
 export type JoinResult =
@@ -154,7 +154,7 @@ export type JoinResult =
  */
 export async function joinLiveClass(childId: string, sessionId: string): Promise<JoinResult> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const child = uuidParam(childId);
   const session = uuidParam(sessionId);
   if (!child || !session) return { ok: false, error: t("live.err.generic") };

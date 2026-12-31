@@ -11,6 +11,8 @@ export function staffAskErrorKey(status: number, detail: string): MessageKey {
   if (detail.includes("too many requests are waiting")) return "lv.err.waiting";
   if (detail.includes("cannot be asked")) return "slv.err.cannot";
   if (detail.startsWith("choose days")) return "lv.err.range";
+  if (detail.includes("last day is before the first")) return "lv.err.dateOrder";
+  if (detail.includes("days at a time")) return "lv.err.leaveTooLong";
   return "sch.err.generic";
 }
 

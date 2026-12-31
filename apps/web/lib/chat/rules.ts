@@ -105,7 +105,9 @@ export const DAY_KEYS: readonly MessageKey[] = [
 ];
 
 /** A refusal from the API -> the message to show. 409 = blocked, 429 = too fast. */
-export function chatErrorKey(status: number): MessageKey {
+export function chatErrorKey(status: number, detail = ""): MessageKey {
+  if (detail.includes("needs one participant")) return "chat.err.lastParticipant";
+  if (detail.includes("add at least one person")) return "chat.err.needPerson";
   if (status === 409) return "chat.err.blocked";
   if (status === 429) return "chat.err.rate";
   if (status === 404) return "chat.err.gone";

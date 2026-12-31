@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import type { MessageKey } from "@/messages/en";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { attendanceErrorKey } from "@/lib/roll-call/errors";
 import { undoSchema } from "@/lib/roll-call/undo";
@@ -13,11 +12,12 @@ import { saveSchema } from "@/lib/roll-call/sheet";
 import { scall } from "@/lib/school/api";
 import { isApiMode } from "@/lib/tenant";
 import { writeProblemKey, writeSignal } from "@/lib/school/write";
+import { getServerT } from "@/lib/i18n-server";
 
 /** The school's undo window for parent alerts. The API checks the settings right. */
 export async function saveUndoMinutes(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
-  const t = getT();
+  const t = await getServerT();
   const value = String(formData.get("undo_minutes") ?? "");
   const parsed = undoSchema(t).safeParse({ undo_minutes: value });
   const values = { undo_minutes: value };
@@ -43,7 +43,7 @@ export type SaveResult =
 /** Save a whole section sheet (API mode only). The API checks who may mark which section and day. */
 export async function saveSheet(input: unknown): Promise<SaveResult> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
-  const t = getT();
+  const t = await getServerT();
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) return { ok: false, kind: "refused", error: t("sch.err.generic"), error_key: "sch.err.generic" };
   const { section_id, date, records, base_records } = parsed.data;

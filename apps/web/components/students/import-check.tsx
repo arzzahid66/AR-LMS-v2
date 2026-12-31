@@ -11,7 +11,7 @@ import { PlanNotice } from "@/components/students/plan-notice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatCount, formatDateTime } from "@/lib/format";
-import { getT, type Translate } from "@/lib/i18n";
+import { getLocale, getT, type Translate } from "@/lib/i18n";
 import type { MessageKey } from "@/messages/en";
 import {
   FILTERS,
@@ -377,7 +377,7 @@ function RowCard({ row, choice, changed, disabled, onChoose, t }: { row: Row; ch
             const key = reasonKey(issue);
             return (
               <li key={i} className="break-words rounded-md bg-danger px-2 py-1 text-danger-foreground">
-                <span className="font-medium">{t("imp.column", { column: issue.column })}</span> {key ? t(key) : issue.message}
+                <span className="font-medium">{t("imp.column", { column: issue.column })}</span> {key ? t(key) : getLocale() === "en" ? issue.message : t("imp.issue.unknown")}
                 {issue.value ? <span className="block text-xs">{t("imp.inFile", { value: issue.value })}</span> : null}
               </li>
             );

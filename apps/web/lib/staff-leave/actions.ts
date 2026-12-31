@@ -4,13 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import { askSchema, noteSchema } from "@/lib/leave/rules";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { staffAskErrorKey, staffDecideError } from "@/lib/staff-leave/rules";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Staff leave requests (API mode). The API checks the linked staff record, the flags and the version.
 
@@ -42,7 +42,7 @@ const refreshMine = () => {
 
 export async function askStaffLeave(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const values = { from_date: field(form, "from_date"), to_date: field(form, "to_date"), reason: field(form, "reason") };
   const parsed = askSchema(t).safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -54,7 +54,7 @@ export async function askStaffLeave(_prev: AuthFormState, form: FormData): Promi
 
 export async function withdrawStaffLeave(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const request_id = field(form, "request_id");
   if (!UUID_RE.test(request_id)) return { error: t("sch.err.generic") };
   const r = await write((c) =>
@@ -72,7 +72,7 @@ export async function withdrawStaffLeave(_prev: AuthFormState, form: FormData): 
 /** `values` says which request the answer is about; `stale` = reload before doing anything else with it. */
 export async function decideStaffLeave(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const request_id = field(form, "request_id");
   const decision = field(form, "decision");
   const version = Number(field(form, "version"));

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { en } from "@/messages/en";
 import { ur } from "@/messages/ur";
-import { getDir, getHtmlLang, getLocale, getT, resolveLocale } from "./i18n";
+import { detailOrPlain, getDir, getHtmlLang, getLocale, getT, resolveLocale } from "./i18n";
 import { roman } from "@/messages/roman";
 
 describe("getT", () => {
@@ -116,5 +116,102 @@ describe("server-rendered headings follow the chosen language", () => {
     walk(join(process.cwd(), "components"));
     expect(scanned).toBeGreaterThan(400); // the scan itself must not silently find nothing
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("server-action error messages follow the chosen language", () => {
+  it("no bare getT() in server actions or server-only lib files", () => {
+    // Server actions run on the server, where a bare getT() cannot read the
+    // locale cookie and always answers in English — including every mapped
+    // API refusal (the *ErrorKey tables) and validation message. Actions use
+    // await getServerT(). Client wrappers (lib/chat/offline.ts,
+    // lib/fee-desk/offline.ts) run in the browser and keep getT().
+    const offenders: string[] = [];
+    let scanned = 0;
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(entry.name) && !entry.name.includes(".test.")) {
+          const source = readFileSync(path, "utf8");
+          if (!/^\s*["']use server["']/.test(source) && !source.includes('"server-only"')) continue;
+          scanned += 1;
+          if (/\bgetT\(\)/.test(source)) offenders.push(path);
+        }
+      }
+    };
+    walk(join(process.cwd(), "lib"));
+    walk(join(process.cwd(), "app"));
+    expect(scanned).toBeGreaterThan(30); // the scan itself must not silently find nothing
+    expect(offenders).toEqual([]);
+  });
+
+  it("no raw API detail is interpolated into a user-facing message", () => {
+    // Unmapped API detail is English only; it may reach the user only through
+    // detailOrPlain (English mode), never as a {detail} interpolation or a
+    // directly displayed issue.message in Urdu/Roman.
+    const offenders: string[] = [];
+    let scanned = 0;
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(entry.name) && !entry.name.includes(".test.")) {
+          scanned += 1;
+          if (path.endsWith(join("lib", "i18n.ts"))) continue; // detailOrPlain itself
+          const source = readFileSync(path, "utf8");
+          // {detail} / {detail: r.detail} / {detail: "..."} — not an already
+          // translated server message passed as a variable (roleError), and
+          // not CustomEvent payloads.
+          if (/,\s*\{\s*detail\s*\}/.test(source) || /\{\s*detail:\s*(r\.detail|detail\b|")/.test(source)) offenders.push(path);
+          // Zod issue.message in lib comes from t-built schemas; only a
+          // component displaying an API issue needs the English-mode gate.
+          if (!path.includes(join("lib", "")) && /issue\.message/.test(source) && !source.includes('getLocale() === "en"')) offenders.push(path);
+        }
+      }
+    };
+    walk(join(process.cwd(), "lib"));
+    walk(join(process.cwd(), "components"));
+    walk(join(process.cwd(), "app"));
+    expect(scanned).toBeGreaterThan(500);
+    expect(offenders).toEqual([]);
+  });
+
+  it("detailOrPlain keeps API detail in English, plain refusal in Urdu/Roman", () => {
+    const detail = "some unmapped refusal";
+    expect(detailOrPlain(getT("en"), "en", "sch.err.rejected", "sch.err.rejectedPlain", detail)).toContain(detail);
+    for (const locale of ["ur", "roman"] as const) {
+      const text = detailOrPlain(getT(locale), locale, "sch.err.rejected", "sch.err.rejectedPlain", detail);
+      expect(text).not.toContain(detail);
+      expect(text).not.toBe(en["sch.err.rejectedPlain"]);
+    }
+    expect(detailOrPlain(getT("en"), "en", "sch.err.rejected", "sch.err.rejectedPlain", "")).toBe(
+      en["sch.err.rejectedPlain"],
+    );
+  });
+
+  it("Urdu alert leading beats the sized-text utilities in globals.css", () => {
+    // html[lang="ur"] [role="alert"] and html[lang="ur"] .text-sm have equal
+    // specificity, so the alert rule only wins while it comes later — coming
+    // first silently squeezed multi-line Urdu refusals to 1.85.
+    const css = readFileSync(join(process.cwd(), "app", "globals.css"), "utf8");
+    const sized = css.indexOf('html[lang="ur"] .text-sm');
+    const alert = css.indexOf('html[lang="ur"] [role="alert"]');
+    expect(sized).toBeGreaterThan(-1);
+    expect(alert).toBeGreaterThan(sized);
+    expect(css.slice(alert, alert + 120)).toMatch(/line-height:\s*2\.[2-9]/);
+  });
+
+  it("plain-refusal keys are translated in Urdu and Roman", () => {
+    for (const key of [
+      "sch.err.rejectedPlain",
+      "platform.err.rejectedPlain",
+      "shop.err.conflictPlain",
+      "imp.issue.unknown",
+      "domains.err.hostUsed",
+    ] as const) {
+      expect(getT("ur")(key), key).not.toBe(en[key]);
+      expect(getT("roman")(key), key).not.toBe(en[key]);
+    }
   });
 });

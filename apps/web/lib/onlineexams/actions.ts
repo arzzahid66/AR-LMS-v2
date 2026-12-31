@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import {
   answersBody,
   quizCreateBody,
@@ -17,6 +16,7 @@ import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Online-quiz writes (API mode). The API checks the module, the flag,
 // permissions, branch/assignment scope, approved questions, the one-attempt
@@ -30,8 +30,8 @@ async function guard(): Promise<void> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-function finish(kind: string, status: number, detail: string, values?: Record<string, string>): AuthFormState {
-  const t = getT();
+async function finish(kind: string, status: number, detail: string, values?: Record<string, string>): Promise<AuthFormState> {
+  const t = await getServerT();
   if (kind === "ok") return { done: true, values };
   if (status === 0 || status >= 500) return { error: t("oe.err.lost"), values };
   return { error: t(quizErrorKey(status, detail)), values };
@@ -46,7 +46,7 @@ function revalidate() {
 /** Build a draft quiz, or save an edited draft when quiz_id is present. */
 export async function saveQuiz(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const questionIds = form.getAll("question_ids").map((v) => String(v));
   const values = {
     quiz_id: field(form, "quiz_id"),
@@ -84,7 +84,7 @@ export async function saveQuiz(_prev: AuthFormState, form: FormData): Promise<Au
     revalidatePath(`/admin/quizzes/${values.quiz_id}`);
     revalidatePath(`/teacher/quizzes/${values.quiz_id}`);
   }
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Publish, unpublish or close one quiz (the API guards the state). */
@@ -93,7 +93,7 @@ export async function transitionQuiz(_prev: AuthFormState, form: FormData): Prom
   const quizId = uuidParam(field(form, "quiz_id"));
   const move = field(form, "move");
   if (!quizId || (move !== "publish" && move !== "unpublish" && move !== "close")) {
-    return { error: getT()("oe.err.generic") };
+    return { error: (await getServerT())("oe.err.generic") };
   }
   let status = 0;
   let detail = "";
@@ -120,7 +120,7 @@ export async function transitionQuiz(_prev: AuthFormState, form: FormData): Prom
   revalidate();
   revalidatePath(`/admin/quizzes/${quizId}`);
   revalidatePath(`/teacher/quizzes/${quizId}`);
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }
 
 /** Start the child's one attempt (parent phone; timer starts server-side). */
@@ -128,7 +128,7 @@ export async function startAttempt(_prev: AuthFormState, form: FormData): Promis
   await guard();
   const childId = uuidParam(field(form, "child_id"));
   const quizId = uuidParam(field(form, "quiz_id"));
-  if (!childId || !quizId) return { error: getT()("oe.err.generic") };
+  if (!childId || !quizId) return { error: (await getServerT())("oe.err.generic") };
   let status = 0;
   let detail = "";
   const result = await scall(async (client) => {
@@ -144,7 +144,7 @@ export async function startAttempt(_prev: AuthFormState, form: FormData): Promis
     return res;
   });
   revalidate();
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }
 
 export type AnswerSaveState = { ok: boolean; error?: string };
@@ -160,7 +160,7 @@ export async function saveAnswers(
   answers: Record<string, string>,
 ): Promise<AnswerSaveState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const child = uuidParam(childId);
   const quiz = uuidParam(quizId);
   if (!child || !quiz) return { ok: false, error: t("oe.err.generic") };
@@ -195,7 +195,7 @@ export async function submitAttempt(
   answers: Record<string, string>,
 ): Promise<AnswerSaveState> {
   await guard();
-  const t = getT();
+  const t = await getServerT();
   const child = uuidParam(childId);
   const quiz = uuidParam(quizId);
   if (!child || !quiz) return { ok: false, error: t("oe.err.generic") };

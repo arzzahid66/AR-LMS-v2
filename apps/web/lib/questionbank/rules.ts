@@ -341,11 +341,14 @@ export function parseFilters(q: Record<string, string | undefined>): QbFilters {
 export function qbErrorKey(status: number, detail: string): MessageKey {
   const d = detail.toLowerCase();
   if (status === 404) return "qb.err.notFound";
+  if (status === 403 && d.includes("only the paper")) return "qb.err.authorOnly";
   if (status === 403 && (d.includes("own question") || d.includes("your own"))) return "qb.err.selfApprove";
   if (status === 403) return "qb.err.noAccess";
   if (status === 429) return "qb.err.tooMany";
   if (status === 409 && (d.includes("duplicate") || d.includes("already exists") || d.includes("same question")))
     return "qb.err.duplicate";
+  if (status === 409 && d.includes("already final")) return "qb.err.paperFinal";
+  if (status === 409 && d.includes("draft cannot be edited")) return "qb.err.draftOnly";
   if (status === 409 && (d.includes("empty") || d.includes("section needs"))) return "qb.err.emptyPaper";
   if (status === 409) return "qb.err.state";
   if (status === 422 && d.includes("not taught")) return "qb.err.notTaught";

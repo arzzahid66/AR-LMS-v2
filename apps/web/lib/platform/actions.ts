@@ -5,7 +5,6 @@ import { notFound, redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
 import { currentClientIp } from "@/lib/client-ip-server";
-import { getT } from "@/lib/i18n";
 import { rateLimitMessage, waitText } from "@/lib/retry-after";
 import {
   PLATFORM_ACCESS_COOKIE,
@@ -36,6 +35,8 @@ import {
   totpSchema,
 } from "@/lib/platform/schemas";
 import { isPlatformRequest } from "@/lib/platform/request";
+import { detailOrPlain } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 
 // Super Admin server actions (API mode only). Every input is validated again here with the same zod rules
 // as the form. Tokens never leave the server: cookies are httpOnly, the API is called from here.
@@ -50,20 +51,20 @@ async function requirePlatformHost() {
   if (!(await isPlatformRequest())) notFound();
 }
 
-/** A failed API call as a form message (the API's own text for 409/422, in English). */
-function failure(r: Exclude<CallResult<unknown>, { kind: "ok" }>, values?: Record<string, string>): AuthFormState {
-  const t = getT();
+/** A failed API call as a form message (the API's own text only in English mode). */
+async function failure(r: Exclude<CallResult<unknown>, { kind: "ok" }>, values?: Record<string, string>): Promise<AuthFormState> {
+  const t = await getServerT();
   if (r.kind === "unavailable") return { error: t("platform.err.unavailable"), values };
   if (r.kind === "not_found") return { error: t("platform.err.notFound"), values };
   if (r.kind === "locked") return { error: t("auth.err.rateLimited", { wait: waitText(r.retryAfter ?? null, t) }), values };
-  return { error: r.detail ? t("platform.err.rejected", { detail: r.detail }) : t("platform.err.generic"), values };
+  return { error: detailOrPlain(t, await getServerLocale(), "platform.err.rejected", "platform.err.rejectedPlain", r.detail), values };
 }
 
 // ---- sign in (2 steps) and out ---------------------------------------------------------------
 
 export async function platformLogin(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const values = { email: field(formData, "email") };
   const parsed = loginSchema(t).safeParse({ email: values.email, password: field(formData, "password") });
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
@@ -83,7 +84,7 @@ export async function platformLogin(_prev: AuthFormState, formData: FormData): P
 
 export async function platformTotp(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const parsed = totpSchema(t).safeParse({ code: field(formData, "code") });
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
   const challenge = await readCookie(PLATFORM_CHALLENGE_COOKIE);
@@ -134,7 +135,7 @@ const asId = (v: string) => (UUID_RE.test(v) ? v : null);
 
 export async function createSchool(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const raw = Object.fromEntries(
     ["slug", "host", "name", "short_name", "primary_color", "gradient_color", "background_color", "success_color", "warning_color", "primary_foreground_color", "status", "plan_id", "admin_username", "admin_email"].map((n) => [n, field(formData, n)]),
   );
@@ -148,7 +149,7 @@ export async function createSchool(_prev: AuthFormState, formData: FormData): Pr
     (c) => c.POST("/platform/v1/schools", { body: { ...parsed.data, plan_id: planId }, signal: signal() }),
     { forbiddenAsInvalid: true },
   );
-  if (r.kind !== "ok") return failure(r, raw);
+  if (r.kind !== "ok") return await failure(r, raw);
   revalidatePath("/platform", "layout");
   return {
     done: true,
@@ -165,14 +166,14 @@ export async function createSchool(_prev: AuthFormState, formData: FormData): Pr
 
 async function schoolStatus(action: "suspend" | "reactivate", formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const id = asId(field(formData, "school_id"));
   const parsed = reasonSchema(t).safeParse({ reason: field(formData, "reason") });
   if (!id) return { error: t("platform.err.generic") };
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: { reason: field(formData, "reason") } };
   const path = action === "suspend" ? "/platform/v1/schools/{tenant_id}/suspend" : "/platform/v1/schools/{tenant_id}/reactivate";
   const r = await pcall((c) => c.POST(path, { params: { path: { tenant_id: id } }, body: parsed.data, signal: signal() }));
-  if (r.kind !== "ok") return failure(r, { reason: parsed.data.reason });
+  if (r.kind !== "ok") return await failure(r, { reason: parsed.data.reason });
   revalidatePath("/platform", "layout");
   return { done: true };
 }
@@ -181,12 +182,12 @@ export const reactivateSchool = async (_p: AuthFormState, fd: FormData) => schoo
 
 export async function assignPlan(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const id = asId(field(formData, "school_id"));
   const planId = asId(field(formData, "plan_id"));
   if (!id || !planId) return { fields: { plan_id: t("platform.err.pickPlan") } };
   const r = await pcall((c) => c.PUT("/platform/v1/schools/{tenant_id}/plan", { params: { path: { tenant_id: id } }, body: { plan_id: planId }, signal: signal() }));
-  if (r.kind !== "ok") return failure(r);
+  if (r.kind !== "ok") return await failure(r);
   revalidatePath("/platform", "layout");
   return { done: true };
 }
@@ -195,7 +196,7 @@ export async function assignPlan(_prev: AuthFormState, formData: FormData): Prom
 export async function setSchoolModule(schoolId: string, moduleKey: string, enabled: boolean): Promise<string | null> {
   await requirePlatformHost();
   const id = asId(schoolId);
-  if (!id || !(MODULE_KEYS as readonly string[]).includes(moduleKey)) return getT()("platform.err.generic");
+  if (!id || !(MODULE_KEYS as readonly string[]).includes(moduleKey)) return (await getServerT())("platform.err.generic");
   // `limits` is left out on purpose: the API then keeps the stored ones.
   const r = await pcall((c) =>
     c.PUT("/platform/v1/schools/{tenant_id}/modules/{module_key}", {
@@ -204,14 +205,14 @@ export async function setSchoolModule(schoolId: string, moduleKey: string, enabl
       signal: signal(),
     }),
   );
-  if (r.kind !== "ok") return failure(r).error ?? getT()("platform.err.generic");
+  if (r.kind !== "ok") return await (await failure(r)).error ?? (await getServerT())("platform.err.generic");
   revalidatePath("/platform", "layout");
   return null;
 }
 
 export async function updateBranding(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const id = asId(field(formData, "school_id"));
   const raw = Object.fromEntries(["name", "short_name", "primary_color", "gradient_color", "background_color", "success_color", "warning_color", "primary_foreground_color"].map((n) => [n, field(formData, n)]));
   const parsed = brandingSchema(t).safeParse({ ...raw, show_powered_by: formData.get("show_powered_by") === "on" ? "on" : undefined });
@@ -220,7 +221,7 @@ export async function updateBranding(_prev: AuthFormState, formData: FormData): 
   const { show_powered_by, ...rest } = parsed.data;
   const body = { ...rest, show_powered_by: show_powered_by === "on", clear_logo: false };
   const r = await pcall((c) => c.PATCH("/platform/v1/schools/{tenant_id}/branding", { params: { path: { tenant_id: id } }, body, signal: signal() }));
-  if (r.kind !== "ok") return failure(r, raw);
+  if (r.kind !== "ok") return await failure(r, raw);
   revalidatePath("/platform", "layout");
   return { done: true };
 }
@@ -235,21 +236,21 @@ function planBody(formData: FormData, cap: string) {
 
 export async function createPlan(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const raw = { key: field(formData, "key"), name: field(formData, "name"), students_cap: field(formData, "students_cap") };
   const parsed = planSchema(t, true).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const r = await pcall((c) =>
     c.POST("/platform/v1/plans", { body: { key: parsed.data.key ?? "", name: parsed.data.name, ...planBody(formData, parsed.data.students_cap) }, signal: signal() }),
   );
-  if (r.kind !== "ok") return failure(r, raw);
+  if (r.kind !== "ok") return await failure(r, raw);
   revalidatePath("/platform/plans");
   return { done: true };
 }
 
 export async function updatePlan(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const id = asId(field(formData, "plan_id"));
   const raw = { name: field(formData, "name"), students_cap: field(formData, "students_cap") };
   const parsed = planSchema(t, false).safeParse(raw);
@@ -262,7 +263,7 @@ export async function updatePlan(_prev: AuthFormState, formData: FormData): Prom
       signal: signal(),
     }),
   );
-  if (r.kind !== "ok") return failure(r, raw);
+  if (r.kind !== "ok") return await failure(r, raw);
   revalidatePath("/platform/plans");
   return { done: true };
 }
@@ -271,12 +272,12 @@ export async function updatePlan(_prev: AuthFormState, formData: FormData): Prom
 
 export async function createFlag(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const raw = { key: field(formData, "key"), description: field(formData, "description") };
   const parsed = flagSchema(t).safeParse(raw);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: raw };
   const r = await pcall((c) => c.POST("/platform/v1/flags", { body: parsed.data, signal: signal() }));
-  if (r.kind !== "ok") return failure(r, raw);
+  if (r.kind !== "ok") return await failure(r, raw);
   revalidatePath("/platform/feature-flags");
   return { done: true };
 }
@@ -286,7 +287,7 @@ const STAGES = ["off", "pilot", "general", "retired"] as const;
 /** Change a flag's stage. Returns an error message or null. */
 export async function setFlagStage(key: string, stage: string, reason: string): Promise<string | null> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   if (!(STAGES as readonly string[]).includes(stage) || !FLAG_KEY_RE.test(key)) return t("platform.err.generic");
   const why = reason.trim();
   if (why !== "" && why.length < 3) return t("platform.err.reason", { min: "3" });
@@ -297,7 +298,7 @@ export async function setFlagStage(key: string, stage: string, reason: string): 
       signal: signal(),
     }),
   );
-  if (r.kind !== "ok") return failure(r).error ?? t("platform.err.generic");
+  if (r.kind !== "ok") return await (await failure(r)).error ?? t("platform.err.generic");
   revalidatePath("/platform", "layout");
   return null;
 }
@@ -305,10 +306,10 @@ export async function setFlagStage(key: string, stage: string, reason: string): 
 export async function setFlagPilot(key: string, schoolId: string, on: boolean): Promise<string | null> {
   await requirePlatformHost();
   const id = asId(schoolId);
-  if (!id || !FLAG_KEY_RE.test(key)) return getT()("platform.err.generic");
+  if (!id || !FLAG_KEY_RE.test(key)) return (await getServerT())("platform.err.generic");
   const params = { params: { path: { key, tenant_id: id } }, signal: signal() };
   const r = await pcall((c) => (on ? c.PUT("/platform/v1/flags/{key}/pilots/{tenant_id}", params) : c.DELETE("/platform/v1/flags/{key}/pilots/{tenant_id}", params)));
-  if (r.kind !== "ok") return failure(r).error ?? getT()("platform.err.generic");
+  if (r.kind !== "ok") return await (await failure(r)).error ?? (await getServerT())("platform.err.generic");
   revalidatePath("/platform", "layout");
   return null;
 }
@@ -318,7 +319,7 @@ export async function setFlagPilot(key: string, schoolId: string, on: boolean): 
 /** Upload/replace one school's logo from the Super Admin branding card. */
 export async function uploadSchoolLogoPlatform(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const id = asId(field(formData, "school_id"));
   if (!id) return { error: t("platform.err.generic") };
   const file = formData.get("logo");
@@ -334,7 +335,7 @@ export async function uploadSchoolLogoPlatform(_prev: AuthFormState, formData: F
       signal: signal(),
     }),
   );
-  if (r.kind !== "ok") return failure(r);
+  if (r.kind !== "ok") return await failure(r);
   revalidatePath("/platform", "layout");
   return { done: true };
 }
@@ -343,11 +344,11 @@ export async function uploadSchoolLogoPlatform(_prev: AuthFormState, formData: F
 export async function removeSchoolLogoPlatform(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
   const id = asId(field(formData, "school_id"));
-  if (!id) return { error: getT()("platform.err.generic") };
+  if (!id) return { error: (await getServerT())("platform.err.generic") };
   const r = await pcall((c) =>
     c.DELETE("/platform/v1/schools/{tenant_id}/branding/logo", { params: { path: { tenant_id: id } }, signal: signal() }),
   );
-  if (r.kind !== "ok") return failure(r);
+  if (r.kind !== "ok") return await failure(r);
   revalidatePath("/platform", "layout");
   return { done: true };
 }
@@ -373,7 +374,7 @@ const DOMAIN_SETTING_FIELDS = [
 
 export async function saveDomainSettings(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const raw = Object.fromEntries(DOMAIN_SETTING_FIELDS.map((n) => [n, field(formData, n)]));
   const parsed = domainSettingsSchema(t).safeParse({
     ...raw,
@@ -383,7 +384,7 @@ export async function saveDomainSettings(_prev: AuthFormState, formData: FormDat
   const { custom_domains_enabled, ...rest } = parsed.data;
   const body = { ...rest, custom_domains_enabled: custom_domains_enabled === "on" };
   const r = await pcall((c) => c.PUT("/platform/v1/settings/domains", { body, signal: signal() }));
-  if (r.kind !== "ok") return failure(r, raw);
+  if (r.kind !== "ok") return await failure(r, raw);
   return {
     done: true,
     data: {
@@ -395,7 +396,7 @@ export async function saveDomainSettings(_prev: AuthFormState, formData: FormDat
 
 export async function addCustomDomain(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const id = asId(field(formData, "school_id"));
   const raw = { host: field(formData, "host") };
   const parsed = customDomainSchema(t).safeParse(raw);
@@ -409,7 +410,7 @@ export async function addCustomDomain(_prev: AuthFormState, formData: FormData):
     }),
     { forbiddenAsInvalid: true },
   );
-  if (r.kind !== "ok") return failure(r, raw);
+  if (r.kind !== "ok") return await failure(r, raw);
   return { done: true, data: { domain_json: JSON.stringify(r.data.domain), verification_json: JSON.stringify(r.data.verification) } };
 }
 
@@ -417,7 +418,7 @@ type DomainVerb = "verify" | "activate" | "deactivate" | "primary" | "regenerate
 
 async function domainVerb(verb: DomainVerb, formData: FormData): Promise<AuthFormState> {
   await requirePlatformHost();
-  const t = getT();
+  const t = await getServerT();
   const id = asId(field(formData, "school_id"));
   const domainId = asId(field(formData, "domain_id"));
   if (!id || !domainId) return { error: t("platform.err.generic") };
@@ -438,7 +439,7 @@ async function domainVerb(verb: DomainVerb, formData: FormData): Promise<AuthFor
         return c.DELETE("/platform/v1/schools/{tenant_id}/domains/{domain_id}", params);
     }
   });
-  if (r.kind !== "ok") return failure(r);
+  if (r.kind !== "ok") return await failure(r);
   if (verb === "verify") {
     const result = r.data as { verified: boolean; error: string | null; domain: unknown };
     return {

@@ -15,6 +15,7 @@ const KNOWN: Record<string, MessageKey> = {
   "no current academic session is set": "fd.err.noSession",
   "the session is longer than 24 months; correct its dates": "fd.err.sessionLong",
   "a fee head with this name already exists": "fd.err.headExists",
+  "a fee head appears twice": "fd.err.headTwice",
   "another discount of this fee head already covers these months": "fd.err.discountOverlap",
   "you cannot decide your own request": "fd.err.ownRequest",
   "this discount is already approved": "fd.err.discountChanged",

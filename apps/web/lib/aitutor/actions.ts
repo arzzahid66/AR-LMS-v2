@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import { tutorErrorKey } from "@/lib/aitutor/rules";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { errorDetail, scall, UUID_RE } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // AI tutor writes (API mode). The API checks the module, the flag, the
 // guardian link / permission, the school switch and the daily limits;
@@ -23,8 +23,8 @@ async function guard(): Promise<void> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-function finish(kind: string, status: number, detail: string, values?: Record<string, string>): AuthFormState {
-  const t = getT();
+async function finish(kind: string, status: number, detail: string, values?: Record<string, string>): Promise<AuthFormState> {
+  const t = await getServerT();
   if (kind === "ok") return { done: true, values };
   if (status === 0 || status >= 500) return { error: t("tutor.err.lost"), values };
   return { error: t(tutorErrorKey(status, detail)), values };
@@ -41,10 +41,10 @@ export async function askTutor(_prev: AuthFormState, form: FormData): Promise<Au
     lang: field(form, "lang"),
   };
   if (!UUID_RE.test(studentId) || (values.subject_id && !UUID_RE.test(values.subject_id))) {
-    return { error: getT()("tutor.err.generic"), values };
+    return { error: (await getServerT())("tutor.err.generic"), values };
   }
   if (values.question.length < 3 || values.question.length > 500) {
-    return { fields: { question: getT()("tutor.err.question") }, values };
+    return { fields: { question: (await getServerT())("tutor.err.question") }, values };
   }
   let status = 0;
   let detail = "";
@@ -74,7 +74,7 @@ export async function askTutor(_prev: AuthFormState, form: FormData): Promise<Au
   });
   revalidatePath("/parent/tutor");
   if (result.kind === "ok" && data) return { done: true, data, values: { ...values, question: "" } };
-  return finish(result.kind, status, detail, values);
+  return await finish(result.kind, status, detail, values);
 }
 
 /** Teacher/office switch: turn the tutor off (or back on) for the school. */
@@ -95,5 +95,5 @@ export async function saveTutorSettings(_prev: AuthFormState, form: FormData): P
   revalidatePath("/admin/tutor");
   revalidatePath("/teacher/tutor");
   revalidatePath("/parent/tutor");
-  return finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail);
 }

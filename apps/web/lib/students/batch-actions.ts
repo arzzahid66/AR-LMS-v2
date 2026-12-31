@@ -2,12 +2,12 @@
 
 import { redirect } from "next/navigation";
 import type { components } from "@fss/api-client";
-import { getT } from "@/lib/i18n";
 import { BATCH_SIZE, type BatchAnswer, type BatchGuardian } from "@/lib/parent/batch";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
 import { isApiMode } from "@/lib/tenant";
+import { getServerT } from "@/lib/i18n-server";
 
 // Parent logins for a whole section (API mode only). The temporary passwords are only ever part of the
 // answer: never logged, stored or revalidated. A lost session is reported, not redirected, so the slips
@@ -21,7 +21,7 @@ async function requireApiMode() {
 
 export async function loadParentLogins(sectionId: string): Promise<{ kind: "ok"; list: ParentLoginList } | { kind: "error"; error: string }> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   if (!UUID_RE.test(sectionId)) return { kind: "error", error: t("sch.err.generic") };
   try {
     const r = await scall((c) => c.GET("/api/v1/students/parent-logins", { params: { query: { section_id: sectionId } }, cache: "no-store", signal: signal() }));
@@ -33,7 +33,7 @@ export async function loadParentLogins(sectionId: string): Promise<{ kind: "ok";
 
 export async function makeParentLogins(sectionId: string, guardians: BatchGuardian[]): Promise<BatchAnswer> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   if (!UUID_RE.test(sectionId) || guardians.length < 1 || guardians.length > BATCH_SIZE || !guardians.every((g) => UUID_RE.test(g.guardian_id))) {
     return { kind: "stop", error: t("sch.err.generic") };
   }

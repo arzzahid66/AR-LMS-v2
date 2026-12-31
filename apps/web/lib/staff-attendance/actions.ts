@@ -2,19 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getT } from "@/lib/i18n";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { scall } from "@/lib/school/api";
 import { saveSchema, staffErrorKey } from "@/lib/staff-attendance/sheet";
 import { isApiMode } from "@/lib/tenant";
 import { writeProblemKey, writeSignal } from "@/lib/school/write";
+import { getServerT } from "@/lib/i18n-server";
 
 export type StaffSaveResult = { ok: true } | { ok: false; error: string; needsReason?: boolean };
 
 /** Save the changed rows of a branch's staff sheet. The API checks who may mark which branch and day. */
 export async function saveStaffSheet(input: unknown): Promise<StaffSaveResult> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
-  const t = getT();
+  const t = await getServerT();
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: t("sch.err.generic") };
   const r = await scall((c) => c.PUT("/api/v1/attendance/staff/sheet", { body: parsed.data, signal: writeSignal() }));
@@ -40,7 +40,7 @@ export async function saveLateSettings(input: {
   lates_per_deduction_day: number;
 }): Promise<StaffSaveResult> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
-  const t = getT();
+  const t = await getServerT();
   const valid =
     /^\d{2}:\d{2}$/.test(input.school_start_time) &&
     Number.isInteger(input.grace_minutes) &&

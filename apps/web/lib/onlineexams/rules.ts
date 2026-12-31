@@ -221,6 +221,8 @@ export function quizErrorKey(status: number, detail: string): MessageKey {
   if (status === 409 && detail.includes("not open")) return "oe.err.notOpen";
   if (status === 409 && detail.includes("already finished")) return "oe.err.finished";
   if (status === 409 && detail.includes("already has attempts")) return "oe.err.hasAttempts";
+  if (detail.includes("only a draft quiz")) return "oe.err.draftOnly";
+  if (detail.includes("quiz has no questions")) return "oe.err.noQuestions";
   if (status === 409) return "oe.err.state";
   if (status === 429) return "oe.err.tooMany";
   if (status === 422 && detail.includes("approved")) return "oe.err.unapproved";

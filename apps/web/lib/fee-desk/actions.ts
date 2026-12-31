@@ -9,7 +9,6 @@ import { sessionOwner } from "@/lib/auth/api";
 import { readAmount } from "@/lib/fee-desk/amount";
 import { feeErrorKey } from "@/lib/fee-desk/errors";
 import { feeMessage, writeMessage } from "@/lib/fee-desk/message";
-import { getT } from "@/lib/i18n";
 import { getServerT } from "@/lib/i18n-server";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -32,7 +31,7 @@ async function requireApiMode() {
 }
 
 const refresh = () => revalidatePath("/admin/fees", "layout");
-const generic = () => getT()("sch.err.generic");
+const generic = async () => (await getServerT())("sch.err.generic");
 
 // ---- fee heads and class fees -----------------------------------------------------------------
 
@@ -47,15 +46,15 @@ export async function saveHead(_prev: AuthFormState, fd: FormData): Promise<Auth
   await requireApiMode();
   const raw = { name: field(fd, "name"), kind: field(fd, "kind"), frequency: field(fd, "frequency") };
   const parsed = headSchema.safeParse(raw);
-  if (!parsed.success) return { fields: { name: getT()("fd.err.headName") }, values: raw };
+  if (!parsed.success) return { fields: { name: (await getServerT())("fd.err.headName") }, values: raw };
   const id = field(fd, "head_id");
-  if (id && !UUID_RE.test(id)) return { error: generic() };
+  if (id && !UUID_RE.test(id)) return { error: await generic() };
   const r = await scall((c) =>
     id
       ? c.PATCH("/api/v1/fees/heads/{head_id}", { params: { path: { head_id: id } }, body: parsed.data, signal: signal() })
       : c.POST("/api/v1/fees/heads", { body: parsed.data, signal: signal() }),
   );
-  if (r.kind !== "ok") return { error: writeMessage(r), values: raw };
+  if (r.kind !== "ok") return { error: await writeMessage(r), values: raw };
   refresh();
   return { done: true };
 }
@@ -63,10 +62,10 @@ export async function saveHead(_prev: AuthFormState, fd: FormData): Promise<Auth
 export async function setHeadActive(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
   const id = field(fd, "head_id");
-  if (!UUID_RE.test(id)) return { error: generic() };
+  if (!UUID_RE.test(id)) return { error: await generic() };
   const is_active = field(fd, "active") === "1";
   const r = await scall((c) => c.PATCH("/api/v1/fees/heads/{head_id}", { params: { path: { head_id: id } }, body: { is_active }, signal: signal() }));
-  if (r.kind !== "ok") return { error: writeMessage(r) };
+  if (r.kind !== "ok") return { error: await writeMessage(r) };
   refresh();
   return { done: true };
 }
@@ -74,16 +73,16 @@ export async function setHeadActive(_prev: AuthFormState, fd: FormData): Promise
 /** The form has one `amount:<head id>` box per head; empty or 0 = not charged. */
 export async function saveClassFees(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const classId = field(fd, "class_id");
-  if (!UUID_RE.test(classId)) return { error: generic() };
+  if (!UUID_RE.test(classId)) return { error: await generic() };
   const values: Record<string, string> = {};
   const fields: Record<string, string> = {};
   const items: S["ClassFeeItem"][] = [];
   for (const [name, value] of fd.entries()) {
     if (!name.startsWith("amount:") || typeof value !== "string") continue;
     const head = name.slice("amount:".length);
-    if (!UUID_RE.test(head)) return { error: generic() };
+    if (!UUID_RE.test(head)) return { error: await generic() };
     values[name] = value;
     if (value.trim() === "") continue;
     const amount = readAmount(value, { allowZero: true });
@@ -94,7 +93,7 @@ export async function saveClassFees(_prev: AuthFormState, fd: FormData): Promise
   // The charged list the page loaded ("headId:amountMinor" pairs). Missing or unreadable
   // means a page cached from before this guard existed: refuse with the reload message
   // instead of saving blind over a newer edit. getServerT, not getT: a server action
-  // has no document cookie, so bare getT() is always English.
+  // has no document cookie, so a bare client translator is always English.
   const loaded = fd.get("expected_items");
   const expected_items: S["ClassFeeItem"][] = [];
   let readable = typeof loaded === "string";
@@ -120,7 +119,7 @@ export async function saveClassFees(_prev: AuthFormState, fd: FormData): Promise
     if (r.kind === "invalid" && feeErrorKey(r.detail) === "fd.err.classFeesChanged") {
       return { error: (await getServerT())("fd.err.classFeesChanged"), values };
     }
-    return { error: writeMessage(r), values };
+    return { error: await writeMessage(r), values };
   }
   refresh();
   return { done: true, values };
@@ -141,18 +140,18 @@ export type PreviewResult = { ok: true; preview: S["Preview"] } | { ok: false; e
 export async function previewChallans(input: GenerateInput): Promise<PreviewResult> {
   await requireApiMode();
   const parsed = generateSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: getT()("fd.gen.fill") };
+  if (!parsed.success) return { ok: false, error: (await getServerT())("fd.gen.fill") };
   const r = await scall((c) => c.POST("/api/v1/fees/challans/preview", { body: parsed.data, signal: writeSignal() }));
-  return r.kind === "ok" ? { ok: true, preview: r.data } : { ok: false, error: feeMessage(r) };
+  return r.kind === "ok" ? { ok: true, preview: r.data } : { ok: false, error: await feeMessage(r) };
 }
 
 export type GenerateResult = { ok: true; created: number; skipped: number; held: number; total_minor: number } | { ok: false; error: string };
 export async function generateChallans(input: GenerateInput): Promise<GenerateResult> {
   await requireApiMode();
   const parsed = generateSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: getT()("fd.gen.fill") };
+  if (!parsed.success) return { ok: false, error: (await getServerT())("fd.gen.fill") };
   const r = await scall((c) => c.POST("/api/v1/fees/challans/generate", { body: parsed.data, signal: writeSignal() }));
-  if (r.kind !== "ok") return { ok: false, error: writeMessage(r) };
+  if (r.kind !== "ok") return { ok: false, error: await writeMessage(r) };
   refresh();
   return { ok: true, created: r.data.created, skipped: r.data.skipped_existing, held: r.data.held_count, total_minor: r.data.total_minor };
 }
@@ -163,10 +162,10 @@ export async function voidChallan(_prev: AuthFormState, fd: FormData): Promise<A
   await requireApiMode();
   const id = field(fd, "id");
   const reason = reasonSchema.safeParse(field(fd, "reason"));
-  if (!UUID_RE.test(id)) return { error: generic() };
-  if (!reason.success) return { error: getT()("fd.err.reason") };
+  if (!UUID_RE.test(id)) return { error: await generic() };
+  if (!reason.success) return { error: (await getServerT())("fd.err.reason") };
   const r = await scall((c) => c.POST("/api/v1/fees/challans/{challan_id}/void", { params: { path: { challan_id: id } }, body: { reason: reason.data }, signal: signal() }));
-  if (r.kind !== "ok") return { error: writeMessage(r), values: { reason: reason.data } };
+  if (r.kind !== "ok") return { error: await writeMessage(r), values: { reason: reason.data } };
   refresh();
   return { done: true };
 }
@@ -192,9 +191,9 @@ export type CollectResult =
   | { ok: false; settled: boolean; overBalance?: boolean; error: string };
 export async function collectPayment({ owner, resend, ...input }: PaymentInput): Promise<CollectResult> {
   await requireApiMode();
-  const t = getT();
+  const t = await getServerT();
   const parsed = paymentSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, settled: !resend, error: generic() };
+  if (!parsed.success) return { ok: false, settled: !resend, error: await generic() };
   // The session may have changed since the page was drawn: never send one person's payment as another.
   const me = await scall((c) => c.GET("/api/v1/auth/me", { cache: "no-store", signal: signal() }));
   if (me.kind !== "ok") return { ok: false, settled: false, error: t("fd.err.unknownOutcome") };
@@ -214,7 +213,7 @@ export async function collectPayment({ owner, resend, ...input }: PaymentInput):
   // 403 / 404 come before the API looks up the key: on a resend they say nothing about the earlier send.
   const settled = r.kind === "invalid" || !resend;
   const overBalance = r.kind === "invalid" && feeErrorKey(r.detail) === "fd.err.overBalance";
-  return { ok: false, settled, overBalance, error: feeMessage(r) };
+  return { ok: false, settled, overBalance, error: await feeMessage(r) };
 }
 
 /** Draws the page again, so "Paid today" is current before an unanswered payment is decided on. */
@@ -232,12 +231,12 @@ export async function reversePayment(_prev: AuthFormState, fd: FormData): Promis
   await requireApiMode();
   const id = field(fd, "id");
   const reason = reasonSchema.safeParse(field(fd, "reason"));
-  if (!UUID_RE.test(id)) return { error: generic() };
-  if (!reason.success) return { error: getT()("fd.err.reason") };
+  if (!UUID_RE.test(id)) return { error: await generic() };
+  if (!reason.success) return { error: (await getServerT())("fd.err.reason") };
   const r = await scall((c) => c.POST("/api/v1/fees/payments/{payment_id}/reverse", { params: { path: { payment_id: id } }, body: { reason: reason.data }, signal: signal() }));
   if (r.kind !== "ok") {
     refresh();
-    return { error: writeMessage(r), values: { reason: reason.data } };
+    return { error: await writeMessage(r), values: { reason: reason.data } };
   }
   refresh();
   redirect(`/admin/fees/receipts/${r.data.id}`);
