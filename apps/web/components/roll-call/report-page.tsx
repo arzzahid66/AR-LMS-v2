@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
-import { AttendanceProblem, STATUS_TONE, StatusChips } from "@/components/roll-call/bits";
+import { STATUS_TONE, StatusChips } from "@/components/roll-call/bits";
+import { AttendanceProblem } from "@/components/roll-call/server-bits";
 import { sectionName } from "@/components/roll-call/section-card";
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { isoMonth } from "@/lib/roll-call/sheet";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -15,7 +17,8 @@ import { cn } from "@/lib/utils";
 
 /** API mode: one section's month. Per student: totals, and a day-by-day grid that fits a phone. */
 export async function ApiReportPage({ sectionId, month }: { sectionId: string; month?: string }) {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/attendance");
   if (!can(me.permissions, "attendance.view")) return <NoAccess />;
   if (!UUID_RE.test(sectionId)) notFound();
@@ -57,7 +60,7 @@ export async function ApiReportPage({ sectionId, month }: { sectionId: string; m
                 {s.roll_no !== null ? <span className="me-2 text-sm font-normal tabular-nums text-muted-foreground">{s.roll_no}</span> : null}
                 {s.name}
               </p>
-              <StatusChips counts={s.totals} />
+              <StatusChips counts={s.totals} locale={locale} />
               {marked_dates.length > 0 ? (
                 <details>
                   <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium underline">{t("rc.report.byDay")}</summary>

@@ -2,13 +2,14 @@ import Link from "next/link";
 import { AiQuizView } from "@/components/questionbank/ai";
 import { PStatusPill, QStatusPill, QuestionBody, QuestionMeta } from "@/components/questionbank/bits";
 import { PaperForm, QuestionForm, ReviewForm, TransitionForm } from "@/components/questionbank/forms";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { teacherSlots } from "@/lib/diary/rules";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import {
   QDIFFICULTIES,
   QSTATUSES,
@@ -50,7 +51,7 @@ export async function QuestionBankPage({
   /** Module + both flags on (page checks); the tab also needs the pen. */
   aiEnabled?: boolean;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!canOpenQb(me.permissions)) return <NoAccess />;
   const manage = canManageQb(me.permissions);
@@ -182,7 +183,7 @@ function FilterSelect({
   );
 }
 
-function ClassSubjectFilters({
+async function ClassSubjectFilters({
   pickers,
   filters,
   prefix,
@@ -191,7 +192,7 @@ function ClassSubjectFilters({
   filters: QbFilters;
   prefix: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const cls = pickers.classes.find((c) => c.id === filters.classId);
   const subjects = cls ? pickers.subjects.filter((s) => cls.subjectIds.includes(s.id)) : pickers.subjects;
   return (
@@ -235,7 +236,7 @@ async function QuestionsView({
   permissions: readonly string[];
   filters: QbFilters;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const review = view === "review";
   const result = await scall((c) =>
     c.GET("/api/v1/questionbank/questions", {
@@ -364,7 +365,7 @@ async function QuestionsView({
   );
 }
 
-function QuestionRow({
+async function QuestionRow({
   question,
   writePickers,
   meId,
@@ -375,15 +376,16 @@ function QuestionRow({
   meId: string;
   permissions: readonly string[];
 }) {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const actions = questionActions(question, meId, permissions);
   return (
     <article data-testid="qb-question" className="flex flex-col gap-3 rounded-xl border bg-background p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <QStatusPill status={question.status} />
-        <QuestionMeta question={question} />
+        <QStatusPill status={question.status} locale={locale} />
+        <QuestionMeta question={question} locale={locale} />
       </div>
-      <QuestionBody question={question} />
+      <QuestionBody question={question} locale={locale} />
       {question.status === "rejected" && question.review_note ? (
         <p role="status" className="rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
           {t("qb.reviewNote", { note: question.review_note })}
@@ -439,7 +441,7 @@ async function PapersView({
   query: Record<string, string | undefined>;
   filters: QbFilters;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const status = query.pstatus === "draft" || query.pstatus === "final" ? query.pstatus : undefined;
   const result = await scall((c) =>
     c.GET("/api/v1/questionbank/papers", {
@@ -517,8 +519,9 @@ async function PapersView({
   );
 }
 
-function PaperRow({ base, paper }: { base: QbBase; paper: QbPaper }) {
-  const t = getT();
+async function PaperRow({ base, paper }: { base: QbBase; paper: QbPaper }) {
+  const t = await getServerT();
+  const locale = await getServerLocale();
   return (
     <Link prefetch={false}
       href={`${base}/papers/${paper.id}`}
@@ -527,7 +530,7 @@ function PaperRow({ base, paper }: { base: QbBase; paper: QbPaper }) {
     >
       <span className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 break-words text-base font-semibold">{paper.title}</span>
-        <PStatusPill status={paper.status} />
+        <PStatusPill status={paper.status} locale={locale} />
       </span>
       <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
         <span>

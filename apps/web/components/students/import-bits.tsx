@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatCount } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getT, type Locale } from "@/lib/i18n";
 import type { Report } from "@/lib/students/import";
 
 export function Figure({ label, value }: { label: string; value: number }) {
@@ -15,8 +15,8 @@ export function Figure({ label, value }: { label: string; value: number }) {
 }
 
 /** After the import: counts only (the uploaded rows are cleared). */
-export function ImportSummary({ summary }: { summary: NonNullable<Report["summary"]> }) {
-  const t = getT();
+export function ImportSummary({ summary, locale }: { summary: NonNullable<Report["summary"]>; locale?: Locale }) {
+  const t = getT(locale);
   return (
     <Card role="status" className="flex flex-col gap-3">
       <CardTitle>{t("imp.done.title", { count: formatCount(summary.imported) })}</CardTitle>

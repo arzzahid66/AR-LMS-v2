@@ -2,13 +2,13 @@ import { AttendanceTabs } from "@/components/staff-attendance/tabs";
 import { PageHeader } from "@/components/school/bits";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { can } from "@/lib/school/permissions";
 import type { BranchChoice } from "@/lib/staff-attendance/access";
 
 /** Title, and the Students | Staff tabs when the user may open the student day view too. */
-export function StaffHeader({ permissions, title }: { permissions: string[]; title?: string }) {
-  const t = getT();
+export async function StaffHeader({ permissions, title }: { permissions: string[]; title?: string }) {
+  const t = await getServerT();
   return (
     <>
       <PageHeader title={title ?? t("sta.title")} description={t("sta.desc")} />
@@ -18,8 +18,8 @@ export function StaffHeader({ permissions, title }: { permissions: string[]; tit
 }
 
 /** The branch box of the filter forms; a hidden value when there is only one. */
-export function BranchField({ branches, value }: { branches: BranchChoice[]; value: string }) {
-  const t = getT();
+export async function BranchField({ branches, value }: { branches: BranchChoice[]; value: string }) {
+  const t = await getServerT();
   if (branches.length < 2) return <input type="hidden" name="branch_id" value={value} />;
   return (
     <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
@@ -35,10 +35,10 @@ export function BranchField({ branches, value }: { branches: BranchChoice[]; val
   );
 }
 
-export function NoBranch() {
+export async function NoBranch() {
   return (
     <Card role="alert">
-      <CardDescription>{getT()("sta.noBranch")}</CardDescription>
+      <CardDescription>{(await getServerT())("sta.noBranch")}</CardDescription>
     </Card>
   );
 }

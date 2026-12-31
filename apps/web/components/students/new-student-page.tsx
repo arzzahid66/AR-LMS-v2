@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { NewStudentForm } from "@/components/students/forms";
 import { RegistrationWizard } from "@/components/students/registration-wizard";
 import { PlanNotice } from "@/components/students/plan-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -15,7 +16,8 @@ import { loadPlanUsage } from "@/lib/students/plan-usage";
 import { getCurrentTenant } from "@/lib/tenant";
 
 export async function ApiNewStudentPage({ params }: { params: { family?: string; fno?: string; fq?: string } }) {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/students/new");
   if (!can(me.permissions, "students.manage")) return <NoAccess />;
   const familyId = params.family && UUID_RE.test(params.family) ? params.family : null;
@@ -83,7 +85,7 @@ export async function ApiNewStudentPage({ params }: { params: { family?: string;
       <PageHeader title={t("acd.new.title")} description={wizard ? t("acd.new.wizardDesc") : t("acd.new.desc")} back={{ href: "/admin/students", label: t("acd.students.back") }} />
       {usage?.reached ? (
         <div className="mb-4 max-w-2xl">
-          <PlanNotice usage={usage} />
+          <PlanNotice usage={usage} locale={locale} />
         </div>
       ) : null}
       {wizard ? (

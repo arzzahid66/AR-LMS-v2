@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { SETTINGS_HELP, type SettingsSection } from "@/lib/school/settings-help";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
  * no wide empty column is left unmanaged. Logical properties only, so the
  * rail mirrors to the left in Urdu RTL.
  */
-export function SettingsLayout({
+export async function SettingsLayout({
   section,
   children,
   className,
@@ -20,7 +20,7 @@ export function SettingsLayout({
   children: ReactNode;
   className?: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   return (
     <div
       data-testid="settings-layout"

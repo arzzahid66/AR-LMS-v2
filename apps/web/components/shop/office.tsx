@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ShopProductActiveForm, ShopProductForm, ShopReverseForm, ShopStockForm } from "@/components/shop/forms";
 import { ShopPos } from "@/components/shop/pos";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { shopBranches, shopProducts, shopSales, shopSummary } from "@/lib/shop/data";
 import {
@@ -38,7 +39,7 @@ export async function ShopOfficePage({
   editProductId: string | null;
   stockProductId: string | null;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/shop");
   const header = <PageHeader title={t("shop.title")} description={t("shop.desc")} />;
   if (!canViewShop(me.permissions) && !canManageShop(me.permissions))

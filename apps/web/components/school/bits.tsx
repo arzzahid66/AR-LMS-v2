@@ -1,9 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
-import type { SResult } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, description, back }: { title: string; description?: string; back?: { href: string; label: string; prefetch?: boolean } }) {
@@ -17,29 +13,6 @@ export function PageHeader({ title, description, back }: { title: string; descri
       <h1 className="break-words text-[22px] font-bold leading-tight tracking-tight">{title}</h1>
       {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
     </div>
-  );
-}
-
-export function NoAccess() {
-  const t = getT();
-  return (
-    <Card role="alert">
-      <CardTitle>{t("sch.noAccess.title")}</CardTitle>
-      <CardDescription>{t("sch.noAccess.body")}</CardDescription>
-    </Card>
-  );
-}
-
-/** Shown instead of a page whose data call did not return 200: no access, gone (404) or server down. */
-export function LoadProblem({ result }: { result: Exclude<SResult<unknown>, { kind: "ok" }> }) {
-  const t = getT();
-  if (result.kind === "not_found") notFound();
-  if (result.kind === "forbidden") return <NoAccess />;
-  return (
-    <Card role="alert">
-      <CardTitle>{t("sch.loadFailed.title")}</CardTitle>
-      <CardDescription>{t("sch.loadFailed.body")}</CardDescription>
-    </Card>
   );
 }
 

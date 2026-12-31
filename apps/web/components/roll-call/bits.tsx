@@ -1,11 +1,5 @@
-import Link from "next/link";
-import { LoadProblem } from "@/components/school/bits";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardDescription } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
-import { attendanceErrorKey } from "@/lib/roll-call/errors";
+import { getT, type Locale } from "@/lib/i18n";
 import { STATUSES, type Status } from "@/lib/roll-call/sheet";
-import type { SResult } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
 
 export const STATUS_TONE: Record<Status, string> = {
@@ -16,8 +10,8 @@ export const STATUS_TONE: Record<Status, string> = {
   HD: "bg-primary/10 text-foreground",
 };
 
-export function StatusChips({ counts, hideZero }: { counts: Record<Status, number>; hideZero?: boolean }) {
-  const t = getT();
+export function StatusChips({ counts, hideZero, locale }: { counts: Record<Status, number>; hideZero?: boolean; locale?: Locale }) {
+  const t = getT(locale);
   return (
     <span className="flex flex-wrap gap-1.5 text-xs font-medium">
       {STATUSES.filter((s) => !hideZero || counts[s] > 0).map((s) => (
@@ -26,22 +20,5 @@ export function StatusChips({ counts, hideZero }: { counts: Record<Status, numbe
         </span>
       ))}
     </span>
-  );
-}
-
-/** A page whose data call was refused: the attendance reason in plain words, else the shared load states. */
-export function AttendanceProblem({ result, back }: { result: Exclude<SResult<unknown>, { kind: "ok" }>; back?: { href: string; label: string } }) {
-  const t = getT();
-  const key = result.kind === "invalid" ? attendanceErrorKey(result.detail) : null;
-  if (!key) return <LoadProblem result={result} />;
-  return (
-    <Card role="alert" className="flex flex-col items-start gap-3">
-      <CardDescription>{t(key)}</CardDescription>
-      {back ? (
-        <Link href={back.href} className={buttonVariants({ variant: "outline" })}>
-          {back.label}
-        </Link>
-      ) : null}
-    </Card>
   );
 }

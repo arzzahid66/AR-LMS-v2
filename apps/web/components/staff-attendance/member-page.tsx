@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
-import { AttendanceProblem, STATUS_TONE, StatusChips } from "@/components/roll-call/bits";
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { STATUS_TONE, StatusChips } from "@/components/roll-call/bits";
+import { AttendanceProblem } from "@/components/roll-call/server-bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatDate, formatDateTime, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { isoMonth } from "@/lib/roll-call/sheet";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { staffAccess } from "@/lib/staff-attendance/access";
@@ -15,7 +17,8 @@ import { cn } from "@/lib/utils";
 
 /** API mode: one person's month, day by day. */
 export async function StaffMemberPage({ staffId, month, branchId, only }: { staffId: string; month?: string; branchId?: string; only?: boolean }) {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const { allowed } = await staffAccess("/admin/attendance/staff");
   if (!allowed) return <NoAccess />;
   if (!UUID_RE.test(staffId)) notFound();
@@ -56,7 +59,7 @@ export async function StaffMemberPage({ staffId, month, branchId, only }: { staf
         </button>
       </form>
       <h2 className="font-semibold">{t("rc.report.title", { month: formatMonth(m.month) })}</h2>
-      <StatusChips counts={m.totals} />
+      <StatusChips counts={m.totals} locale={locale} />
       <p className="text-sm">{t("sta.totals", { unmarked: String(m.totals.unmarked), late: duration(t, m.totals.late_minutes) })}</p>
       {days.length === 0 ? (
         <Card>

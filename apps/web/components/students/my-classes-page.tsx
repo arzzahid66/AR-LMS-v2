@@ -1,15 +1,16 @@
 import Link from "next/link";
-import { LoadProblem, RowLink } from "@/components/school/bits";
+import { RowLink } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { MyClassesView } from "@/components/students/my-classes-view";
 import { Card, CardDescription } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { groupMyClasses } from "@/lib/students/teaching";
 
 /** One's own classes (`base` = the area this login came from), read-only.
  *  The API needs a linked staff record and only ever answers with one's own rows. */
 export async function MyClassesPage({ base }: { base: "/teacher/my-classes" | "/admin/my-classes" }) {
-  const t = getT();
+  const t = await getServerT();
   const r = await scall((c) => c.GET("/api/v1/students/teaching-assignments/me", { cache: "no-store", signal: signal() }));
   const back =
     base === "/teacher/my-classes" ? { href: "/teacher", label: t("slv.backTeacher") } : { href: "/home", label: t("slv.backHome") };
@@ -34,7 +35,7 @@ export async function MyClassesPage({ base }: { base: "/teacher/my-classes" | "/
 /** The way to one's own classes, beside the my-leave/my-profile links. Hidden when this
  *  login has no linked staff record (the API says so), so nobody is led to a dead end. */
 export async function MyClassesLink({ href, className }: { href: string; className?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const r = await scall((c) => c.GET("/api/v1/students/teaching-assignments/me", { cache: "no-store", signal: signal() }));
   if (r.kind === "forbidden") return null;
   if (className) {

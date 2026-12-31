@@ -1,20 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AttendanceProblem } from "@/components/roll-call/bits";
+import { AttendanceProblem } from "@/components/roll-call/server-bits";
 import { MarkingSheet } from "@/components/roll-call/marking-sheet";
 import { sectionName } from "@/components/roll-call/section-card";
 import { PageHeader } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { offlineEnabled } from "@/lib/roll-call/flags";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { getCurrentTenant } from "@/lib/tenant";
 
 /** One section's sheet for a day (`date` undefined = the school's today). `office` adds the report link. */
 export async function ApiSheetPage({ sectionId, date, office }: { sectionId: string; date?: string; office?: boolean }) {
-  const t = getT();
+  const t = await getServerT();
   if (!UUID_RE.test(sectionId)) notFound();
   const sheet = await scall((c) =>
     c.GET("/api/v1/attendance/sections/{section_id}", {

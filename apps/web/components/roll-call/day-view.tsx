@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AlertsPanel } from "@/components/roll-call/alerts-panel";
-import { AttendanceProblem } from "@/components/roll-call/bits";
+import { AttendanceProblem } from "@/components/roll-call/server-bits";
 import { LeaveCount } from "@/components/roll-call/leave-count";
 import { SectionCard, sectionName } from "@/components/roll-call/section-card";
 import { AttendanceTabs } from "@/components/staff-attendance/tabs";
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { leaveEnabled } from "@/lib/leave/flags";
 import { attendanceAlertsEnabled } from "@/lib/parent/alerts";
 import { pageParam } from "@/lib/parent/views";
@@ -22,7 +23,7 @@ import { enabledModules, getCurrentTenant } from "@/lib/tenant";
 
 /** API mode: the office day view. Every section the caller may see, for one date. */
 export async function ApiDayView({ date, alertsPage }: { date?: string; alertsPage?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/attendance");
   if (!can(me.permissions, "attendance.view")) return <NoAccess />;
   const [day, branches] = await Promise.all([

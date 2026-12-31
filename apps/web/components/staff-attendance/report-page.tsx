@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { AttendanceProblem, STATUS_TONE, StatusChips } from "@/components/roll-call/bits";
-import { NoAccess } from "@/components/school/bits";
+import { STATUS_TONE, StatusChips } from "@/components/roll-call/bits";
+import { AttendanceProblem } from "@/components/roll-call/server-bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { BranchField, NoBranch, StaffHeader } from "@/components/staff-attendance/header";
 import { LateSettingsForm } from "@/components/staff-attendance/late-settings-form";
 import { StaffViewTabs } from "@/components/staff-attendance/tabs";
@@ -8,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { STATUSES, isoMonth } from "@/lib/roll-call/sheet";
 import { scall } from "@/lib/school/api";
 import { pickBranch, staffAccess, staffBranches } from "@/lib/staff-attendance/access";
@@ -19,7 +20,8 @@ export type ReportParams = { branch_id?: string; month?: string; only_absent_lat
 
 /** API mode: a branch's staff month. Per person: totals, a day grid that fits a phone, and a link to the detail. */
 export async function StaffReportPage({ params }: { params: ReportParams }) {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const { me, allowed } = await staffAccess("/admin/attendance/staff/report");
   if (!allowed) return <NoAccess />;
   const branches = await staffBranches(me);
@@ -122,7 +124,7 @@ export async function StaffReportPage({ params }: { params: ReportParams }) {
                     {[s.employee_no, s.designation, s.active ? null : t("acd.status.inactive")].filter(Boolean).join(" · ")}
                   </p>
                 </div>
-                <StatusChips counts={s.totals} />
+                <StatusChips counts={s.totals} locale={locale} />
                 <p className="text-sm">
                   {t("sta.totals", { unmarked: String(s.totals.unmarked), late: duration(t, s.totals.late_minutes) })}
                 </p>

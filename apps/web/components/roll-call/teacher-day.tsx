@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import { AttendanceProblem } from "@/components/roll-call/bits";
+import { AttendanceProblem } from "@/components/roll-call/server-bits";
 import { LeaveCount } from "@/components/roll-call/leave-count";
 import { MyLeaveLink } from "@/components/staff-leave/links";
 import { SectionCard } from "@/components/roll-call/section-card";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { leaveEnabled } from "@/lib/leave/flags";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
 import { MyProfileLink } from "@/components/students/staff-profile-page";
@@ -17,7 +17,7 @@ import { getCurrentTenant } from "@/lib/tenant";
 
 /** API mode: the signed-in teacher's sections today. The API decides which sections those are. */
 export async function ApiTeacherDay() {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/teacher");
   const day = await scall((c) => c.GET("/api/v1/attendance/sections", { cache: "no-store", signal: signal() }));
   if (day.kind !== "ok") return <AttendanceProblem result={day} />;

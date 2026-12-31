@@ -1,5 +1,5 @@
 import { Pill } from "@/components/school/bits";
-import { getT } from "@/lib/i18n";
+import { getT, type Locale } from "@/lib/i18n";
 import type { QbQuestion } from "@/lib/questionbank/rules";
 import { cn } from "@/lib/utils";
 
@@ -31,14 +31,14 @@ export function BilingualText({
   );
 }
 
-export function QStatusPill({ status }: { status: QbQuestion["status"] }) {
-  const t = getT();
+export function QStatusPill({ status, locale }: { status: QbQuestion["status"]; locale?: Locale }) {
+  const t = getT(locale);
   const tone = status === "approved" ? "good" : status === "pending" ? "warn" : "muted";
   return <Pill tone={tone}>{t(`qb.qstatus.${status}`)}</Pill>;
 }
 
-export function PStatusPill({ status }: { status: "draft" | "final" }) {
-  const t = getT();
+export function PStatusPill({ status, locale }: { status: "draft" | "final"; locale?: Locale }) {
+  const t = getT(locale);
   return <Pill tone={status === "final" ? "good" : "warn"}>{t(`qb.pstatus.${status}`)}</Pill>;
 }
 
@@ -47,8 +47,8 @@ export function PStatusPill({ status }: { status: "draft" | "final" }) {
  * correct one ticked, or the model answer. Staff screens only — the student
  * print view is built from the answer-free print endpoint instead.
  */
-export function QuestionBody({ question, showAnswer = true }: { question: QbQuestion; showAnswer?: boolean }) {
-  const t = getT();
+export function QuestionBody({ question, showAnswer = true, locale }: { question: QbQuestion; showAnswer?: boolean; locale?: Locale }) {
+  const t = getT(locale);
   return (
     <div className="flex flex-col gap-2">
       <BilingualText en={question.text_en} ur={question.text_ur} className="text-base font-medium" />
@@ -91,8 +91,8 @@ export function QuestionBody({ question, showAnswer = true }: { question: QbQues
 }
 
 /** Meta line: class · subject · topic · type · difficulty · marks · author. */
-export function QuestionMeta({ question }: { question: QbQuestion }) {
-  const t = getT();
+export function QuestionMeta({ question, locale }: { question: QbQuestion; locale?: Locale }) {
+  const t = getT(locale);
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
       <span>

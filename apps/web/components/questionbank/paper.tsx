@@ -4,11 +4,12 @@ import { ComposeEditor } from "@/components/questionbank/compose";
 import { FinalizeForm, PaperForm } from "@/components/questionbank/forms";
 import { SchoolLogo } from "@/components/branding/school-logo";
 import { PrintButton } from "@/components/fee-desk/print-button";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import {
   canApproveQb,
   canManageQb,
@@ -27,7 +28,8 @@ const get = () => ({ cache: "no-store" as const, signal: signal() });
 /** One paper: details, composer (author, while drafting), finalize, print
  *  and staff answer-key links. Final papers are locked and read-only. */
 export async function PaperPage({ base, paperId }: { base: QbBase; paperId: string }) {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await requireUser(base);
   if (!canOpenQb(me.permissions)) return <NoAccess />;
   const result = await scall((c) =>
@@ -61,7 +63,7 @@ export async function PaperPage({ base, paperId }: { base: QbBase; paperId: stri
         back={{ href: `${base}?view=papers`, label: t("qb.backToBank"), prefetch: false }}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <PStatusPill status={paper.status} />
+        <PStatusPill status={paper.status} locale={locale} />
         {/* While composing, the editor's live total is the one that counts. */}
         {!canCompose ? (
           <>
@@ -134,8 +136,8 @@ export async function PaperPage({ base, paperId }: { base: QbBase; paperId: stri
 }
 
 /** Sections and questions without answers (final paper, or another author's). */
-function ReadOnlyComposition({ paper }: { paper: QbPaperDetail }) {
-  const t = getT();
+async function ReadOnlyComposition({ paper }: { paper: QbPaperDetail }) {
+  const t = await getServerT();
   if (paper.sections.length === 0) {
     return (
       <p role="status" className="text-sm text-muted-foreground">
@@ -189,8 +191,8 @@ function ReadOnlyComposition({ paper }: { paper: QbPaperDetail }) {
   );
 }
 
-function SheetHeader({ school, paper }: { school: ShellTenant; paper: QbPaperDetail }) {
-  const t = getT();
+async function SheetHeader({ school, paper }: { school: ShellTenant; paper: QbPaperDetail }) {
+  const t = await getServerT();
   return (
     <header className="flex flex-col gap-2 border-b-2 border-primary pb-3">
       <div className="flex items-center gap-3">
@@ -219,7 +221,7 @@ function SheetHeader({ school, paper }: { school: ShellTenant; paper: QbPaperDet
  * model answers are never in this page's data.
  */
 export async function PaperPrintPage({ base, paperId }: { base: QbBase; paperId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!canOpenQb(me.permissions)) return <NoAccess />;
   const [result, school] = await Promise.all([
@@ -325,7 +327,7 @@ export async function PaperPrintPage({ base, paperId }: { base: QbBase; paperId:
  * endpoint, bannered staff-only. Never rendered with the student paper.
  */
 export async function AnswerKeyPage({ base, paperId }: { base: QbBase; paperId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!canOpenQb(me.permissions)) return <NoAccess />;
   const [result, school] = await Promise.all([

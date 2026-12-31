@@ -1,10 +1,10 @@
 import { Pill, RowLink } from "@/components/school/bits";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 
 /** The way to the leave requests from the attendance page, with how many are waiting. */
 export async function LeaveCount({ href }: { href: string }) {
-  const t = getT();
+  const t = await getServerT();
   const r = await scall((c) => c.GET("/api/v1/attendance/leave-requests", { params: { query: { page_size: 1 } }, cache: "no-store", signal: signal() }));
   if (r.kind === "forbidden") return null;
   const waiting = r.kind === "ok" ? r.data.waiting : null;

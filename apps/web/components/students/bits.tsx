@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { Pill } from "@/components/school/bits";
-import { getT } from "@/lib/i18n";
+import { getT, type Locale } from "@/lib/i18n";
 
 export const fullName = (p: { first_name: string; last_name?: string | null }) => [p.first_name, p.last_name].filter(Boolean).join(" ");
 
@@ -22,8 +22,8 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "md" | "lg"
   );
 }
 
-export function StatusPill({ status }: { status: "active" | "inactive" | "alumni" }) {
-  const t = getT();
+export function StatusPill({ status, locale }: { status: "active" | "inactive" | "alumni"; locale?: Locale }) {
+  const t = getT(locale);
   return <Pill tone={status === "active" ? "good" : status === "inactive" ? "warn" : "muted"}>{t(`acd.status.${status}`)}</Pill>;
 }
 

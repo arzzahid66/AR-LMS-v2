@@ -1,5 +1,5 @@
 import { formatDate } from "@/lib/format";
-import { getT, type Translate } from "@/lib/i18n";
+import { getT, type Locale, type Translate } from "@/lib/i18n";
 import type { LeaveStatus } from "@/lib/leave/rules";
 import type { Leave, Status } from "@/lib/roll-call/sheet";
 
@@ -17,8 +17,8 @@ export function leaveDays(t: Translate, r: { from_date: string; to_date: string;
 }
 
 /** Next to a person on a sheet: approved leave (preselected LV, or a differing saved mark) or a waiting ask. */
-export function LeaveHint({ leave, saved, current }: { leave: Leave; saved: Status | null; current: Status | null }) {
-  const t = getT();
+export function LeaveHint({ leave, saved, current, locale }: { leave: Leave; saved: Status | null; current: Status | null; locale?: Locale }) {
+  const t = getT(locale);
   if (leave === "pending") return <p className="text-xs font-medium text-muted-foreground">{t("lv.sheet.asked")}</p>;
   if (leave !== "approved") return null;
   if (saved && saved !== "LV" && current !== "LV") {

@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/school/action-button";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { ImportSummary } from "@/components/students/import-bits";
 import { ImportCheck } from "@/components/students/import-check";
 import { ImportUpload } from "@/components/students/import-upload";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatCount, formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { branchChoices, can } from "@/lib/school/permissions";
@@ -18,18 +19,18 @@ import { queued } from "@/lib/students/import-route";
 
 const get = () => ({ cache: "no-store" as const, signal: signal() });
 
-function DownloadFailed({ why }: { why?: string }) {
+async function DownloadFailed({ why }: { why?: string }) {
   if (!why) return null;
   return (
     <p role="alert" className="rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground">
-      {getT()(why === "busy" || why === "tooMany" ? `imp.busy.${why}` : "imp.downloadFailed")}
+      {(await getServerT())(why === "busy" || why === "tooMany" ? `imp.busy.${why}` : "imp.downloadFailed")}
     </p>
   );
 }
 
 /** Students -> Import: instructions, template, upload, and the uploads made before. */
 export async function ApiImportHomePage({ download }: { download?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/students/import");
   // /auth/me has no students.* permissions while the module is off.
   if (!can(me.permissions, "students.manage")) return <NoAccess />;
@@ -118,7 +119,8 @@ export async function ApiImportHomePage({ download }: { download?: string }) {
 
 /** One upload: its check (while open) or what it imported. */
 export async function ApiImportCheckPage({ id, download }: { id: string; download?: string }) {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/students/import");
   if (!can(me.permissions, "students.manage")) return <NoAccess />;
   if (!UUID_RE.test(id)) notFound();
@@ -146,7 +148,7 @@ export async function ApiImportCheckPage({ id, download }: { id: string; downloa
     <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("imp.title")} back={{ href: "/admin/students/import", label: t("imp.back") }} />
       <DownloadFailed why={download} />
-      {data.status === "imported" && data.summary ? <ImportSummary summary={data.summary} /> : <ImportCheck key={data.id} initial={data} />}
+      {data.status === "imported" && data.summary ? <ImportSummary summary={data.summary} locale={locale} /> : <ImportCheck key={data.id} initial={data} />}
     </div>
   );
 }

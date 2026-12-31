@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Pill, RowLink } from "@/components/school/bits";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 
 /** The way to one's own leave. Hidden when this login has no linked staff record (the API says so). */
 export async function MyLeaveLink({ href, className }: { href: string; className?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const r = await scall((c) =>
     c.GET("/api/v1/attendance/staff/my-leave-requests", { params: { query: { page_size: 1 } }, cache: "no-store", signal: signal() }),
   );
@@ -26,7 +26,7 @@ export async function MyLeaveLink({ href, className }: { href: string; className
 
 /** The way to staff leave requests from the staff sheet, with how many are waiting. */
 export async function StaffLeaveCount() {
-  const t = getT();
+  const t = await getServerT();
   const r = await scall((c) =>
     c.GET("/api/v1/attendance/staff/leave-requests", { params: { query: { page_size: 1 } }, cache: "no-store", signal: signal() }),
   );

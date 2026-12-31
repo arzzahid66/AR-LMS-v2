@@ -1,5 +1,5 @@
-import { AttendanceProblem } from "@/components/roll-call/bits";
-import { NoAccess } from "@/components/school/bits";
+import { AttendanceProblem } from "@/components/roll-call/server-bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { BranchField, NoBranch, StaffHeader } from "@/components/staff-attendance/header";
 import { StaffSheetForm } from "@/components/staff-attendance/sheet-form";
 import { StaffLeaveCount } from "@/components/staff-leave/links";
@@ -7,7 +7,7 @@ import { StaffViewTabs } from "@/components/staff-attendance/tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { isoDate } from "@/lib/roll-call/sheet";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -19,7 +19,7 @@ export type SheetParams = { branch_id?: string; date?: string };
 
 /** API mode: one branch's staff sheet for a day (no date = the school's today). */
 export async function StaffSheetPage({ params }: { params: SheetParams }) {
-  const t = getT();
+  const t = await getServerT();
   const { me, allowed } = await staffAccess("/admin/attendance/staff");
   if (!allowed) return <NoAccess />;
   const branches = await staffBranches(me);

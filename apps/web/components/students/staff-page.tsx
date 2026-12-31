@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { ActionButton } from "@/components/school/action-button";
 import { Avatar } from "@/components/students/bits";
 import { ShiftForm } from "@/components/students/forms";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -16,7 +17,7 @@ import { hhmm } from "@/lib/staff-attendance/sheet";
 import { enabledModules, getCurrentTenant } from "@/lib/tenant";
 
 export async function ApiStaffPage({ q: rawQ }: { q?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/staff");
   if (!can(me.permissions, "staff.view")) return <NoAccess />;
   const q = (rawQ ?? "").trim().slice(0, 100);

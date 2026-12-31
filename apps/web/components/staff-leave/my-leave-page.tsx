@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { LEAVE_TONE, leaveDays } from "@/components/roll-call/leave-bits";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { MyLeaveForm, MyWithdraw } from "@/components/staff-leave/my-leave-forms";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { pageCount } from "@/lib/parent/views";
 import { scall, signal } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,7 @@ const PAGE_SIZE = 20;
 
 /** One's own staff leave requests (`base` = the area this login came from). The API needs a linked staff record. */
 export async function MyLeavePage({ base, page }: { base: "/teacher/my-leave" | "/admin/my-leave"; page: number }) {
-  const t = getT();
+  const t = await getServerT();
   const result = await scall((c) =>
     c.GET("/api/v1/attendance/staff/my-leave-requests", {
       params: { query: { page, page_size: PAGE_SIZE } },

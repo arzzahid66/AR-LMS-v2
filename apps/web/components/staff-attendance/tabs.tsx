@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { cn } from "@/lib/utils";
 
 function Tabs({ label, items }: { label: string; items: { href: string; text: string; active: boolean }[] }) {
@@ -21,8 +21,8 @@ function Tabs({ label, items }: { label: string; items: { href: string; text: st
 }
 
 /** Students | Staff, for people who may open both. */
-export function AttendanceTabs({ active }: { active: "students" | "staff" }) {
-  const t = getT();
+export async function AttendanceTabs({ active }: { active: "students" | "staff" }) {
+  const t = await getServerT();
   return (
     <Tabs
       label={t("sta.tabs")}
@@ -34,8 +34,8 @@ export function AttendanceTabs({ active }: { active: "students" | "staff" }) {
   );
 }
 
-export function StaffViewTabs({ active, branchId, month }: { active: "sheet" | "report"; branchId: string; month?: string }) {
-  const t = getT();
+export async function StaffViewTabs({ active, branchId, month }: { active: "sheet" | "report"; branchId: string; month?: string }) {
+  const t = await getServerT();
   return (
     <Tabs
       label={t("sta.views")}

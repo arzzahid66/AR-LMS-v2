@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { AiDraftDecide, AiDraftEditForm, AiGenerateForm, type AiLessonChoice } from "@/components/questionbank/ai-forms";
 import { BilingualText } from "@/components/questionbank/bits";
-import { LoadProblem, Pill } from "@/components/school/bits";
+import { Pill } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import {
   aiStatusParam,
   aiUsage,
@@ -36,7 +37,7 @@ export async function AiQuizView({
   writePickers: SyllabusPickers;
   query: Record<string, string | undefined>;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const status = aiStatusParam(query.astatus) ?? "draft";
   const showAll = query.astatus === "all";
 
@@ -163,7 +164,7 @@ function UsageBar({ label, pct }: { label: string; pct: number }) {
   );
 }
 
-function AiDraftCard({
+async function AiDraftCard({
   draft,
   className,
   subjectName,
@@ -172,7 +173,7 @@ function AiDraftCard({
   className: string;
   subjectName: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const tone = draft.status === "accepted" ? "good" : draft.status === "draft" ? "warn" : "muted";
   return (
     <article data-testid="qb-ai-draft" className="flex flex-col gap-3 rounded-xl border bg-background p-4">

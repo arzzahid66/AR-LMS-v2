@@ -1,10 +1,10 @@
 import { formatCount } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getT, type Locale } from "@/lib/i18n";
 import { planWarning, type PlanUsage } from "@/lib/students/plan";
 
 /** A calm note, not an alert: nothing is refused. Renders nothing when there is nothing to say. */
-export function PlanNotice({ usage }: { usage: PlanUsage | null | undefined }) {
-  const t = getT();
+export function PlanNotice({ usage, locale }: { usage: PlanUsage | null | undefined; locale?: Locale }) {
+  const t = getT(locale);
   const warning = planWarning(usage);
   if (!warning || !usage) return null;
   const vars = { cap: formatCount(usage.cap!), count: formatCount(usage.active_students), after: formatCount(usage.after_import ?? 0) };

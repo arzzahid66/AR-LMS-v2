@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { LeaveList } from "@/components/roll-call/leave-list";
 import { StaffLeaveAlertsHint } from "@/components/staff/api-alerts";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/api";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { LEAVE_STATUSES, statusParam } from "@/lib/leave/rules";
 import { pageCount, pageParam } from "@/lib/parent/views";
 import { scall, signal } from "@/lib/school/api";
@@ -15,7 +16,7 @@ const PAGE_SIZE = 20;
 
 /** Leave requests of the classes this user may see (`base` = their attendance page). */
 export async function ApiLeavePage({ base, status, page }: { base: "/admin/attendance" | "/teacher"; status?: string; page?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const path = base === "/teacher" ? "/teacher/attendance/leave" : "/admin/attendance/leave";
   const me = await requireUser(path);
   if (!can(me.permissions, "attendance.view")) return <NoAccess />;

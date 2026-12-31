@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { StaffLeaveList } from "@/components/staff-leave/office-list";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/api";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { LEAVE_STATUSES, statusParam } from "@/lib/leave/rules";
 import { pageCount, pageParam } from "@/lib/parent/views";
 import { scall, signal } from "@/lib/school/api";
@@ -16,7 +17,7 @@ const PATH = "/admin/attendance/staff/leave";
 
 /** Staff leave requests of the branches this user may see, waiting first. */
 export async function StaffLeaveOfficePage({ status, page }: { status?: string; page?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(PATH);
   if (!can(me.permissions, "staff.view")) return <NoAccess />;
   const filter = statusParam(status);

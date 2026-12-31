@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { ActionButton } from "@/components/school/action-button";
 import { ClassForm, ClassSubjectsForm, ClassTeacherForm, SectionForm, SubjectForm } from "@/components/students/forms";
 import { SubjectTeachers } from "@/components/students/subject-teachers";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { branchChoices, can } from "@/lib/school/permissions";
@@ -26,7 +27,7 @@ const TABS: Tab[] = ["classes", "sections", "subjects", "teaching"];
  * Section → Subject → Teacher.
  */
 export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: string; classId?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : "classes";
   const me = await settingsUser("/admin/academics");
   if (!can(me.permissions, "academics.view")) return <NoAccess />;
@@ -469,7 +470,7 @@ function FilterChip({ href, active, label }: { href: string; active: boolean; la
   );
 }
 
-function DeleteChip({ id }: { id: string }) {
-  const t = getT();
+async function DeleteChip({ id }: { id: string }) {
+  const t = await getServerT();
   return <ActionButton action={deleteSubject} fields={{ subject_id: id }} label={t("acd.setup.deleteSubject")} variant="ghost" confirm danger />;
 }

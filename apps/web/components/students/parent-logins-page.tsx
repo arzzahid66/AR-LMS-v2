@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { ParentLoginsBoard } from "@/components/students/parent-logins-board";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -13,7 +14,7 @@ import { getCurrentTenant } from "@/lib/tenant";
 
 /** API mode: parent logins for one section of the current session. */
 export async function ApiParentLoginsPage({ params }: { params: { section_id?: string } }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/students/parent-logins");
   const school = await getCurrentTenant();
   if (!school.feature_flags.includes("parent_portal")) notFound();

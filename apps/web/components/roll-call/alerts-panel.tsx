@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { UndoForm } from "@/components/roll-call/undo-form";
-import { LoadProblem, Pill } from "@/components/school/bits";
+import { Pill } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { pageCount } from "@/lib/parent/views";
 import { scall, signal } from "@/lib/school/api";
 
 /** The office's view of one day's parent alerts: how they went and whose parents were not reached. */
 export async function AlertsPanel({ date, page, canEdit, canOpenStudent }: { date: string; page: number; canEdit: boolean; canOpenStudent: boolean }) {
-  const t = getT();
+  const t = await getServerT();
   const [day, settings] = await Promise.all([
     scall((c) => c.GET("/api/v1/attendance/alerts", { params: { query: { date, page } }, cache: "no-store", signal: signal() })),
     canEdit ? scall((c) => c.GET("/api/v1/attendance/alerts/settings", { cache: "no-store", signal: signal() })) : null,
