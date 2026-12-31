@@ -21,6 +21,9 @@ describe("staffAlertsEnabled", () => {
   it("opens with the announcements pair alone", () => {
     expect(staffAlertsEnabled(school(["announcements"], ["announcements"]))).toBe(true);
   });
+  it("opens with the leave-requests pair alone (new requests ring deciders)", () => {
+    expect(staffAlertsEnabled(school(["attendance"], ["leave_requests"]))).toBe(true);
+  });
   it("the diary pair alone does not open it (diary push rings parents only)", () => {
     expect(staffAlertsEnabled(school(["diary"], ["daily_diary"]))).toBe(false);
   });
@@ -28,7 +31,7 @@ describe("staffAlertsEnabled", () => {
     expect(staffAlertsEnabled(school(["exams"], ["exams_results"]))).toBe(false);
   });
   it("a flag without its module does not open it", () => {
-    expect(staffAlertsEnabled(school([], ["lms_live_classes", "attendance_alerts", "teacher_parent_chat", "school_website", "announcements"]))).toBe(false);
+    expect(staffAlertsEnabled(school([], ["lms_live_classes", "attendance_alerts", "teacher_parent_chat", "school_website", "announcements", "leave_requests"]))).toBe(false);
     expect(staffAlertsEnabled(school(["attendance"], ["lms_live_classes"]))).toBe(false);
   });
   it("a module without its flag does not open it", () => {
@@ -85,6 +88,8 @@ describe("staffAlertsHref", () => {
     expect(staffAlertsHref("/admin", true)).toBe("/admin/my-profile#phone-alerts");
     expect(staffAlertsHref("/admin/my-announcements", true)).toBe("/admin/my-profile#phone-alerts");
     expect(staffAlertsHref("/teacher/announcements", true)).toBe("/teacher/my-profile#phone-alerts");
+    expect(staffAlertsHref("/admin/attendance", true)).toBe("/admin/my-profile#phone-alerts");
+    expect(staffAlertsHref("/teacher", true)).toBe("/teacher/my-profile#phone-alerts");
   });
   it("profile off: /home card from every area, never a 404 profile", () => {
     expect(staffAlertsHref("/teacher/chat", false)).toBe("/home#phone-alerts");
@@ -93,5 +98,7 @@ describe("staffAlertsHref", () => {
     expect(staffAlertsHref("/admin", false)).toBe("/home#phone-alerts");
     expect(staffAlertsHref("/admin/my-announcements", false)).toBe("/home#phone-alerts");
     expect(staffAlertsHref("/teacher/announcements", false)).toBe("/home#phone-alerts");
+    expect(staffAlertsHref("/admin/attendance", false)).toBe("/home#phone-alerts");
+    expect(staffAlertsHref("/teacher", false)).toBe("/home#phone-alerts");
   });
 });

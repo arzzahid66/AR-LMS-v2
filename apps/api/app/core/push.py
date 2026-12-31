@@ -1,8 +1,8 @@
 """Web Push (RFC 8030, 8291, 8292): the VAPID key, the allow-list of push services, sending one
 message, the phones (`push_subscriptions`) of a login, and which (module, flag) features may
 open a subscribe surface. Attendance alerts, live-class reminders, chat, admission
-inquiries, announcements, the daily diary and exam results use it; anything that notifies
-later adds its pair to `PUSH_FEATURES`.
+inquiries, announcements, the daily diary, exam results and leave requests use it;
+anything that notifies later adds its pair to `PUSH_FEATURES`.
 
 Payload encryption is `http-ece` (web-push-libs); the VAPID token is PyJWT; the request is ours,
 so redirects are never followed and only allow-listed hosts are ever called. Endpoints and keys
@@ -66,6 +66,10 @@ Sent = Literal["ok", "gone", "retry", "rejected"]
 # The exams pair is likewise parent-facing (parents of children whose
 # section sat the published exam, by guardian link): same shared-gate
 # note, sender rings parents only, staff web gate not widened for it.
+# The leave pair rings both audiences (deciders on submit, guardian
+# parents on decision), so both web gates widen for it; it shares the
+# attendance module with the attendance-alerts pair, under its own
+# flag, so a leave-only school can subscribe either audience.
 PUSH_FEATURES = (
     ("attendance", "attendance_alerts"),
     ("lms", "lms_live_classes"),
@@ -74,6 +78,7 @@ PUSH_FEATURES = (
     ("announcements", "announcements"),
     ("diary", "daily_diary"),
     ("exams", "exams_results"),
+    ("attendance", "leave_requests"),
 )
 
 

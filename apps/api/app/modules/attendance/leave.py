@@ -5,7 +5,8 @@ A request belongs to the child, not to a section: whoever may use the section th
 now (current session) sees and decides it; a child not in the current session is the branch
 office's, read only. A decision never touches attendance: the sheet only shows it
 (records.py). Writes about one child take turns, and the database also refuses overlapping
-requests. Reason and note are private: they are in these responses only, never in logs.
+requests. Reason and note are private: they are in these responses only, never in logs or pushes
+(notifications.py queues a generic ring for deciders on submit, guardians on decision).
 """
 
 from datetime import date, datetime, timedelta
@@ -25,6 +26,10 @@ from app.core.parents import MyChild, no_store, require_child
 from app.core.rbac import DENIED, Access, guard, load_access, not_found, require_parent
 from app.core.schemas import ApiError
 from app.core.tenancy import CurrentTenantDB
+from app.modules.attendance.notifications import (
+    queue_leave_decision_push,
+    queue_leave_request_push,
+)
 from app.modules.attendance.records import (
     LEAVE_FLAG,
     MANAGE,
@@ -321,6 +326,10 @@ async def create_my_child_leave_request(
         " VALUES (:s, :f, :t, :r) RETURNING id",
         {"s": student_id, "f": body.from_date, "t": body.to_date, "r": body.reason},
     )
+    if request_id is not None:
+        # Same transaction: deciders' phones ring generic (no child,
+        # reason or dates in the queue — notifications.py).
+        await queue_leave_request_push(db.session, request_id)
     return await _written(db, student_id, request_id)
 
 
@@ -566,6 +575,9 @@ async def decide_leave_request(
     )
     if done is None:  # someone else got there between the read and the write
         raise HTTPException(status_code=409, detail=_CHANGED)
+    # Same transaction: guardian parents' phones ring generic (the
+    # decision itself never enters the queue — notifications.py).
+    await queue_leave_decision_push(db.session, request_id)
     # read back without the scope: the child may be moved at any moment, the decision is made
     updated = (await db.session.execute(text(_ROW + _FROM + " WHERE r.id = :id"), params)).one()
     return _staff_row(updated, today, set(params["sections"]), set())

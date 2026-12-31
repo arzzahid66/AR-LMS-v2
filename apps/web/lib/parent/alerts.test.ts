@@ -13,6 +13,7 @@ describe("alertsEnabled", () => {
     expect(alertsEnabled(school(["announcements"], ["parent_portal", "announcements"]))).toBe(true);
     expect(alertsEnabled(school(["diary"], ["parent_portal", "daily_diary"]))).toBe(true);
     expect(alertsEnabled(school(["exams"], ["parent_portal", "exams_results"]))).toBe(true);
+    expect(alertsEnabled(school(["attendance"], ["parent_portal", "leave_requests"]))).toBe(true);
   });
   it("a pair without the parent portal does not open it", () => {
     expect(alertsEnabled(school(["chat"], ["teacher_parent_chat"]))).toBe(false);
@@ -20,12 +21,13 @@ describe("alertsEnabled", () => {
     expect(alertsEnabled(school(["announcements"], ["announcements"]))).toBe(false);
     expect(alertsEnabled(school(["diary"], ["daily_diary"]))).toBe(false);
     expect(alertsEnabled(school(["exams"], ["exams_results"]))).toBe(false);
+    expect(alertsEnabled(school(["attendance"], ["leave_requests"]))).toBe(false);
   });
   it("the portal alone does not open it", () => {
     expect(alertsEnabled(school([], ["parent_portal"]))).toBe(false);
   });
   it("a flag without its module does not open it", () => {
-    expect(alertsEnabled(school([], ["parent_portal", "attendance_alerts", "lms_live_classes", "teacher_parent_chat", "announcements", "daily_diary", "exams_results"]))).toBe(false);
+    expect(alertsEnabled(school([], ["parent_portal", "attendance_alerts", "lms_live_classes", "teacher_parent_chat", "announcements", "daily_diary", "exams_results", "leave_requests"]))).toBe(false);
     expect(alertsEnabled(school(["chat"], ["parent_portal", "lms_live_classes"]))).toBe(false);
   });
   it("a module without its flag does not open it", () => {
@@ -41,6 +43,8 @@ describe("attendanceAlertsEnabled", () => {
     expect(attendanceAlertsEnabled(school(["announcements"], ["parent_portal", "announcements"]))).toBe(false);
     expect(attendanceAlertsEnabled(school(["diary"], ["parent_portal", "daily_diary"]))).toBe(false);
     expect(attendanceAlertsEnabled(school(["exams"], ["parent_portal", "exams_results"]))).toBe(false);
+    // Leave decisions ring, but the present-mute stays attendance-alerts-only.
+    expect(attendanceAlertsEnabled(school(["attendance"], ["parent_portal", "leave_requests"]))).toBe(false);
   });
 });
 

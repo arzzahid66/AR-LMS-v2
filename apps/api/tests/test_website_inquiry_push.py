@@ -103,8 +103,9 @@ async def test_inquiry_rings_eligible_office_only_with_generic_payload(
     ):
         await _open_admissions(client, school)
         # Website pair only (no attendance/live/chat): office logins with
-        # no staff record can subscribe; branch-scoped/teacher/accountant
-        # cannot use the surface at all.
+        # no staff record can subscribe. A branch principal may also use
+        # the surface (leave decider, 0067) but the inquiry sender below
+        # still never rings them; teacher/accountant cannot use it.
         for headers, phone in (
             (school.headers(), admin_phone),
             (principal, principal_phone),
@@ -113,7 +114,8 @@ async def test_inquiry_rings_eligible_office_only_with_generic_payload(
             assert r.status_code == 200 and r.json()["enabled"] is True, r.text
             r = await client.put(f"{S}/phone", headers=headers, json=phone.body())
             assert r.status_code == 200 and r.json() == {"phones": 1}, r.text
-        for headers in (branch_principal, teacher, accountant):
+        assert (await client.get(S, headers=branch_principal)).status_code == 200
+        for headers in (teacher, accountant):
             assert (await client.get(S, headers=headers)).status_code == 403
             r = await client.put(f"{S}/phone", headers=headers, json=Phone.new().body())
             assert r.status_code == 403

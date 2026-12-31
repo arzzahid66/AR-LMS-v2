@@ -16,8 +16,8 @@ own-id filters scope it to this login. No new table, permission or flag.
 
 Gating: subscribing needs a push-producing feature on for the school — any
 whole (module, flag) pair in `push.PUSH_FEATURES` (attendance alerts, live
-classes, chat, school website, announcements), the same shared gate as the parent surface
-(app.parent_alerts), checked as pairs so a flag left on while its module
+classes, chat, school website, announcements, leave requests), the same shared
+gate as the parent surface (app.parent_alerts), checked as pairs so a flag left on while its module
 is off does not open the surface. Status and unsubscribe stay reachable for
 any staff login even with every feature off, so turning a feature off never
 strands a phone a teacher cannot remove; the senders recheck eligibility at
@@ -31,9 +31,14 @@ Who may use this surface: a login linked to a staff record (the teacher
 case), or an office login holding school-wide `website.view` with no staff
 record — an admin/principal login often has none, and admission-inquiry
 pushes ring exactly those logins, so requiring a staff record would mute
-the office the feature exists for. A login that already has a phone
-registered may always read status and unsubscribe (own device only), so
-losing the permission or the staff link never strands a phone. Everyone
+the office the feature exists for. The same holds for a leave decider
+holding `attendance.manage` and `academics.manage` at one branch (the
+office half of leave.py's decide rule; class teachers are staff-linked
+already): leave-request pushes ring exactly those logins, staff record
+or not, so they may subscribe too — even with an inactive staff record,
+which the leave sender does not drop (the inquiry sender still does). A login
+that already has a phone registered may always read status and unsubscribe
+(own device only), so losing the permission or the staff link never strands a phone. Everyone
 else (parent/student/accountant/branch-scoped logins without a staff
 record) still gets 403; announcement recipients are all staff-linked,
 so the announcements pair needs no extra clause here.
@@ -78,20 +83,32 @@ class Caller:
 
 async def require_staff_or_office(request: Request, db: CurrentTenantDB) -> Caller:
     """403 unless this login is staff-linked, holds school-wide
-    `website.view` (the office inbox authZ, office.py), or already has a
-    phone registered here (status/unsubscribe only, never stranded)."""
+    `website.view` (the office inbox authZ, office.py), may decide leave
+    requests as office (attendance + academics manage at one branch,
+    leave.py), or already has a phone registered here
+    (status/unsubscribe only, never stranded)."""
     if db.user_id is None:  # unreachable: CurrentTenantDB always authenticates
         raise HTTPException(status_code=403, detail=DENIED)
     own = await load_own_staff(db.session, db.user_id)
-    office = (await load_access(db.session, db.user_id)).has_global("website.view")
-    if own is None and not office:
+    access = await load_access(db.session, db.user_id)
+    office = access.has_global("website.view")
+    # Leave decider (office half): both permissions at one branch, an
+    # all-branches grant covering every branch. The sender rechecks
+    # the exact section scope; this only opens the own-device surface.
+    branches = {g.branch_id for g in access.grants}
+    leave_office = any(
+        {"attendance.manage", "academics.manage"} <= access.permissions_at(branch)
+        for branch in branches
+    )
+    if own is None and not office and not leave_office:
         phones = await push.count_phones(db.session, db.user_id, request.state.token_version)
         if phones == 0:
             raise HTTPException(status_code=403, detail=DENIED)
         return Caller(may_subscribe=False)
-    # An inactive staff record never subscribes, office permission or
-    # not: the inquiry sender drops it too, so the phone would not ring.
-    may = own.active if own is not None else office
+    # An inactive staff record never subscribes for the inquiry
+    # sender, which drops it too — but a leave decider's ring does
+    # not depend on the staff record, so that clause still may.
+    may = leave_office or (own.active if own is not None else office)
     return Caller(may_subscribe=may)
 
 

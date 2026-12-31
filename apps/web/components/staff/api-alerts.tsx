@@ -116,7 +116,7 @@ export async function StaffAlerts({ from, userId, intro = "al.staff.intro", appO
  * their phone, without a second full card crowding the inbox. Gone once
  * any phone is on.
  */
-async function staffAlertsHint(base: string, hint: "al.chatHint" | "al.websiteHint" | "al.announcementHint", testId: string) {
+async function staffAlertsHint(base: string, hint: "al.chatHint" | "al.websiteHint" | "al.announcementHint" | "al.leaveRequestHint", testId: string) {
   const school = await getCurrentTenant();
   if (!staffAlertsEnabled(school)) return null;
   const settings = await getStaffAlerts();
@@ -163,4 +163,16 @@ export async function StaffWebsiteAlertsHint() {
  */
 export async function StaffAnnouncementAlertsHint({ base }: { base: string }) {
   return staffAlertsHint(base, "al.announcementHint", "announcement-alerts-hint");
+}
+
+/**
+ * Leave inbox (`/admin/attendance/leave`, `/teacher/attendance/leave`):
+ * the same quiet line, so whoever may decide a request — class teacher
+ * or office — learns here that a new one can ring their phone, only
+ * while no phone is registered yet, gone once any phone is on. The card
+ * itself lives on My profile (rendered there even for an office login
+ * with no staff record) — or `/home` when the profile routes are off.
+ */
+export async function StaffLeaveAlertsHint({ base }: { base: string }) {
+  return staffAlertsHint(base, "al.leaveRequestHint", "leave-alerts-hint");
 }

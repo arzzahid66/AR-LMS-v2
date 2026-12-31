@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LeaveList } from "@/components/roll-call/leave-list";
+import { StaffLeaveAlertsHint } from "@/components/staff/api-alerts";
 import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/api";
@@ -48,6 +49,7 @@ export async function ApiLeavePage({ base, status, page }: { base: "/admin/atten
   return (
     <div className="flex w-full flex-col gap-3 [overflow-wrap:anywhere]">
       {header}
+      <StaffLeaveAlertsHint base={base} />
       <p className="text-sm font-medium" data-testid="leave-waiting">
         {waiting > 0 ? t("lv.school.waiting", { count: String(waiting) }) : t("lv.school.noneWaiting")}
       </p>

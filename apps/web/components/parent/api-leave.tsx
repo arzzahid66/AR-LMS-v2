@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ParentLeaveAlertsHint } from "@/components/parent/api-alerts";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
 import { LeaveForm, Withdraw } from "@/components/parent/leave-forms";
 import { LEAVE_TONE, leaveDays } from "@/components/roll-call/leave-bits";
@@ -20,6 +21,7 @@ export async function ApiParentLeavePage({ childId, page }: { childId: string | 
     <>
       <PageHeader title={t("lv.title")} back={{ href: `/parent/attendance?child=${child.id}`, label: t("lv.back") }} />
       <ChildSwitch items={items} current={child.id} path="/parent/attendance/leave" />
+      <ParentLeaveAlertsHint />
       <p className="text-base font-semibold">
         <bdi>{childName(child)}</bdi>
       </p>

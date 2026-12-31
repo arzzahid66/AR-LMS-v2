@@ -48,6 +48,7 @@ ACADEMICS_TABLES = (
     "attendance_alerts",
     "attendance_settings",
     "student_leave_requests",
+    "leave_notifications",
     "staff_leave_requests",
     "staff_late_settings",
     "teaching_assignments",
@@ -271,9 +272,18 @@ async def test_academics_tables_are_isolated(
                 u=school.user_id,
             )
             await q("INSERT INTO attendance_settings (undo_minutes) VALUES (5)")
+            leave_req = (
+                await q(
+                    "INSERT INTO student_leave_requests (student_id, from_date, to_date, reason)"
+                    " SELECT id, current_date, current_date, 'fever' FROM students RETURNING id"
+                )
+            ).scalar_one()
             await q(
-                "INSERT INTO student_leave_requests (student_id, from_date, to_date, reason)"
-                " SELECT id, current_date, current_date, 'fever' FROM students"
+                "INSERT INTO leave_notifications"
+                " (leave_request_id, recipient_user_id, kind, due_at)"
+                " VALUES (:r, :u, 'requested', now())",
+                r=leave_req,
+                u=school.user_id,
             )
             await q(
                 "INSERT INTO staff_leave_requests (staff_id, from_date, to_date, reason)"

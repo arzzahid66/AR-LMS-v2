@@ -2,10 +2,10 @@
 
 Every 30 seconds it sends the attendance alerts that are due (Web Push; needs VAPID_PRIVATE_KEY
 and VAPID_SUBJECT, which only this process has), and the chat pushes, live-class reminders
-admission-inquiry office pushes, announcement pushes, diary pushes and
-exam-result pushes on their own offsets. Two nightly jobs: the fee integrity check, and a cleanup
-(student uploads nobody imported within 7 days, alert/reminder rows older
-than 90 days).
+admission-inquiry office pushes, announcement pushes, diary pushes,
+exam-result pushes and leave pushes on their own offsets. Two nightly jobs: the
+fee integrity check, and a cleanup (student uploads nobody imported within
+7 days, alert/reminder rows older than 90 days).
 It connects as fss_app only (DATABASE_URL) and needs no JWT
 secret. Arq does not catch up a run missed while the worker was down; the school then shows when
 it was last checked.
@@ -25,6 +25,8 @@ from app.core.monitoring import init_monitoring
 from app.modules.announcements.notifications import deliver_all as deliver_announcement_pushes
 from app.modules.announcements.notifications import purge_old as purge_announcement_pushes
 from app.modules.attendance.alerts import deliver_all, purge_old
+from app.modules.attendance.notifications import deliver_all as deliver_leave_pushes
+from app.modules.attendance.notifications import purge_old as purge_leave_pushes
 from app.modules.chat.notifications import deliver_all as deliver_chat
 from app.modules.diary.notifications import deliver_all as deliver_diary_pushes
 from app.modules.diary.notifications import purge_old as purge_diary_pushes
@@ -84,6 +86,7 @@ async def student_import_cleanup(ctx: dict[Any, Any]) -> dict[str, int]:
         "announcement_pushes": await purge_announcement_pushes(ctx["engine"]),
         "diary_pushes": await purge_diary_pushes(ctx["engine"]),
         "exam_result_pushes": await purge_exam_result_pushes(ctx["engine"]),
+        "leave_pushes": await purge_leave_pushes(ctx["engine"]),
     }
 
 
@@ -115,6 +118,10 @@ async def exam_result_pushes(ctx: dict[Any, Any]) -> dict[str, int]:
     return await deliver_exam_result_pushes(ctx["engine"])
 
 
+async def leave_pushes(ctx: dict[Any, Any]) -> dict[str, int]:
+    return await deliver_leave_pushes(ctx["engine"])
+
+
 class WorkerSettings:
     # cron jobs are unique per scheduled time, so two workers do not both run it
     cron_jobs = [
@@ -125,6 +132,7 @@ class WorkerSettings:
         cron(announcement_pushes, second={12, 42}, timeout=600, max_tries=1),
         cron(diary_pushes, second={17, 47}, timeout=600, max_tries=1),
         cron(exam_result_pushes, second={27, 57}, timeout=600, max_tries=1),
+        cron(leave_pushes, second={2, 32}, timeout=600, max_tries=1),
         cron(fee_integrity_check, hour=settings.fee_check_hour, minute=0, timeout=3600),
         cron(student_import_cleanup, hour=settings.fee_check_hour, minute=30, timeout=600),
     ]

@@ -2361,6 +2361,8 @@ export const en = {
   "al.announcementHint": "New announcements reach this phone only when phone alerts are on.",
   "al.diaryHint": "New homework diary entries reach this phone only when phone alerts are on.",
   "al.examsHint": "New exam results reach this phone only when phone alerts are on.",
+  "al.leaveHint": "The school's decision on a leave request reaches this phone only when phone alerts are on.",
+  "al.leaveRequestHint": "New leave requests reach this phone only when phone alerts are on.",
   "al.checking": "Checking this phone...",
   "al.on": "Alerts are on for this phone.",
   "al.off": "Alerts are off on this phone.",

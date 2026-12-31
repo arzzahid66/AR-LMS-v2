@@ -2,7 +2,8 @@ import type { ShellTenant } from "@/lib/tenant-map";
 
 /** Staff phone alerts exist for a school only with a whole (module, flag) pair on:
  *  live classes, attendance alerts, teacher chat, the school website
- *  (office admission-inquiry pushes) or announcements. Mirrors the API gate
+ *  (office admission-inquiry pushes), announcements or leave requests.
+ *  Mirrors the API gate
  *  (`push.PUSH_FEATURES`); the status endpoint's `enabled` stays the source of
  *  truth before the card is shown. */
 export function staffAlertsEnabled(school: ShellTenant): boolean {
@@ -14,7 +15,8 @@ export function staffAlertsEnabled(school: ShellTenant): boolean {
     (modules.includes("attendance") && flags.includes("attendance_alerts")) ||
     (modules.includes("chat") && flags.includes("teacher_parent_chat")) ||
     (modules.includes("website") && flags.includes("school_website")) ||
-    (modules.includes("announcements") && flags.includes("announcements"))
+    (modules.includes("announcements") && flags.includes("announcements")) ||
+    (modules.includes("attendance") && flags.includes("leave_requests"))
   );
 }
 
