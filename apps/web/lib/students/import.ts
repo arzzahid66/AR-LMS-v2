@@ -247,6 +247,7 @@ export type UploadError = { key: MessageKey; vars?: Record<string, string> };
 
 /** The API's plain-English file refusals, as translatable strings. */
 export function uploadError(status: number, detail = ""): UploadError {
+  if (detail === "the upload was cut off") return { key: "upload.errCutOff" };
   if (status === 413) return { key: "imp.up.tooLarge" };
   if (status === 408) return { key: "imp.up.slow" };
   if (status === 409) return { key: "imp.up.alreadyImported" };

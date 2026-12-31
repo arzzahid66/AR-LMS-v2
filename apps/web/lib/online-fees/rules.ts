@@ -24,6 +24,13 @@ export function onlineErrorKey(status: number, detail: string): MessageKey {
   if (status === 403) return "of.err.noAccess";
   if (detail.includes("already submitted")) return "of.err.duplicate";
   if (detail.includes("more than")) return "of.err.overpay";
+  if (detail.includes("upload was cut off")) return "upload.errCutOff";
+  if (detail.includes("upload took too long")) return "upload.errTooLong";
+  if (detail.includes("proof file is too large")) return "of.err.proofTooLarge";
+  if (detail.includes("attach the payment proof")) return "of.err.proofPick";
+  if (detail.includes("PDF is not allowed")) return "of.err.proofPdfNotAllowed";
+  if (detail.includes("image is too small or too large")) return "of.err.proofImageSize";
+  if (detail.includes("could not be read")) return "of.err.proofUnreadable";
   if (detail.includes("proof") || detail.includes("image") || detail.includes("PDF")) return "of.err.proof";
   if (detail.includes("not available right now")) return "of.err.methodOff";
   if (detail.includes("still checking")) return "of.err.tooMany";

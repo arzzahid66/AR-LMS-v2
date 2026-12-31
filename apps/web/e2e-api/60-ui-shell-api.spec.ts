@@ -117,7 +117,7 @@ test.beforeAll(async ({ playwright }) => {
   });
   sectionId = (await call("POST", "/students/sections", { name: "QA", class_id: klass.id })).id;
   subjectId = (await call("POST", "/students/subjects", { name: SUBJECT })).id;
-  await call("PUT", `/students/classes/${klass.id}/subjects`, { subject_ids: [subjectId] });
+  await call("PUT", `/students/classes/${klass.id}/subjects`, { subject_ids: [subjectId], expected_subject_ids: [] });
 });
 
 test.afterAll(async () => {

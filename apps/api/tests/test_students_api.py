@@ -75,7 +75,9 @@ async def test_class_section_subject_crud(
         await client.post(f"{S}/subjects", headers=h, json={"name": "Maths"})
     ).status_code == 409
     put = await client.put(
-        f"{S}/classes/{class_id}/subjects", headers=h, json={"subject_ids": [sub.json()["id"]]}
+        f"{S}/classes/{class_id}/subjects",
+        headers=h,
+        json={"subject_ids": [sub.json()["id"]], "expected_subject_ids": []},
     )
     assert put.json()["subject_ids"] == [sub.json()["id"]]
     assert (await client.delete(f"{S}/subjects/{sub.json()['id']}", headers=h)).status_code == 409
@@ -86,6 +88,80 @@ async def test_class_section_subject_crud(
     assert (await client.delete(f"{S}/sections/{section_id}", headers=h)).status_code == 204
     assert (await client.delete(f"{S}/classes/{class_id}", headers=h)).status_code == 204
     assert (await client.get(f"{S}/classes/{class_id}", headers=h)).status_code == 404
+
+
+async def test_stale_class_subjects_page_cannot_restore_a_removed_subject(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    a, b = two_schools
+    h = _h(a)
+    class_id, _ = await _setup(client, a)
+    ids = {}
+    for name in ("Maths", "English", "Urdu"):
+        sub = await client.post(f"{S}/subjects", headers=h, json={"name": name})
+        assert sub.status_code == 201, sub.text
+        ids[name] = sub.json()["id"]
+    loaded = [ids["Maths"], ids["English"]]
+    put = await client.put(
+        f"{S}/classes/{class_id}/subjects",
+        headers=h,
+        json={"subject_ids": loaded, "expected_subject_ids": []},
+    )
+    assert put.status_code == 200, put.text
+    # another admin removes English and adds Urdu while the first page is open
+    current = [ids["Maths"], ids["Urdu"]]
+    put = await client.put(
+        f"{S}/classes/{class_id}/subjects",
+        headers=h,
+        json={"subject_ids": current, "expected_subject_ids": loaded},
+    )
+    assert put.status_code == 200, put.text
+    # the stale page saves its whole loaded list: refused, nothing written
+    stale = await client.put(
+        f"{S}/classes/{class_id}/subjects",
+        headers=h,
+        json={"subject_ids": loaded, "expected_subject_ids": loaded},
+    )
+    assert stale.status_code == 409, stale.text
+    assert "reload the page" in stale.json()["detail"]
+    cls = await client.get(f"{S}/classes/{class_id}", headers=h)
+    assert sorted(cls.json()["subject_ids"]) == sorted(current)
+    # a reloaded page saves fine
+    fresh = await client.put(
+        f"{S}/classes/{class_id}/subjects",
+        headers=h,
+        json={"subject_ids": loaded + [ids["Urdu"]], "expected_subject_ids": current},
+    )
+    assert fresh.status_code == 200, fresh.text
+    now = sorted(loaded + [ids["Urdu"]])
+    # no loaded list = no blind save (a page cached from before the guard)
+    blind = await client.put(
+        f"{S}/classes/{class_id}/subjects", headers=h, json={"subject_ids": []}
+    )
+    assert blind.status_code == 422, blind.text
+    # a tampered/unknown expected list is a mismatch, not a write
+    tampered = await client.put(
+        f"{S}/classes/{class_id}/subjects",
+        headers=h,
+        json={"subject_ids": [], "expected_subject_ids": [str(uuid4())]},
+    )
+    assert tampered.status_code == 409, tampered.text
+    # cross-school and no-manage callers are refused before any compare
+    cross = await client.put(
+        f"{S}/classes/{class_id}/subjects",
+        headers=_h(b),
+        json={"subject_ids": [], "expected_subject_ids": now},
+    )
+    assert cross.status_code == 404, cross.text
+    teacher = _h(a, await _user(owner_engine, a, "teacher"))
+    denied = await client.put(
+        f"{S}/classes/{class_id}/subjects",
+        headers=teacher,
+        json={"subject_ids": [], "expected_subject_ids": now},
+    )
+    assert denied.status_code == 403, denied.text
+    cls = await client.get(f"{S}/classes/{class_id}", headers=h)
+    assert sorted(cls.json()["subject_ids"]) == now
 
 
 async def test_student_with_family_siblings_and_enrollment(

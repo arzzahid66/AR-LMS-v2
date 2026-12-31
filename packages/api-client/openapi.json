@@ -4080,17 +4080,28 @@
       },
       "ClassSubjects": {
         "properties": {
+          "expected_subject_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 256,
+            "title": "Expected Subject Ids",
+            "type": "array"
+          },
           "subject_ids": {
             "items": {
               "format": "uuid",
               "type": "string"
             },
+            "maxItems": 256,
             "title": "Subject Ids",
             "type": "array"
           }
         },
         "required": [
-          "subject_ids"
+          "subject_ids",
+          "expected_subject_ids"
         ],
         "title": "ClassSubjects",
         "type": "object"
@@ -5756,6 +5767,37 @@
       },
       "ExamUpdate": {
         "properties": {
+          "expected_grade_bands": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GradeBandIn"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Grade Bands"
+          },
+          "grade_bands": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GradeBandIn"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Bands"
+          },
           "name": {
             "maxLength": 100,
             "minLength": 1,
@@ -7157,6 +7199,14 @@
       },
       "GradeBandsIn": {
         "properties": {
+          "expected_grade_bands": {
+            "items": {
+              "$ref": "#/components/schemas/GradeBandIn"
+            },
+            "maxItems": 20,
+            "title": "Expected Grade Bands",
+            "type": "array"
+          },
           "grade_bands": {
             "items": {
               "$ref": "#/components/schemas/GradeBandIn"
@@ -7168,7 +7218,8 @@
           }
         },
         "required": [
-          "grade_bands"
+          "grade_bands",
+          "expected_grade_bands"
         ],
         "title": "GradeBandsIn",
         "type": "object"
@@ -31294,6 +31345,7 @@
     },
     "/api/v1/exams/{exam_id}/grade-bands": {
       "put": {
+        "description": "Replace the exam's grade bands. The loaded list (`expected_grade_bands`)\nmust still be the stored one, else 409 and nothing is written.",
         "operationId": "setExamGradeBands",
         "parameters": [
           {
@@ -51514,6 +51566,7 @@
     },
     "/api/v1/students/classes/{class_id}/subjects": {
       "put": {
+        "description": "Replace the class's subjects. The loaded list (`expected_subject_ids`) must\nstill be the stored one, else 409 and nothing is written.",
         "operationId": "setClassSubjects",
         "parameters": [
           {

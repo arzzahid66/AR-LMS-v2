@@ -15,6 +15,7 @@ import {
   paperSchema,
   paperSections,
   parseBands,
+  parseExpectedBands,
   sortPapers,
   type Paper,
 } from "./rules";
@@ -194,6 +195,11 @@ describe("refusal wording and menu links", () => {
     expect(examsErrorKey(422, "add at least one paper before publishing")).toBe("ex.err.noPapersPublish");
     expect(examsErrorKey(404, "exam not found")).toBe("ex.err.gone");
     expect(examsErrorKey(403, "permission denied")).toBe("ex.err.off");
+    // stale full-list guard: specific translated key, never the plain fallback
+    expect(examsErrorKey(409, "someone else changed this exam's grade bands; reload the page")).toBe("ex.err.gradeBandsChanged");
+    for (const locale of ["ur", "roman"] as const) {
+      expect(getT(locale)("ex.err.gradeBandsChanged")).not.toBe(getT("en")("ex.err.gradeBandsChanged"));
+    }
   });
 
   it("menu entry follows permissions", () => {
@@ -207,5 +213,21 @@ describe("refusal wording and menu links", () => {
     expect(canSetupExams(["exams.manage"], null)).toBe(true);
     expect(canSetupExams(["exams.manage"], [UUID])).toBe(false);
     expect(canSetupExams(["exams.view"], null)).toBe(false);
+  });
+});
+
+describe("parseExpectedBands (stale grade-bands guard)", () => {
+  it("reads the loaded band list", () => {
+    expect(parseExpectedBands(JSON.stringify(DEFAULT_BANDS))).toEqual(DEFAULT_BANDS);
+    expect(parseExpectedBands("[]")).toEqual([]);
+  });
+  it("missing or unreadable loaded list is refused, never a blind save", () => {
+    expect(parseExpectedBands(null)).toBeNull();
+    expect(parseExpectedBands("")).toBeNull();
+    expect(parseExpectedBands("not json")).toBeNull();
+    expect(parseExpectedBands('{"min_percent":90}')).toBeNull();
+    expect(parseExpectedBands('[{"min_percent":"90","label":"A"}]')).toBeNull();
+    expect(parseExpectedBands('[{"min_percent":101,"label":"A"}]')).toBeNull();
+    expect(parseExpectedBands('[{"min_percent":90,"label":""}]')).toBeNull();
   });
 });

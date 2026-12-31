@@ -1370,7 +1370,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set Grade Bands */
+        /**
+         * Set Grade Bands
+         * @description Replace the exam's grade bands. The loaded list (`expected_grade_bands`)
+         *     must still be the stored one, else 409 and nothing is written.
+         */
         put: operations["setExamGradeBands"];
         post?: never;
         delete?: never;
@@ -4967,7 +4971,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set Class Subjects */
+        /**
+         * Set Class Subjects
+         * @description Replace the class's subjects. The loaded list (`expected_subject_ids`) must
+         *     still be the stored one, else 409 and nothing is written.
+         */
         put: operations["setClassSubjects"];
         post?: never;
         delete?: never;
@@ -7759,6 +7767,8 @@ export interface components {
         };
         /** ClassSubjects */
         ClassSubjects: {
+            /** Expected Subject Ids */
+            expected_subject_ids: string[];
             /** Subject Ids */
             subject_ids: string[];
         };
@@ -8464,6 +8474,10 @@ export interface components {
         };
         /** ExamUpdate */
         ExamUpdate: {
+            /** Expected Grade Bands */
+            expected_grade_bands?: components["schemas"]["GradeBandIn"][] | null;
+            /** Grade Bands */
+            grade_bands?: components["schemas"]["GradeBandIn"][] | null;
             /** Name */
             name: string;
             /**
@@ -9007,6 +9021,8 @@ export interface components {
         };
         /** GradeBandsIn */
         GradeBandsIn: {
+            /** Expected Grade Bands */
+            expected_grade_bands: components["schemas"]["GradeBandIn"][];
             /** Grade Bands */
             grade_bands: components["schemas"]["GradeBandIn"][];
         };

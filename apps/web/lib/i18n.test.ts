@@ -202,6 +202,21 @@ describe("server-action error messages follow the chosen language", () => {
     expect(css.slice(alert, alert + 120)).toMatch(/line-height:\s*2\.[2-9]/);
   });
 
+  it("stale full-list forms carry the loaded list and actions send it", () => {
+    // Class subjects + grade bands replace the whole list: the form must carry
+    // the loaded list and the action must send it as expected_*, or a stale
+    // page silently restores a removed item. The API refuses a missing list.
+    const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+    expect(read("components/students/forms.tsx")).toContain('name="expected_subject_ids"');
+    expect(read("lib/students/actions.ts")).toContain("expected_subject_ids");
+    expect(read("components/exams/forms.tsx")).toContain('name="expected_grade_bands"');
+    expect(read("lib/exams/actions.ts")).toContain("expected_grade_bands");
+    for (const key of ["acd.err.classSubjectsChanged", "ex.err.gradeBandsChanged"] as const) {
+      expect(getT("ur")(key), key).not.toBe(en[key]);
+      expect(getT("roman")(key), key).not.toBe(en[key]);
+    }
+  });
+
   it("plain-refusal keys are translated in Urdu and Roman", () => {
     for (const key of [
       "sch.err.rejectedPlain",

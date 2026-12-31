@@ -17,7 +17,7 @@ export type SResult<T> =
   | { kind: "ok"; data: T }
   | { kind: "forbidden"; detail: string }
   | { kind: "not_found" }
-  | { kind: "invalid"; detail: string } // 400 / 409 / 422: the API's message
+  | { kind: "invalid"; detail: string } // 400 / 408 / 409 / 413 / 422: the API's message
   | { kind: "unavailable"; importing?: boolean }; // importing: a write refused by a running student import
 
 type Raw<T> = { data?: T; error?: unknown; response: Response };
@@ -37,7 +37,10 @@ export async function scall<T>(run: (client: ApiClient) => Promise<Raw<T>>): Pro
   if (res.response.ok) return { kind: "ok", data: res.data as T }; // 204 has no body
   if (status === 403) return { kind: "forbidden", detail: errorDetail(res.error) };
   if (status === 404) return { kind: "not_found" };
-  if (status === 400 || status === 409 || status === 422) return { kind: "invalid", detail: errorDetail(res.error) };
+  // 408/413 (upload too slow / too large) are refusals with a detail too:
+  // "unavailable" would tell the user it may have saved, which is wrong.
+  if (status === 400 || status === 408 || status === 409 || status === 413 || status === 422)
+    return { kind: "invalid", detail: errorDetail(res.error) };
   return { kind: "unavailable", importing: isImportRunning(status, errorDetail(res.error)) };
 }
 

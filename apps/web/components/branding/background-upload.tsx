@@ -53,7 +53,10 @@ export function BackgroundUpload({
     const wantsShow =
       (form.elements.namedItem("background_on_login") as HTMLInputElement)?.checked ||
       (form.elements.namedItem("background_on_app") as HTMLInputElement)?.checked;
-    if (file && file.size > MAX_BYTES) {
+    if (file && file.size === 0) {
+      event.preventDefault();
+      setLocalError(t("brand.errEmpty"));
+    } else if (file && file.size > MAX_BYTES) {
       event.preventDefault();
       setLocalError(t("brand.bgErrSize"));
     } else if (file && !/^image\/(jpeg|png|webp)$/.test(file.type)) {

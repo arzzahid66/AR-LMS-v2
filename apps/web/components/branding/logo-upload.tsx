@@ -54,9 +54,9 @@ export function LogoUpload({
   };
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     const file = fileRef.current?.files?.[0];
-    if (!file) {
+    if (!file || file.size === 0) {
       event.preventDefault();
-      setLocalError(t("brand.logoErrPick"));
+      setLocalError(t(file ? "brand.errEmpty" : "brand.logoErrPick"));
       return;
     }
     const problem = logoFileProblem(file);

@@ -292,7 +292,10 @@ def main() -> None:
         api.must(
             "PUT",
             f"/students/classes/{classes[class_name]['id']}/subjects",
-            {"subject_ids": subject_ids},
+            {
+                "subject_ids": subject_ids,
+                "expected_subject_ids": classes[class_name].get("subject_ids", []),
+            },
         )
     print("Subjects picked for Grade 5 and Grade 6:", ", ".join(SUBJECTS))
 

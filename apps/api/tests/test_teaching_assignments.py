@@ -57,7 +57,7 @@ async def _setup(c: httpx.AsyncClient, school: School, branch: int = 0) -> dict[
     put = await c.put(
         f"{S}/classes/{ids['class']}/subjects",
         headers=h,
-        json={"subject_ids": [ids["maths"], ids["english"]]},
+        json={"subject_ids": [ids["maths"], ids["english"]], "expected_subject_ids": []},
     )
     assert put.status_code == 200, put.text
     return ids
@@ -354,7 +354,10 @@ async def test_class_subjects_removal_blocked_while_assigned(
     blocked = await client.put(
         f"{S}/classes/{ids['class']}/subjects",
         headers=h,
-        json={"subject_ids": [ids["english"]]},
+        json={
+            "subject_ids": [ids["english"]],
+            "expected_subject_ids": [ids["maths"], ids["english"]],
+        },
     )
     assert blocked.status_code == 409 and "Maths" in blocked.json()["detail"]
     cls = await client.get(f"{S}/classes/{ids['class']}", headers=h)
@@ -370,7 +373,10 @@ async def test_class_subjects_removal_blocked_while_assigned(
     freed = await client.put(
         f"{S}/classes/{ids['class']}/subjects",
         headers=h,
-        json={"subject_ids": [ids["english"]]},
+        json={
+            "subject_ids": [ids["english"]],
+            "expected_subject_ids": [ids["maths"], ids["english"]],
+        },
     )
     assert freed.status_code == 200 and freed.json()["subject_ids"] == [ids["english"]]
 

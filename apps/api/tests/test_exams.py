@@ -21,6 +21,20 @@ pytestmark = pytest.mark.anyio
 
 N = "/api/v1/exams"
 
+DEFAULT_BANDS = [
+    {"min_percent": 90, "label": "A+"},
+    {"min_percent": 80, "label": "A"},
+    {"min_percent": 70, "label": "B"},
+    {"min_percent": 60, "label": "C"},
+    {"min_percent": 50, "label": "D"},
+    {"min_percent": 0, "label": "F"},
+]
+CUSTOM_BANDS = [
+    {"min_percent": 85, "label": "Distinction"},
+    {"min_percent": 40, "label": "Pass"},
+    {"min_percent": 0, "label": "Fail"},
+]
+
 
 @dataclass
 class World:
@@ -285,13 +299,7 @@ async def test_exam_crud_bands_and_publish_lock(
         r = await client.put(
             f"{N}/{exam_id}/grade-bands",
             headers=_h(a),
-            json={
-                "grade_bands": [
-                    {"min_percent": 85, "label": "Distinction"},
-                    {"min_percent": 40, "label": "Pass"},
-                    {"min_percent": 0, "label": "Fail"},
-                ]
-            },
+            json={"grade_bands": CUSTOM_BANDS, "expected_grade_bands": DEFAULT_BANDS},
         )
         assert r.status_code == 200, r.text
         assert [b["label"] for b in r.json()["grade_bands"]] == ["Distinction", "Pass", "Fail"]
@@ -313,7 +321,10 @@ async def test_exam_crud_bands_and_publish_lock(
             await client.put(
                 f"{N}/{exam_id}/grade-bands",
                 headers=_h(a),
-                json={"grade_bands": [{"min_percent": 0, "label": "F"}]},
+                json={
+                    "grade_bands": [{"min_percent": 0, "label": "F"}],
+                    "expected_grade_bands": CUSTOM_BANDS,
+                },
             )
         ).status_code == 409
         assert (await _paper(client, _h(a), w, exam_id, subject_id=w.english)).status_code == 409
@@ -334,6 +345,100 @@ async def test_exam_crud_bands_and_publish_lock(
         assert (await client.delete(f"{N}/{exam_id}", headers=_h(a))).status_code == 204
         assert (await client.get(f"{N}/{exam_id}", headers=_h(a))).status_code == 404
         assert (await client.get(N, headers=_h(a))).json() == []
+
+
+async def test_stale_grade_bands_page_cannot_restore_a_removed_band(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    a, b = two_schools
+    w = await _world(owner_engine, a)
+    async with _flags_on(owner_engine, a, "exams_results"):
+        exam_id = (await _exam(client, _h(a), w)).json()["id"]
+        # another admin replaces the default bands while the first page is open
+        r = await client.put(
+            f"{N}/{exam_id}/grade-bands",
+            headers=_h(a),
+            json={"grade_bands": CUSTOM_BANDS, "expected_grade_bands": DEFAULT_BANDS},
+        )
+        assert r.status_code == 200, r.text
+        # the stale page saves its whole loaded list: refused, nothing written
+        stale = await client.put(
+            f"{N}/{exam_id}/grade-bands",
+            headers=_h(a),
+            json={"grade_bands": DEFAULT_BANDS, "expected_grade_bands": DEFAULT_BANDS},
+        )
+        assert stale.status_code == 409, stale.text
+        assert "reload the page" in stale.json()["detail"]
+        exam = (await client.get(f"{N}/{exam_id}", headers=_h(a))).json()
+        assert exam["grade_bands"] == CUSTOM_BANDS
+        # the combined edit form: a stale bands list refuses the exam fields too
+        stale_edit = await client.put(
+            f"{N}/{exam_id}",
+            headers=_h(a),
+            json={
+                "session_id": w.session,
+                "name": "Stale Name",
+                "position_enabled": False,
+                "grade_bands": DEFAULT_BANDS,
+                "expected_grade_bands": DEFAULT_BANDS,
+            },
+        )
+        assert stale_edit.status_code == 409, stale_edit.text
+        exam = (await client.get(f"{N}/{exam_id}", headers=_h(a))).json()
+        assert exam["name"] == "First Term" and exam["position_enabled"] is True
+        assert exam["grade_bands"] == CUSTOM_BANDS
+        # a reloaded page saves exam fields and bands together
+        fresh_bands = [{"min_percent": 90, "label": "A"}, {"min_percent": 0, "label": "F"}]
+        fresh = await client.put(
+            f"{N}/{exam_id}",
+            headers=_h(a),
+            json={
+                "session_id": w.session,
+                "name": "Mid Term",
+                "position_enabled": False,
+                "grade_bands": fresh_bands,
+                "expected_grade_bands": CUSTOM_BANDS,
+            },
+        )
+        assert fresh.status_code == 200, fresh.text
+        assert fresh.json()["name"] == "Mid Term"
+        assert fresh.json()["grade_bands"] == fresh_bands
+        # no loaded list = no blind save (a page cached from before the guard)
+        blind = await client.put(
+            f"{N}/{exam_id}/grade-bands", headers=_h(a), json={"grade_bands": DEFAULT_BANDS}
+        )
+        assert blind.status_code == 422, blind.text
+        half = await client.put(
+            f"{N}/{exam_id}",
+            headers=_h(a),
+            json={
+                "session_id": w.session,
+                "name": "Blind Name",
+                "grade_bands": DEFAULT_BANDS,
+            },
+        )
+        assert half.status_code == 422, half.text
+        # branch-scoped manage and a teacher are refused before any compare
+        for headers in (w.principal_far, w.sara):
+            denied = await client.put(
+                f"{N}/{exam_id}/grade-bands",
+                headers=headers,
+                json={"grade_bands": DEFAULT_BANDS, "expected_grade_bands": fresh_bands},
+            )
+            assert denied.status_code == 403, denied.text
+        exam = (await client.get(f"{N}/{exam_id}", headers=_h(a))).json()
+        assert exam["name"] == "Mid Term" and exam["grade_bands"] == fresh_bands
+        # another school (exams on there too) cannot see or save this exam
+        await _world(owner_engine, b)
+        async with _flags_on(owner_engine, b, "exams_results"):
+            cross = await client.put(
+                f"{N}/{exam_id}/grade-bands",
+                headers=_h(b),
+                json={"grade_bands": DEFAULT_BANDS, "expected_grade_bands": fresh_bands},
+            )
+            assert cross.status_code == 404, cross.text
+        exam = (await client.get(f"{N}/{exam_id}", headers=_h(a))).json()
+        assert exam["grade_bands"] == fresh_bands
 
 
 async def test_papers_validation_and_scope(
@@ -666,13 +771,7 @@ async def test_results_calculation_positions_and_cards(
             await client.put(
                 f"{N}/{exam_id}/grade-bands",
                 headers=_h(a),
-                json={
-                    "grade_bands": [
-                        {"min_percent": 85, "label": "Distinction"},
-                        {"min_percent": 40, "label": "Pass"},
-                        {"min_percent": 0, "label": "Fail"},
-                    ]
-                },
+                json={"grade_bands": CUSTOM_BANDS, "expected_grade_bands": DEFAULT_BANDS},
             )
         ).status_code == 200
         sheet = (await client.get(url, headers=_h(a))).json()
@@ -844,7 +943,9 @@ async def test_more_than_two_decimal_places_rejected_not_rounded(
             [{"min_percent": 33.333, "label": "Pass"}, {"min_percent": 0, "label": "F"}],
         ):
             r = await client.put(
-                f"{N}/{exam_id}/grade-bands", headers=_h(a), json={"grade_bands": bands}
+                f"{N}/{exam_id}/grade-bands",
+                headers=_h(a),
+                json={"grade_bands": bands, "expected_grade_bands": DEFAULT_BANDS},
             )
             assert r.status_code == 422, r.text
         # bands untouched by the refusals; exactly 2dp is accepted
@@ -857,7 +958,8 @@ async def test_more_than_two_decimal_places_rejected_not_rounded(
                 "grade_bands": [
                     {"min_percent": 89.99, "label": "A"},
                     {"min_percent": 0, "label": "F"},
-                ]
+                ],
+                "expected_grade_bands": DEFAULT_BANDS,
             },
         )
         assert r.status_code == 200, r.text

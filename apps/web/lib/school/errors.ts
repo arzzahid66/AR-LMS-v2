@@ -22,6 +22,25 @@ const KNOWN: Record<string, MessageKey> = {
   "ends_on must be after starts_on": "sch.err.dateOrder",
   "the main branch cannot be deactivated": "sch.err.mainBranch",
   "only an all-branches manager can (de)activate a branch": "sch.err.branchWide",
+  // Uploads (logo + background photo share this table): the API sniffs the
+  // real type/dimensions, so these refusals only exist server-side.
+  "the file is empty": "brand.errEmpty",
+  "the logo is too large: 512 kb at most": "brand.logoErrSize",
+  "use a png, jpg, webp or svg logo": "brand.logoErrType",
+  "that image could not be read: try another file": "brand.logoErrUnreadable",
+  "that svg could not be read: try another file": "brand.logoErrUnreadable",
+  "that svg is not allowed: remove scripts and external references": "brand.logoErrSvg",
+  "the logo is too small: at least 16x16 px": "brand.logoErrTooSmall",
+  "the logo is too big: at most 4096 px per side": "brand.logoErrTooBig",
+  "the logo is too large after resizing: use a simpler image": "brand.logoErrComplex",
+  "the photo is too large: 8 mb at most": "brand.bgErrSize",
+  "use a jpg, png or webp photo": "brand.bgErrType",
+  "that photo could not be read: try another file": "brand.bgErrUnreadable",
+  "the photo is too small: at least 640x360 px": "brand.bgErrTooSmall",
+  "the photo is too big: try a smaller hd photo": "brand.bgErrTooBig",
+  "the photo is too large after compression: use a simpler photo": "brand.bgErrComplex",
+  "the upload was cut off": "upload.errCutOff",
+  "the upload took too long": "upload.errTooLong",
 };
 
 export function schoolErrorKey(detail: string): MessageKey | null {

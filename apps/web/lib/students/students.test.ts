@@ -44,6 +44,11 @@ describe("academics and staff schemas", () => {
 describe("studentsErrorKey", () => {
   it("maps known API refusals", () => {
     expect(studentsErrorKey("Section is full")).toBe("acd.err.full");
+    // stale full-list guard: specific translated key, never the plain fallback
+    expect(studentsErrorKey("someone else changed this class's subjects; reload the page")).toBe("acd.err.classSubjectsChanged");
+    for (const locale of ["ur", "roman"] as const) {
+      expect(getT(locale)("acd.err.classSubjectsChanged")).not.toBe(getT("en")("acd.err.classSubjectsChanged"));
+    }
     expect(studentsErrorKey("something new")).toBeNull();
   });
 });

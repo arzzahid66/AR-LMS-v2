@@ -90,7 +90,7 @@ test.beforeAll(async ({ playwright }) => {
   const section = await call("POST", "/students/sections", { name: "A", class_id: klass.id });
   sub1 = (await call("POST", "/students/subjects", { name: SUB1 })).id;
   const sub2 = (await call("POST", "/students/subjects", { name: SUB2 })).id;
-  await call("PUT", `/students/classes/${klass.id}/subjects`, { subject_ids: [sub1, sub2] });
+  await call("PUT", `/students/classes/${klass.id}/subjects`, { subject_ids: [sub1, sub2], expected_subject_ids: [] });
   await call("PUT", `/students/sections/${section.id}/class-teacher`, { staff_id: staff1 });
 });
 

@@ -26,6 +26,13 @@ and position by standard competition ranking (1, 2, 2, 4) unless the exam
 switches positions off. Absent counts as 0 obtained with no subject grade;
 not-yet-entered also counts 0 but flags the student `marks_complete=false`.
 
+A grade-bands save replaces the whole list, so it must name the list the page
+loaded (`expected_grade_bands`): if another admin changed the bands since, the
+save answers 409 and writes nothing, so a stale page cannot put back a removed
+band or an old minimum/label. The exam edit form sends its bands with the exam
+update itself, so a stale refusal there writes neither the exam fields nor
+the bands.
+
 Gated by module `exams` (router mount) and feature flag `exams_results`
 (here): both must be on for the school.
 """
@@ -137,10 +144,27 @@ class ExamUpdate(BaseModel):
     session_id: UUID
     name: Name
     position_enabled: bool = True
+    # The edit form saves the bands with the exam, in one transaction, so a
+    # stale bands list refuses the whole save. Both or neither: bands without
+    # the loaded list would be a blind full-list save.
+    grade_bands: Annotated[list[GradeBandIn], Field(min_length=1, max_length=20)] | None = None
+    expected_grade_bands: Annotated[list[GradeBandIn], Field(max_length=20)] | None = None
+
+    @model_validator(mode="after")
+    def _bands(self) -> "ExamUpdate":
+        if (self.grade_bands is None) != (self.expected_grade_bands is None):
+            raise ValueError("grade_bands and expected_grade_bands must be sent together")
+        if self.grade_bands is not None:
+            self.grade_bands = _check_bands(self.grade_bands)
+        return self
 
 
 class GradeBandsIn(BaseModel):
     grade_bands: Annotated[list[GradeBandIn], Field(min_length=1, max_length=20)]
+    # The band list the editor loaded. Required, so no caller can save blind
+    # over a newer edit. Not shape-checked as a band list: a tampered or
+    # out-of-date list simply does not match the stored one and answers 409.
+    expected_grade_bands: Annotated[list[GradeBandIn], Field(max_length=20)]
 
     @model_validator(mode="after")
     def _bands(self) -> "GradeBandsIn":
@@ -436,6 +460,40 @@ async def _bands(db: CurrentTenantDB, exam_id: UUID) -> list[GradeBand]:
     return [GradeBand(min_percent=float(r.min_percent), label=r.label) for r in rows]
 
 
+async def _require_bands_unchanged(
+    db: CurrentTenantDB, exam_id: UUID, expected: list[GradeBandIn]
+) -> None:
+    """409 when the stored bands are not the list the page loaded. Callers hold
+    the exam-row lock to commit, so the check and the write cannot race another
+    save: the second saver waits, then sees the new list and gets 409."""
+    rows = (
+        await db.session.execute(
+            text("SELECT min_percent, label FROM exam_grade_bands WHERE exam_id = :id"),
+            {"id": exam_id},
+        )
+    ).all()
+    current = {(Decimal(str(r.min_percent)), r.label) for r in rows}
+    if {(b.min_percent, b.label) for b in expected} != current:
+        raise HTTPException(
+            status_code=409,
+            detail="someone else changed this exam's grade bands; reload the page",
+        )
+
+
+async def _replace_bands(db: CurrentTenantDB, exam_id: UUID, bands: list[GradeBandIn]) -> None:
+    await db.session.execute(
+        text("DELETE FROM exam_grade_bands WHERE exam_id = :id"), {"id": exam_id}
+    )
+    for band in bands:
+        await db.session.execute(
+            text(
+                "INSERT INTO exam_grade_bands (exam_id, min_percent, label)"
+                " VALUES (:exam, :min, :label)"
+            ),
+            {"exam": exam_id, "min": band.min_percent, "label": band.label},
+        )
+
+
 async def _exam_out(db: CurrentTenantDB, row: Any) -> ExamOut:
     return ExamOut(
         id=row.id,
@@ -698,6 +756,10 @@ async def update_exam(
         raise HTTPException(
             status_code=409, detail="session cannot change once the exam has papers"
         )
+    # Before any write: a stale bands list refuses the whole edit, exam fields
+    # included (the exam-row lock above is held to commit).
+    if body.grade_bands is not None and body.expected_grade_bands is not None:
+        await _require_bands_unchanged(db, exam_id, body.expected_grade_bands)
     with _duplicate_as_409("an exam with that name already exists in this session"):
         await db.session.execute(
             text(
@@ -711,6 +773,8 @@ async def update_exam(
                 "id": exam_id,
             },
         )
+    if body.grade_bands is not None:
+        await _replace_bands(db, exam_id, body.grade_bands)
     return await _exam_out(db, await exam_row(db, exam_id))
 
 
@@ -752,20 +816,13 @@ async def set_grade_bands(
     db: CurrentTenantDB,
     access: Annotated[Access, guard(MANAGE)],
 ) -> ExamOut:
+    """Replace the exam's grade bands. The loaded list (`expected_grade_bands`)
+    must still be the stored one, else 409 and nothing is written."""
     _require_manage_global(access)
     exam = await exam_row(db, exam_id, lock=True)
     _require_unpublished(exam)
-    await db.session.execute(
-        text("DELETE FROM exam_grade_bands WHERE exam_id = :id"), {"id": exam_id}
-    )
-    for band in body.grade_bands:
-        await db.session.execute(
-            text(
-                "INSERT INTO exam_grade_bands (exam_id, min_percent, label)"
-                " VALUES (:exam, :min, :label)"
-            ),
-            {"exam": exam_id, "min": band.min_percent, "label": band.label},
-        )
+    await _require_bands_unchanged(db, exam_id, body.expected_grade_bands)
+    await _replace_bands(db, exam_id, body.grade_bands)
     return await _exam_out(db, await exam_row(db, exam_id))
 
 

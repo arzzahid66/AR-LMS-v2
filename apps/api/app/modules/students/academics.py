@@ -3,6 +3,11 @@
 Classes belong to a branch; sections follow their class's branch. A class or section outside
 the user's branches answers 404. Subjects are school-wide, so changing them needs the
 permission through an all-branches assignment.
+
+A class-subjects save replaces the whole list, so it must name the list the page loaded
+(`expected_subject_ids`): if another admin changed the subjects since, the save answers
+409 and writes nothing, so a stale page cannot put back a removed subject or drop one
+that was just added.
 """
 
 from typing import Annotated
@@ -59,7 +64,10 @@ class ClassUpdate(BaseModel):
 
 
 class ClassSubjects(BaseModel):
-    subject_ids: list[UUID]
+    subject_ids: list[UUID] = Field(max_length=256)
+    # The subject list the editor loaded. Required, so no caller can save blind
+    # over a newer edit.
+    expected_subject_ids: list[UUID] = Field(max_length=256)
 
 
 class SectionCreate(BaseModel):
@@ -247,13 +255,19 @@ async def delete_class(
     return Response(status_code=204)
 
 
-@router.put("/classes/{class_id}/subjects", operation_id="setClassSubjects")
+@router.put(
+    "/classes/{class_id}/subjects",
+    operation_id="setClassSubjects",
+    dependencies=[SHORT_LOCK_WAIT],
+)
 async def set_class_subjects(
     class_id: UUID,
     body: ClassSubjects,
     db: CurrentTenantDB,
     access: Annotated[Access, guard(MANAGE)],
 ) -> ClassOut:
+    """Replace the class's subjects. The loaded list (`expected_subject_ids`) must
+    still be the stored one, else 409 and nothing is written."""
     await _class_branch(db, access, class_id, MANAGE)
     wanted = sorted(set(body.subject_ids))
     known = (
@@ -267,6 +281,27 @@ async def set_class_subjects(
     )
     if len(known) != len(wanted):
         raise HTTPException(status_code=422, detail="unknown subject")
+    # The class row lock is held to commit, so the stale check and the write cannot
+    # race another save of this class: the second saver either waits and then sees
+    # the new list (409), or its expected list is the new one.
+    await db.session.execute(
+        text("SELECT id FROM classes WHERE id = :c FOR UPDATE"), {"c": class_id}
+    )
+    current = set(
+        (
+            await db.session.execute(
+                text("SELECT subject_id FROM class_subjects WHERE class_id = :c"),
+                {"c": class_id},
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if set(body.expected_subject_ids) != current:
+        raise HTTPException(
+            status_code=409,
+            detail="someone else changed this class's subjects; reload the page",
+        )
     # Removing a subject must not silently orphan its subject teachers: the office
     # unassigns them first (teaching assignments, M2).
     blocked = (

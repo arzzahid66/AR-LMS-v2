@@ -77,7 +77,9 @@ export function ParentOnlineFees({
     if (reference.length < 3) return setError(t("of.err.reference"));
     const paidOn = String(form.get("paid_on") ?? "");
     if (!paidOn) return setError(t("of.err.date"));
-    if (!file || proofFileProblem(file)) return setError(t("of.err.proof"));
+    if (!file || file.size === 0) return setError(t("of.err.proofPick"));
+    const proofProblem = proofFileProblem(file);
+    if (proofProblem) return setError(t(proofProblem === "size" ? "of.err.proofTooLarge" : "of.err.proof"));
     setBusy(true);
     try {
       const res = await fetch(`/parent/fees/online/submit?child=${childId}`, {

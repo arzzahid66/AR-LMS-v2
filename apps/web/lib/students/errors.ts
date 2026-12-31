@@ -25,6 +25,7 @@ const KNOWN: Record<string, MessageKey> = {
   "this subject already has a teacher in this section": "acd.err.teachDuplicate",
   "section has subject teachers assigned": "acd.err.teachInUse",
   "subject has teachers assigned": "acd.err.teachInUse",
+  "someone else changed this class's subjects; reload the page": "acd.err.classSubjectsChanged",
 };
 
 export function studentsErrorKey(detail: string): MessageKey | null {

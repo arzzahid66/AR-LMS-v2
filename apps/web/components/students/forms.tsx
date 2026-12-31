@@ -147,6 +147,9 @@ export function ClassSubjectsForm({ classId, subjects, chosen }: { classId: stri
       <p className="text-sm font-medium">{t("acd.setup.classSubjects")}</p>
       <FormAlert message={state.error} />
       <input type="hidden" name="class_id" value={classId} />
+      {/* The subject list this page loaded, so a stale page cannot put back a
+          removed subject or drop a new one: the API answers 409 if it changed. */}
+      <input type="hidden" name="expected_subject_ids" value={chosen.join(",")} />
       <div key={state.values?.subject_ids} className="flex flex-wrap gap-2">
         {subjects.map((s) => (
           <label key={s.id} className="flex min-h-11 items-center gap-2 rounded-full border bg-background px-3 text-sm">

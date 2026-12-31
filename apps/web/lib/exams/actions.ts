@@ -9,6 +9,7 @@ import {
   formatMarks,
   marksBody,
   paperBody,
+  parseExpectedBands,
   paperSchema,
   uuidParam,
   type MarkRow,
@@ -54,7 +55,8 @@ async function finish(result: WriteResult, status: number, detail: string, value
   return { error: t(examsErrorKey(status, detail)), values };
 }
 
-/** Create an exam (with bands), or edit one (exam fields, then its bands). */
+/** Create an exam (with bands), or edit one (exam fields and bands together,
+ * guarded by the band list the page loaded, so a stale page saves nothing). */
 export async function saveExam(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
   const t = await getServerT();
@@ -69,6 +71,11 @@ export async function saveExam(_prev: AuthFormState, form: FormData): Promise<Au
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   const body = examBody(parsed.data);
   const examId = parsed.data.exam_id;
+  // The band list the page loaded. Missing/unreadable on an edit means a page
+  // cached from before this guard existed: refuse instead of saving blind.
+  const loadedBands = form.get("expected_grade_bands");
+  const expected_grade_bands = examId ? parseExpectedBands(typeof loadedBands === "string" ? loadedBands : null) : null;
+  if (examId && expected_grade_bands === null) return { error: t("ex.err.gradeBandsChanged"), values };
   let status = 0;
   let detail = "";
   const result = await scall(async (client) => {
@@ -80,22 +87,24 @@ export async function saveExam(_prev: AuthFormState, form: FormData): Promise<Au
     }
     const res = await client.PUT("/api/v1/exams/{exam_id}", {
       params: { path: { exam_id: examId } },
-      body: { session_id: body.session_id, name: body.name, position_enabled: body.position_enabled },
+      body: {
+        session_id: body.session_id,
+        name: body.name,
+        position_enabled: body.position_enabled,
+        grade_bands: body.grade_bands,
+        expected_grade_bands,
+      },
       signal: writeSignal(),
     });
     status = res.response.status;
     detail = errorDetail(res.error);
-    if (!res.response.ok || !body.grade_bands) return res;
-    const bands = await client.PUT("/api/v1/exams/{exam_id}/grade-bands", {
-      params: { path: { exam_id: examId } },
-      body: { grade_bands: body.grade_bands },
-      signal: writeSignal(),
-    });
-    status = bands.response.status;
-    detail = errorDetail(bands.error);
-    return bands;
+    return res;
   });
-  revalidateExams(examId || undefined);
+  // Only on success: revalidating after a refusal would re-render the form
+  // with the other admin's bands as the new "loaded" list, so a second Save
+  // click would silently overwrite them (the stale guard must keep refusing
+  // until the user reloads and sees the new list).
+  if (result.kind === "ok") revalidateExams(examId || undefined);
   return await finish(result, status, detail, values);
 }
 

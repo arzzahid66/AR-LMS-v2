@@ -105,6 +105,31 @@ export function parseBands(
   return { bands: sortBands(bands) };
 }
 
+/**
+ * The band list the edit page loaded (one JSON field), or null when it is
+ * missing/unreadable — a page cached from before the stale guard existed,
+ * which must be refused with the reload message instead of saving blind.
+ */
+export function parseExpectedBands(raw: string | null): GradeBand[] | null {
+  if (raw === null) return null;
+  try {
+    const rows = JSON.parse(raw) as unknown;
+    if (!Array.isArray(rows) || rows.length > MAX_BANDS) return null;
+    const bands: GradeBand[] = [];
+    for (const row of rows) {
+      if (typeof row !== "object" || row === null) return null;
+      const { min_percent, label } = row as { min_percent?: unknown; label?: unknown };
+      if (typeof min_percent !== "number" || !Number.isFinite(min_percent)) return null;
+      if (min_percent < 0 || min_percent > 100) return null;
+      if (typeof label !== "string" || label.trim() === "" || label.length > BAND_LABEL_MAX) return null;
+      bands.push({ min_percent, label });
+    }
+    return bands;
+  } catch {
+    return null;
+  }
+}
+
 /** The bands editor travels as one JSON field (repeated form names collapse). */
 const bandsJson = (t: Translate) =>
   z.string().refine((v) => {
@@ -118,8 +143,8 @@ const bandsJson = (t: Translate) =>
 
 /**
  * The exam form (create + edit). One schema for the browser and the server
- * action; `exam_id` empty = create. Editing sends the bands separately (the
- * API has its own grade-bands endpoint), creating sends them with the exam.
+ * action; `exam_id` empty = create. Editing sends the bands with the exam update (one transaction,
+ * guarded by the loaded list), creating sends them with the exam.
  */
 export function examSchema(t: Translate) {
   return z.object({
@@ -232,6 +257,7 @@ export const enteredCount = (rows: readonly MarkRow[]): number =>
 /** The API's refusal in plain words (409 locked/duplicate, 422 shape). */
 export function examsErrorKey(status: number, detail: string): MessageKey {
   if (status === 409) {
+    if (detail.includes("grade bands; reload")) return "ex.err.gradeBandsChanged";
     if (detail.includes("published")) return "ex.err.locked";
     if (detail.includes("exam with that name")) return "ex.err.duplicateExam";
     if (detail.includes("already has a paper")) return "ex.err.duplicatePaper";

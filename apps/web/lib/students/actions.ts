@@ -93,8 +93,20 @@ export async function setClassSubjects(_prev: AuthFormState, fd: FormData): Prom
   const id = asId(field(fd, "class_id"));
   if (!id) return await generic();
   const subject_ids = fd.getAll("subject_id").filter((v): v is string => typeof v === "string" && UUID_RE.test(v));
+  // The subject list the page loaded (comma-joined ids). Missing or unreadable
+  // means a page cached from before this guard existed: refuse with the reload
+  // message instead of saving blind over a newer edit.
+  const loaded = fd.get("expected_subject_ids");
+  const expected_subject_ids = typeof loaded === "string" && loaded !== "" ? loaded.split(",") : [];
+  if (typeof loaded !== "string" || expected_subject_ids.some((v) => !UUID_RE.test(v))) {
+    return { error: (await getServerT())("acd.err.classSubjectsChanged"), values: { subject_ids: subject_ids.join(",") } };
+  }
   const r = await scall((c) =>
-    c.PUT("/api/v1/students/classes/{class_id}/subjects", { params: { path: { class_id: id } }, body: { subject_ids }, signal: writeSignal() }),
+    c.PUT("/api/v1/students/classes/{class_id}/subjects", {
+      params: { path: { class_id: id } },
+      body: { subject_ids, expected_subject_ids },
+      signal: writeSignal(),
+    }),
   );
   return r.kind === "ok" ? done() : await failure(r, { subject_ids: subject_ids.join(",") });
 }
