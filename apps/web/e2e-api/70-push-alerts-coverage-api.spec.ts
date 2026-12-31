@@ -48,6 +48,10 @@ function setPairs(on: string[]) {
         `DELETE FROM feature_flag_tenants WHERE flag_key = '${flag}' AND tenant_id = current_setting('app.tenant_id')::uuid;` +
         `INSERT INTO tenant_modules (tenant_id, module_key, enabled) SELECT current_setting('app.tenant_id')::uuid, '${module}', true ON CONFLICT (tenant_id, module_key) DO UPDATE SET enabled = true;`;
   }
+  // Fee challan push (76) pairs the fees module with parent_portal, which
+  // is always on here, so "every feature off" must switch the module off.
+  statement +=
+    `INSERT INTO tenant_modules (tenant_id, module_key, enabled) SELECT current_setting('app.tenant_id')::uuid, 'fees', ${on.includes("fees")} ON CONFLICT (tenant_id, module_key) DO UPDATE SET enabled = ${on.includes("fees")};`;
   sql(statement);
 }
 
@@ -463,7 +467,7 @@ test("home-only staff: My profile account page reachable, menu pages still bounc
   setPairs(["chat"]);
   setAttendanceModule(true);
   setStudents(true);
-  setStaffProfileFlag(false);
+  setStaffProfile(false);
   const perms = sql(
     "SELECT string_agg(rp.permission_key, ',') FROM role_permissions rp JOIN roles r ON r.id = rp.role_id " +
       "WHERE r.key = 'teacher' AND rp.tenant_id = current_setting('app.tenant_id')::uuid;",
@@ -511,6 +515,6 @@ test("home-only staff: My profile account page reachable, menu pages still bounc
     sql(restore + (announcementsWasOn
       ? "INSERT INTO feature_flag_tenants (tenant_id, flag_key) SELECT current_setting('app.tenant_id')::uuid, 'announcements' ON CONFLICT DO NOTHING;"
       : ""));
-    setStaffProfileFlag(true);
+    setStaffProfile(true);
   }
 });

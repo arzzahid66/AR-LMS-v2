@@ -13,7 +13,7 @@ import { getCurrentTenant, type ShellTenant } from "@/lib/tenant";
 
 // Parent phone alerts: one subscription for every push the school can send
 // (attendance, live-class reminders, teacher messages, announcements,
-// daily diary, exam results, leave decisions). The API status is
+// daily diary, exam results, leave decisions, fee challans). The API status is
 // the source of truth: `enabled` (parent portal + any whole push pair on)
 // shows the turn-on card; with alerts switched off but a phone still
 // registered, the card stays on More as a turn-off home so no phone is
@@ -90,11 +90,11 @@ export async function ParentAlerts({ home = false, appOff = false }: { home?: bo
 
 /**
  * One quiet line pointing at the More card, only while no phone is
- * registered yet — a parent who came for messages/announcements/diary/results/leave learns
+ * registered yet — a parent who came for messages/announcements/diary/results/leave/fees learns
  * here that new ones can reach their phone, without a second full card
  * crowding the screen. Gone once any phone is on.
  */
-async function parentAlertsHint(hint: "al.chatHint" | "al.announcementHint" | "al.diaryHint" | "al.examsHint" | "al.leaveHint", testId: string) {
+async function parentAlertsHint(hint: "al.chatHint" | "al.announcementHint" | "al.diaryHint" | "al.examsHint" | "al.leaveHint" | "al.feesHint", testId: string) {
   const school = await getCurrentTenant();
   if (!alertsEnabled(school)) return null;
   const settings = await getAlerts();
@@ -139,4 +139,9 @@ export async function ParentExamsAlertsHint() {
 /** Leave screen: the same quiet line (the school's decision can ring). */
 export async function ParentLeaveAlertsHint() {
   return parentAlertsHint("al.leaveHint", "leave-alerts-hint");
+}
+
+/** Fees screen: the same quiet line (a new challan can ring). */
+export async function ParentFeesAlertsHint() {
+  return parentAlertsHint("al.feesHint", "fees-alerts-hint");
 }

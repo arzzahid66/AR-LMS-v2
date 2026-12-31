@@ -317,6 +317,13 @@ def _mask_tail(value: str | None, keep: int) -> str | None:
     return "".join(out)
 
 
+def _mask_name(value: str | None) -> str | None:
+    """First letter only: enough to know a name is on record, not whose it is."""
+    if not value:
+        return value
+    return f"{value[:1]}***"
+
+
 def _mask_email(value: str | None) -> str | None:
     if not value:
         return value
@@ -383,7 +390,18 @@ async def _detail(db: CurrentTenantDB, access: Access, student_id: UUID, key: st
     can_manage = branch_in_scope(access, MANAGE, row.branch_id)
     data = row._asdict()
     if not can_manage:
+        # Same rule as guardian/staff contact details: view-only staff (no
+        # students.manage in this branch) never receive the child's sensitive
+        # fields. Dates and free-text health notes are hidden outright (the
+        # medical_notes precedent); document/phone numbers keep a masked tail
+        # so staff can still tell "on record" from "missing".
         data["medical_notes"] = None
+        data["dob"] = None
+        data["form_b_no"] = _mask_tail(data["form_b_no"], 1)
+        data["blood_group"] = "***" if data["blood_group"] else None
+        data["religion"] = "***" if data["religion"] else None
+        data["emergency_name"] = _mask_name(data["emergency_name"])
+        data["emergency_phone"] = _mask_tail(data["emergency_phone"], 3)
     family = (
         await s.execute(
             text(
@@ -410,6 +428,8 @@ async def _detail(db: CurrentTenantDB, access: Access, student_id: UUID, key: st
                 "primary_phone": family.primary_phone
                 if can_manage
                 else _mask_tail(family.primary_phone, 3),
+                # Home address: hidden for view-only staff (staff-address precedent).
+                "address": family.address if can_manage else None,
             }
         ),
         guardians=await _guardians(db, student_id, can_manage),
@@ -503,6 +523,7 @@ async def search_families(
                     "primary_phone": f.primary_phone
                     if can_manage
                     else _mask_tail(f.primary_phone, 3),
+                    "address": f.address if can_manage else None,
                 },
                 guardians=[_guardian_out(g._asdict(), can_manage) for g in guardians],
                 students=[Sibling(**x._asdict()) for x in students],
@@ -765,6 +786,12 @@ async def update_student(
 ) -> StudentDetail:
     await _detail(db, access, student_id, MANAGE)
     changes = body.model_dump(exclude_unset=True)
+    for field in ("form_b_no", "blood_group", "religion", "emergency_name", "emergency_phone"):
+        value = changes.get(field)
+        if isinstance(value, str) and "*" in value:
+            raise HTTPException(
+                status_code=422, detail=f"{field} looks masked; enter the full value"
+            )
     for required in ("first_name", "admission_no"):
         if required in changes and changes[required] is None:
             raise HTTPException(status_code=422, detail=f"{required} cannot be empty")

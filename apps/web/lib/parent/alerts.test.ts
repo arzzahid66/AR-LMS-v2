@@ -14,6 +14,9 @@ describe("alertsEnabled", () => {
     expect(alertsEnabled(school(["diary"], ["parent_portal", "daily_diary"]))).toBe(true);
     expect(alertsEnabled(school(["exams"], ["parent_portal", "exams_results"]))).toBe(true);
     expect(alertsEnabled(school(["attendance"], ["parent_portal", "leave_requests"]))).toBe(true);
+    // Fees-only school: the fees module + the portal itself is the pair
+    // (no fees-specific parent flag; online_fees must not gate challans).
+    expect(alertsEnabled(school(["fees"], ["parent_portal"]))).toBe(true);
   });
   it("a pair without the parent portal does not open it", () => {
     expect(alertsEnabled(school(["chat"], ["teacher_parent_chat"]))).toBe(false);
@@ -22,6 +25,8 @@ describe("alertsEnabled", () => {
     expect(alertsEnabled(school(["diary"], ["daily_diary"]))).toBe(false);
     expect(alertsEnabled(school(["exams"], ["exams_results"]))).toBe(false);
     expect(alertsEnabled(school(["attendance"], ["leave_requests"]))).toBe(false);
+    expect(alertsEnabled(school(["fees"], []))).toBe(false);
+    expect(alertsEnabled(school(["fees"], ["online_fees"]))).toBe(false);
   });
   it("the portal alone does not open it", () => {
     expect(alertsEnabled(school([], ["parent_portal"]))).toBe(false);
@@ -32,6 +37,8 @@ describe("alertsEnabled", () => {
   });
   it("a module without its flag does not open it", () => {
     expect(alertsEnabled(school(["attendance", "lms", "chat", "announcements", "diary", "exams"], ["parent_portal"]))).toBe(false);
+    // The portal flag without the fees module does not open it either.
+    expect(alertsEnabled(school(["students"], ["parent_portal"]))).toBe(false);
   });
 });
 
@@ -45,6 +52,7 @@ describe("attendanceAlertsEnabled", () => {
     expect(attendanceAlertsEnabled(school(["exams"], ["parent_portal", "exams_results"]))).toBe(false);
     // Leave decisions ring, but the present-mute stays attendance-alerts-only.
     expect(attendanceAlertsEnabled(school(["attendance"], ["parent_portal", "leave_requests"]))).toBe(false);
+    expect(attendanceAlertsEnabled(school(["fees"], ["parent_portal"]))).toBe(false);
   });
 });
 

@@ -37,6 +37,7 @@ from app.modules.fees.common import (
     scope_ids,
 )
 from app.modules.fees.discounts import FEES_CHANGED, amount_off, applicable
+from app.modules.fees.notifications import queue_fee_challan_push
 
 router = APIRouter(prefix="/challans", tags=["fees"], responses=ERRORS)
 
@@ -321,6 +322,11 @@ async def generate(conn: Conn, body: GenerateRequest, issue_date: date) -> Gener
         )
         ids.append(challan_id)
         total += student.total_minor
+    # Ring the parents who may read each challan this run issued, in
+    # the same transaction (0066 fail-closed precedent): a queue
+    # failure rolls the whole generate back rather than silently
+    # losing the rings. Existing/held students queue nothing.
+    await queue_fee_challan_push(conn, ids)
     held = sum(s.state == "held" for s in planned.students)
     return Generated(
         created=len(ids),

@@ -52,7 +52,13 @@ export async function ApiStudentDetailPage({ id }: { id: string }) {
           <Fact label={t("acd.new.gender")} value={s.gender ? t(`acd.new.${s.gender}`) : null} />
           <Fact label={t("acd.new.dob")} value={s.dob} />
           <Fact label={t("acd.new.family")} value={s.family.family_no} />
+          <Fact label={t("acd.detail.formB")} value={s.form_b_no} />
+          <Fact label={t("acd.detail.bloodGroup")} value={s.blood_group} />
+          <Fact label={t("acd.detail.religion")} value={s.religion} />
+          <Fact label={t("acd.detail.emergency")} value={[s.emergency_name, s.emergency_phone].filter(Boolean).join(" · ") || null} />
+          <Fact label={t("acd.detail.homeAddress")} value={s.family.address} />
         </dl>
+        {!manage ? <p className="text-sm text-muted-foreground">{t("acd.detail.maskedNote")}</p> : null}
       </Card>
 
       <Card className="flex flex-col gap-3">

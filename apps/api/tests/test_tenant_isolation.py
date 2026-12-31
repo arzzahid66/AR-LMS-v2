@@ -61,6 +61,7 @@ ACADEMICS_TABLES = (
     "exam_papers",
     "exam_marks",
     "exam_result_notifications",
+    "fee_challan_notifications",
     "salary_structures",
     "payslips",
     "salary_payments",
@@ -458,6 +459,12 @@ async def test_academics_tables_are_isolated(
                 " amount_minor) VALUES (:c, :h, 'Tuition', 100000)",
                 c=challan,
                 h=head,
+            )
+            await q(
+                "INSERT INTO fee_challan_notifications"
+                " (challan_id, recipient_user_id, due_at) VALUES (:c, :u, now())",
+                c=challan,
+                u=school.user_id,
             )
             submission = (
                 await q(

@@ -3,8 +3,8 @@ import type { ShellTenant } from "@/lib/tenant-map";
 
 // Parent phone alerts: one shared push subscription, opened by any whole
 // (module, flag) pair that can send a push — attendance, live classes,
-// teacher chat, announcements, the daily diary, exam results or leave
-// request decisions — plus the
+// teacher chat, announcements, the daily diary, exam results, leave
+// request decisions or fee challans — plus the
 // parent portal itself. Mirrors the API gate
 // (`push.PUSH_FEATURES` + `parent_portal`); the status endpoint's `enabled`
 // stays the source of truth before the card is shown.
@@ -17,6 +17,7 @@ const PUSH_PAIRS = [
   ["diary", "daily_diary"],
   ["exams", "exams_results"],
   ["attendance", "leave_requests"],
+  ["fees", "parent_portal"],
 ] as const;
 
 function pairOn(school: ShellTenant, module: ModuleKey, flag: string): boolean {
@@ -69,7 +70,7 @@ export function parentAlertsCard({
 
 /**
  * The quiet hint on a screen whose new items can ring (chat, announcements,
- * diary, exams, leave decisions): only while the status says alerts are enabled for this parent,
+ * diary, exams, leave decisions, fee challans): only while the status says alerts are enabled for this parent,
  * sending is configured, and no phone is registered yet. Gone once any
  * phone is on (the card stays on More/Home). The school-level gate
  * (`alertsEnabled`) is checked by the caller before the status read.

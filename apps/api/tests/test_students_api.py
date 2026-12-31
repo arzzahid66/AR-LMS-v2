@@ -353,6 +353,13 @@ async def test_view_only_roles_get_masked_pii(
         headers=_h(a),
         json={
             "first_name": "Ali",
+            "dob": "2016-03-04",
+            "form_b_no": "35202-7654321-9",
+            "blood_group": "B+",
+            "religion": "Islam",
+            "emergency_name": "Uncle Dummy",
+            "emergency_phone": "0300-9998877",
+            "family_address": "12 Dummy Street, Test Town",
             "medical_notes": "asthma",
             "guardians": [guardian],
             "section_id": section_id,
@@ -372,9 +379,18 @@ async def test_view_only_roles_get_masked_pii(
     assert g["email"] == "a***@example.com"
     assert g["first_name"] == "Aslam"
     assert detail["medical_notes"] is None
+    # the child's own sensitive fields are masked the same way
+    assert detail["dob"] is None
+    assert detail["form_b_no"] == "*****-*******-9"
+    assert detail["blood_group"] == "***"
+    assert detail["religion"] == "***"
+    assert detail["emergency_name"] == "U***"
+    assert detail["emergency_phone"] == "****-****877"
+    assert detail["family"]["address"] is None
     assert set(g) == set(full)  # same response shape
     fam = (await client.get(f"{S}/families", headers=teacher)).json()
     assert fam[0]["guardians"][0]["cnic"] == "*****-*******-1"
+    assert fam[0]["address"] is None
     one = await client.get(f"{S}/guardians/{full['id']}", headers=teacher)
     assert one.json()["cnic"] == "*****-*******-1"
     # a manager of another branch only is masked too
@@ -385,6 +401,16 @@ async def test_view_only_roles_get_masked_pii(
     seen = (await client.get(f"{S}/{sid}", headers=near)).json()
     assert seen["guardians"][0]["cnic"] == "35202-1234567-1"
     assert seen["medical_notes"] == "asthma"
+    assert seen["dob"] == "2016-03-04"
+    assert seen["form_b_no"] == "35202-7654321-9"
+    assert seen["blood_group"] == "B+"
+    assert seen["religion"] == "Islam"
+    assert seen["emergency_name"] == "Uncle Dummy"
+    assert seen["emergency_phone"] == "0300-9998877"
+    assert seen["family"]["address"] == "12 Dummy Street, Test Town"
+    # a masked value can never be saved back over the real record
+    bad = await client.patch(f"{S}/{sid}", headers=near, json={"form_b_no": "*****-*******-9"})
+    assert bad.status_code == 422
 
 
 async def test_staff_user_link_needs_role_in_branch(

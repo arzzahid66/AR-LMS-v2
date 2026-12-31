@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ParentFeesAlertsHint } from "@/components/parent/api-alerts";
 import { DueSummary } from "@/components/parent/api-parent-home";
 import { ChildSwitch, PartFailed, childName, loadChild } from "@/components/parent/api-shared";
 import { LinkPending } from "@/components/parent/link-pending";
@@ -24,6 +25,7 @@ export async function ApiParentFeesPage({ childId, page, paymentsPage }: { child
     <div className="flex max-w-md flex-col gap-4 [overflow-wrap:anywhere]">
       <PageHeader title={t("pp.fees.title")} />
       <ChildSwitch items={items} current={child.id} path="/parent/fees" />
+      <ParentFeesAlertsHint />
       <p className="text-base font-semibold">
         <bdi>{childName(child)}</bdi>
       </p>

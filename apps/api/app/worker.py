@@ -3,7 +3,7 @@
 Every 30 seconds it sends the attendance alerts that are due (Web Push; needs VAPID_PRIVATE_KEY
 and VAPID_SUBJECT, which only this process has), and the chat pushes, live-class reminders
 admission-inquiry office pushes, announcement pushes, diary pushes,
-exam-result pushes and leave pushes on their own offsets. Two nightly jobs: the
+exam-result pushes, leave pushes and fee-challan pushes on their own offsets. Two nightly jobs: the
 fee integrity check, and a cleanup (student uploads nobody imported within
 7 days, alert/reminder rows older than 90 days).
 It connects as fss_app only (DATABASE_URL) and needs no JWT
@@ -33,6 +33,8 @@ from app.modules.diary.notifications import purge_old as purge_diary_pushes
 from app.modules.exams.notifications import deliver_all as deliver_exam_result_pushes
 from app.modules.exams.notifications import purge_old as purge_exam_result_pushes
 from app.modules.fees.integrity import check_all
+from app.modules.fees.notifications import deliver_all as deliver_fee_challan_pushes
+from app.modules.fees.notifications import purge_old as purge_fee_challan_pushes
 from app.modules.lms.reminders import deliver_all as deliver_live_reminders
 from app.modules.lms.reminders import purge_old as purge_live_reminders
 from app.modules.students.imports import purge_expired
@@ -87,6 +89,7 @@ async def student_import_cleanup(ctx: dict[Any, Any]) -> dict[str, int]:
         "diary_pushes": await purge_diary_pushes(ctx["engine"]),
         "exam_result_pushes": await purge_exam_result_pushes(ctx["engine"]),
         "leave_pushes": await purge_leave_pushes(ctx["engine"]),
+        "fee_challan_pushes": await purge_fee_challan_pushes(ctx["engine"]),
     }
 
 
@@ -122,6 +125,10 @@ async def leave_pushes(ctx: dict[Any, Any]) -> dict[str, int]:
     return await deliver_leave_pushes(ctx["engine"])
 
 
+async def fee_challan_pushes(ctx: dict[Any, Any]) -> dict[str, int]:
+    return await deliver_fee_challan_pushes(ctx["engine"])
+
+
 class WorkerSettings:
     # cron jobs are unique per scheduled time, so two workers do not both run it
     cron_jobs = [
@@ -133,6 +140,7 @@ class WorkerSettings:
         cron(diary_pushes, second={17, 47}, timeout=600, max_tries=1),
         cron(exam_result_pushes, second={27, 57}, timeout=600, max_tries=1),
         cron(leave_pushes, second={2, 32}, timeout=600, max_tries=1),
+        cron(fee_challan_pushes, second={20, 50}, timeout=600, max_tries=1),
         cron(fee_integrity_check, hour=settings.fee_check_hour, minute=0, timeout=3600),
         cron(student_import_cleanup, hour=settings.fee_check_hour, minute=30, timeout=600),
     ]
