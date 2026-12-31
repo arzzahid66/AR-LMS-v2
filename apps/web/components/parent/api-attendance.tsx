@@ -8,7 +8,7 @@ import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { leaveEnabled } from "@/lib/leave/flags";
 import { getMonth, type Child } from "@/lib/parent/data";
 import { monthGrid, shiftMonth } from "@/lib/parent/views";
@@ -41,6 +41,7 @@ export async function ApiParentAttendancePage({ childId, month }: { childId: str
 
 async function Month({ child, month }: { child: Child; month: string | undefined }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const result = await getMonth(child.id, month);
   if (result.kind === "invalid") {
     // A month outside this school year (an old link): go to the latest one. Without one: no school year.
@@ -75,7 +76,7 @@ async function Month({ child, month }: { child: Child; month: string | undefined
     <Card className="flex flex-col gap-3 p-3">
       <div className="flex items-center justify-between gap-2">
         {step(shiftMonth(data.month, -1), t("parent.prevMonth"), "‹")}
-        <h2 className="font-semibold">{formatMonth(data.month)}</h2>
+        <h2 className="font-semibold">{formatMonth(data.month, locale)}</h2>
         {step(shiftMonth(data.month, 1), t("parent.nextMonth"), "›")}
       </div>
 
@@ -96,7 +97,7 @@ async function Month({ child, month }: { child: Child; month: string | undefined
               data-date={date}
               role="img"
               aria-current={date === data.today ? "date" : undefined}
-              aria-label={`${formatDate(date)}: ${status ? t(`rc.status.${status}`) : date > data.today ? t("parent.dayFuture") : t("parent.dayNone")}`}
+              aria-label={`${formatDate(date, locale)}: ${status ? t(`rc.status.${status}`) : date > data.today ? t("parent.dayFuture") : t("parent.dayNone")}`}
               className={cn(
                 "flex aspect-square flex-col items-center justify-center rounded-md",
                 status ? MARK_TONE[status] : "text-muted-foreground",

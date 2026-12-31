@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Pill } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import {
   expenseStatusKey,
@@ -36,6 +36,7 @@ export async function ExpenseStatus({ status }: { status: string }) {
 /** One payslip as a tappable card (office list + own list). */
 export async function PayslipCard({ slip, href, showStaff = true }: { slip: Payslip; href: string; showStaff?: boolean }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   return (
     <Link
       href={href}
@@ -47,7 +48,7 @@ export async function PayslipCard({ slip, href, showStaff = true }: { slip: Pays
           {showStaff ? (
             <bdi>{slip.staff_name}</bdi>
           ) : (
-            t("pr.payslipFor", { month: formatMonth(slip.period) })
+            t("pr.payslipFor", { month: formatMonth(slip.period, locale) })
           )}
         </span>
         <span className="text-base font-bold tabular-nums">{formatRupees(slip.net_minor)}</span>

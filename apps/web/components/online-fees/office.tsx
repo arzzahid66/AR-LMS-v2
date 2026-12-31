@@ -5,7 +5,7 @@ import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { isMaskedContact } from "@/lib/masked-contact";
 import { formatRupees } from "@/lib/money";
 import {
@@ -155,6 +155,7 @@ export async function OfficeOnlineFeesPage({ query }: { query: OnlineFeesQuery }
 
 async function SubmissionCard({ sub, school }: { sub: OnlineSubmission; school: ReceiptSchool }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const proofHref = `/admin/fees/online/proof?submission=${sub.id}`;
   return (
     <li className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm" data-testid="online-submission">
@@ -168,7 +169,7 @@ async function SubmissionCard({ sub, school }: { sub: OnlineSubmission; school: 
       <p className="text-sm text-muted-foreground">
         {t(methodKey(sub.method))} · {t("of.reference")}: <span className="break-all font-medium text-foreground">{sub.reference}</span>
         {" · "}
-        {t("of.paidOn")} {formatDate(sub.paid_on)}
+        {t("of.paidOn")} {formatDate(sub.paid_on, locale)}
         {" · "}
         {t("of.challan")} {sub.challan_no} ({sub.period})
         {sub.class_label ? ` · ${sub.class_label}` : ""}

@@ -8,7 +8,7 @@ import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { SchoolLogo } from "@/components/branding/school-logo";
 import {
   formatMarks,
@@ -166,6 +166,7 @@ export async function ResultCardSheet({ school, card }: { school: ShellTenant; c
 
 export async function RollSlipSheet({ school, slip }: { school: ShellTenant; slip: RollSlip }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const papers = sortPapers(slip.papers);
   return (
     <article aria-label={t("ex.rollSlip")} className="exam-sheet flex flex-col gap-4 bg-card p-4 print:gap-3 print:p-0" data-testid="roll-slip-sheet">
@@ -196,7 +197,7 @@ export async function RollSlipSheet({ school, slip }: { school: ShellTenant; sli
             {papers.map((paper) => (
               <tr key={paper.id} className="border-b last:border-0">
                 <th scope="row" className={cn(cell, "text-left font-medium")}>{paper.subject_name}</th>
-                <td className={cell}>{formatDate(paper.exam_date)}</td>
+                <td className={cell}>{formatDate(paper.exam_date, locale)}</td>
                 <td className={cell}>{formatTime(paper.start_time)}</td>
                 <td className={cell}>{formatTime(paper.end_time)}</td>
                 <td className={cn(cell, "tabular-nums")}>{formatMarks(paper.total_marks)}</td>

@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/school/bits";
 import { LoadProblem } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate, formatLongDate, formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { childNamazLog, childNamazSummary } from "@/lib/namaz/data";
 import {
   doneCount,
@@ -78,6 +78,7 @@ export async function ParentNamazPage({
   date: string | undefined;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const { stop, child, items } = await loadChild("/parent/namaz", childId);
   if (!child) return stop;
   const period = parsePeriod(periodParam);
@@ -127,8 +128,8 @@ export async function ParentNamazPage({
   const nextDisabled = log.end_date >= today;
   const periodLabel =
     period === "month"
-      ? formatMonth(log.start_date.slice(0, 7))
-      : t("namaz.range", { start: formatDate(log.start_date), end: formatDate(log.end_date) });
+      ? formatMonth(log.start_date.slice(0, 7), locale)
+      : t("namaz.range", { start: formatDate(log.start_date, locale), end: formatDate(log.end_date, locale) });
 
   return (
     <div className={shell}>
@@ -217,7 +218,7 @@ export async function ParentNamazPage({
                 key={d.date}
                 href={href(child.id, period, d.date)}
                 aria-current={isSelected ? "date" : undefined}
-                aria-label={formatLongDate(d.date)}
+                aria-label={formatLongDate(d.date, locale)}
                 className={className}
               >
                 {cell}
@@ -242,7 +243,7 @@ export async function ParentNamazPage({
 
       <Card data-testid="namaz-day-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>{selectedDate === today ? t("namaz.today") : formatLongDate(selectedDate)}</CardTitle>
+          <CardTitle>{selectedDate === today ? t("namaz.today") : formatLongDate(selectedDate, locale)}</CardTitle>
           <div className="flex gap-1">
             <Link
               href={href(child.id, period, shiftDate(selectedDate, -1))}

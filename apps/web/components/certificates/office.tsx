@@ -15,7 +15,7 @@ import {
   type CertKind,
 } from "@/lib/certificates/rules";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
@@ -34,6 +34,7 @@ export type CertificatesQuery = { q?: string; kind?: string; status?: string; pa
  */
 export async function OfficeCertificatesPage({ query }: { query: CertificatesQuery }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await requireUser("/admin/certificates");
   if (!canViewCertificates(me.permissions) && !canManageCertificates(me.permissions)) return <NoAccess />;
   const manage = canManageCertificates(me.permissions);
@@ -205,12 +206,12 @@ export async function OfficeCertificatesPage({ query }: { query: CertificatesQue
                 <p className="mt-1 text-sm text-muted-foreground">
                   {cert.title} · {cert.serial_no} · {t("cert.admissionNo")} {cert.admission_no}
                   {cert.class_label ? ` · ${cert.class_label}` : ""} · {cert.branch_name} ·{" "}
-                  {formatDate(cert.issued_on)}
+                  {formatDate(cert.issued_on, locale)}
                 </p>
                 {cert.status === "revoked" && cert.revoked_at ? (
                   <p className="mt-1 text-sm text-muted-foreground">
                     {t("cert.revokedOn", {
-                      date: formatDateTime(cert.revoked_at),
+                      date: formatDateTime(cert.revoked_at, locale),
                       reason: cert.revoke_reason ?? "",
                     })}
                   </p>

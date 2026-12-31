@@ -4,7 +4,7 @@ import { PageHeader, Pill } from "@/components/school/bits";
 import { LoadProblem } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { getChildSyllabus } from "@/lib/parent/data";
 import { groupByChapter } from "@/lib/syllabus/rules";
 
@@ -14,6 +14,7 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
  *  covered status for the child's own section and a progress bar. */
 export async function ParentSyllabusPage({ childId }: { childId: string | undefined }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const { stop, child, items } = await loadChild("/parent/syllabus", childId);
   if (!child) return stop;
   const result = await getChildSyllabus(child.id);
@@ -81,7 +82,7 @@ export async function ParentSyllabusPage({ childId }: { childId: string | undefi
                           ) : null}
                           {topic.target_date && !topic.covered_on ? (
                             <p className="mt-1 text-xs text-muted-foreground">
-                              {t("syl.targetBy", { date: formatDate(topic.target_date) })}
+                              {t("syl.targetBy", { date: formatDate(topic.target_date, locale) })}
                             </p>
                           ) : null}
                           <p className="mt-2">

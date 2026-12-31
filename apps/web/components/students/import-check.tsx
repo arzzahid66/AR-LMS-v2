@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -49,6 +49,7 @@ type Notice = { tone: "warn" | "lost"; text: string; changed?: number[] } | null
 /** The check of an open import: totals, rows with reasons, decisions, then the import itself. */
 export function ImportCheck({ initial }: { initial: Report }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const id = initial.id;
   const [report, setReport] = useState(initial);
   const [pending, setPending] = useState<Pending>({});
@@ -247,7 +248,7 @@ export function ImportCheck({ initial }: { initial: Report }) {
             <p className="text-xs text-muted-foreground">{t("imp.errorsCsvHint")}</p>
           </>
         ) : null}
-        {report.expiresAt ? <p className="text-xs text-muted-foreground">{t("imp.expires", { when: formatDateTime(report.expiresAt) })}</p> : null}
+        {report.expiresAt ? <p className="text-xs text-muted-foreground">{t("imp.expires", { when: formatDateTime(report.expiresAt, locale) })}</p> : null}
       </Card>
 
       <div ref={listTop} className="flex scroll-mt-16 flex-wrap gap-2" role="group" aria-label={t("imp.filter")}>

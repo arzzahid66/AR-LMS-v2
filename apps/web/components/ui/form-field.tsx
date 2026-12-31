@@ -8,7 +8,7 @@ export function FormField({ id, label, error, hint, children }: { id: string; la
         {label}
       </label>
       {children}
-      {hint && !error ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="text-[13px] leading-relaxed text-muted-foreground">{hint}</p> : null}
       {error ? (
         <p id={`${id}-error`} className="text-sm text-danger-foreground">
           {error}

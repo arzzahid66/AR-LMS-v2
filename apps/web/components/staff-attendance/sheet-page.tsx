@@ -7,7 +7,7 @@ import { StaffViewTabs } from "@/components/staff-attendance/tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { isoDate } from "@/lib/roll-call/sheet";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -20,6 +20,7 @@ export type SheetParams = { branch_id?: string; date?: string };
 /** API mode: one branch's staff sheet for a day (no date = the school's today). */
 export async function StaffSheetPage({ params }: { params: SheetParams }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const { me, allowed } = await staffAccess("/admin/attendance/staff");
   if (!allowed) return <NoAccess />;
   const branches = await staffBranches(me);
@@ -66,7 +67,7 @@ export async function StaffSheetPage({ params }: { params: SheetParams }) {
         </div>
       </form>
       <p className="text-sm text-muted-foreground">
-        {formatDate(data.date)} · {t("sta.marked", { marked: String(data.staff.filter((s) => s.status).length), total: String(data.staff.length) })}
+        {formatDate(data.date, locale)} · {t("sta.marked", { marked: String(data.staff.filter((s) => s.status).length), total: String(data.staff.length) })}
       </p>
       {/* key: what was typed belongs to one branch and day */}
       <StaffSheetForm key={`${branch.id}-${data.date}`} sheet={data} canManage={can(me.permissions, "staff.manage")} />

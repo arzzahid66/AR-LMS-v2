@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
@@ -85,6 +85,7 @@ export function SchoolDomains({
   mode: "api" | "mock";
 }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const schema = useMemo(() => customDomainSchema(t), [t]);
   const [items, setItems] = useState<SchoolDomainView[]>(() => sortDomains(initial.items));
   const [host, setHost] = useState("");
@@ -297,7 +298,7 @@ export function SchoolDomains({
             <h3 className="font-semibold">{t("domains.verifyTitle")}</h3>
             <p className="mt-1 text-sm">{t("domains.verifyOnce")}</p>
             <p className="mt-2 text-sm">
-              {t("domains.expiresAt", { time: formatDateTime(verification.data.expires_at) })}
+              {t("domains.expiresAt", { time: formatDateTime(verification.data.expires_at, locale) })}
             </p>
             <div className="mt-3 flex flex-col gap-3">
               {verification.data.records.map((record) => (
@@ -353,11 +354,11 @@ export function SchoolDomains({
               </div>
               <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 {domain.is_primary ? <span>{t("domains.primaryHint")}</span> : null}
-                {domain.verified_at ? <span>{t("domains.verifiedAt", { time: formatDateTime(domain.verified_at) })}</span> : null}
-                {domain.activated_at ? <span>{t("domains.activatedAt", { time: formatDateTime(domain.activated_at) })}</span> : null}
-                {domain.last_checked_at ? <span>{t("domains.lastChecked", { time: formatDateTime(domain.last_checked_at) })}</span> : null}
+                {domain.verified_at ? <span>{t("domains.verifiedAt", { time: formatDateTime(domain.verified_at, locale) })}</span> : null}
+                {domain.activated_at ? <span>{t("domains.activatedAt", { time: formatDateTime(domain.activated_at, locale) })}</span> : null}
+                {domain.last_checked_at ? <span>{t("domains.lastChecked", { time: formatDateTime(domain.last_checked_at, locale) })}</span> : null}
                 {domain.status === "pending" && domain.verification_expires_at ? (
-                  <span>{t("domains.expiresAt", { time: formatDateTime(domain.verification_expires_at) })}</span>
+                  <span>{t("domains.expiresAt", { time: formatDateTime(domain.verification_expires_at, locale) })}</span>
                 ) : null}
                 {domain.verification_error && domain.status === "pending" ? (
                   <span>{t(verifyFailureKey(domain.verification_error), { host: domain.host })}</span>

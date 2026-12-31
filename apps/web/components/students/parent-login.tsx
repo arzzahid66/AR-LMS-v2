@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -22,6 +22,7 @@ const SLIP_EVENT = "fss:slip";
 /** One guardian's parent-app login, on the student's page. */
 export function ParentLogin({ initial, guardian, school, canManage }: { initial: GuardianLogin; guardian: string; school: School; canManage: boolean }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const gid = initial.guardian_id;
   const [login, setLogin] = useState(initial);
   const [username, setUsername] = useState(initial.suggested_username ?? "");
@@ -89,7 +90,7 @@ export function ParentLogin({ initial, guardian, school, canManage }: { initial:
   const address = typeof window === "undefined" ? "" : window.location.host;
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`${school.name}\n${t("pl.slip.address")}: ${address}\n${t("auth.username")}: ${login.username}\n${t("auth.password")}: ${password}\n${t("pl.slip.change")}\n${t("pl.validUntil", { when: formatDateTime(validUntil) })}`);
+      await navigator.clipboard.writeText(`${school.name}\n${t("pl.slip.address")}: ${address}\n${t("auth.username")}: ${login.username}\n${t("auth.password")}: ${password}\n${t("pl.slip.change")}\n${t("pl.validUntil", { when: formatDateTime(validUntil, locale) })}`);
       setCopied("yes");
     } catch {
       setCopied("no");
@@ -120,7 +121,7 @@ export function ParentLogin({ initial, guardian, school, canManage }: { initial:
         <p className="break-words text-muted-foreground">
           {t("pl.username", { name: login.username })}
           {" · "}
-          {login.last_login_at ? t("pl.lastLogin", { when: formatDateTime(login.last_login_at) }) : t("pl.never")}
+          {login.last_login_at ? t("pl.lastLogin", { when: formatDateTime(login.last_login_at, locale) }) : t("pl.never")}
           {login.must_change_password ? ` · ${t("pl.mustChange")}` : ""}
         </p>
       ) : null}
@@ -143,7 +144,7 @@ export function ParentLogin({ initial, guardian, school, canManage }: { initial:
               </dd>
             </div>
           </dl>
-          <p>{t("pl.validUntil", { when: formatDateTime(validUntil) })}</p>
+          <p>{t("pl.validUntil", { when: formatDateTime(validUntil, locale) })}</p>
           <div className="grid grid-cols-2 gap-2">
             <Button type="button" variant="outline" onClick={() => void copy()}>
               {t("pl.copy")}

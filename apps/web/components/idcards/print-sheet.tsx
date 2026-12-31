@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { memo, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "react-qr-code";
@@ -115,6 +115,7 @@ export function PrintSheet({
  *  must not re-encode hundreds of QR codes for that. */
 const IdCardFace = memo(function IdCardFace({ school, card }: { school: PrintSchool; card: PrintCard }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const detail = card.detail?.trim() ? card.detail.trim() : cardClassLine(card, t);
   return (
     <article
@@ -149,7 +150,7 @@ const IdCardFace = memo(function IdCardFace({ school, card }: { school: PrintSch
               {card.manual_code}
             </p>
             {card.expires_on ? (
-              <p className="text-[7.5pt] text-neutral-500">{t("id.expiresOn", { date: formatDate(card.expires_on) })}</p>
+              <p className="text-[7.5pt] text-neutral-500">{t("id.expiresOn", { date: formatDate(card.expires_on, locale) })}</p>
             ) : null}
           </div>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { StatusChips } from "@/components/roll-call/bits";
@@ -32,6 +32,7 @@ const spacingMs = (attempts: number) => Math.min(60_000, 15_000 * 2 ** Math.min(
  */
 export function OfflineQueue({ owner }: { owner: string }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const router = useRouter();
   const snapshot = useSyncExternalStore(subscribeQueue, () => readQueueSnapshot(owner), () => "[]");
   const entries = useMemo(() => parseQueueSnapshot(snapshot), [snapshot]);
@@ -128,7 +129,7 @@ export function OfflineQueue({ owner }: { owner: string }) {
       {entries.map((entry) => (
         <div key={entry.queue_id} className="flex flex-col gap-1.5">
           <p className="break-words text-sm font-medium">
-            {entry.section_label} · {formatDate(entry.date)}
+            {entry.section_label} · {formatDate(entry.date, locale)}
           </p>
           <StatusChips counts={countsByStatus(entry)} hideZero />
           {entry.state === "waiting" ? (

@@ -8,13 +8,14 @@ import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { getLeave } from "@/lib/parent/data";
 import { pageCount } from "@/lib/parent/views";
 import { cn } from "@/lib/utils";
 
 export async function ApiParentLeavePage({ childId, page }: { childId: string | undefined; page: number }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const { stop, child, items } = await loadChild("/parent/attendance/leave", childId);
   if (!child) return stop;
   const result = await getLeave(child.id, page);
@@ -64,7 +65,7 @@ export async function ApiParentLeavePage({ childId, page }: { childId: string | 
             <li key={r.id}>
               <Card className="flex flex-col gap-2" data-testid="leave-item">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <CardTitle className="text-base">{leaveDays(t, r)}</CardTitle>
+                  <CardTitle className="text-base">{leaveDays(t, locale, r)}</CardTitle>
                   <span className={cn("rounded-full px-2.5 py-1 text-sm font-semibold", LEAVE_TONE[r.status])}>{t(`lv.status.${r.status}`)}</span>
                 </div>
                 <p className="whitespace-pre-wrap text-sm">
@@ -77,8 +78,8 @@ export async function ApiParentLeavePage({ childId, page }: { childId: string | 
                   </p>
                 ) : null}
                 <p className="text-xs text-muted-foreground">
-                  {t("lv.askedOn", { date: formatDateTime(r.asked_at) })}
-                  {r.decided_at ? ` · ${t("lv.answeredOn", { date: formatDateTime(r.decided_at) })}` : ""}
+                  {t("lv.askedOn", { date: formatDateTime(r.asked_at, locale) })}
+                  {r.decided_at ? ` · ${t("lv.answeredOn", { date: formatDateTime(r.decided_at, locale) })}` : ""}
                 </p>
                 {/* Always mounted, so a refusal stays visible after the list refreshes. */}
                 <Withdraw studentId={child.id} requestId={r.id} allowed={r.can_withdraw} approved={r.status === "approved"} />

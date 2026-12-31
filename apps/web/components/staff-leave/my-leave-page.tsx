@@ -6,7 +6,7 @@ import { MyLeaveForm, MyWithdraw } from "@/components/staff-leave/my-leave-forms
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { pageCount } from "@/lib/parent/views";
 import { scall, signal } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ const PAGE_SIZE = 20;
 /** One's own staff leave requests (`base` = the area this login came from). The API needs a linked staff record. */
 export async function MyLeavePage({ base, page }: { base: "/teacher/my-leave" | "/admin/my-leave"; page: number }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const result = await scall((c) =>
     c.GET("/api/v1/attendance/staff/my-leave-requests", {
       params: { query: { page, page_size: PAGE_SIZE } },
@@ -74,7 +75,7 @@ export async function MyLeavePage({ base, page }: { base: "/teacher/my-leave" | 
             <li key={r.id}>
               <Card className="flex flex-col gap-2" data-testid="staff-leave-item">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <CardTitle className="text-base">{leaveDays(t, r)}</CardTitle>
+                  <CardTitle className="text-base">{leaveDays(t, locale, r)}</CardTitle>
                   <span className={cn("rounded-full px-2.5 py-1 text-sm font-semibold", LEAVE_TONE[r.status])}>{t(`lv.status.${r.status}`)}</span>
                 </div>
                 <p className="whitespace-pre-wrap text-sm">
@@ -87,8 +88,8 @@ export async function MyLeavePage({ base, page }: { base: "/teacher/my-leave" | 
                   </p>
                 ) : null}
                 <p className="text-xs text-muted-foreground">
-                  {t("lv.askedOn", { date: formatDateTime(r.asked_at) })}
-                  {r.decided_at ? ` · ${t("lv.answeredOn", { date: formatDateTime(r.decided_at) })}` : ""}
+                  {t("lv.askedOn", { date: formatDateTime(r.asked_at, locale) })}
+                  {r.decided_at ? ` · ${t("lv.answeredOn", { date: formatDateTime(r.decided_at, locale) })}` : ""}
                 </p>
                 {/* Always mounted, so a refusal stays visible after the list refreshes. */}
                 <MyWithdraw requestId={r.id} allowed={r.can_withdraw} approved={r.status === "approved"} />

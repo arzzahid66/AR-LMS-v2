@@ -294,7 +294,8 @@ test("no horizontal scroll at 360 on the other console pages", async () => {
 test("sign out ends the session; an unknown school id is a 404", async () => {
   await page.goto(`${WEB}/platform/schools/00000000-0000-4000-8000-000000000000`);
   await expect(page.getByText("Page not found")).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: EMAIL }).click(); // sign out lives in the profile dropdown
+  await page.getByRole("menu").getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/platform\/login/);
   await page.goto(`${WEB}/platform/schools`);
   await expect(page).toHaveURL(/\/platform\/login/);

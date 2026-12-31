@@ -14,7 +14,7 @@ import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { teacherSlots } from "@/lib/diary/rules";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { loadSyllabusPickers } from "@/lib/syllabus/pickers";
 import {
@@ -334,6 +334,7 @@ async function TopicRow({
   today: string;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   return (
     <li className="rounded-xl border bg-background p-4" data-testid="syllabus-topic">
       <div className="flex items-start gap-3">
@@ -348,7 +349,7 @@ async function TopicRow({
           ) : null}
           {topic.target_date ? (
             <p className="mt-1 text-xs text-muted-foreground">
-              {t("syl.targetBy", { date: formatDate(topic.target_date) })}
+              {t("syl.targetBy", { date: formatDate(topic.target_date, locale) })}
             </p>
           ) : null}
           {sectionId && topic.is_active ? (

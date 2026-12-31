@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { components } from "@fss/api-client";
 import { Pill } from "@/components/school/bits";
@@ -52,6 +52,7 @@ function Group({ title, children, className }: { title: string; children: ReactN
  */
 export function StaffProfileView({ profile, showShift, showTeaching = false, self = false }: { profile: StaffProfile; showShift: boolean; showTeaching?: boolean; self?: boolean }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -102,7 +103,7 @@ export function StaffProfileView({ profile, showShift, showTeaching = false, sel
           <Row label={t("acd.staff.designation")} value={profile.designation} />
           <Row label={t("acd.staff.employeeNo")} value={profile.employee_no} />
           <Row label={t("acd.staff.branch")} value={profile.branch_name} />
-          <Row label={t("acd.staff.joinedLabel")} value={profile.joined_on ? formatDate(profile.joined_on) : null} />
+          <Row label={t("acd.staff.joinedLabel")} value={profile.joined_on ? formatDate(profile.joined_on, locale) : null} />
           {showShift ? <Row label={t("acd.staff.shift")} value={shift} /> : null}
           <Row label={t("acd.staff.status")} value={t(`acd.status.${profile.status}`)} />
         </Group>

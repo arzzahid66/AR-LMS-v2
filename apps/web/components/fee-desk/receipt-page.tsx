@@ -8,7 +8,7 @@ import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { paidBefore } from "@/lib/fee-desk/receipt";
 import { formatDateTime, formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -19,6 +19,7 @@ import { SchoolLogo } from "@/components/branding/school-logo";
 /** A printable receipt in the school's branding. Read fresh each time, so a later reversal shows. */
 export async function ApiReceiptPage({ paymentId, repeat }: { paymentId: string; repeat: boolean }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/fees");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   if (!UUID_RE.test(paymentId)) notFound();
@@ -70,7 +71,7 @@ export async function ApiReceiptPage({ paymentId, repeat }: { paymentId: string;
         </header>
         <dl className="flex flex-col gap-1">
           <Line label={t("fd.receipt.no")} value={p.receipt_no} />
-          <Line label={t("fd.receipt.date")} value={formatDateTime(p.received_at)} />
+          <Line label={t("fd.receipt.date")} value={formatDateTime(p.received_at, locale)} />
           <Line label={t("fees.col.student")} value={p.student_name} />
           <Line label={t("acd.detail.admissionNo")} value={p.admission_no} />
           {p.class_name ? <Line label={t("fees.class")} value={`${p.class_name} - ${p.section_name}`} /> : null}
@@ -82,7 +83,7 @@ export async function ApiReceiptPage({ paymentId, repeat }: { paymentId: string;
         <div className="flex flex-col gap-2 border-t pt-3">
           {p.allocations.map((a) => {
             const m = months.get(a.challan_id);
-            const month = `${formatMonth(a.period)} (${a.challan_no})`;
+            const month = `${formatMonth(a.period, locale)} (${a.challan_no})`;
             if (!m)
               return (
                 <dl key={a.challan_id}>

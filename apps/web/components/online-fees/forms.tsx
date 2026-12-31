@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { z } from "zod";
 import { createPortal } from "react-dom";
@@ -122,8 +122,9 @@ export function ReasonForm({
 
 function ReceiptFace({ school, sub }: { school: ReceiptSchool; sub: OnlineSubmission }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const rows: [string, string][] = [
-    [t("of.receipt", { no: sub.receipt_no ?? "" }), formatDate(sub.paid_on)],
+    [t("of.receipt", { no: sub.receipt_no ?? "" }), formatDate(sub.paid_on, locale)],
     [t("of.forStudent"), `${sub.student_name} (${sub.admission_no})${sub.class_label ? ` · ${sub.class_label}` : ""}`],
     [t("of.challan"), `${sub.challan_no} · ${sub.period}`],
     [t("of.method"), t(methodKey(sub.method))],

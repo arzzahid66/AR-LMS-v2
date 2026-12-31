@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FormAlert } from "@/components/auth/form-bits";
@@ -57,6 +57,7 @@ export function ParentOnlineFees({
   today: string;
 }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | undefined>();
@@ -144,7 +145,7 @@ export function ParentOnlineFees({
             <select id="of-challan" name="challan_id" className={fieldClass} required>
               {open.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {formatMonth(c.period)} · {c.challan_no} · {formatRupees(c.balance_minor)}
+                  {formatMonth(c.period, locale)} · {c.challan_no} · {formatRupees(c.balance_minor)}
                 </option>
               ))}
             </select>
@@ -218,14 +219,14 @@ export function ParentOnlineFees({
               <li key={sub.id} className="flex flex-col gap-2 rounded-xl border bg-card p-4 shadow-sm" data-testid="my-online-payment">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 break-words font-semibold">
-                    {formatMonth(sub.period)} · {t(methodKey(sub.method))}
+                    {formatMonth(sub.period, locale)} · {t(methodKey(sub.method))}
                   </span>
                   <Pill tone={statusTone(sub.status)}>{t(statusKey(sub.status))}</Pill>
                   <span className="font-bold">{formatRupees(sub.amount_minor)}</span>
                 </div>
                 <p className="text-sm text-muted-foreground">
                   {t("of.reference")}: <span className="break-all">{sub.reference}</span> · {t("of.paidOn")}{" "}
-                  {formatDate(sub.paid_on)}
+                  {formatDate(sub.paid_on, locale)}
                   {sub.receipt_no ? ` · ${t("of.receipt", { no: sub.receipt_no })}` : ""}
                 </p>
                 {sub.decision_reason ? (

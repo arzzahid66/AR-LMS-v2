@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
@@ -31,6 +31,7 @@ export function PendingCard({
   onForget: () => void;
 }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const card = useRef<HTMLDivElement>(null);
   const [list, setList] = useState<"loading" | "fresh" | "old">("loading");
   const [, startLoading] = useTransition();
@@ -69,7 +70,7 @@ export function PendingCard({
   return (
     <Card ref={card} role="region" aria-label={t("fd.pending.title")} className="flex flex-col gap-2">
       <CardTitle>{t("fd.pending.title")}</CardTitle>
-      <p className="text-sm">{attempt.made_at ? t("fd.pending.madeAt", { time: formatDateTime(attempt.made_at) }) : t("fd.pending.noTime")}</p>
+      <p className="text-sm">{attempt.made_at ? t("fd.pending.madeAt", { time: formatDateTime(attempt.made_at, locale) }) : t("fd.pending.noTime")}</p>
       <dl className="flex flex-col gap-1">
         <Line label={t("fd.collect.receiving", { method: t(`fd.method.${attempt.method}`) })} value={formatRupees(attempt.amount_minor)} strong />
         {attempt.reference ? <Line label={t("collect.reference")} value={attempt.reference} /> : null}

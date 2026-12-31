@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useState } from "react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/platform/status-badge";
@@ -24,6 +24,7 @@ export type SchoolRow = {
 /** Search box + list: cards on phones, a table from md up. */
 export function SchoolsList({ rows }: { rows: SchoolRow[] }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const shown = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.slug.includes(q)) : rows;
@@ -73,7 +74,7 @@ export function SchoolsList({ rows }: { rows: SchoolRow[] }) {
                       {t("schools.studentsStaff", { students: formatCount(r.students), staff: formatCount(r.staff) })}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {t("schools.lastActivity", { time: formatDateTime(r.lastActivityAt) })}
+                      {t("schools.lastActivity", { time: formatDateTime(r.lastActivityAt, locale) })}
                     </p>
                   </Card>
                 </Link>
@@ -111,7 +112,7 @@ export function SchoolsList({ rows }: { rows: SchoolRow[] }) {
                     <td className="px-3 py-2 tabular-nums">{formatCount(r.branches)}</td>
                     <td className="px-3 py-2 tabular-nums">{formatCount(r.students)}</td>
                     <td className="px-3 py-2 tabular-nums">{formatCount(r.staff)}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{formatDateTime(r.lastActivityAt)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{formatDateTime(r.lastActivityAt, locale)}</td>
                   </tr>
                 ))}
               </tbody>

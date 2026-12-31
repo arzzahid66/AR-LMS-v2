@@ -5,7 +5,7 @@ import { rupees } from "@/components/fee-desk/line";
 import { Pill } from "@/components/school/bits";
 import { formatDateTime, formatMonth } from "@/lib/format";
 import { type Translate } from "@/lib/i18n";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 
 export type DiscountItem = components["schemas"]["Discount"];
 
@@ -32,9 +32,10 @@ export async function DiscountCard({
   list?: { tab: string; student?: string };
 }) {
   const t = await getServerT();
-  const months = d.first_period === d.last_period ? formatMonth(d.first_period) : t("fd.disc.months", { first: formatMonth(d.first_period), last: formatMonth(d.last_period) });
+  const locale = await getServerLocale();
+  const months = d.first_period === d.last_period ? formatMonth(d.first_period, locale) : t("fd.disc.months", { first: formatMonth(d.first_period, locale), last: formatMonth(d.last_period, locale) });
   const by = (key: "asked" | "approved" | "rejected" | "ended", name: string, at: string | null) =>
-    t(`fd.disc.by.${key}`, { name, time: at ? formatDateTime(at) : "" });
+    t(`fd.disc.by.${key}`, { name, time: at ? formatDateTime(at, locale) : "" });
   return (
     <article aria-label={`${d.student_name}: ${d.fee_head_name}, ${discountValueText(t, d)}`} className="flex flex-col gap-2 rounded-xl border bg-card p-3 text-sm shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">

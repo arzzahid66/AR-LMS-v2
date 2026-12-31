@@ -8,7 +8,7 @@ import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -17,6 +17,7 @@ import { can } from "@/lib/school/permissions";
 /** One student's fee history: challans, payments and reversals. */
 export async function ApiStudentFeesPage({ studentId }: { studentId: string }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/fees");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   if (!UUID_RE.test(studentId)) notFound();
@@ -95,7 +96,7 @@ export async function ApiStudentFeesPage({ studentId }: { studentId: string }) {
                   <span className="tabular-nums">{formatRupees(p.amount_minor)}</span>
                 </span>
                 <span className="break-words text-xs text-muted-foreground">
-                  {formatDateTime(p.received_at)} · {t(`fd.method.${p.method}`)} · {p.received_by_name}
+                  {formatDateTime(p.received_at, locale)} · {t(`fd.method.${p.method}`)} · {p.received_by_name}
                 </span>
                 {p.reversed_by_receipt_no ? (
                   <span>

@@ -1,7 +1,7 @@
 import { BilingualText } from "@/components/questionbank/bits";
 import { Pill } from "@/components/school/bits";
 import { formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { isHttpsLink, type Lesson } from "@/lib/lms/rules";
 
 /** Draft = staff only, published = parents see it, archived = history. */
@@ -63,10 +63,11 @@ export function LessonBody({ lesson, titleClassName }: { lesson: Lesson; titleCl
 /** Published date line (parents and staff), when the lesson is live. */
 export async function PublishedLine({ lesson }: { lesson: Lesson }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   if (!lesson.published_at) return null;
   return (
     <p className="mt-1 text-xs text-muted-foreground">
-      {t("lms.publishedOn", { date: formatDateTime(lesson.published_at) })}
+      {t("lms.publishedOn", { date: formatDateTime(lesson.published_at, locale) })}
     </p>
   );
 }

@@ -9,7 +9,7 @@ import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { loadCardPickers } from "@/lib/idcards/pickers";
 import {
   canManageCards,
@@ -63,6 +63,7 @@ const RESULTS: ScanResult[] = [
  */
 export async function OfficeCardsPage({ query }: { query: CardsQuery }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await requireUser("/admin/idcards");
   if (!canViewCards(me.permissions) && !canManageCards(me.permissions)) return <NoAccess />;
   const manage = canManageCards(me.permissions);
@@ -266,10 +267,10 @@ export async function OfficeCardsPage({ query }: { query: CardsQuery }) {
                   {t("id.generation", { n: String(card.generation) })}
                   {" · "}
                   {card.regenerated_at
-                    ? t("id.regeneratedOn", { date: formatDateTime(card.regenerated_at) })
-                    : t("id.issuedOn", { date: formatDateTime(card.issued_at) })}
-                  {card.expires_on ? ` · ${t("id.expiresOn", { date: formatDate(card.expires_on) })}` : ""}
-                  {card.revoked_at ? ` · ${t("id.revokedOn", { date: formatDateTime(card.revoked_at) })}` : ""}
+                    ? t("id.regeneratedOn", { date: formatDateTime(card.regenerated_at, locale) })
+                    : t("id.issuedOn", { date: formatDateTime(card.issued_at, locale) })}
+                  {card.expires_on ? ` · ${t("id.expiresOn", { date: formatDate(card.expires_on, locale) })}` : ""}
+                  {card.revoked_at ? ` · ${t("id.revokedOn", { date: formatDateTime(card.revoked_at, locale) })}` : ""}
                 </p>
                 {manage ? <CardActions school={printSchool} card={card} /> : null}
               </li>
@@ -357,7 +358,7 @@ export async function OfficeCardsPage({ query }: { query: CardsQuery }) {
                       </span>
                     </span>
                     <span className="block text-sm text-muted-foreground">
-                      {formatDateTime(scan.scanned_at)}
+                      {formatDateTime(scan.scanned_at, locale)}
                       {" · "}
                       {t(scan.direction === "entry" ? "id.entry" : "id.exit")}
                       {" · "}

@@ -11,7 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { leaveEnabled } from "@/lib/leave/flags";
 import { attendanceAlertsEnabled } from "@/lib/parent/alerts";
 import { pageParam } from "@/lib/parent/views";
@@ -24,6 +24,7 @@ import { enabledModules, getCurrentTenant } from "@/lib/tenant";
 /** API mode: the office day view. Every section the caller may see, for one date. */
 export async function ApiDayView({ date, alertsPage }: { date?: string; alertsPage?: string }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/attendance");
   if (!can(me.permissions, "attendance.view")) return <NoAccess />;
   const [day, branches] = await Promise.all([
@@ -65,7 +66,7 @@ export async function ApiDayView({ date, alertsPage }: { date?: string; alertsPa
         </button>
       </form>
       <p className="text-sm text-muted-foreground">
-        {formatDate(day.data.date)} · {t("rc.sectionsMarked", { marked: String(marked), total: String(sections.length) })}
+        {formatDate(day.data.date, locale)} · {t("rc.sectionsMarked", { marked: String(marked), total: String(sections.length) })}
       </p>
       {leaveEnabled(school) ? (
         <Suspense fallback={null}>

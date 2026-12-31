@@ -15,6 +15,7 @@ export type Slip = { guardian: string; children?: string; username: string; pass
 /** The paper a parent gets. One layout for one slip or many. */
 export function LoginSlip({ school, slip }: { school: School; slip: Slip }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   return (
     <div className="slip">
       <div className="slip-school">
@@ -36,7 +37,7 @@ export function LoginSlip({ school, slip }: { school: School; slip: Slip }) {
         {t("auth.password")}: <strong className="slip-code">{slip.password}</strong>
       </p>
       <p>{t("pl.slip.change")}</p>
-      <p>{t("pl.validUntil", { when: formatDateTime(slip.validUntil) })}</p>
+      <p>{t("pl.validUntil", { when: formatDateTime(slip.validUntil, locale) })}</p>
     </div>
   );
 }

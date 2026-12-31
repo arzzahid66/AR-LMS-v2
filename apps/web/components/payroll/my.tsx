@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { uuidParam } from "@/lib/payroll/rules";
 import { scall, signal } from "@/lib/school/api";
@@ -61,6 +61,7 @@ export async function MyPayslipsPage({ base }: { base: MyPayslipsBase }) {
 /** One of one's own payslips: amounts, payments received, print. Read-only. */
 export async function MyPayslipPage({ base, payslipId: payslipIdParam }: { base: MyPayslipsBase; payslipId: string }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const payslipId = uuidParam(payslipIdParam);
   if (!payslipId) notFound();
   await requireUser(`${base}/${payslipId}`);
@@ -82,7 +83,7 @@ export async function MyPayslipPage({ base, payslipId: payslipIdParam }: { base:
   return (
     <div className={shell}>
       <PageHeader
-        title={`${t("pr.payslip")} · ${formatMonth(slip.period)}`}
+        title={`${t("pr.payslip")} · ${formatMonth(slip.period, locale)}`}
         description={`${slip.staff_name} · ${t("pr.employeeNo", { no: slip.employee_no })}`}
         back={{ href: base, label: t("pr.backMine") }}
       />
@@ -116,7 +117,7 @@ export async function MyPayslipPage({ base, payslipId: payslipIdParam }: { base:
                 <p className="text-sm text-muted-foreground">
                   {t(payment.method === "bank" ? "pr.method.bank" : "pr.method.cash")}
                   {" · "}
-                  {formatDate(payment.paid_on)}
+                  {formatDate(payment.paid_on, locale)}
                   {payment.reference ? (
                     <>
                       {" · "}

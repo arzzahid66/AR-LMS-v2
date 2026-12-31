@@ -9,7 +9,7 @@ import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { canViewPayroll, uuidParam, type PayslipDetail } from "@/lib/payroll/rules";
 import { scall, signal } from "@/lib/school/api";
@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 
 export async function PayslipSheet({ school, slip }: { school: ShellTenant; slip: PayslipDetail }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const rows: { label: string; value: number; strong?: boolean }[] = [
     { label: t("pr.basic").replace(" (Rs)", ""), value: slip.basic_minor },
     { label: t("pr.allowances").replace(" (Rs)", ""), value: slip.allowances_minor },
@@ -45,7 +46,7 @@ export async function PayslipSheet({ school, slip }: { school: ShellTenant; slip
         <div className="min-w-0 flex-1">
           <p className="break-words text-lg font-bold leading-tight print:text-base">{school.tenant.name}</p>
           <p className="text-sm font-medium text-muted-foreground">
-            {t("pr.payslip")} · {formatMonth(slip.period)}
+            {t("pr.payslip")} · {formatMonth(slip.period, locale)}
           </p>
         </div>
         <PayslipStatus status={slip.status} />
@@ -60,7 +61,7 @@ export async function PayslipSheet({ school, slip }: { school: ShellTenant; slip
         </div>
         <div>
           <dt className="text-xs font-medium text-muted-foreground">{t("pr.month")}</dt>
-          <dd className="font-semibold">{formatMonth(slip.period)}</dd>
+          <dd className="font-semibold">{formatMonth(slip.period, locale)}</dd>
         </div>
         <div>
           <dt className="text-xs font-medium text-muted-foreground">{t("pr.employeeNo", { no: "" }).trim()}</dt>
@@ -94,7 +95,7 @@ export async function PayslipSheet({ school, slip }: { school: ShellTenant; slip
                 <span className="text-muted-foreground">
                   {t(payment.method === "bank" ? "pr.method.bank" : "pr.method.cash")}
                   {" · "}
-                  {formatDate(payment.paid_on)}
+                  {formatDate(payment.paid_on, locale)}
                   {payment.reference ? (
                     <>
                       {" · "}

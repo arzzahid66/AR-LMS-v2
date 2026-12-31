@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useEffect, useState } from "react";
 import { Pill } from "@/components/school/bits";
 import { formatDateTime } from "@/lib/format";
@@ -29,9 +29,10 @@ export function LiveStatusPill({ session }: { session: Pick<LiveClass, "status">
 
 /** When it runs, in Pakistan time like every other screen. */
 export function LiveWhen({ session }: { session: Pick<LiveClass, "starts_at" | "ends_at"> }) {
+  const locale = useLocale() ?? "en";
   return (
     <p className="mt-1 text-sm font-medium">
-      {formatDateTime(session.starts_at)} – {formatDateTime(session.ends_at)}
+      {formatDateTime(session.starts_at, locale)} – {formatDateTime(session.ends_at, locale)}
     </p>
   );
 }

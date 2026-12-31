@@ -8,7 +8,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { collectedPercent, query, readMonth } from "@/lib/fee-desk/report";
 import { formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
@@ -41,6 +41,7 @@ async function Figures({ sum }: { sum: components["schemas"]["MonthSum"] }) {
 
 export async function MonthReportPage({ params }: { params: MonthParams }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/fees/reports/month");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   const today = await scall((c) => c.GET("/api/v1/fees/collections/today", { cache: "no-store", signal: signal() }));
@@ -63,15 +64,15 @@ export async function MonthReportPage({ params }: { params: MonthParams }) {
           {t("rc.show")}
         </button>
       </form>
-      <PrintHeading title={t("rep.tab.month")} detail={formatMonth(period)} />
+      <PrintHeading title={t("rep.tab.month")} detail={formatMonth(period, locale)} />
       <ReportActions report="month" filters={{ period }} failed={params.download === "failed"} />
 
       {sections.length === 0 ? (
-        <Empty>{t("rep.month.empty", { month: formatMonth(period) })}</Empty>
+        <Empty>{t("rep.month.empty", { month: formatMonth(period, locale) })}</Empty>
       ) : (
         <>
           <Card className="flex break-inside-avoid flex-col gap-2" data-testid="school-total">
-            <CardTitle>{t("rep.month.total", { month: formatMonth(period) })}</CardTitle>
+            <CardTitle>{t("rep.month.total", { month: formatMonth(period, locale) })}</CardTitle>
             <Figures sum={total} />
           </Card>
           <p className="text-sm text-muted-foreground print:hidden">{t("rep.month.hint")}</p>

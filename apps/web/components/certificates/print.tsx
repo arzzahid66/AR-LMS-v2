@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "react-qr-code";
@@ -16,6 +16,7 @@ export type CertSchool = { name: string; shortName: string; logoUrl: string | nu
  *  date, signature line and the QR verification code. */
 export function CertificateFace({ school, cert }: { school: CertSchool; cert: IssuedCertificate }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const origin = useSyncExternalStore(
     () => () => {},
     () => window.location.origin,
@@ -46,7 +47,7 @@ export function CertificateFace({ school, cert }: { school: CertSchool; cert: Is
               {t("cert.serial")} <span className="font-semibold text-neutral-900">{cert.serial_no}</span>
             </p>
             <p>
-              {t("cert.date")} <span className="font-semibold text-neutral-900">{formatDate(cert.issued_on)}</span>
+              {t("cert.date")} <span className="font-semibold text-neutral-900">{formatDate(cert.issued_on, locale)}</span>
             </p>
             {cert.status === "revoked" ? (
               <p className="font-bold uppercase text-red-700">{t("cert.statusRevoked")}</p>

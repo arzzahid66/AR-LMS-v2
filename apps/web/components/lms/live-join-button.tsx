@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { formatDateTime } from "@/lib/format";
 import { joinLiveClass } from "@/lib/lms/live-actions";
@@ -111,9 +111,10 @@ export function LiveJoinButton({
 
 function JoinedLine({ joinedAt, joinCount }: { joinedAt: string; joinCount: number }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   return (
     <p className="mt-2 text-sm font-medium text-primary" data-testid="live-joined">
-      ✓ {t("live.joinedAt", { time: formatDateTime(joinedAt) })}
+      ✓ {t("live.joinedAt", { time: formatDateTime(joinedAt, locale) })}
       {joinCount > 1 ? ` · ${t("live.joinTaps", { count: String(joinCount) })}` : null}
     </p>
   );

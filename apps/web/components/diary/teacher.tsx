@@ -18,7 +18,7 @@ import {
   teacherSlots,
 } from "@/lib/diary/rules";
 import { formatLongDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
  */
 export async function TeacherDiaryPage({ base, date: dateParam }: { base: "/teacher/diary" | "/admin/my-diary"; date?: string }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await requireUser(base);
   if (!can(me.permissions, "diary.view") && !canWriteDiary(me.permissions)) return <NoAccess />;
   const write = canWriteDiary(me.permissions);
@@ -74,7 +75,7 @@ export async function TeacherDiaryPage({ base, date: dateParam }: { base: "/teac
             {day.label}
           </Link>
         ))}
-        <span className="flex min-h-9 items-center text-sm font-medium text-muted-foreground">{formatLongDate(date)}</span>
+        <span className="flex min-h-9 items-center text-sm font-medium text-muted-foreground">{formatLongDate(date, locale)}</span>
       </nav>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSchoolStore } from "@/components/admin/school-store";
@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 /** Today's attendance for one section: everyone starts Present, tap A or L, confirm, Save, Undo for 5 minutes. */
 export function MarkAttendance({ sectionId }: { sectionId?: string }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data } = useSchoolStore();
   const assigned = data.session.teacher_section_ids;
   const current = sectionId && assigned.includes(sectionId) ? sectionId : assigned[0];
@@ -42,7 +43,7 @@ export function MarkAttendance({ sectionId }: { sectionId?: string }) {
     <div className="flex flex-col gap-3">
       <div>
         <h1 className="text-xl font-semibold">{t("att.title")}</h1>
-        <p className="text-sm text-muted-foreground">{formatDate(data.today)}</p>
+        <p className="text-sm text-muted-foreground">{formatDate(data.today, locale)}</p>
       </div>
       {assigned.length > 1 ? (
         <nav aria-label={t("att.classes")} className="flex gap-2 overflow-x-auto">

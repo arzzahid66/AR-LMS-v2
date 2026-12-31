@@ -20,7 +20,7 @@ async function signIn(page: Page, slug: string, username: string) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/(attendance|fees)$/);
 }
 
 // This file makes a test session current: put the school's own one back afterwards (also after a failure),
@@ -51,7 +51,7 @@ const main = (page: Page) => page.locator("main");
 
 test("admin: settings hub lists the four areas, no sideways scroll at 360px", async ({ page }) => {
   await signIn(page, "al-noor", "admin");
-  await page.getByRole("link", { name: "School settings" }).click();
+  await page.goto("/admin/settings");
   await expect(page).toHaveURL(/\/admin\/settings$/);
   for (const name of ["Users", "Roles", "Branches", "Academic sessions"]) await expect(main(page).getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
   expect(await noHScroll(page)).toBe(true);
@@ -184,7 +184,8 @@ test("accountants have no settings: menu hidden, deep links show nothing", async
       await page.goto(path);
       await expect(page.getByText("No access").first(), path).toBeVisible();
     }
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: user, exact: true }).click(); // profile dropdown
+    await page.getByRole("menu").getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login/);
   }
 });

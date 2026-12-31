@@ -90,7 +90,7 @@ export async function StaffReportPage({ params }: { params: ReportParams }) {
           canManage={me.permissions.includes("staff.manage")}
         />
       ) : null}
-      <h2 className="font-semibold">{t("rc.report.title", { month: formatMonth(shown) })}</h2>
+      <h2 className="font-semibold">{t("rc.report.title", { month: formatMonth(shown, locale) })}</h2>
       {params.download === "failed" ? (
         <p role="alert" className="rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground">
           {t("rep.downloadFailed")}
@@ -103,7 +103,7 @@ export async function StaffReportPage({ params }: { params: ReportParams }) {
       <p className="text-sm text-muted-foreground">{marked_dates.length === 0 ? t("rc.report.none") : t("rc.report.days", { count: String(marked_dates.length) })}</p>
       {staff.length === 0 && only ? (
         <Card className="flex flex-col items-start gap-3">
-          <CardDescription>{t("sta.noneAbsentLate", { month: formatMonth(shown) })}</CardDescription>
+          <CardDescription>{t("sta.noneAbsentLate", { month: formatMonth(shown, locale) })}</CardDescription>
           <Link href={`/admin/attendance/staff/report?branch_id=${branch.id}&month=${shown}`} className={buttonVariants({ variant: "outline" })}>
             {t("sta.showEveryone")}
           </Link>
@@ -145,7 +145,7 @@ export async function StaffReportPage({ params }: { params: ReportParams }) {
                         return (
                           <li
                             key={d}
-                            aria-label={`${formatDate(d)}: ${day ? t(`rc.status.${day.status}`) : none}`}
+                            aria-label={`${formatDate(d, locale)}: ${day ? t(`rc.status.${day.status}`) : none}`}
                             className={cn("flex flex-col items-center rounded-md border py-1 text-sm", day && STATUS_TONE[day.status])}
                           >
                             <span aria-hidden="true" className="text-xs tabular-nums">

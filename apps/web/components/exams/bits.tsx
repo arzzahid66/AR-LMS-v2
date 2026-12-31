@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Pill } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
+import type { Locale } from "@/lib/i18n";
 import { getServerT } from "@/lib/i18n-server";
 import { formatMarks, ordinal, sortBands, type Exam, type GradeBand, type Paper, type StudentResult } from "@/lib/exams/rules";
 import { formatTime } from "@/lib/timetable/rules";
@@ -52,9 +53,9 @@ export async function BandsLine({ bands }: { bands: readonly GradeBand[] }) {
   );
 }
 
-/** `Mon 5 Jan 2027 · 9:00 AM – 11:00 AM` for one paper (date + time range). */
-export function paperWhen(paper: Pick<Paper, "exam_date" | "start_time" | "end_time">): string {
-  return `${formatDate(paper.exam_date)} · ${formatTime(paper.start_time)} – ${formatTime(paper.end_time)}`;
+/** `5 Jan 2027 · 9:00 AM – 11:00 AM` for one paper (date in the reader language + time range). */
+export function paperWhen(paper: Pick<Paper, "exam_date" | "start_time" | "end_time">, locale: Locale): string {
+  return `${formatDate(paper.exam_date, locale)} · ${formatTime(paper.start_time)} – ${formatTime(paper.end_time)}`;
 }
 
 /** Pass / fail / absent / incomplete pill for a subject or a whole result. */

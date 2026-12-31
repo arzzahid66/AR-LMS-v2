@@ -101,7 +101,7 @@ export function InstallBanner({ slug, schoolName }: { slug: string; schoolName: 
       data-testid="install-banner"
       role="region"
       aria-label={t("pp.pwa.installTitle", { school: schoolName })}
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto w-auto max-w-md rounded-2xl border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-card-foreground shadow-[var(--shadow-pop)]"
+      className="fixed inset-x-3 bottom-3 z-50 mx-auto w-auto max-w-md glass-float rounded-2xl border p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-card-foreground"
     >
       <div className="flex items-start gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- the school's own app icon */}

@@ -4,7 +4,7 @@ import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { namazClassSummary, namazSettings } from "@/lib/namaz/data";
 import {
   canManageNamaz,
@@ -19,6 +19,7 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
  * numbers) and shows one plain line instead of any total. */
 async function AggregateCards({ summary }: { summary: NamazClassSummary }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   if (summary.sections.length === 0)
     return (
       <Card>
@@ -28,7 +29,7 @@ async function AggregateCards({ summary }: { summary: NamazClassSummary }) {
   return (
     <>
       <p className="text-sm text-muted-foreground">
-        {t("namaz.range", { start: formatDate(summary.week_start), end: formatDate(summary.week_end) })} ·{" "}
+        {t("namaz.range", { start: formatDate(summary.week_start, locale), end: formatDate(summary.week_end, locale) })} ·{" "}
         {t("namaz.aggregateNote")}
       </p>
       {summary.sections.map((section) => (

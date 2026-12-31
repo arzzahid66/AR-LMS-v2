@@ -35,7 +35,7 @@ export async function ApiReportPage({ sectionId, month }: { sectionId: string; m
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={sectionName(report.data)} description={t("rc.report.title", { month: formatMonth(report.data.month) })} back={back} />
+      <PageHeader title={sectionName(report.data)} description={t("rc.report.title", { month: formatMonth(report.data.month, locale) })} back={back} />
       <form key={report.data.month} className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium md:max-w-56">
           {t("rc.report.month")}
@@ -70,7 +70,7 @@ export async function ApiReportPage({ sectionId, month }: { sectionId: string; m
                       return (
                         <li
                           key={d}
-                          aria-label={`${formatDate(d)}: ${status ? t(`rc.status.${status}`) : t("rc.notMarked")}`}
+                          aria-label={`${formatDate(d, locale)}: ${status ? t(`rc.status.${status}`) : t("rc.notMarked")}`}
                           className={cn("flex flex-col items-center rounded-md border py-1 text-sm", status && STATUS_TONE[status])}
                         >
                           <span aria-hidden="true" className="text-xs tabular-nums">

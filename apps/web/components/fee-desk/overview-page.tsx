@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -21,6 +21,7 @@ const STATUSES = ["unpaid", "partial", "paid", "void"] as const;
 /** API mode: today's collection, the fee tasks and the challan list. */
 export async function ApiFeesPage({ params }: { params: OverviewParams }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/fees");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   const period = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.period ?? "") ? params.period : undefined;
@@ -88,7 +89,7 @@ export async function ApiFeesPage({ params }: { params: OverviewParams }) {
       </Suspense>
 
       <Card className="flex flex-col gap-1">
-        <CardTitle>{t("fd.today.title", { date: formatDate(today.data.date) })}</CardTitle>
+        <CardTitle>{t("fd.today.title", { date: formatDate(today.data.date, locale) })}</CardTitle>
         <dl className="flex flex-col gap-1" data-testid="today">
           <Line label={t("fd.method.cash")} value={formatRupees(today.data.cash_minor)} />
           <Line label={t("fd.method.bank")} value={formatRupees(today.data.bank_minor)} />

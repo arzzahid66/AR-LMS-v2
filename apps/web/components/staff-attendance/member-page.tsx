@@ -58,7 +58,7 @@ export async function StaffMemberPage({ staffId, month, branchId, only }: { staf
           {t("rc.show")}
         </button>
       </form>
-      <h2 className="font-semibold">{t("rc.report.title", { month: formatMonth(m.month) })}</h2>
+      <h2 className="font-semibold">{t("rc.report.title", { month: formatMonth(m.month, locale) })}</h2>
       <StatusChips counts={m.totals} locale={locale} />
       <p className="text-sm">{t("sta.totals", { unmarked: String(m.totals.unmarked), late: duration(t, m.totals.late_minutes) })}</p>
       {days.length === 0 ? (
@@ -70,7 +70,7 @@ export async function StaffMemberPage({ staffId, month, branchId, only }: { staf
           {days.map(({ date, record }) => (
             <li key={date} data-testid="staff-day" className="flex flex-col gap-1 px-3 py-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{formatDate(date)}</span>
+                <span className="font-medium">{formatDate(date, locale)}</span>
                 <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium", record ? STATUS_TONE[record.status] : "text-muted-foreground")}>
                   {record ? t(`rc.status.${record.status}`) : t("rc.notMarked")}
                 </span>
@@ -89,7 +89,7 @@ export async function StaffMemberPage({ staffId, month, branchId, only }: { staf
                       .join(" · ")}
                   </p>
                   <p className="break-words text-xs text-muted-foreground">
-                    {t("sta.markedByAt", { name: record.marked_by_name, at: formatDateTime(record.marked_at) })}
+                    {t("sta.markedByAt", { name: record.marked_by_name, at: formatDateTime(record.marked_at, locale) })}
                     {record.self_marked ? ` · ${t("sta.self")}` : ""}
                   </p>
                 </>

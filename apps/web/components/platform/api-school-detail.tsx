@@ -53,7 +53,7 @@ async function Body({ school, plans, domains }: { school: SchoolDetail; plans: P
         <p className="text-sm text-muted-foreground">{t("school.subdomain", { slug: school.slug })}</p>
         {school.primary_host ? <p className="text-sm text-muted-foreground">{t("platform.host", { host: school.primary_host })}</p> : null}
         <p className="text-sm text-muted-foreground">
-          {sub ? t("school.since", { plan: sub.plan_name, date: formatDate(sub.starts_on) }) : t("platform.noPlan")}
+          {sub ? t("school.since", { plan: sub.plan_name, date: formatDate(sub.starts_on, locale) }) : t("platform.noPlan")}
         </p>
         <Link href={`/platform/audit?school=${school.id}`} className="mt-1 inline-flex min-h-11 items-center text-sm underline underline-offset-4">
           {t("platform.viewAudit")}
@@ -83,7 +83,7 @@ async function Body({ school, plans, domains }: { school: SchoolDetail; plans: P
             <>
               <p>
                 {school.fee_check.last_checked_at
-                  ? t("platform.feeCheck.lastChecked", { time: formatDateTime(school.fee_check.last_checked_at) })
+                  ? t("platform.feeCheck.lastChecked", { time: formatDateTime(school.fee_check.last_checked_at, locale) })
                   : t("platform.feeCheck.noneFinished")}
               </p>
               {school.fee_check.last_checked_at ? (
@@ -103,8 +103,8 @@ async function Body({ school, plans, domains }: { school: SchoolDetail; plans: P
             <Stat label={t("schools.col.branches")} value={formatCount(school.branches_count)} />
             <Stat label={t("platform.col.students")} value={<StudentsCount school={school} />} />
             <Stat label={t("platform.col.users")} value={formatCount(school.users_count)} />
-            <Stat label={t("platform.col.lastLogin")} value={school.last_login_at ? formatDateTime(school.last_login_at) : t("platform.neverLoggedIn")} />
-            <Stat label={t("platform.created")} value={formatDateTime(school.created_at)} />
+            <Stat label={t("platform.col.lastLogin")} value={school.last_login_at ? formatDateTime(school.last_login_at, locale) : t("platform.neverLoggedIn")} />
+            <Stat label={t("platform.created")} value={formatDateTime(school.created_at, locale)} />
           </dl>
         </Card>
         <Card>

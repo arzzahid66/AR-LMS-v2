@@ -8,7 +8,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { query, quickRanges, readPage, readRange } from "@/lib/fee-desk/report";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
@@ -54,6 +54,7 @@ function Groups({ title, items }: { title: string; items: { key: string; label: 
 
 export async function CollectionReportPage({ params }: { params: CollectionParams }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/fees/reports");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   const today = await scall((c) => c.GET("/api/v1/fees/collections/today", { cache: "no-store", signal: signal() }));
@@ -71,7 +72,7 @@ export async function CollectionReportPage({ params }: { params: CollectionParam
   if (r && r.kind !== "ok") return <FeeProblem result={r} />;
   const data = r?.data;
   const filters = { from: range.from, to: range.to };
-  const dates = () => (range.from === range.to ? formatDate(range.from) : t("rep.coll.period", { from: formatDate(range.from), to: formatDate(range.to) }));
+  const dates = () => (range.from === range.to ? formatDate(range.from, locale) : t("rep.coll.period", { from: formatDate(range.from, locale), to: formatDate(range.to, locale) }));
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -136,7 +137,7 @@ export async function CollectionReportPage({ params }: { params: CollectionParam
             <Empty>{t("rep.coll.empty")}</Empty>
           ) : (
             <>
-              <Groups title={t("rep.coll.byDay")} items={data.by_day.map((d) => ({ key: d.date, label: formatDate(d.date), sum: d }))} />
+              <Groups title={t("rep.coll.byDay")} items={data.by_day.map((d) => ({ key: d.date, label: formatDate(d.date, locale), sum: d }))} />
               <Groups title={t("rep.coll.byMethod")} items={data.by_method.map((m) => ({ key: m.method, label: t(`fd.method.${m.method}` as "fd.method.cash"), sum: m }))} />
               <Groups title={t("rep.coll.byCashier")} items={data.by_cashier.map((c) => ({ key: c.cashier_id, label: c.cashier_name, sum: c }))} />
               <Lines data={data} filters={filters} />
@@ -150,6 +151,7 @@ export async function CollectionReportPage({ params }: { params: CollectionParam
 
 async function Lines({ data, filters }: { data: components["schemas"]["CollectionReport"]; filters: { from: string; to: string } }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const pages = Math.max(Math.ceil(data.total_lines / data.page_size), 1);
   const first = (data.page - 1) * data.page_size;
   const href = (page: number) => `/admin/fees/reports?${query({ ...filters, page: String(page) })}`;
@@ -176,7 +178,7 @@ async function Lines({ data, filters }: { data: components["schemas"]["Collectio
                 {l.student_name} · {l.admission_no}
               </span>
               <span className="break-words text-xs text-muted-foreground">
-                {formatDateTime(l.received_at)} · {t(`fd.method.${l.method}` as "fd.method.cash")}
+                {formatDateTime(l.received_at, locale)} · {t(`fd.method.${l.method}` as "fd.method.cash")}
                 {l.reference ? ` ${l.reference}` : ""} · {l.cashier_name}
               </span>
               {l.reverses_receipt_no ? <span className="break-words text-xs">{t("fees.reversalOf", { receipt: l.reverses_receipt_no, reason: l.reason ?? "" })}</span> : null}

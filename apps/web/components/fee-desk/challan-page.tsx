@@ -8,7 +8,7 @@ import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate, formatDateTime, formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -19,6 +19,7 @@ import { SchoolLogo } from "@/components/branding/school-logo";
 /** One challan; the card prints as the school's challan slip. */
 export async function ApiChallanPage({ id }: { id: string }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/fees");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   if (!UUID_RE.test(id)) notFound();
@@ -36,7 +37,7 @@ export async function ApiChallanPage({ id }: { id: string }) {
   return (
     <div className="flex w-full flex-col gap-4">
       <div className="print:hidden">
-        <PageHeader title={c.challan_no} description={`${formatMonth(c.period)} · ${t("fees.due", { date: formatDate(c.due_date) })}`} back={{ href: "/admin/fees", label: t("fd.backFees") }} />
+        <PageHeader title={c.challan_no} description={`${formatMonth(c.period, locale)} · ${t("fees.due", { date: formatDate(c.due_date, locale) })}`} back={{ href: "/admin/fees", label: t("fd.backFees") }} />
       </div>
       <Card role="article" aria-label={t("fd.challan.title")} className="flex flex-col gap-2 print:border-0 print:p-0 print:shadow-none">
         <header className="hidden items-center gap-3 border-b pb-3 print:flex">
@@ -47,7 +48,7 @@ export async function ApiChallanPage({ id }: { id: string }) {
               {t("fd.challan.title")} {c.challan_no}
             </p>
             <p className="text-sm">
-              {formatMonth(c.period)} · {t("fees.due", { date: formatDate(c.due_date) })}
+              {formatMonth(c.period, locale)} · {t("fees.due", { date: formatDate(c.due_date, locale) })}
             </p>
           </div>
         </header>
@@ -83,7 +84,7 @@ export async function ApiChallanPage({ id }: { id: string }) {
             <p className="text-sm font-semibold">{t("fd.challan.previousTitle")}</p>
             <dl className="flex flex-col gap-1">
               {c.previous_balances.map((p) => (
-                <Line key={p.challan_id} label={`${formatMonth(p.period)} (${p.challan_no})`} value={formatRupees(p.balance_minor)} />
+                <Line key={p.challan_id} label={`${formatMonth(p.period, locale)} (${p.challan_no})`} value={formatRupees(p.balance_minor)} />
               ))}
             </dl>
           </div>
@@ -122,7 +123,7 @@ export async function ApiChallanPage({ id }: { id: string }) {
                 <li key={p.payment_id}>
                   <Link href={`/admin/fees/receipts/${p.payment_id}`} className="flex min-h-11 items-center justify-between gap-2 py-1 text-sm underline">
                     <span className="min-w-0 break-words">
-                      {p.receipt_no} · {formatDateTime(p.received_at)}
+                      {p.receipt_no} · {formatDateTime(p.received_at, locale)}
                       {p.reverses_payment_id ? ` · ${t("fd.reversalEntry")}` : ""}
                     </span>
                     <span className="shrink-0 tabular-nums">{formatRupees(p.amount_minor)}</span>

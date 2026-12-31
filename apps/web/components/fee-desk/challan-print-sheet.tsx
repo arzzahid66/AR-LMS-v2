@@ -1,7 +1,7 @@
 import type { components } from "@fss/api-client";
 import { CHALLAN_COPIES, challanPrintModel } from "@/lib/fee-desk/challan-print";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import type { ShellTenant } from "@/lib/tenant-map";
 import { SchoolLogo } from "@/components/branding/school-logo";
@@ -18,6 +18,7 @@ type Challan = components["schemas"]["ChallanDetail"];
  */
 export async function ChallanPrintSheet({ challan: c, school }: { challan: Challan; school: ShellTenant }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const model = challanPrintModel(c);
   const dense = c.items.length > 8;
   return (
@@ -53,12 +54,12 @@ export async function ChallanPrintSheet({ challan: c, school }: { challan: Chall
                 <Info label={t("fees.col.student")} value={c.student_name} strong />
                 <Info label={t("fd.print.admission")} value={c.admission_no} />
                 <Info label={t("fd.print.class")} value={`${c.class_name} - ${c.section_name}`} />
-                <Info label={t("fd.print.month")} value={formatMonth(c.period)} />
-                <Info label={t("fd.print.issue")} value={formatDate(c.issue_date)} />
+                <Info label={t("fd.print.month")} value={formatMonth(c.period, locale)} />
+                <Info label={t("fd.print.issue")} value={formatDate(c.issue_date, locale)} />
                 <tr>
                   <th className="w-[38%] py-0.5 pe-2 text-start align-top font-normal text-neutral-600">{t("fd.print.due")}</th>
                   <td className="py-0.5 align-top">
-                    <span className="rounded bg-[var(--warning)] px-1.5 py-0.5 font-bold text-[var(--warning-foreground)]">{formatDate(c.due_date)}</span>
+                    <span className="rounded bg-[var(--warning)] px-1.5 py-0.5 font-bold text-[var(--warning-foreground)]">{formatDate(c.due_date, locale)}</span>
                   </td>
                 </tr>
               </tbody>
@@ -83,7 +84,7 @@ export async function ChallanPrintSheet({ challan: c, school }: { challan: Chall
                 <Line label={t("fd.print.paidSoFar")} value={formatRupees(c.paid_minor)} />
                 {c.status !== "void" ? <Line label={t("fd.print.balanceMonth")} value={formatRupees(c.balance_minor)} /> : null}
                 {c.previous_balances.map((p) => (
-                  <Line key={p.challan_id} label={`${formatMonth(p.period)} (${p.challan_no})`} value={formatRupees(p.balance_minor)} muted />
+                  <Line key={p.challan_id} label={`${formatMonth(p.period, locale)} (${p.challan_no})`} value={formatRupees(p.balance_minor)} muted />
                 ))}
                 <Line label={t("fd.print.previous")} value={formatRupees(c.previous_balance_minor)} />
               </tbody>
@@ -99,7 +100,7 @@ export async function ChallanPrintSheet({ challan: c, school }: { challan: Chall
                 {t("fd.print.void")}
               </p>
             )}
-            <p className="text-[10.5px] text-neutral-500">{t("fd.print.asOf", { date: formatDate(new Date().toISOString().slice(0, 10)) })}</p>
+            <p className="text-[10.5px] text-neutral-500">{t("fd.print.asOf", { date: formatDate(new Date().toISOString().slice(0, 10), locale) })}</p>
             <p className="mt-6 w-3/5 border-t border-black pt-1 text-[10.5px] text-neutral-600">
               {copy === "parent" ? t("fd.print.receivedBy") : t("fd.print.signStamp")}
             </p>

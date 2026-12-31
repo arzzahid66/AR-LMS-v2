@@ -9,12 +9,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { groupEntriesByDay } from "@/lib/diary/rules";
 import { formatDate, formatLongDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { getChildDiary } from "@/lib/parent/data";
 
 /** Parent diary for the selected child: their section's homework, newest first, grouped by day. */
 export async function ParentDiaryPage({ childId, page }: { childId: string | undefined; page: number }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const { stop, child, items } = await loadChild("/parent/diary", childId);
   if (!child) return stop;
   const result = await getChildDiary(child.id, page);
@@ -41,7 +42,7 @@ export async function ParentDiaryPage({ childId, page }: { childId: string | und
       ) : (
         groupEntriesByDay(data.items).map((group) => (
           <section key={group.day} className="flex flex-col gap-3">
-            <h2 className="text-sm font-semibold text-muted-foreground">{formatLongDate(group.day)}</h2>
+            <h2 className="text-sm font-semibold text-muted-foreground">{formatLongDate(group.day, locale)}</h2>
             <ul className="flex flex-col gap-3">
               {group.items.map((entry) => (
                 <li key={entry.id}>
@@ -60,6 +61,7 @@ export async function ParentDiaryPage({ childId, page }: { childId: string | und
 /** Parent home: the selected child's latest homework (three entries) and the way to all of it. */
 export async function ParentDiaryCard({ childId }: { childId: string }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const result = await getChildDiary(childId, 1, 3);
   if (result.kind === "forbidden") return null; // switched off between the flag check and here
   return (
@@ -75,13 +77,13 @@ export async function ParentDiaryCard({ childId }: { childId: string }) {
             <li key={entry.id} className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0">
               <p className="font-medium leading-snug">
                 <bdi>{entry.subject_name}</bdi>
-                <span className="font-normal text-muted-foreground"> · {formatDate(entry.entry_date)}</span>
+                <span className="font-normal text-muted-foreground"> · {formatDate(entry.entry_date, locale)}</span>
               </p>
               <p className="line-clamp-2 whitespace-pre-wrap text-sm text-muted-foreground">
                 <bdi>{entry.homework}</bdi>
               </p>
               {entry.due_date ? (
-                <p className="text-xs text-muted-foreground">{t("diary.due", { date: formatDate(entry.due_date) })}</p>
+                <p className="text-xs text-muted-foreground">{t("diary.due", { date: formatDate(entry.due_date, locale) })}</p>
               ) : null}
             </li>
           ))}

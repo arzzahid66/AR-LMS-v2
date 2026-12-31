@@ -15,6 +15,7 @@ import {
 } from "@/lib/nav";
 import { navHref } from "@/lib/parent/pwa";
 import { ProfileMenu } from "@/components/profile-menu";
+import type { Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type ShellStrings = {
@@ -412,7 +413,7 @@ function MenuItemLink({
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
-        "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-150",
+        "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-body font-medium transition-[background-color,color,box-shadow] duration-150",
         focusRing,
         active
           ? "bg-primary bg-[image:var(--primary-gradient)] font-semibold text-primary-foreground shadow-[0_8px_18px_-8px_var(--primary)]"
@@ -493,10 +494,10 @@ function MenuSearch({ groups, strings }: { groups: ShellMenuGroup[]; strings: Sh
           id={listId}
           role="listbox"
           aria-label={strings.searchLabel}
-          className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-xl border bg-card p-1.5 shadow-[var(--shadow-pop)]"
+          className="glass-float absolute inset-x-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border p-2"
         >
           {hits.length === 0 ? (
-            <li className="px-3 py-2.5 text-sm text-muted-foreground">{strings.searchNoResults}</li>
+            <li className="px-3 py-2 text-body text-muted-foreground">{strings.searchNoResults}</li>
           ) : (
             hits.map((hit, i) => (
               <li key={`${hit.href}-${hit.label}`} id={`${listId}-${i}`} role="option" aria-selected={i === highlight}>
@@ -539,7 +540,7 @@ export function ShellChrome({
   userInitials,
   brand,
   signOut,
-  languageSwitcher,
+  locale,
   accountLinks,
   notifications,
   strings,
@@ -553,7 +554,7 @@ export function ShellChrome({
   brand: ReactNode;
   signOut: ReactNode;
   /** Language choice, inside the profile dropdown (never in the bar itself). */
-  languageSwitcher?: ReactNode;
+  locale?: Locale;
   accountLinks?: { href: string; label: string }[];
   notifications: { href: string; badge?: number } | null;
   strings: ShellStrings;
@@ -689,7 +690,7 @@ export function ShellChrome({
             role="dialog"
             aria-modal="true"
             aria-label={strings.menu}
-            className="shell-drawer-panel absolute inset-y-0 start-0 flex w-[320px] max-w-[88vw] flex-col bg-card pt-[env(safe-area-inset-top)] shadow-[var(--shadow-pop)]"
+            className="glass-float shell-drawer-panel absolute inset-y-0 start-0 flex w-[320px] max-w-[88vw] flex-col pt-[env(safe-area-inset-top)]"
           >
             <button
               ref={closeButtonRef}
@@ -712,7 +713,7 @@ export function ShellChrome({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Phone: the bar scrolls away (bottom tabs stay); tablet/desktop it sticks. */}
-        <header className="relative z-30 border-b bg-card/90 pt-[env(safe-area-inset-top)] shadow-[0_10px_28px_-22px_color-mix(in_srgb,var(--primary)_55%,transparent)] backdrop-blur-md md:sticky md:top-0 print:hidden">
+        <header className="glass-float relative z-30 border-b pt-[env(safe-area-inset-top)] md:sticky md:top-0 print:hidden">
           <div className="flex min-h-14 flex-wrap items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 md:min-h-16 md:px-5 lg:px-6">
             {/* No top hamburger when the bottom bar's More opens the same
                 drawer: one door to the menu on a phone, under the thumb. */}
@@ -779,7 +780,7 @@ export function ShellChrome({
               userLabel={userLabel}
               userInitials={userInitials}
               languageLabel={strings.language}
-              languageSwitcher={languageSwitcher}
+              locale={locale}
               accountLinks={accountLinks}
               signOut={signOut}
             />
@@ -818,7 +819,7 @@ export function ShellChrome({
         <nav
           aria-label={strings.quickMenu}
           data-testid="shell-bottom-nav"
-          className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-12px_color-mix(in_srgb,var(--primary)_45%,transparent)] backdrop-blur-md md:hidden print:hidden"
+          className="glass-float fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
         >
           <ul
             className="mx-auto grid max-w-md"

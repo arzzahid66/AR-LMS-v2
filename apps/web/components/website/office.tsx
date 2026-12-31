@@ -6,7 +6,7 @@ import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { isMaskedContact } from "@/lib/masked-contact";
 import { admissionInbox, websiteSettings } from "@/lib/website/data";
 import {
@@ -30,6 +30,7 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
  */
 export async function WebsiteOfficePage({ status }: { status: InquiryStatus | "all" }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await requireUser("/admin/website");
   const header = (
     <PageHeader
@@ -130,7 +131,7 @@ export async function WebsiteOfficePage({ status }: { status: InquiryStatus | "a
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {t("website.childClass", { value: inquiry.child_class })} ·{" "}
-                  {t("website.receivedOn", { date: formatDate(inquiry.created_at.slice(0, 10)) })}
+                  {t("website.receivedOn", { date: formatDate(inquiry.created_at.slice(0, 10), locale) })}
                 </p>
                 {inquiry.message ? (
                   <p dir="auto" className="mt-2 text-sm leading-relaxed">

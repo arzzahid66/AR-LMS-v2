@@ -24,7 +24,7 @@ test("students, academics, staff at 360/390/768/1280", async ({ page }) => {
   await page.getByLabel("Username").fill("admin");
   await page.getByLabel("Password", { exact: true }).fill("fss-dev-pass-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   const paths = ["/admin/students", "/admin/students/new", "/admin/academics", "/admin/staff", "/admin/staff/new"];
   await page.goto("/admin/students", { waitUntil: "networkidle" });
   const hrefs = await page.locator("main a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));

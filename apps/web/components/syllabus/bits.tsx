@@ -1,6 +1,6 @@
 import { Pill } from "@/components/school/bits";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { progressPercent } from "@/lib/syllabus/rules";
 import { cn } from "@/lib/utils";
 
@@ -57,14 +57,15 @@ export async function CoveredLine({
   note: string | null;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   if (!coveredOn) return <Pill tone="warn">{t("syl.notCovered")}</Pill>;
   return (
     <span className="flex flex-wrap items-center gap-2">
       <Pill tone="good">✓ {t("syl.covered")}</Pill>
       <span className="text-xs text-muted-foreground">
         {coveredByName
-          ? t("syl.coveredBy", { date: formatDate(coveredOn), name: coveredByName })
-          : t("syl.coveredOn", { date: formatDate(coveredOn) })}
+          ? t("syl.coveredBy", { date: formatDate(coveredOn, locale), name: coveredByName })
+          : t("syl.coveredOn", { date: formatDate(coveredOn, locale) })}
         {note ? ` · ${note}` : ""}
       </span>
     </span>

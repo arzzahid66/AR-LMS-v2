@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
@@ -52,6 +52,7 @@ export function PrayerRow({
   editable: boolean;
 }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const [setState, setAction, setPending] = useActionState(keepOnFailure(t, setPrayer, "namaz.err.lost"), initialAuthState);
   const [clearState, clearAction, clearPending] = useActionState(keepOnFailure(t, clearPrayer, "namaz.err.lost"), initialAuthState);
   const pending = setPending || clearPending;
@@ -72,7 +73,7 @@ export function PrayerRow({
       <button
         type="submit"
         disabled={pending}
-        aria-label={t("namaz.clearLabel", { prayer: prayerName, date: formatDate(date) })}
+        aria-label={t("namaz.clearLabel", { prayer: prayerName, date: formatDate(date, locale) })}
         className="min-h-11 shrink-0 rounded-md px-3 text-sm font-medium text-muted-foreground underline-offset-4 outline-none hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
       >
         {t("namaz.clear")}

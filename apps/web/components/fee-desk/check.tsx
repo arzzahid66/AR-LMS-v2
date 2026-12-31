@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { feeCheckView, type FeeCheckView } from "@/lib/fee-desk/check";
 import { formatDateTime } from "@/lib/format";
-import type { Translate } from "@/lib/i18n";
-import { getServerT } from "@/lib/i18n-server";
+import type { Locale, Translate } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 
 export const getFeeCheck = (page = 1) =>
@@ -14,20 +14,21 @@ export const getFeeCheck = (page = 1) =>
  */
 export async function FeeCheckNotice({ line }: { line?: boolean }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const view = feeCheckView(await getFeeCheck());
   if (view.kind === "hidden") return null;
   return (
     <>
-      <FeeCheckBanner t={t} view={view} />
+      <FeeCheckBanner t={t} locale={locale} view={view} />
       {/* The banner already says when; the line under it would repeat it. */}
-      {line && !(view.kind === "checked" && view.banner) ? <LastChecked t={t} view={view} link /> : null}
+      {line && !(view.kind === "checked" && view.banner) ? <LastChecked t={t} locale={locale} view={view} link /> : null}
     </>
   );
 }
 
-function FeeCheckBanner({ t, view }: { t: Translate; view: FeeCheckView }) {
+function FeeCheckBanner({ t, locale, view }: { t: Translate; locale: Locale; view: FeeCheckView }) {
   if (view.kind !== "checked" || !view.banner) return null;
-  const date = view.checkedAt ? formatDateTime(view.checkedAt) : "";
+  const date = view.checkedAt ? formatDateTime(view.checkedAt, locale) : "";
   return (
     <section data-testid="fee-check-banner" aria-labelledby="fee-check-title" className="flex flex-col gap-1 rounded-xl bg-warning p-3 text-sm text-warning-foreground">
       <h2 id="fee-check-title" className="text-base font-semibold">
@@ -60,10 +61,10 @@ function FeeCheckBanner({ t, view }: { t: Translate; view: FeeCheckView }) {
   );
 }
 
-export function LastChecked({ t, view, link }: { t: Translate; view: Exclude<FeeCheckView, { kind: "hidden" }>; link?: boolean }) {
+export function LastChecked({ t, locale, view, link }: { t: Translate; locale: Locale; view: Exclude<FeeCheckView, { kind: "hidden" }>; link?: boolean }) {
   let text = t("fchk.line.unreadable");
   if (view.kind === "checked") {
-    const date = view.checkedAt ? formatDateTime(view.checkedAt) : "";
+    const date = view.checkedAt ? formatDateTime(view.checkedAt, locale) : "";
     if (view.state === "failed") text = `${t("fchk.latestFailed")} ${view.checkedAt ? t("fchk.line.lastFinished", { date }) : t("fchk.line.noneFinished")}`;
     else text = t(`fchk.line.${view.state}`, { date, count: String(view.count) });
   }

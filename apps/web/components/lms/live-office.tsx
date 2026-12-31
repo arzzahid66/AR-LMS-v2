@@ -8,8 +8,8 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { teacherSlots } from "@/lib/diary/rules";
-import type { Translate } from "@/lib/i18n";
-import { getServerT } from "@/lib/i18n-server";
+import type { Locale, Translate } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import {
   canEditLiveClass,
   canSeeLiveAttendance,
@@ -50,6 +50,7 @@ export async function LiveClassesPage({
   query: LiveClassesQuery;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await requireUser(base);
   if (!canOpenLessons(me.permissions)) return <NoAccess />;
   const write = canWriteLessons(me.permissions);
@@ -226,6 +227,7 @@ export async function LiveClassesPage({
                 <LiveRow
                   key={session.id}
                   t={t}
+                  locale={locale}
                   session={session}
                   base={base}
                   editable={canEditLiveClass(me.permissions, session)}
@@ -290,6 +292,7 @@ function Chevron() {
 
 function LiveRow({
   t,
+  locale,
   session,
   base,
   editable,
@@ -298,6 +301,7 @@ function LiveRow({
   attendanceOpen,
 }: {
   t: Translate;
+  locale: Locale;
   session: LiveClass;
   base: string;
   editable: boolean;
@@ -366,7 +370,7 @@ function LiveRow({
             })}
             {attendanceOpen ? ` · ${t("live.hideAttendance")}` : ""}
           </a>
-          {attendanceOpen && attendance ? <AttendancePanel t={t} attendance={attendance} /> : null}
+          {attendanceOpen && attendance ? <AttendancePanel t={t} locale={locale} attendance={attendance} /> : null}
         </div>
       ) : null}
       {editable ? (
@@ -391,7 +395,7 @@ function LiveRow({
 
 
 /** Joined / not-joined roster for one session (host + office only). */
-function AttendancePanel({ t, attendance }: { t: Translate; attendance: LiveAttendance }) {
+function AttendancePanel({ t, locale, attendance }: { t: Translate; locale: Locale; attendance: LiveAttendance }) {
   return (
     <div className="mt-3 rounded-xl border bg-card p-4" data-testid="live-attendance">
       <p className="text-sm font-semibold">
@@ -418,7 +422,7 @@ function AttendancePanel({ t, attendance }: { t: Translate; attendance: LiveAtte
               </span>
               {student.joined && student.first_joined_at ? (
                 <span className="text-sm font-medium text-primary">
-                  ✓ {t("live.joinedAt", { time: formatDateTime(student.first_joined_at) })}
+                  ✓ {t("live.joinedAt", { time: formatDateTime(student.first_joined_at, locale) })}
                   {student.join_count > 1
                     ? ` · ${t("live.joinTaps", { count: String(student.join_count) })}`
                     : ""}

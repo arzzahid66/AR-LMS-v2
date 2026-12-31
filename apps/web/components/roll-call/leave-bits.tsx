@@ -11,9 +11,9 @@ export const LEAVE_TONE: Record<LeaveStatus, string> = {
   withdrawn: "bg-muted text-foreground",
 };
 
-export function leaveDays(t: Translate, r: { from_date: string; to_date: string; days: number }): string {
-  if (r.days === 1) return t("lv.oneDay", { date: formatDate(r.from_date) });
-  return t("lv.days", { from: formatDate(r.from_date), to: formatDate(r.to_date), days: String(r.days) });
+export function leaveDays(t: Translate, locale: Locale, r: { from_date: string; to_date: string; days: number }): string {
+  if (r.days === 1) return t("lv.oneDay", { date: formatDate(r.from_date, locale) });
+  return t("lv.days", { from: formatDate(r.from_date, locale), to: formatDate(r.to_date, locale), days: String(r.days) });
 }
 
 /** Next to a person on a sheet: approved leave (preselected LV, or a differing saved mark) or a waiting ask. */

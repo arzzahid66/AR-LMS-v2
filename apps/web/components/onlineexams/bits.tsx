@@ -1,7 +1,7 @@
 import { BilingualText } from "@/components/questionbank/bits";
 import { Pill } from "@/components/school/bits";
 import { formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import type { ChildQuiz, Quiz, QuizQuestion } from "@/lib/onlineexams/rules";
 
 /** Draft = staff only, published = parents can attempt, closed = history. */
@@ -60,12 +60,13 @@ export async function QuizWindow({
   quiz: Pick<Quiz | ChildQuiz, "opens_at" | "closes_at">;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   if (quiz.opens_at && quiz.closes_at) {
     return (
       <p className="mt-1 text-xs text-muted-foreground">
         {t("oe.windowLine", {
-          opens: formatDateTime(quiz.opens_at),
-          closes: formatDateTime(quiz.closes_at),
+          opens: formatDateTime(quiz.opens_at, locale),
+          closes: formatDateTime(quiz.closes_at, locale),
         })}
       </p>
     );
@@ -73,14 +74,14 @@ export async function QuizWindow({
   if (quiz.opens_at) {
     return (
       <p className="mt-1 text-xs text-muted-foreground">
-        {t("oe.opensLine", { opens: formatDateTime(quiz.opens_at) })}
+        {t("oe.opensLine", { opens: formatDateTime(quiz.opens_at, locale) })}
       </p>
     );
   }
   if (quiz.closes_at) {
     return (
       <p className="mt-1 text-xs text-muted-foreground">
-        {t("oe.closesLine", { closes: formatDateTime(quiz.closes_at) })}
+        {t("oe.closesLine", { closes: formatDateTime(quiz.closes_at, locale) })}
       </p>
     );
   }

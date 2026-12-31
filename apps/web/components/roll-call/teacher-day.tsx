@@ -6,7 +6,7 @@ import { SectionCard } from "@/components/roll-call/section-card";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { leaveEnabled } from "@/lib/leave/flags";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
 import { MyProfileLink } from "@/components/students/staff-profile-page";
@@ -18,6 +18,7 @@ import { getCurrentTenant } from "@/lib/tenant";
 /** API mode: the signed-in teacher's sections today. The API decides which sections those are. */
 export async function ApiTeacherDay() {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await requireUser("/teacher");
   const day = await scall((c) => c.GET("/api/v1/attendance/sections", { cache: "no-store", signal: signal() }));
   if (day.kind !== "ok") return <AttendanceProblem result={day} />;
@@ -25,7 +26,7 @@ export async function ApiTeacherDay() {
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold">{t("teacher.hello", { name: me.username })}</h1>
-        <p className="text-sm text-muted-foreground">{t("teacher.today", { date: formatDate(day.data.today) })}</p>
+        <p className="text-sm text-muted-foreground">{t("teacher.today", { date: formatDate(day.data.today, locale) })}</p>
       </div>
       {leaveEnabled(await getCurrentTenant()) ? (
         <Suspense fallback={null}>

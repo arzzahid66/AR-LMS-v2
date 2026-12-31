@@ -25,7 +25,7 @@ const apiLogin = async (request: import("@playwright/test").APIRequestContext, p
 
 test("admin creates a role (fees view only) and a user with it", async ({ page }) => {
   await signIn(page, "admin", PW);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   await page.goto("/admin/settings/roles");
   await page.getByLabel("Role name").fill(ROLE);
   await page.getByRole("button", { name: "Create" }).click();
@@ -67,7 +67,7 @@ test("new user must change the temp password, then sees no settings", async ({ p
 
 test("admin disables the user: login refused; enables: login works", async ({ page, request }) => {
   await signIn(page, "admin", PW);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   await page.goto(`/admin/settings/users?q=${USER}`);
   await page.getByRole("link", { name: new RegExp(USER) }).click();
   await page.getByRole("button", { name: "Disable user" }).click();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useActionState, useMemo, useState } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ const orLost = (t: Translate, run: typeof askStaffLeave) => async (prev: AuthFor
 
 export function MyLeaveForm({ earliest, latest, maxDays }: { earliest: string; latest: string; maxDays: number }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const schema = useMemo(() => askSchema(t, { earliest, latest, maxDays }), [t, earliest, latest, maxDays]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(orLost(t, askStaffLeave), schema);
   const [picked, setPicked] = useState("");
@@ -34,7 +35,7 @@ export function MyLeaveForm({ earliest, latest, maxDays }: { earliest: string; l
     <Card>
       <form action={formAction} onSubmit={onSubmit} onReset={() => setPicked("")} noValidate className="flex flex-col gap-3">
         <CardTitle>{t("lv.ask")}</CardTitle>
-        <p className="text-sm text-muted-foreground">{t("lv.limits", { from: formatDate(earliest), to: formatDate(latest), days: String(maxDays) })}</p>
+        <p className="text-sm text-muted-foreground">{t("lv.limits", { from: formatDate(earliest, locale), to: formatDate(latest, locale), days: String(maxDays) })}</p>
         <AuthInput
           name="from_date"
           type="date"

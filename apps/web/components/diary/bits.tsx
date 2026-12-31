@@ -2,7 +2,7 @@ import { Pill } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import type { DiaryEntry } from "@/lib/diary/rules";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
  */
 export async function DiaryCard({ entry, showSection = false, bare = false }: { entry: DiaryEntry; showSection?: boolean; bare?: boolean }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   return (
     <Card className={cn("flex flex-col gap-2", bare ? "border-0 p-0 shadow-none md:p-0" : "border-s-4 border-s-primary")} data-testid="diary-entry">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -26,7 +27,7 @@ export async function DiaryCard({ entry, showSection = false, bare = false }: { 
           ) : null}
         </CardTitle>
         <span className="flex flex-wrap items-center gap-1.5">
-          {entry.due_date ? <Pill>{t("diary.due", { date: formatDate(entry.due_date) })}</Pill> : null}
+          {entry.due_date ? <Pill>{t("diary.due", { date: formatDate(entry.due_date, locale) })}</Pill> : null}
           {entry.editable ? null : <Pill tone="warn">{t("diary.locked")}</Pill>}
         </span>
       </div>
@@ -39,7 +40,7 @@ export async function DiaryCard({ entry, showSection = false, bare = false }: { 
         </p>
       ) : null}
       <p className="text-xs text-muted-foreground">
-        {formatDate(entry.entry_date)}
+        {formatDate(entry.entry_date, locale)}
         {entry.author_name ? <> · {t("diary.by", { name: entry.author_name })}</> : null}
       </p>
     </Card>

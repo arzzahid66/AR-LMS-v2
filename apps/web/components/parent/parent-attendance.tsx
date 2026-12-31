@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { useSchoolStore } from "@/components/admin/school-store";
 import { ChildSwitcher, useChild } from "@/components/parent/child-switcher";
@@ -19,6 +19,7 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 /** Month calendar of the selected child's attendance, with counts and % present. */
 export function ParentAttendance() {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data } = useSchoolStore();
   const child = useChild();
   const months = [...new Set(data.attendance.map((r) => r.date.slice(0, 7)))].sort();
@@ -47,7 +48,7 @@ export function ParentAttendance() {
                 <span aria-hidden="true" className="rtl:rotate-180">‹</span>
               </Button>
               <p className="font-semibold" aria-live="polite">
-                {formatMonth(month)}
+                {formatMonth(month, locale)}
               </p>
               <Button variant="outline" className="min-w-11" disabled={at >= months.length - 1} onClick={() => setMonth(months[at + 1])} aria-label={t("parent.nextMonth")}>
                 <span aria-hidden="true" className="rtl:rotate-180">›</span>

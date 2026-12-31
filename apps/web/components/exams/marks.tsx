@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/school/bits";
 import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatMarks, uuidParam } from "@/lib/exams/rules";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -25,6 +25,7 @@ export async function MarksPage({
   paperId: string;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const examId = uuidParam(examIdParam);
   const paperId = uuidParam(paperIdParam);
   if (!examId || !paperId) notFound();
@@ -55,7 +56,7 @@ export async function MarksPage({
     <div className="flex w-full flex-col gap-4 [overflow-wrap:anywhere]">
       <PageHeader
         title={`${t("ex.marksTitle")}: ${paper.subject_name}`}
-        description={`${exam.data.name} · ${paper.class_name} - ${paper.section_name} · ${paperWhen(paper)} · ${t("ex.totalMarks")} ${formatMarks(paper.total_marks)} · ${t("ex.passMarks")} ${formatMarks(paper.pass_marks)}`}
+        description={`${exam.data.name} · ${paper.class_name} - ${paper.section_name} · ${paperWhen(paper, locale)} · ${t("ex.totalMarks")} ${formatMarks(paper.total_marks)} · ${t("ex.passMarks")} ${formatMarks(paper.pass_marks)}`}
         back={back}
       />
       {locked ? (

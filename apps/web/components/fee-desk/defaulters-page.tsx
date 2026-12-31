@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -14,6 +14,7 @@ import { can } from "@/lib/school/permissions";
 
 export async function ApiDefaultersPage({ classId }: { classId?: string }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/fees/defaulters");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   const class_id = UUID_RE.test(classId ?? "") ? classId : undefined;
@@ -67,9 +68,9 @@ export async function ApiDefaultersPage({ classId }: { classId?: string }) {
                 {d.class_name ? ` · ${d.class_name} - ${d.section_name}` : ""}
               </p>
               <p className="text-sm">
-                {t("fd.defaulters.months", { count: String(d.months), list: d.periods.map(formatMonth).join(", ") })}
+                {t("fd.defaulters.months", { count: String(d.months), list: d.periods.map((p) => formatMonth(p, locale)).join(", ") })}
               </p>
-              <p className="text-xs text-muted-foreground">{t("fd.defaulters.since", { date: formatDate(d.oldest_due_date) })}</p>
+              <p className="text-xs text-muted-foreground">{t("fd.defaulters.since", { date: formatDate(d.oldest_due_date, locale) })}</p>
               {d.guardian_name ? (
                 <p className="text-sm">
                   {d.guardian_name}

@@ -81,7 +81,7 @@ async function signIn(page: Page, school: string, username: string, password = P
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/(teacher|admin\/attendance)$/);
 }
 
 /** Sideways overflow and touch targets under 44px (the report's month label and `summary` included). */

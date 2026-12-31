@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { FeeStatusBadge } from "@/components/admin/badges";
 import { useSchoolStore } from "@/components/admin/school-store";
@@ -24,7 +24,7 @@ export function ParentHome() {
       <ChildSwitcher />
       {child ? (
         <>
-          <h1 className="text-xl font-semibold">{fullName(child)}</h1>
+          <h1 className="text-heading font-bold tracking-tight">{fullName(child)}</h1>
           {modules.includes("attendance") ? <TodayCard studentId={child.id} /> : null}
           {modules.includes("fees") ? <DuesCard studentId={child.id} /> : null}
         </>
@@ -35,6 +35,7 @@ export function ParentHome() {
 
 function TodayCard({ studentId }: { studentId: string }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data } = useSchoolStore();
   const record = recordFor(data, studentId, data.today);
   return (
@@ -44,7 +45,7 @@ function TodayCard({ studentId }: { studentId: string }) {
         {record ? <AttendanceBadge status={record.status} /> : null}
       </div>
       <CardDescription>
-        {record ? t("parent.markedAt", { time: formatDateTime(record.marked_at) }) : t("parent.notMarkedYet")}
+        {record ? t("parent.markedAt", { time: formatDateTime(record.marked_at, locale) }) : t("parent.notMarkedYet")}
       </CardDescription>
       <Link href="/parent/attendance" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline">
         {t("parent.seeCalendar")}
@@ -55,6 +56,7 @@ function TodayCard({ studentId }: { studentId: string }) {
 
 function DuesCard({ studentId }: { studentId: string }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data } = useSchoolStore();
   const challans = data.challans
     .filter((c) => challanStudentId(data, c.id) === studentId)
@@ -72,11 +74,11 @@ function DuesCard({ studentId }: { studentId: string }) {
       </div>
       {latest ? (
         <>
-          <p className="mt-2 text-2xl font-semibold tabular-nums" dir="ltr">
+          <p className="mt-2 text-kpi font-bold tabular-nums tracking-tight" dir="ltr">
             {formatRupees(due)}
           </p>
           <CardDescription>
-            {due > 0 ? t("parent.dueBy", { date: formatDate(latest.due_date) }) : t("parent.allPaid")}
+            {due > 0 ? t("parent.dueBy", { date: formatDate(latest.due_date, locale) }) : t("parent.allPaid")}
           </CardDescription>
         </>
       ) : (

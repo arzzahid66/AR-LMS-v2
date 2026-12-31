@@ -6,11 +6,11 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
-  return <h2 className={cn("text-lg font-bold leading-tight tracking-tight", className)} {...props} />;
+  return <h2 className={cn("text-title font-bold tracking-tight", className)} {...props} />;
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
-  return <p className={cn("mt-1 text-sm text-muted-foreground", className)} {...props} />;
+  return <p className={cn("mt-1 text-body text-muted-foreground", className)} {...props} />;
 }
 
 export { Card, CardTitle, CardDescription };

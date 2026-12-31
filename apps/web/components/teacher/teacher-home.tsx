@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { useSchoolStore } from "@/components/admin/school-store";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { sectionLabel } from "@/lib/school";
 /** Today's classes for the signed-in teacher, marked or not. */
 export function TeacherHome() {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data, modules } = useSchoolStore();
   const sections = data.session.teacher_section_ids;
 
@@ -19,7 +20,7 @@ export function TeacherHome() {
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold">{t("teacher.hello", { name: data.session.teacher_name })}</h1>
-        <p className="text-sm text-muted-foreground">{t("teacher.today", { date: formatDate(data.today) })}</p>
+        <p className="text-sm text-muted-foreground">{t("teacher.today", { date: formatDate(data.today, locale) })}</p>
       </div>
 
       {sections.length === 0 ? (

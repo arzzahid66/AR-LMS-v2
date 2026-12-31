@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useActionState, useState, type FormEvent } from "react";
 import type { components } from "@fss/api-client";
 import { FormAlert } from "@/components/auth/form-bits";
@@ -86,6 +86,7 @@ function Request({
   pending: boolean;
 }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState("");
@@ -120,7 +121,7 @@ function Request({
           </div>
           <span className={cn("rounded-full px-2.5 py-1 text-sm font-semibold", LEAVE_TONE[item.status])}>{t(`lv.status.${item.status}`)}</span>
         </div>
-        <p className="font-medium">{leaveDays(t, item)}</p>
+        <p className="font-medium">{leaveDays(t, locale, item)}</p>
         <p className="whitespace-pre-wrap text-sm">
           <bdi>{item.reason}</bdi>
         </p>
@@ -131,8 +132,8 @@ function Request({
           </p>
         ) : null}
         <p className="text-xs text-muted-foreground">
-          {t("lv.askedOn", { date: formatDateTime(item.asked_at) })}
-          {item.decided_at ? ` · ${t("lv.answeredOn", { date: formatDateTime(item.decided_at) })}` : ""}
+          {t("lv.askedOn", { date: formatDateTime(item.asked_at, locale) })}
+          {item.decided_at ? ` · ${t("lv.answeredOn", { date: formatDateTime(item.decided_at, locale) })}` : ""}
         </p>
 
         {canManage && item.own_child ? <p className="text-sm font-medium">{t("lv.own")}</p> : null}

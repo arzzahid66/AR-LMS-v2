@@ -31,6 +31,7 @@ async function DownloadFailed({ why }: { why?: string }) {
 /** Students -> Import: instructions, template, upload, and the uploads made before. */
 export async function ApiImportHomePage({ download }: { download?: string }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/students/import");
   // /auth/me has no students.* permissions while the module is off.
   if (!can(me.permissions, "students.manage")) return <NoAccess />;
@@ -97,7 +98,7 @@ export async function ApiImportHomePage({ download }: { download?: string }) {
                   <Pill tone={i.status === "imported" ? "good" : "warn"}>{t(i.status === "imported" ? "imp.state.imported" : "imp.state.open")}</Pill>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {t("imp.fileRows", { count: formatCount(i.row_count), when: formatDateTime(i.created_at) })}
+                  {t("imp.fileRows", { count: formatCount(i.row_count), when: formatDateTime(i.created_at, locale) })}
                 </p>
                 {i.summary ? <p>{t("imp.done.title", { count: formatCount(i.summary.imported) })}</p> : null}
                 {i.status === "checked" ? (

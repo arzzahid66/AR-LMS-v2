@@ -9,7 +9,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { chatReports, chatSettings, moderationConversation, moderationConversations, moderationMessages, CHAT_PAGE } from "@/lib/chat/data";
 import { canManageChat, canModerate, conversationTitle, isGroup, olderBeforeSeq } from "@/lib/chat/rules";
 import { formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { cn } from "@/lib/utils";
 
 // Office extras (chat.manage / chat.moderate): settings, read-only moderation with
@@ -151,6 +151,7 @@ export async function ModerationThreadPage({ conversationId, beforeSeq }: { conv
 
 export async function ReportsPage({ status, resolvedNotice }: { status: "open" | "resolved"; resolvedNotice?: boolean }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   await requireUser("/admin/chat/reports");
   const result = await chatReports(status);
   return (
@@ -183,7 +184,7 @@ export async function ReportsPage({ status, resolvedNotice }: { status: "open" |
                     {t(report.status === "open" ? "chat.reports.open" : "chat.reports.resolved")}
                   </Pill>
                 </div>
-                <CardDescription className="mt-0">{formatDateTime(report.created_at)}</CardDescription>
+                <CardDescription className="mt-0">{formatDateTime(report.created_at, locale)}</CardDescription>
                 <p className="whitespace-pre-wrap break-words text-base">
                   <bdi>{report.reason}</bdi>
                 </p>

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { getT, saveLocaleChoice, type Locale } from "@/lib/i18n";
 
@@ -15,19 +14,29 @@ export function LanguageSwitcher({
   locale,
   className,
   menu = false,
+  onPick,
 }: {
   locale: Locale;
   className?: string;
   /** Inside the profile dropdown: full-width, full labels at every size. */
   menu?: boolean;
+  /** Lets the profile dropdown close itself as soon as a language is picked. */
+  onPick?: () => void;
 }) {
-  const router = useRouter();
   const t = getT(locale);
 
   function pick(next: Locale) {
-    if (next === locale) return;
+    if (next === locale) {
+      onPick?.();
+      return;
+    }
     saveLocaleChoice(next);
-    router.refresh();
+    onPick?.();
+    // A full reload, not router.refresh(): refresh updated the shell but
+    // left the page segment rendered in the old language (parent fees stayed
+    // English under a Roman shell). Reload re-renders html lang/dir, shell
+    // and page together in the chosen language.
+    window.location.reload();
   }
 
   return (

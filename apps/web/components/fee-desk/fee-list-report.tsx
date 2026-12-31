@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -142,6 +142,7 @@ const tr = "block rounded-xl border bg-card p-3 md:table-row md:p-0 print:table-
 
 async function Result({ data, filters, failed }: { data: FeeList; filters: { class_id?: string; session_id?: string }; failed: boolean }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const title = `${data.class_name} · ${data.session_name} · ${data.branch_name}`;
   return (
     <>
@@ -169,7 +170,7 @@ async function Result({ data, filters, failed }: { data: FeeList; filters: { cla
                   </th>
                   {data.months.map((m) => (
                     <th key={m} scope="col" className="whitespace-nowrap bg-card p-2 text-start md:sticky md:top-0 print:static print:whitespace-normal print:px-px print:py-0.5">
-                      {formatMonth(m)}
+                      {formatMonth(m, locale)}
                     </th>
                   ))}
                   <th scope="col" className="bg-card p-2 text-start md:sticky md:top-0 print:static print:p-1">
@@ -196,7 +197,7 @@ async function Result({ data, filters, failed }: { data: FeeList; filters: { cla
                             href={`/admin/fees/challans/${cell.challan_id}`}
                             className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 py-1 hover:bg-muted md:flex-col md:items-start md:justify-start print:min-h-0 print:flex-col print:items-start print:py-0"
                           >
-                            <span className="w-full text-xs text-muted-foreground md:hidden print:hidden">{formatMonth(data.months[i]!)}</span>
+                            <span className="w-full text-xs text-muted-foreground md:hidden print:hidden">{formatMonth(data.months[i]!, locale)}</span>
                             <CellText cell={cell} />
                           </Link>
                         ) : (
@@ -222,7 +223,7 @@ async function Result({ data, filters, failed }: { data: FeeList; filters: { cla
                   </th>
                   {data.month_totals.map((sum, i) => (
                     <td key={data.months[i]} className={cn(td, sum.billed_minor > 0 ? "block border-t py-1" : "hidden")}>
-                      <span className="block text-xs font-medium md:hidden print:hidden">{formatMonth(data.months[i]!)}</span>
+                      <span className="block text-xs font-medium md:hidden print:hidden">{formatMonth(data.months[i]!, locale)}</span>
                       {sum.billed_minor > 0 ? <CellTotals sum={sum} /> : <span className="text-muted-foreground">-</span>}
                     </td>
                   ))}

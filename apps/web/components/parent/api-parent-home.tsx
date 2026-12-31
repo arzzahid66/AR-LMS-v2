@@ -11,7 +11,7 @@ import { Pill } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { announcementsEnabled } from "@/lib/announcements/flags";
 import { diaryEnabled } from "@/lib/diary/flags";
 import { timetableEnabled } from "@/lib/timetable/flags";
@@ -30,7 +30,7 @@ export async function ApiParentHomePage({ childId }: { childId: string | undefin
   const school = await getCurrentTenant();
   const modules = enabledModules(school);
   return (
-    <div className="flex max-w-md flex-col gap-4 [overflow-wrap:anywhere]">
+    <div className="flex max-w-md flex-col gap-4 md:gap-6 [overflow-wrap:anywhere]">
       <h1 className="sr-only">{t("pp.home")}</h1>
       <ChildSwitch items={items} current={child.id} path="/parent" />
       <ChildCard child={child} />
@@ -57,14 +57,14 @@ async function ChildCard({ child }: { child: Child }) {
         </CardTitle>
         {child.status === "active" ? null : <Pill tone="warn">{t(`acd.status.${child.status}`)}</Pill>}
       </div>
-      <p className="text-base font-medium">{klass ?? t("pp.noClass")}</p>
-      <dl className="grid grid-cols-2 gap-3 text-sm">
+      <p className="text-body font-medium text-muted-foreground">{klass ?? t("pp.noClass")}</p>
+      <dl className="grid grid-cols-2 gap-4 text-body">
         <div>
-          <dt className="text-xs text-muted-foreground">{t("pp.admissionNo")}</dt>
+          <dt className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{t("pp.admissionNo")}</dt>
           <dd className="font-medium">{child.admission_no}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">{t("pp.campus")}</dt>
+          <dt className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{t("pp.campus")}</dt>
           <dd className="font-medium">{child.branch_name}</dd>
         </div>
       </dl>
@@ -75,6 +75,7 @@ async function ChildCard({ child }: { child: Child }) {
 
 async function TodayCard({ child, leave }: { child: Child; leave: boolean }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   // A child who is not attending is never "not marked yet": only the history link.
   const today = child.status === "active" ? await getToday(child.id) : null;
   return (
@@ -84,9 +85,9 @@ async function TodayCard({ child, leave }: { child: Child; leave: boolean }) {
         <PartFailed />
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">{formatDate(today.data.date)}</p>
+          <p className="text-body text-muted-foreground">{formatDate(today.data.date, locale)}</p>
           {today.data.status ? (
-            <span className={cn("rounded-full px-3 py-1 text-base font-semibold", MARK_TONE[today.data.status])}>{t(`rc.status.${today.data.status}`)}</span>
+            <span className={cn("rounded-full px-3 py-1 text-title font-semibold", MARK_TONE[today.data.status])}>{t(`rc.status.${today.data.status}`)}</span>
           ) : (
             <p className="text-base font-medium">{t("parent.notMarkedYet")}</p>
           )}
@@ -120,20 +121,21 @@ async function FeesCard({ child }: { child: Child }) {
 
 export async function DueSummary({ fees }: { fees: { due_minor: number; overdue_minor: number; next_due_date: string | null } }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   if (fees.due_minor <= 0) return <p className="text-base font-medium">{t("pp.nothingDue")}</p>;
   return (
     <div className="flex flex-col gap-2">
       <div>
-        <p className="text-sm text-muted-foreground">{t("pp.due")}</p>
-        <p className="text-2xl font-bold" data-testid="due-amount">
+        <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{t("pp.due")}</p>
+        <p className="text-kpi font-bold tabular-nums tracking-tight" data-testid="due-amount">
           {formatRupees(fees.due_minor)}
         </p>
-        <p className="text-xs text-muted-foreground">{t("pp.dueHint")}</p>
+        <p className="text-caption text-muted-foreground">{t("pp.dueHint")}</p>
       </div>
       {fees.overdue_minor > 0 ? (
         <p className="rounded-md bg-danger px-3 py-2 text-sm font-semibold text-danger-foreground">{t("pp.overdue", { amount: formatRupees(fees.overdue_minor) })}</p>
       ) : null}
-      {fees.next_due_date ? <p className="text-sm font-medium">{t("pp.nextDue", { date: formatDate(fees.next_due_date) })}</p> : null}
+      {fees.next_due_date ? <p className="text-sm font-medium">{t("pp.nextDue", { date: formatDate(fees.next_due_date, locale) })}</p> : null}
     </div>
   );
 }

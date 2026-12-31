@@ -67,7 +67,7 @@ async function signIn(page: Page, username: string, password = PW) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/(teacher|admin\/attendance)$/);
 }
 
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -75,8 +75,7 @@ const main = (page: Page) => page.locator("main");
 const mark = (page: Page, status: string, name: string) => page.getByRole("button", { name: `${status}: ${name} ${RUN}` });
 
 test("teacher marks today and corrects it the same day", async ({ page }) => {
-  await signIn(page, TEACHER, TEACHER_PW);
-  await main(page).getByRole("link", { name: "Attendance" }).click();
+  await signIn(page, TEACHER, TEACHER_PW); // lands on /teacher, the attendance day itself
   await expect(page).toHaveURL(/\/teacher$/);
   const card = main(page).getByRole("link", { name: new RegExp(MINE) });
   await expect(card).toContainText("3 students");
@@ -119,8 +118,7 @@ test("teacher cannot see other sections", async ({ page }) => {
 });
 
 test("office sees the day, then corrects a past day", async ({ page }) => {
-  await signIn(page, "admin");
-  await main(page).getByRole("link", { name: "Attendance" }).click();
+  await signIn(page, "admin"); // lands on /admin/attendance, the office day itself
   await expect(page).toHaveURL(/\/admin\/attendance$/);
   await expect(page.getByLabel("Date")).toHaveValue(state.today);
   await expect(main(page).getByRole("link", { name: new RegExp(`^${MINE}`) })).toContainText("Late: 1");

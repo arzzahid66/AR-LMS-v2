@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { deleteExam, deletePaper, setExamPublished } from "@/lib/exams/actions";
 import { loadExamPickers, loadExamSessions } from "@/lib/exams/pickers";
 import {
@@ -116,6 +116,7 @@ export async function OfficeExamPage({
   section?: string;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const examId = uuidParam(examIdParam);
   if (!examId) notFound();
   const me = await requireUser(`/admin/exams/${examId}`);
@@ -296,7 +297,7 @@ export async function OfficeExamPage({
                     </span>
                   </span>
                   <span className="block text-sm text-muted-foreground">
-                    {paperWhen(paper)}
+                    {paperWhen(paper, locale)}
                     {" · "}
                     {t("ex.totalMarks")} {formatMarks(paper.total_marks)}
                     {" · "}

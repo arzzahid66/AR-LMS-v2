@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ const hiddenInputs = (hidden: Hidden) =>
 
 function StateNote({ state, doneText }: { state: AuthFormState; doneText?: string }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   if (state.error)
     return (
       <p role="alert" className="rounded-md bg-danger px-3 py-2 text-sm text-danger-foreground">
@@ -43,7 +44,7 @@ function StateNote({ state, doneText }: { state: AuthFormState; doneText?: strin
   if (state.done && state.data?.quietNextOpen)
     return (
       <p role="status" className="rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground">
-        {t("chat.quietSent", { when: t("chat.quietWhen", { when: formatDateTime(state.data.quietNextOpen) }) })}
+        {t("chat.quietSent", { when: t("chat.quietWhen", { when: formatDateTime(state.data.quietNextOpen, locale) }) })}
       </p>
     );
   if (state.done && doneText)

@@ -18,7 +18,7 @@ import { formatDateTime, formatLongDate } from "@/lib/format";
 import { type Translate } from "@/lib/i18n";
 import type { SResult } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 
 // Shared chat pieces (server-rendered): unread pill, quiet/blocked notices, the
 // conversation row and the message thread. School colours come from the shell theme.
@@ -55,11 +55,12 @@ export function officeHoursText(t: Translate, settings: ChatSettings): string {
 /** Outside office hours: sending still works, alerts wait for the next opening. */
 export async function QuietNotice({ settings }: { settings: ChatSettings }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   if (!settings.quiet_now) return null;
   return (
     <p role="status" data-testid="chat-quiet-notice" className="rounded-xl bg-warning px-3 py-2.5 text-sm text-warning-foreground">
       {t("chat.quiet", {
-        when: settings.next_open_at ? t("chat.quietWhen", { when: formatDateTime(settings.next_open_at) }) : "",
+        when: settings.next_open_at ? t("chat.quietWhen", { when: formatDateTime(settings.next_open_at, locale) }) : "",
       })}
     </p>
   );
@@ -121,6 +122,7 @@ export async function ConversationRow({
   active?: boolean;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   return (
     <Link
       href={href}
@@ -159,7 +161,7 @@ export async function ConversationRow({
           </span>
         ) : null}
         {conversation.last_message_at ? (
-          <span className="text-xs text-muted-foreground">{formatDateTime(conversation.last_message_at)}</span>
+          <span className="text-xs text-muted-foreground">{formatDateTime(conversation.last_message_at, locale)}</span>
         ) : null}
       </span>
       <UnreadBadge count={conversation.unread_count} />
@@ -186,12 +188,13 @@ export async function MessageList({
   group?: boolean;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   if (messages.length === 0) return <ChatEmpty title={t("chat.noMessages")} />;
   return (
     <div className="flex flex-col gap-4" data-testid="chat-thread">
       {groupMessagesByDay(messages).map((dayGroup) => (
         <section key={dayGroup.day} className="flex flex-col gap-2">
-          <h2 className="text-center text-xs font-semibold text-muted-foreground">{formatLongDate(dayGroup.day)}</h2>
+          <h2 className="text-center text-xs font-semibold text-muted-foreground">{formatLongDate(dayGroup.day, locale)}</h2>
           <ul className="flex flex-col gap-2">
             {dayGroup.items.map((message) => {
               const mine = viewer !== null && message.sender_kind === viewer;
@@ -214,7 +217,7 @@ export async function MessageList({
                       <bdi>{message.body}</bdi>
                     </p>
                     <p className={cn("mt-1 text-right text-[11px]", mine ? "opacity-85" : "text-muted-foreground")}>
-                      {formatDateTime(message.created_at)}
+                      {formatDateTime(message.created_at, locale)}
                       {mine && message.seen_count > 1 ? ` · ${t("chat.seenCount", { count: String(message.seen_count) })}` : mine && message.read_by_other ? ` · ${t("chat.seen")}` : ""}
                     </p>
                   </div>

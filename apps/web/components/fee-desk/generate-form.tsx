@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { useState, useTransition, type FormEvent } from "react";
 import { unstable_rethrow } from "next/navigation";
@@ -57,6 +57,7 @@ type Step =
 /** Choose, preview, confirm. Changing anything means a new preview. */
 export function GenerateForm({ classes, today }: { classes: ClassChoice[]; today: string }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const [classId, setClassId] = useState(classes[0]!.id);
   const [sectionId, setSectionId] = useState("");
   const [period, setPeriod] = useState(today.slice(0, 7));
@@ -135,7 +136,7 @@ export function GenerateForm({ classes, today }: { classes: ClassChoice[]; today
         <CardTitle>{t("fd.gen.previewTitle")}</CardTitle>
         <CardDescription>
           {chosen.name}
-          {section ? ` - ${section.name}` : ""} · {formatMonth(p.period)}
+          {section ? ` - ${section.name}` : ""} · {formatMonth(p.period, locale)}
         </CardDescription>
         <dl className="flex flex-col gap-1">
           {p.items.map((i) => (

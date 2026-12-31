@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,7 @@ type RecentScan = { key: string; scan: ScanOut };
  */
 export function ScanClient({ branches, initialScans }: { branches: CardBranchChoice[]; initialScans: ScanLogItem[] }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const [direction, setDirection] = useState<Direction>("entry");
   const [code, setCode] = useState("");
@@ -251,7 +252,7 @@ export function ScanClient({ branches, initialScans }: { branches: CardBranchCho
               {" · "}
               {t(last.direction === "entry" ? "id.entry" : "id.exit")}
               {" · "}
-              {formatDateTime(last.scanned_at)}
+              {formatDateTime(last.scanned_at, locale)}
             </span>
           </p>
         </div>
@@ -345,7 +346,7 @@ export function ScanClient({ branches, initialScans }: { branches: CardBranchCho
                   <span className="block text-sm text-muted-foreground">
                     {t(scan.direction === "entry" ? "id.entry" : "id.exit")}
                     {" · "}
-                    {formatDateTime(scan.scanned_at)}
+                    {formatDateTime(scan.scanned_at, locale)}
                   </span>
                 </span>
                 <span
@@ -369,7 +370,7 @@ export function ScanClient({ branches, initialScans }: { branches: CardBranchCho
                     {" · "}
                     {t(scan.method === "qr" ? "id.method.qr" : "id.method.manual")}
                     {" · "}
-                    {formatDateTime(scan.scanned_at)}
+                    {formatDateTime(scan.scanned_at, locale)}
                   </span>
                 </span>
                 <span

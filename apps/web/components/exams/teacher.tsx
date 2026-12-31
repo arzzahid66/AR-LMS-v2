@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatMarks, paperSections, sortPapers, uuidParam } from "@/lib/exams/rules";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -63,6 +63,7 @@ export async function TeacherExamPage({
   section?: string;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const examId = uuidParam(examIdParam);
   if (!examId) notFound();
   const me = await requireUser(`${base}/${examId}`);
@@ -139,7 +140,7 @@ export async function TeacherExamPage({
                     </span>
                   </span>
                   <span className="block text-sm text-muted-foreground">
-                    {paperWhen(paper)}
+                    {paperWhen(paper, locale)}
                     {" · "}
                     {t("ex.totalMarks")} {formatMarks(paper.total_marks)}
                     {" · "}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { FeeStatusBadge } from "@/components/admin/badges";
 import { useSchoolStore } from "@/components/admin/school-store";
 import { ChildSwitcher, useChild } from "@/components/parent/child-switcher";
@@ -13,6 +13,7 @@ import { fullName } from "@/lib/school";
 /** Read-only challans and receipts for the selected child. No pay button yet (online payment is Phase 2). */
 export function ParentFees() {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data } = useSchoolStore();
   const child = useChild();
   const challans = child
@@ -41,11 +42,11 @@ export function ParentFees() {
                   <li key={c.id}>
                     <Card className="flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
-                        <CardTitle>{formatMonth(c.period)}</CardTitle>
+                        <CardTitle>{formatMonth(c.period, locale)}</CardTitle>
                         <FeeStatusBadge status={challanStatus(data, c, data.today)} />
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {c.challan_no} · {t("fees.due", { date: formatDate(c.due_date) })}
+                        {c.challan_no} · {t("fees.due", { date: formatDate(c.due_date, locale) })}
                       </p>
                       <dl className="grid grid-cols-3 gap-2 text-sm">
                         <Amount label={t("fees.total")} value={total} />
@@ -55,7 +56,7 @@ export function ParentFees() {
                       {carried.length > 0 ? (
                         <p className="text-sm">
                           {t("parent.alsoDue", {
-                            list: carried.map((x) => `${formatMonth(x.challan.period)} ${formatRupees(x.balance)}`).join(", "),
+                            list: carried.map((x) => `${formatMonth(x.challan.period, locale)} ${formatRupees(x.balance)}`).join(", "),
                           })}
                         </p>
                       ) : null}
@@ -70,7 +71,7 @@ export function ParentFees() {
                                   <span className="min-w-0">
                                     {p.receipt_no} · {t(`method.${p.method}`)}
                                     <span className="block text-xs text-muted-foreground">
-                                      {formatDateTime(p.received_at)}
+                                      {formatDateTime(p.received_at, locale)}
                                       {p.reverses_payment_id ? ` · ${t("parent.reversal")}` : ""}
                                     </span>
                                   </span>

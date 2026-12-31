@@ -9,7 +9,7 @@ import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { teacherSlots } from "@/lib/diary/rules";
 import { formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import {
   approvedForQuiz,
   canChangeQuiz,
@@ -310,6 +310,7 @@ async function QuizRow({ base, quiz }: { base: QuizzesBase; quiz: Quiz }) {
  */
 export async function QuizPage({ base, quizId }: { base: QuizzesBase; quizId: string }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await requireUser(base);
   if (!canOpenQuizzes(me.permissions)) return <NoAccess />;
   const result = await scall((c) =>
@@ -446,7 +447,7 @@ export async function QuizPage({ base, quizId }: { base: QuizzesBase; quizId: st
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-sm font-semibold">{row.student_name}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {t("oe.startedLine", { date: formatDateTime(row.started_at) })}
+                      {t("oe.startedLine", { date: formatDateTime(row.started_at, locale) })}
                     </span>
                   </span>
                   <Pill tone={row.status === "submitted" ? "good" : row.status === "expired" ? "warn" : "muted"}>

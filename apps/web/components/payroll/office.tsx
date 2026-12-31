@@ -24,7 +24,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { toggleCategory } from "@/lib/payroll/actions";
 import { loadPayrollPickers, type PayrollBranchChoice, type PayrollStaffChoice } from "@/lib/payroll/pickers";
@@ -65,6 +65,7 @@ export type PayrollQuery = {
  */
 export async function OfficePayrollPage({ query }: { query: PayrollQuery }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await requireUser("/admin/payroll");
   if (!canViewPayroll(me.permissions)) return <NoAccess />;
   const manage = canManagePayroll(me.permissions);
@@ -196,11 +197,11 @@ export async function OfficePayrollPage({ query }: { query: PayrollQuery }) {
         </Link>
       </form>
 
-      <PayrollSection title={`${t("pr.summary")} · ${formatMonth(period)}`} hint={t("pr.summaryHint")}>
+      <PayrollSection title={`${t("pr.summary")} · ${formatMonth(period, locale)}`} hint={t("pr.summaryHint")}>
         <SummaryCards summary={summary.data} />
       </PayrollSection>
 
-      <PayrollSection title={t("pr.payslips")} hint={t("pr.payslipsHint", { month: formatMonth(period) })}>
+      <PayrollSection title={t("pr.payslips")} hint={t("pr.payslipsHint", { month: formatMonth(period, locale) })}>
         {manage ? <GenerateForm period={period} branchId={branchId} /> : null}
         {payslips.kind !== "ok" ? (
           <LoadProblem result={payslips} />
@@ -290,7 +291,7 @@ export async function OfficePayrollPage({ query }: { query: PayrollQuery }) {
                       key={version.id}
                       className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-b py-1.5 last:border-0"
                     >
-                      <span className="text-sm font-medium">{t("pr.fromMonth", { month: formatMonth(version.effective_month) })}</span>
+                      <span className="text-sm font-medium">{t("pr.fromMonth", { month: formatMonth(version.effective_month, locale) })}</span>
                       <Pill tone={index === 0 ? "good" : "muted"}>
                         {t(index === 0 ? "pr.currentVersion" : "pr.olderVersion")}
                       </Pill>
@@ -487,6 +488,7 @@ export async function OfficePayslipPage({
   reverse?: string;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const payslipId = uuidParam(payslipIdParam);
   if (!payslipId) notFound();
   const me = await requireUser(`/admin/payroll/payslips/${payslipId}`);
@@ -512,7 +514,7 @@ export async function OfficePayslipPage({
   return (
     <div className={shell}>
       <PageHeader
-        title={`${t("pr.payslip")} · ${formatMonth(slip.period)}`}
+        title={`${t("pr.payslip")} · ${formatMonth(slip.period, locale)}`}
         description={`${slip.staff_name} · ${t("pr.employeeNo", { no: slip.employee_no })}`}
         back={{ href: `/admin/payroll?period=${slip.period}`, label: t("pr.back") }}
       />
@@ -556,7 +558,7 @@ export async function OfficePayslipPage({
                     <span className="block text-sm text-muted-foreground">
                       {t(payment.method === "bank" ? "pr.method.bank" : "pr.method.cash")}
                       {" · "}
-                      {formatDate(payment.paid_on)}
+                      {formatDate(payment.paid_on, locale)}
                       {payment.reference ? (
                         <>
                           {" · "}

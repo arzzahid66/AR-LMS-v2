@@ -24,7 +24,7 @@ test("school settings screens at 360/390/768/1280", async ({ page }) => {
   await page.getByLabel("Username").fill("admin");
   await page.getByLabel("Password", { exact: true }).fill("fss-dev-pass-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   const paths = ["/admin/settings", "/admin/settings/users", "/admin/settings/users/new", "/admin/settings/roles", "/admin/settings/branches", "/admin/settings/sessions"];
   // add detail pages
   for (const [list, re] of [["/admin/settings/users", /users\/[0-9a-f-]{36}$/], ["/admin/settings/roles", /roles\/[0-9a-f-]{36}$/], ["/admin/settings/branches", /branches\/[0-9a-f-]{36}$/], ["/admin/settings/sessions", /sessions\/[0-9a-f-]{36}$/]] as const) {

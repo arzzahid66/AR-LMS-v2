@@ -4,7 +4,7 @@ import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatLongDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import type { TimetableEntry, Weekday } from "@/lib/timetable/rules";
@@ -20,6 +20,7 @@ const display = (entries: readonly TimetableEntry[]): DisplayEntry[] =>
  */
 export async function TeacherTimetablePage({ base }: { base: "/teacher/timetable" | "/admin/my-timetable" }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await requireUser(base);
   if (!can(me.permissions, "timetable.view")) return <NoAccess />;
   const get = { cache: "no-store" as const, signal: signal() };
@@ -58,7 +59,7 @@ export async function TeacherTimetablePage({ base }: { base: "/teacher/timetable
       <section aria-label={t("tt.today")} className="flex w-full flex-col gap-2">
         <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">
           {t("tt.today")}
-          <span className="text-sm font-medium text-muted-foreground">{formatLongDate(today.data.date)}</span>
+          <span className="text-sm font-medium text-muted-foreground">{formatLongDate(today.data.date, locale)}</span>
         </h2>
         {today.data.entries.length === 0 ? (
           <Card>

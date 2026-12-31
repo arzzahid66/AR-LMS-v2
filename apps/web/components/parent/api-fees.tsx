@@ -10,7 +10,7 @@ import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatDate, formatDateTime, formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { getChallan, getChallans, getChildren, getFees, getPayments, parentUser, type Challan, type Payment } from "@/lib/parent/data";
 import { isUuid, pageCount } from "@/lib/parent/views";
@@ -97,13 +97,14 @@ async function Amounts({ challan }: { challan: Challan }) {
 
 async function ChallanRow({ child, challan }: { child: string; challan: Challan }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   return (
     <RowLink href={`/parent/fees/${challan.id}?child=${child}`}>
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold">{formatMonth(challan.period)}</span>
+        <span className="font-semibold">{formatMonth(challan.period, locale)}</span>
         <StatusPills challan={challan} />
       </span>
-      <span className="text-sm text-muted-foreground">{t("pp.dueDate", { date: formatDate(challan.due_date) })}</span>
+      <span className="text-sm text-muted-foreground">{t("pp.dueDate", { date: formatDate(challan.due_date, locale) })}</span>
       <Amounts challan={challan} />
     </RowLink>
   );
@@ -112,6 +113,7 @@ async function ChallanRow({ child, challan }: { child: string; challan: Challan 
 /** A reversed payment is one row, struck through and said in words: it is not money received. */
 async function PaymentList({ items }: { items: Payment[] }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   return (
     <ul className="flex flex-col divide-y rounded-xl border bg-card">
       {items.map((p) => (
@@ -121,7 +123,7 @@ async function PaymentList({ items }: { items: Payment[] }) {
             <span className={cn("font-semibold", p.reversed && "text-muted-foreground line-through")}>{formatRupees(p.amount_minor)}</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            {formatDateTime(p.received_at)} · {t(`pp.method.${p.method}`)}
+            {formatDateTime(p.received_at, locale)} · {t(`pp.method.${p.method}`)}
           </p>
           {p.reversed ? (
             <p className="rounded-md bg-danger px-2 py-1 text-xs text-danger-foreground">
@@ -172,6 +174,7 @@ function Line({ label, amount, strong }: { label: string; amount: number; strong
 
 export async function ApiParentChallanPage({ challanId, childId }: { challanId: string; childId: string | undefined }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   await parentUser(`/parent/fees/${challanId}`);
   const children = await getChildren();
   if (children.kind === "forbidden") return null;
@@ -184,7 +187,7 @@ export async function ApiParentChallanPage({ challanId, childId }: { challanId: 
   const c = result.data;
   return (
     <div className="flex max-w-md flex-col gap-4 [overflow-wrap:anywhere]">
-      <PageHeader title={formatMonth(c.period)} description={t("pp.challanNo", { no: c.challan_no })} back={{ href: `/parent/fees?child=${child.id}`, label: t("pp.backFees") }} />
+      <PageHeader title={formatMonth(c.period, locale)} description={t("pp.challanNo", { no: c.challan_no })} back={{ href: `/parent/fees?child=${child.id}`, label: t("pp.backFees") }} />
       <Card className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-base font-semibold">
@@ -193,7 +196,7 @@ export async function ApiParentChallanPage({ challanId, childId }: { challanId: 
           <StatusPills challan={c} />
         </div>
         <p className="text-sm text-muted-foreground">
-          {t("pp.issueDate", { date: formatDate(c.issue_date) })} · {t("pp.dueDate", { date: formatDate(c.due_date) })}
+          {t("pp.issueDate", { date: formatDate(c.issue_date, locale) })} · {t("pp.dueDate", { date: formatDate(c.due_date, locale) })}
         </p>
         <Amounts challan={c} />
       </Card>
@@ -212,7 +215,7 @@ export async function ApiParentChallanPage({ challanId, childId }: { challanId: 
             <p className="pt-2 text-sm font-semibold">{t("pp.previous")}</p>
             {c.previous_balances.map((p) => (
               <Link key={p.challan_id} href={`/parent/fees/${p.challan_id}?child=${child.id}`} className="flex min-h-11 items-center justify-between gap-3 text-sm underline">
-                <span>{formatMonth(p.period)}</span>
+                <span>{formatMonth(p.period, locale)}</span>
                 <span className="font-semibold">{formatRupees(p.balance_minor)}</span>
               </Link>
             ))}

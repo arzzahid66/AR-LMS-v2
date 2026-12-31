@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { feeErrorKey } from "@/lib/fee-desk/errors";
 import { formatMonth } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { rupees } from "@/components/fee-desk/line";
 import type { SResult } from "@/lib/school/api";
 
@@ -27,15 +27,16 @@ export async function ChallanPills({ status, overdue, total_minor }: Pick<Challa
 
 export async function ChallanCard({ challan, showStudent }: { challan: ChallanRow; showStudent?: boolean }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   return (
     <Link href={`/admin/fees/challans/${challan.id}`} className="flex flex-col gap-1 rounded-xl border bg-card p-3 shadow-sm hover:bg-muted">
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 break-words font-semibold">{showStudent ? challan.student_name : formatMonth(challan.period)}</span>
+        <span className="min-w-0 break-words font-semibold">{showStudent ? challan.student_name : formatMonth(challan.period, locale)}</span>
         <ChallanPills status={challan.status} overdue={challan.overdue} total_minor={challan.total_minor} />
       </span>
       <span className="break-words text-xs text-muted-foreground">
         {challan.challan_no}
-        {showStudent ? ` · ${challan.admission_no} · ${challan.class_name} - ${challan.section_name} · ${formatMonth(challan.period)}` : ""}
+        {showStudent ? ` · ${challan.admission_no} · ${challan.class_name} - ${challan.section_name} · ${formatMonth(challan.period, locale)}` : ""}
       </span>
       <span className="text-sm tabular-nums">
         {t("fees.totalPaidBalance", {

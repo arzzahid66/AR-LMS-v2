@@ -164,7 +164,7 @@ async function signIn(page: Page, username: string, school = S, password = PW) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/(home|parent)$/);
+  await expect(page).toHaveURL(/\/(parent|teacher|admin\/(attendance|fees))$/);
 }
 const main = (page: Page) => page.locator("main");
 const receipt = (page: Page) => page.getByRole("article", { name: "Fee receipt" });
@@ -643,13 +643,15 @@ test("session lost: only the same user can check the attempt, and signing out fo
     asked.push(d.message());
     void d.dismiss();
   });
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "accountant", exact: true }).click(); // profile dropdown
+  await page.getByRole("menu").getByRole("button", { name: "Sign out" }).click();
   await expect.poll(() => asked.length).toBe(1);
   expect(asked[0]).toContain("Signing out forgets it");
   await page.reload();
   await expect(pendingPanel(page)).toBeVisible(); // stayed signed in, nothing dropped
   page.once("dialog", (d) => void d.accept());
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "accountant", exact: true }).click(); // profile dropdown
+  await page.getByRole("menu").getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
   await signIn(page, "accountant");
   await page.goto(collectUrl("drop"));
@@ -661,7 +663,8 @@ test("session lost: only the same user can check the attempt, and signing out fo
     asked.push(d.message());
     void d.accept();
   });
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "accountant", exact: true }).click(); // profile dropdown
+  await page.getByRole("menu").getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
   expect(asked).toHaveLength(1);
 });
@@ -722,7 +725,7 @@ test("accountant, principal, teacher and parent: buttons, typed URLs and API", a
     await expect(page.locator('a[href^="/admin/fees"]')).toHaveCount(0);
     for (const url of urls) {
       await page.goto(url);
-      await expect.poll(async () => /\/(home|parent)$/.test(page.url()) || (await page.getByText("No access", { exact: true }).isVisible()), { message: `${who} ${url}` }).toBe(true);
+      await expect.poll(async () => /\/(parent|teacher)$/.test(page.url()) || (await page.getByText("No access", { exact: true }).isVisible()), { message: `${who} ${url}` }).toBe(true);
       const text = await page.locator("body").innerText();
       for (const secret of [URDU, students.voided.name, "RCP-", "CH-0", "Rs "]) expect(text, `${who} ${url} shows ${secret}`).not.toContain(secret);
     }
@@ -834,7 +837,7 @@ test("module off: menu, pages and API are closed; on again: the same money", asy
     await expect(page.getByRole("link", { name: "Fees", exact: true })).toHaveCount(0);
     for (const url of ["/admin/fees", "/admin/fees/generate", collectUrl("voided"), `/admin/fees/receipts/${payment}`]) {
       await page.goto(url);
-      await expect.poll(async () => /\/(home|parent)$/.test(page.url()) || (await page.getByText("No access", { exact: true }).or(page.getByRole("heading", { name: "Page not found" })).isVisible()), { message: url }).toBe(true);
+      await expect.poll(async () => /\/admin\/attendance$/.test(page.url()) || (await page.getByText("No access", { exact: true }).or(page.getByRole("heading", { name: "Page not found" })).isVisible()), { message: url }).toBe(true);
       await expect(page.locator("body")).not.toContainText("Rs ");
     }
     const theirs = await login(request, "admin", OTHER);

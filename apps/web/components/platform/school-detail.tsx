@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/platform/status-badge";
@@ -17,6 +17,7 @@ import type { ModuleKey, TenantStatus } from "@/mocks/tenants";
 /** One school in the console. Status and module switches are local state only (prototype). */
 export function SchoolDetail({ school, plan }: { school: PlatformSchool; plan: string }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { tenant, branding, usage, subscription } = school;
   const [status, setStatus] = useState<TenantStatus>(tenant.status);
   const [enabled, setEnabled] = useState<Record<ModuleKey, boolean>>(
@@ -37,7 +38,7 @@ export function SchoolDetail({ school, plan }: { school: PlatformSchool; plan: s
             <StatusBadge status={status} />
           </div>
           <p className="text-sm text-muted-foreground">{t("school.subdomain", { slug: tenant.slug })}</p>
-          <p className="text-sm text-muted-foreground">{t("school.since", { plan, date: formatDate(subscription.starts_on) })}</p>
+          <p className="text-sm text-muted-foreground">{t("school.since", { plan, date: formatDate(subscription.starts_on, locale) })}</p>
         </div>
         {/* Reactivating makes the school active (planned: the API decides from the subscription). */}
         <Button variant="outline" className="w-full md:w-auto" onClick={() => setStatus(suspended ? "active" : "suspended")}>
@@ -81,7 +82,7 @@ export function SchoolDetail({ school, plan }: { school: PlatformSchool; plan: s
               value={<span dir="ltr">{`${formatCount(usage.students_count)} / ${formatCount(subscription.student_cap)}`}</span>}
             />
             <Stat label={t("schools.col.staff")} value={formatCount(usage.staff_count)} />
-            <Stat label={t("schools.col.lastActivity")} value={formatDateTime(usage.last_activity_at)} />
+            <Stat label={t("schools.col.lastActivity")} value={formatDateTime(usage.last_activity_at, locale)} />
           </dl>
         </Card>
       </div>
