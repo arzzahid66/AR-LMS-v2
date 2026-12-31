@@ -861,3 +861,36 @@ async def test_waiting_hint_follows_the_child(lv: tuple[World, World]) -> None:
     assert await old_sheet(_h(w.school)) == "pending"
     assert (await _decide(w, made)).status_code == 200
     assert await old_sheet(w.s.teacher) == "approved"
+
+
+async def test_reason_and_note_never_reach_the_audit_log(lv: tuple[World, World]) -> None:
+    """0068, mirroring staff leave (0025): the parent's reason and the school's note are
+    private (often medical) and audit_log is append-only and platform-visible, so neither
+    is copied into it; status, dates and the actor still are."""
+    w, _ = lv
+    kid = await _kid(w, w.s.mine.enrollments[0])
+    r = await kid.ask(0, 1, reason="secret medical reason")
+    assert r.status_code == 201, r.text
+    made = r.json()
+    r = await _decide(w, made, "rejected", note="secret office note", h=w.s.teacher)
+    assert r.status_code == 200, r.text
+    r = await _decide(w, r.json(), "approved", h=w.s.teacher)
+    assert r.status_code == 200, r.text
+
+    log = await w.sql(
+        "SELECT actor_user_id, before, after FROM audit_log"
+        " WHERE table_name = 'student_leave_requests' ORDER BY id"
+    )
+    assert [row.after["status"] for row in log] == ["pending", "rejected", "approved"]
+    assert [row.actor_user_id for row in log] == [
+        kid.parent.user_id,
+        w.s.teacher_id,
+        w.s.teacher_id,
+    ]
+    for row in log:
+        for side in (row.before, row.after):
+            if side is not None:
+                assert "reason" not in side and "note" not in side
+                assert side["from_date"] == made["from_date"]
+                assert side["to_date"] == made["to_date"]
+    assert "secret" not in json.dumps([row.before for row in log] + [row.after for row in log])

@@ -24,6 +24,19 @@ export function canManageBranding(permissions: readonly string[]): boolean {
   return permissions.includes("settings.manage");
 }
 
+/**
+ * Own-account pages under /admin (my-profile, my-leave, my-payslips, …) are
+ * not menu features: a login whose admin menu shrinks to Home alone still
+ * owns its account page (login details + phone-alerts turn-on) and its own
+ * records, each page keeping its own flag/permission guard and the API as
+ * the real check. The admin layout's "nothing to open here" redirect must
+ * not bounce these back to /home. Unknown/absent pathname = not exempt
+ * (the old redirect stays, fail-closed).
+ */
+export function adminOwnPage(pathname: string | null | undefined): boolean {
+  return typeof pathname === "string" && /^\/admin\/my-[a-z-]+(\/|$)/.test(pathname);
+}
+
 /** Settings areas this user may open (hidden when the `<area>.view` permission is missing). */
 export function settingsItems(permissions: readonly string[]): SettingsItem[] {
   return SETTINGS_ITEMS.filter((item) => can(permissions, item.perm));

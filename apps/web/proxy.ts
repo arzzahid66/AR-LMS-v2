@@ -13,6 +13,18 @@ import { SCHOOL_COOKIE, findTenant, isApiMode, schoolSlug } from "@/lib/tenant";
 // Note: Next strips its own router headers (RSC, Next-Router-Prefetch) before proxy runs, so router
 // prefetches can't be detected here. Links that carry `?school=` must be plain <a> (app/login/page.tsx).
 // This check covers browser prefetches (Purpose / Sec-Purpose headers).
+/**
+ * Pass through with the real pathname in `x-pathname` for server layouts
+ * (the admin layout exempts own-account /admin/my-* pages from its
+ * Home-only redirect). Always overwritten here, so a client-sent
+ * `x-pathname` can never spoof another page.
+ */
+function nextWithPath(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  headers.set("x-pathname", request.nextUrl.pathname);
+  return NextResponse.next({ request: { headers } });
+}
+
 export async function proxy(request: NextRequest) {
   if (isApiMode()) {
     // RULES R9: the Super Admin console lives only on PLATFORM_HOST, and that host serves nothing else.
@@ -23,15 +35,15 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(`${request.nextUrl.protocol}//${request.headers.get("host")}/platform`, 307);
     }
     if (isPlatformPath(request.nextUrl.pathname) !== onPlatform) return notFoundResponse(request);
-    if (onPlatform) return NextResponse.next();
+    if (onPlatform) return nextWithPath(request);
   }
   // The service worker: the same file for everyone. A background update check must never rotate tokens.
   // The offline page carries ?school=<slug> for branding only (the worker precaches it):
   // it must never switch school, sign anyone out, or rotate tokens either.
   if (request.nextUrl.pathname === "/sw.js" || request.nextUrl.pathname === "/offline") return NextResponse.next();
   const slug = request.nextUrl.searchParams.get("school");
-  if (isPrefetch(request)) return NextResponse.next();
-  if (slug === null) return isApiMode() ? refreshIfNeeded(request) : NextResponse.next();
+  if (isPrefetch(request)) return nextWithPath(request);
+  if (slug === null) return isApiMode() ? refreshIfNeeded(request) : nextWithPath(request);
 
   const url = request.nextUrl.clone();
   url.searchParams.delete("school");
@@ -66,22 +78,25 @@ function notFoundResponse(request: NextRequest) {
 // Only on GET page loads: server actions (POST) and the refresh route set cookies themselves, and two
 // Set-Cookie headers for one name on one response could leave the browser with a dead token.
 async function refreshIfNeeded(request: NextRequest) {
-  if (request.method !== "GET" || request.nextUrl.pathname === "/auth/refresh") return NextResponse.next();
+  if (request.method !== "GET" || request.nextUrl.pathname === "/auth/refresh") return nextWithPath(request);
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
-  if (!refresh || request.cookies.get(ACCESS_COOKIE)) return NextResponse.next();
+  if (!refresh || request.cookies.get(ACCESS_COOKIE)) return nextWithPath(request);
 
   const selection = tenantSelectionFor(
     request.headers.get("host"),
     schoolSlug(request.cookies.get(SCHOOL_COOKIE)?.value),
   );
   const result = await refreshPair(selection, refresh, deriveClientIp(request.headers));
-  if (result.kind === "unavailable") return NextResponse.next();
+  if (result.kind === "unavailable") return nextWithPath(request);
   const cookies = result.kind === "ok" ? tokenCookies(result.pair, cookieSecure()) : clearedCookies(cookieSecure());
   for (const c of cookies) {
     if (c.value) request.cookies.set(c.name, c.value);
     else request.cookies.delete(c.name);
   }
-  const response = NextResponse.next({ request });
+  // Cookie mutations above live in request.headers; carry them plus x-pathname.
+  const headers = new Headers(request.headers);
+  headers.set("x-pathname", request.nextUrl.pathname);
+  const response = NextResponse.next({ request: { headers } });
   for (const c of cookies) response.cookies.set(c.name, c.value, c.options);
   return response;
 }

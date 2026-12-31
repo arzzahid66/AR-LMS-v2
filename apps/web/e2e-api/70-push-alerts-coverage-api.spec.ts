@@ -452,3 +452,65 @@ test("profile-off staff: chat hint leads to the full /home card, turn on, featur
     setStaffProfile(true);
   }
 });
+
+test("home-only staff: My profile account page reachable, menu pages still bounce home", async ({ page, context }) => {
+  // A staff login with no menu permission at all (role stripped) and the
+  // chat pair on: its admin menu shrinks to Home alone, so the layout
+  // guard used to bounce /admin/my-profile back to /home and the
+  // phone-alerts turn-on was unreachable. Own-account pages are exempt;
+  // menu pages keep bouncing, and a spoofed x-pathname changes nothing
+  // (proxy overwrites it).
+  setPairs(["chat"]);
+  setAttendanceModule(true);
+  setStudents(true);
+  setStaffProfileFlag(false);
+  const perms = sql(
+    "SELECT string_agg(rp.permission_key, ',') FROM role_permissions rp JOIN roles r ON r.id = rp.role_id " +
+      "WHERE r.key = 'teacher' AND rp.tenant_id = current_setting('app.tenant_id')::uuid;",
+  ).trim().split("\n").pop()!.trim();
+  const announcementsWasOn = sql(
+    "SELECT count(*) FROM feature_flag_tenants WHERE flag_key = 'announcements' AND tenant_id = current_setting('app.tenant_id')::uuid;",
+  ).trim().split("\n").pop()!.trim() !== "0";
+  sql(
+    "DELETE FROM role_permissions WHERE tenant_id = current_setting('app.tenant_id')::uuid " +
+      "AND role_id IN (SELECT id FROM roles WHERE key = 'teacher' AND tenant_id = current_setting('app.tenant_id')::uuid);" +
+      "DELETE FROM feature_flag_tenants WHERE flag_key = 'announcements' AND tenant_id = current_setting('app.tenant_id')::uuid;",
+  );
+  try {
+    expect(await status("/staff/alerts", "teacher")).toMatchObject({ enabled: true, phones: 0 });
+    await fakePush(context);
+    await signIn(page, "teacher");
+    await page.goto("/home");
+    await page.getByRole("link", { name: "My profile" }).click();
+    await expect(page).toHaveURL(/\/admin\/my-profile/);
+    await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+    const card = page.getByTestId("staff-alerts-card");
+    await expect(card).toContainText("Alerts on this phone");
+    await noSideScroll(page);
+    await shot(page, "17-home-only-my-profile-360");
+    await card.getByRole("button", { name: "Turn on alerts" }).click();
+    await expect(card).toContainText("Alerts are on for this phone.");
+    expect(await status("/staff/alerts", "teacher")).toMatchObject({ phones: 1 });
+    // Menu pages still bounce to /home — even with a spoofed x-pathname.
+    await page.goto("/admin/students");
+    await expect(page).toHaveURL(/\/home$/);
+    await page.setExtraHTTPHeaders({ "x-pathname": "/admin/my-profile" });
+    await page.goto("/admin/students");
+    await expect(page).toHaveURL(/\/home$/);
+    await page.setExtraHTTPHeaders({});
+    // Turn off again from the account page.
+    await page.goto("/admin/my-profile");
+    await card.getByRole("button", { name: "Turn off on this phone" }).click();
+    expect(await status("/staff/alerts", "teacher")).toMatchObject({ phones: 0 });
+  } finally {
+    const restore = perms
+      ? perms.split(",").map((p) =>
+          `INSERT INTO role_permissions (tenant_id, role_id, permission_key) SELECT current_setting('app.tenant_id')::uuid, id, '${p}' FROM roles WHERE key = 'teacher' AND tenant_id = current_setting('app.tenant_id')::uuid ON CONFLICT DO NOTHING;`,
+        ).join("")
+      : "";
+    sql(restore + (announcementsWasOn
+      ? "INSERT INTO feature_flag_tenants (tenant_id, flag_key) SELECT current_setting('app.tenant_id')::uuid, 'announcements' ON CONFLICT DO NOTHING;"
+      : ""));
+    setStaffProfileFlag(true);
+  }
+});

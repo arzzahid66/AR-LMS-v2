@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getT } from "@/lib/i18n";
 import { schoolErrorKey } from "./errors";
-import { branchChoices, can, canManageBranding, extraPermissions, groupPermissions, submittedPermissions, roleKeyFromName, settingsItems } from "./permissions";
+import { adminOwnPage, branchChoices, can, canManageBranding, extraPermissions, groupPermissions, submittedPermissions, roleKeyFromName, settingsItems } from "./permissions";
 import { branchSchema, roleSchema, sessionSchema, userSchema } from "./schemas";
 import { generateTempPassword } from "./temp-password";
 
@@ -12,6 +12,23 @@ describe("settingsItems", () => {
     expect(settingsItems(["users.view", "branches.view"]).map((i) => i.section)).toEqual(["users", "branches"]);
     expect(settingsItems(["fees.view", "students.view"])).toEqual([]);
     expect(can(["users.view"], "users.manage")).toBe(false);
+  });
+});
+
+describe("adminOwnPage", () => {
+  it("exempts own-account pages from the Home-only admin redirect", () => {
+    expect(adminOwnPage("/admin/my-profile")).toBe(true);
+    expect(adminOwnPage("/admin/my-leave")).toBe(true);
+    expect(adminOwnPage("/admin/my-payslips/2026-12")).toBe(true);
+  });
+  it("keeps the redirect for menu pages and unknown paths (fail-closed)", () => {
+    expect(adminOwnPage("/admin")).toBe(false);
+    expect(adminOwnPage("/admin/students")).toBe(false);
+    expect(adminOwnPage("/admin/my")).toBe(false);
+    expect(adminOwnPage("/teacher/my-profile")).toBe(false);
+    expect(adminOwnPage(null)).toBe(false);
+    expect(adminOwnPage(undefined)).toBe(false);
+    expect(adminOwnPage("")).toBe(false);
   });
 });
 

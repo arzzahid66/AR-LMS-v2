@@ -190,10 +190,13 @@ async def _flags_on(owner: AsyncEngine, school: School, *keys: str) -> AsyncIter
 async def _audit(owner: AsyncEngine, school: School) -> list[tuple[str, str | None, str, UUID]]:
     async with owner.begin() as conn:
         await set_context(conn, school.id)
+        # row_id breaks same-timestamp ties: without it the row order (and so
+        # equality against an earlier snapshot) is nondeterministic.
         rows = await conn.execute(
             text(
                 "SELECT action, before ->> 'status', after ->> 'status', actor_user_id"
-                " FROM audit_log WHERE table_name = 'student_attendance' ORDER BY at, action"
+                " FROM audit_log WHERE table_name = 'student_attendance'"
+                " ORDER BY at, action, row_id"
             )
         )
         return [(r[0], r[1], r[2], r[3]) for r in rows]

@@ -1,5 +1,6 @@
 """M2 core: classes, sections, subjects, students, guardians, families, enrollment, staff."""
 
+import json
 from uuid import UUID, uuid4
 
 import httpx
@@ -554,3 +555,62 @@ async def test_staff_branch_move_rechecks_linked_login(
     assert renamed.status_code == 200
     unlinked = await client.patch(url, headers=clerk, json={**move, "user_id": None})
     assert unlinked.status_code == 200, unlinked.text
+
+
+async def test_medical_notes_never_reach_the_audit_log(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """0069, mirroring student leave (0068): medical_notes is private health information
+    and audit_log is append-only and platform-visible, so it is never copied into it;
+    the rest of the row and the actor still are, and the record/API keep showing it to
+    branch managers exactly as before."""
+    a, _ = two_schools
+    _, section_id = await _setup(client, a)
+    created = await client.post(
+        S,
+        headers=_h(a),
+        json={
+            "first_name": "Ali",
+            "medical_notes": "asthma",
+            "guardians": [GUARDIAN],
+            "section_id": section_id,
+        },
+    )
+    assert created.status_code == 201, created.text
+    sid = created.json()["id"]
+    assert created.json()["medical_notes"] == "asthma"
+    upd = await client.patch(
+        f"{S}/{sid}", headers=_h(a), json={"medical_notes": "asthma, inhaler in bag"}
+    )
+    assert upd.status_code == 200, upd.text
+    assert upd.json()["medical_notes"] == "asthma, inhaler in bag"
+
+    async with owner_engine.begin() as conn:
+        await set_context(conn, a.id, TEST_USER_ID)
+        log = (
+            await conn.execute(
+                text(
+                    "SELECT actor_user_id, action, before, after FROM audit_log"
+                    " WHERE table_name = 'students' AND row_id = :id ORDER BY id"
+                ),
+                {"id": sid},
+            )
+        ).all()
+        stored = (
+            await conn.execute(
+                text("SELECT medical_notes FROM students WHERE id = :id"), {"id": sid}
+            )
+        ).scalar_one()
+    assert [row.action for row in log] == ["INSERT", "UPDATE"]
+    for row in log:
+        assert row.actor_user_id == a.user_id
+        for side in (row.before, row.after):
+            if side is not None:
+                assert "medical_notes" not in side
+                assert side["first_name"] == "Ali"
+                assert side["status"] == "active"
+    assert "asthma" not in json.dumps([row.before for row in log] + [row.after for row in log])
+    # the student record and the manager's API view are unchanged
+    assert stored == "asthma, inhaler in bag"
+    seen = (await client.get(f"{S}/{sid}", headers=_h(a))).json()
+    assert seen["medical_notes"] == "asthma, inhaler in bag"

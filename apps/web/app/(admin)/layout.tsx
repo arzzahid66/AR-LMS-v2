@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { SchoolStoreProvider } from "@/components/admin/school-store";
@@ -39,7 +40,7 @@ import { idcardsHref } from "@/lib/idcards/rules";
 import { examsHref } from "@/lib/exams/rules";
 import { adminDashboardEnabled } from "@/lib/dashboard/flags";
 import { canSeeDashboard } from "@/lib/dashboard/summary";
-import { attendanceHref, canManageBranding, settingsItems } from "@/lib/school/permissions";
+import { adminOwnPage, attendanceHref, canManageBranding, settingsItems } from "@/lib/school/permissions";
 import { requireRole } from "@/lib/session";
 import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
 import { getSchoolData } from "@/mocks/school-data";
@@ -224,7 +225,11 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
         ]
       : []),
   ];
-  if (menu.length === 1) redirect("/home");
+  // Nothing to open in the menu: back to the signed-in home — except own-account
+  // pages (/admin/my-*), which a Home-only login still owns (My profile is its
+  // phone-alerts turn-on home; each my-* page keeps its own guard, API is the
+  // real check). x-pathname is set/overwritten by proxy.ts; absent = redirect.
+  if (menu.length === 1 && !adminOwnPage((await headers()).get("x-pathname"))) redirect("/home");
   return (
     <AppShell
       role="admin"
