@@ -247,7 +247,29 @@ class AssignRole(BaseModel):
     branch_id: UUID | None = None  # None = all branches
 
 
-async def _user(db: CurrentTenantDB, user_id: UUID, lock: bool = False) -> User:
+def _mask_tail(value: str | None, keep: int) -> str | None:
+    if not value:
+        return value
+    total = sum(ch.isalnum() for ch in value)
+    seen = 0
+    out = []
+    for ch in value:
+        if ch.isalnum():
+            seen += 1
+            out.append(ch if seen > total - keep else "*")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _mask_email(value: str | None) -> str | None:
+    if not value:
+        return value
+    local, _, domain = value.partition("@")
+    return f"{local[:1]}***@{domain}" if domain else "***"
+
+
+async def _user(db: CurrentTenantDB, user_id: UUID, lock: bool = False, full: bool = True) -> User:
     row = (
         await db.session.execute(
             text(
@@ -271,24 +293,33 @@ async def _user(db: CurrentTenantDB, user_id: UUID, lock: bool = False) -> User:
             {"id": user_id},
         )
     ).all()
-    return User(**row._asdict(), roles=[Assignment(**a._asdict()) for a in assignments])
+    data = row._asdict()
+    if not full:
+        # users.view without users.manage: contact details masked, the same
+        # rule as guardian/staff/student records. Own record stays whole.
+        data["email"] = _mask_email(data["email"])
+        data["phone"] = _mask_tail(data["phone"], 3)
+    return User(**data, roles=[Assignment(**a._asdict()) for a in assignments])
 
 
 @router.get("/users", operation_id="listUsers", responses=DENIED_RESP)
-async def list_users(db: CurrentTenantDB, _: Annotated[Access, guard("users.view")]) -> list[User]:
+async def list_users(
+    db: CurrentTenantDB, access: Annotated[Access, guard("users.view")]
+) -> list[User]:
     ids = (
         (await db.session.execute(text("SELECT id FROM users ORDER BY lower(username)")))
         .scalars()
         .all()
     )
-    return [await _user(db, i) for i in ids]
+    manage = access.has("users.manage")
+    return [await _user(db, i, full=manage or i == access.user_id) for i in ids]
 
 
 @router.get("/users/{user_id}", operation_id="getUser", responses=DENIED_RESP)
 async def get_user(
-    user_id: UUID, db: CurrentTenantDB, _: Annotated[Access, guard("users.view")]
+    user_id: UUID, db: CurrentTenantDB, access: Annotated[Access, guard("users.view")]
 ) -> User:
-    return await _user(db, user_id)
+    return await _user(db, user_id, full=access.has("users.manage") or user_id == access.user_id)
 
 
 @router.post("/users", status_code=201, operation_id="createUser", responses=DENIED_RESP)

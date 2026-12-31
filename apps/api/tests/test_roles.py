@@ -508,3 +508,44 @@ async def test_branch_activation_needs_all_branches_grant(
     assert resp.status_code == 403
     resp = await client.patch(f"{API}/branches/{other}", headers=h, json={"name": "Renamed"})
     assert resp.status_code == 200
+
+
+async def test_users_view_only_gets_masked_contact_details(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    a, _ = two_schools
+    admin = a.headers()
+    created = await client.post(
+        f"{API}/users",
+        headers=admin,
+        json={
+            "username": "dummy.contact",
+            "temporary_password": PW,
+            "email": "dummy@example.com",
+            "phone": "0300-9998877",
+        },
+    )
+    assert created.status_code == 201, created.text
+    uid = created.json()["id"]
+    assert created.json()["email"] == "dummy@example.com"  # manage sees whole
+    # a view-only role: users.view, no users.manage
+    resp = await client.post(
+        f"{API}/roles",
+        headers=admin,
+        json={"key": "viewer", "name": "Viewer", "permissions": ["users.view"]},
+    )
+    assert resp.status_code == 201, resp.text
+    viewer = await _user_with(owner_engine, a, "viewer")
+    h = _h(a, viewer)
+    one = (await client.get(f"{API}/users/{uid}", headers=h)).json()
+    assert one["email"] == "d***@example.com"
+    assert one["phone"] == "****-****877"
+    listed = {u["id"]: u for u in (await client.get(f"{API}/users", headers=h)).json()}
+    assert listed[uid]["email"] == "d***@example.com"
+    # own record stays whole even for view-only
+    own = (await client.get(f"{API}/users/{viewer}", headers=h)).json()
+    assert own["id"] == str(viewer)
+    # admin (users.manage) still sees everything
+    seen = (await client.get(f"{API}/users/{uid}", headers=admin)).json()
+    assert seen["email"] == "dummy@example.com"
+    assert seen["phone"] == "0300-9998877"

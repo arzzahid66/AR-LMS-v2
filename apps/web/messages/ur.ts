@@ -578,6 +578,7 @@ export const ur: Partial<Record<MessageKey, string>> = {
 "sch.users.noMatch": "آپ کی تلاش سے کوئی صارف نہیں ملا۔",
 "sch.users.add": "صارف شامل کریں",
 "sch.users.noRoles": "ابھی کوئی کردار نہیں",
+"sch.users.maskedNote": "رابطے کی تفصیل چھپی ہے کیونکہ آپ صارفین دیکھ سکتے ہیں لیکن ان کا انتظام نہیں کر سکتے۔",
 "sch.users.lastLogin": "آخری سائن ان: {when}",
 "sch.users.neverLogin": "ابھی تک سائن ان نہیں کیا",
 "sch.users.mustChange": "پہلے سائن ان پر پاس ورڈ بدلنا ہوگا",

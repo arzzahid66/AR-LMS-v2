@@ -958,6 +958,7 @@ export const en = {
   "sch.users.noMatch": "No user matches your search.",
   "sch.users.add": "Add user",
   "sch.users.noRoles": "No role yet",
+  "sch.users.maskedNote": "Contact details are hidden because you can view users but not manage them.",
   "sch.users.lastLogin": "Last sign-in: {when}",
   "sch.users.neverLogin": "Has not signed in yet",
   "sch.users.mustChange": "Must change password at first sign-in",

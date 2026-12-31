@@ -576,6 +576,7 @@ export const roman: Partial<Record<MessageKey, string>> = {
 "sch.users.noMatch": "Aap ki talash se koi sarif nahi mila.",
 "sch.users.add": "Sarif shamil karen",
 "sch.users.noRoles": "Abhi koi kirdar nahi",
+"sch.users.maskedNote": "Rabte ki tafseel chupi hai kyunke aap users dekh sakte hain lekin manage nahi kar sakte.",
 "sch.users.lastLogin": "Aakhri sign in: {when}",
 "sch.users.neverLogin": "Abhi tak sign in nahi kiya",
 "sch.users.mustChange": "Pehle sign in par password badalna hoga",

@@ -42,6 +42,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </div>
         {u.email ? <p className="break-all">{u.email}</p> : null}
         {u.phone ? <p>{u.phone}</p> : null}
+        {!manage && !self ? <p className="text-sm text-muted-foreground">{t("sch.users.maskedNote")}</p> : null}
         <p className="text-muted-foreground">{u.last_login_at ? t("sch.users.lastLogin", { when }) : t("sch.users.neverLogin")}</p>
       </Card>
 

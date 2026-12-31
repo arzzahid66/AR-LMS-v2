@@ -6,6 +6,10 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-31: Masking + fee challan live; user contact masking next slice (local)
+- Snapshot-pushed 25 files to AR-LMS-v2 `develop` remote head `70f1655` (owner card approved, PNGs excluded); Neon 0071 applied (guarded on 0070, RLS enable+force, tenant_isolation, 0 rows); live health/health-db/web/Super Admin 200, students + fees challans unauthenticated 401
+- Next slice (audit gap): `users.view`-only masked email/phone, `users.manage`/self whole, API-level, no migration; test_roles 15, e2e spec 78, screenshots `~/workspace/AR-LMS-v2-screenshots/user-contact-masking/`; local merge only, push on owner go-ahead; real-device/iOS push unverified
+
 ### 2026-12-31: Student sensitive fields masking + fee challan merge (local)
 - Owner YES: view-only staff (`students.view`, no `students.manage` in branch) now get student dob hidden, Form-B masked to last digit, blood group/religion `***`, emergency name/phone masked, family address hidden — API-level (`_detail` + family search), guardian/staff precedent, masked write-back 422, no migration; detail screen lists the fields masked/whole + quiet note (EN/Roman/Urdu, i18n 4192/4192)
 - Privacy 0068-0070 verified already live on Neon (alembic 0070, 0 old audit copies, RLS forced, triggers redacting); live health/health-db 200, web + Super Admin login 200, students unauthenticated 401
