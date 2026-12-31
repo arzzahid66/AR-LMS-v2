@@ -8,7 +8,8 @@ import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import {
   compositionBody,
   paperCreateBody,
-  paperFields,
+  paperUpdateBody,
+  parseExpectedPaperFields,
   paperSchema,
   qbErrorKey,
   questionCreateBody,
@@ -177,6 +178,11 @@ export async function savePaper(_prev: AuthFormState, form: FormData): Promise<A
   };
   const parsed = paperSchema(t).safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  const expectedFields = values.paper_id
+    ? parseExpectedPaperFields(field(form, "expected_fields"))
+    : null;
+  if (values.paper_id && !expectedFields)
+    return { error: t("qb.err.compositionChanged"), values };
   let status = 0;
   let detail = "";
   let createdId = "";
@@ -184,7 +190,7 @@ export async function savePaper(_prev: AuthFormState, form: FormData): Promise<A
     const res = values.paper_id
       ? await client.PATCH("/api/v1/questionbank/papers/{paper_id}", {
           params: { path: { paper_id: values.paper_id } },
-          body: paperFields(parsed.data),
+          body: paperUpdateBody(parsed.data, expectedFields as NonNullable<typeof expectedFields>),
           signal: writeSignal(),
         })
       : await client.POST("/api/v1/questionbank/papers", {
@@ -196,7 +202,7 @@ export async function savePaper(_prev: AuthFormState, form: FormData): Promise<A
     if (res.data) createdId = res.data.id;
     return res;
   });
-  revalidate(values.paper_id || createdId || undefined);
+  if (result.kind === "ok") revalidate(values.paper_id || createdId || undefined);
   if (result.kind === "ok" && !values.paper_id && createdId) {
     redirect(`${baseOf(form)}/papers/${createdId}`);
   }

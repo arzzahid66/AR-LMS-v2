@@ -11,7 +11,9 @@ import {
   isTeacherScopedQb,
   moved,
   parseFilters,
+  parseExpectedPaperFields,
   parseOptions,
+  paperUpdateBody,
   qbErrorKey,
   questionActions,
   questionCreateBody,
@@ -240,6 +242,33 @@ describe("composition", () => {
     expect(qbErrorKey(409, "someone else changed this paper's composition; reload the page")).toBe(
       "qb.err.compositionChanged",
     );
+    expect(qbErrorKey(409, "someone else changed this paper's details; reload the page")).toBe(
+      "qb.err.compositionChanged",
+    );
+    const loadedPaper = {
+      title: "Fractions test",
+      exam_label: null,
+      duration_minutes: 40,
+      instructions_en: null,
+      instructions_ur: null,
+    };
+    expect(parseExpectedPaperFields(JSON.stringify(loadedPaper))).toEqual(loadedPaper);
+    expect(parseExpectedPaperFields("")).toBeNull();
+    expect(
+      paperUpdateBody(
+        {
+          paper_id: "p1",
+          class_id: CLASS,
+          subject_id: SUBJECT,
+          title: "New title",
+          exam_label: "",
+          duration_minutes: "40",
+          instructions_en: "",
+          instructions_ur: "",
+        },
+        loadedPaper,
+      ).expected_fields,
+    ).toEqual(loadedPaper);
   });
 
   it("picker offers only approved questions not already in the paper", () => {
@@ -314,7 +343,7 @@ describe("filters and refusals", () => {
       "qb.err.duplicate",
     );
     expect(qbErrorKey(409, "every section needs at least one question to finalize")).toBe("qb.err.emptyPaper");
-    expect(qbErrorKey(409, "a final paper cannot be changed")).toBe("qb.err.state");
+    expect(qbErrorKey(409, "a final paper cannot be changed")).toBe("qb.err.paperFinal");
     expect(qbErrorKey(422, "subject is not taught in this class")).toBe("qb.err.notTaught");
     expect(qbErrorKey(422, "only approved questions of this class and subject may be used")).toBe("qb.err.unapproved");
     expect(qbErrorKey(422, "whatever")).toBe("qb.err.generic");

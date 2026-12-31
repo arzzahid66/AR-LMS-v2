@@ -15513,6 +15513,78 @@
         "title": "QbPaperSectionOut",
         "type": "object"
       },
+      "QbPaperUpdateIn": {
+        "description": "Draft metadata edit. ``expected_fields`` is the title/label/\nduration/instructions the page loaded: if the stored paper no\nlonger matches, the save is refused instead of silently putting\nback what another save changed. Required, so a page cached from\nbefore this guard cannot blind-save (422).",
+        "properties": {
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "maximum": 600.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "exam_label": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Label"
+          },
+          "expected_fields": {
+            "$ref": "#/components/schemas/QbPaperFields"
+          },
+          "instructions_en": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions En"
+          },
+          "instructions_ur": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions Ur"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "expected_fields"
+        ],
+        "title": "QbPaperUpdateIn",
+        "type": "object"
+      },
       "QuestionFields": {
         "description": "The editable fields of a question (class/subject never move).",
         "properties": {
@@ -16101,6 +16173,98 @@
         "title": "QuizIn",
         "type": "object"
       },
+      "QuizMetaFields": {
+        "description": "The title/instructions/duration/window the edit page loaded.",
+        "properties": {
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "duration_minutes": {
+            "maximum": 180.0,
+            "minimum": 1.0,
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "instructions_en": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions En"
+          },
+          "instructions_ur": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions Ur"
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens At"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "title_ur": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Ur"
+          }
+        },
+        "required": [
+          "duration_minutes"
+        ],
+        "title": "QuizMetaFields",
+        "type": "object"
+      },
       "QuizOut": {
         "properties": {
           "attempt_count": {
@@ -16383,7 +16547,7 @@
         "type": "object"
       },
       "QuizUpdateIn": {
-        "description": "Full-replace draft edit. ``expected_question_ids`` is the ordered\nquestion list the page loaded: if the stored snapshot no longer\nmatches it, the save is refused instead of silently putting back\nquestions another save removed (or dropping ones it added).\nRequired, so a page cached from before this guard cannot\nblind-save (422).",
+        "description": "Full-replace draft edit. ``expected_question_ids`` is the ordered\nquestion list the page loaded and ``expected_fields`` the loaded\ntitle/instructions/duration/window: if either no longer matches\nthe stored quiz, the save is refused instead of silently putting\nback what another save changed. Both required, so a page cached\nfrom before these guards cannot blind-save (422).",
         "properties": {
           "closes_at": {
             "anyOf": [
@@ -16402,6 +16566,9 @@
             "minimum": 1.0,
             "title": "Duration Minutes",
             "type": "integer"
+          },
+          "expected_fields": {
+            "$ref": "#/components/schemas/QuizMetaFields"
           },
           "expected_question_ids": {
             "items": {
@@ -16490,7 +16657,8 @@
         "required": [
           "duration_minutes",
           "question_ids",
-          "expected_question_ids"
+          "expected_question_ids",
+          "expected_fields"
         ],
         "title": "QuizUpdateIn",
         "type": "object"
@@ -47782,7 +47950,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/QbPaperFields"
+                "$ref": "#/components/schemas/QbPaperUpdateIn"
               }
             }
           },

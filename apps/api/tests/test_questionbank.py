@@ -763,3 +763,49 @@ async def test_stale_composition_page_cannot_put_back_old_sections(
         assert (await client.post(f"{Q}/papers/{pid}/finalize", headers=w.sara)).status_code == 200
         resp = await client.put(url, headers=w.sara, json={"sections": [], "expected_sections": []})
         assert resp.status_code == 409 and "final" in resp.json()["detail"]
+
+
+async def test_stale_paper_page_cannot_put_back_old_details(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """Paper metadata full-replace: a stale edit page must not restore
+    the old title/duration over another save."""
+    a, _ = two_schools
+    w = await _world(owner_engine, a)
+    async with _flags_on(owner_engine, a, *FLAGS):
+        loaded = {
+            "title": "Fractions test",
+            "exam_label": "First Term",
+            "duration_minutes": 40,
+            "instructions_en": "Attempt all questions.",
+            "instructions_ur": None,
+        }
+        paper = await client.post(
+            f"{Q}/papers",
+            headers=w.sara,
+            json={"class_id": w.cls, "subject_id": w.math, **loaded},
+        )
+        assert paper.status_code == 201, paper.text
+        url = f"{Q}/papers/{paper.json()['id']}"
+        resp = await client.patch(
+            url,
+            headers=w.sara,
+            json={**loaded, "title": "Fractions test v2", "duration_minutes": 60,
+                  "expected_fields": loaded},
+        )
+        assert resp.status_code == 200, resp.text
+        stale = {**loaded, "expected_fields": loaded}
+        for _ in range(2):
+            resp = await client.patch(url, headers=w.sara, json=stale)
+            assert resp.status_code == 409 and "reload" in resp.json()["detail"]
+        detail = (await client.get(url, headers=w.sara)).json()
+        assert detail["title"] == "Fractions test v2" and detail["duration_minutes"] == 60
+        assert (await client.patch(url, headers=w.sara, json=loaded)).status_code == 422
+        resp = await client.patch(
+            url,
+            headers=w.sara,
+            json={**loaded, "title": "Fractions test v2", "duration_minutes": 60,
+                  "expected_fields": {**loaded, "title": "Fractions test v2",
+                                      "duration_minutes": 60}},
+        )
+        assert resp.status_code == 200, resp.text

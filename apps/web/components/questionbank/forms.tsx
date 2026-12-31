@@ -511,6 +511,17 @@ export function PaperForm({
         <>
           <input type="hidden" name="class_id" value={paper.class_id} />
           <input type="hidden" name="subject_id" value={paper.subject_id} />
+          <input
+            type="hidden"
+            name="expected_fields"
+            value={JSON.stringify({
+              title: paper.title,
+              exam_label: paper.exam_label,
+              duration_minutes: paper.duration_minutes,
+              instructions_en: paper.instructions_en,
+              instructions_ur: paper.instructions_ur,
+            })}
+          />
         </>
       ) : null}
       <ClassSubjectFields

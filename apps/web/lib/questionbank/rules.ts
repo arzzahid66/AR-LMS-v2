@@ -231,6 +231,45 @@ export const paperCreateBody = (form: PaperForm): S["QbPaperIn"] => ({
   ...paperFields(form),
 });
 
+export type PaperExpectedFields = S["QbPaperFields"];
+
+/** Edit body: new fields + the loaded fields the API stale-checks. */
+export function paperUpdateBody(
+  form: PaperForm,
+  expectedFields: PaperExpectedFields,
+): S["QbPaperUpdateIn"] {
+  return { ...paperFields(form), expected_fields: expectedFields };
+}
+
+/** Hidden loaded-fields object; null when missing/unreadable. */
+export function parseExpectedPaperFields(value: string): PaperExpectedFields | null {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const o = parsed as Record<string, unknown>;
+    const text = (v: unknown) => (v === null || typeof v === "string" ? v : undefined);
+    const exam_label = text(o.exam_label);
+    const instructions_en = text(o.instructions_en);
+    const instructions_ur = text(o.instructions_ur);
+    if (typeof o.title !== "string" || !o.title) return null;
+    if ([exam_label, instructions_en, instructions_ur].includes(undefined)) return null;
+    if (
+      o.duration_minutes !== null &&
+      (typeof o.duration_minutes !== "number" || o.duration_minutes < 5 || o.duration_minutes > 600)
+    )
+      return null;
+    return {
+      title: o.title,
+      exam_label: exam_label ?? null,
+      duration_minutes: o.duration_minutes as number | null,
+      instructions_en: instructions_en ?? null,
+      instructions_ur: instructions_ur ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** One section of the composition editor (client state + saved shape). */
 export type ComposeItem = { question_id: string; marks_override: string };
 export type ComposeSection = {
@@ -356,7 +395,9 @@ export function qbErrorKey(status: number, detail: string): MessageKey {
   if (status === 429) return "qb.err.tooMany";
   if (status === 409 && (d.includes("duplicate") || d.includes("already exists") || d.includes("same question")))
     return "qb.err.duplicate";
-  if (status === 409 && d.includes("composition")) return "qb.err.compositionChanged";
+  if (status === 409 && (d.includes("composition") || d.includes("changed this paper")))
+    return "qb.err.compositionChanged";
+  if (status === 409 && d.includes("final paper cannot")) return "qb.err.paperFinal";
   if (status === 409 && d.includes("already final")) return "qb.err.paperFinal";
   if (status === 409 && d.includes("draft cannot be edited")) return "qb.err.draftOnly";
   if (status === 409 && (d.includes("empty") || d.includes("section needs"))) return "qb.err.emptyPaper";

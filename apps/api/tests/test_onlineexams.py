@@ -117,6 +117,21 @@ def _quiz(w: World, ids: dict[str, str], **over: Any) -> dict[str, Any]:
     return body
 
 
+def _meta(fields: dict[str, Any]) -> dict[str, Any]:
+    return {
+        k: fields.get(k)
+        for k in (
+            "title_en",
+            "title_ur",
+            "instructions_en",
+            "instructions_ur",
+            "duration_minutes",
+            "opens_at",
+            "closes_at",
+        )
+    }
+
+
 def _parent(w: World, quiz_id: str = "") -> str:
     base = f"/api/v1/parent/children/{w.child}/online-quizzes"
     return f"{base}/{quiz_id}/attempt" if quiz_id else base
@@ -171,6 +186,7 @@ async def test_build_publish_attempt_automark(
         # Published quiz is frozen.
         body = {k: v for k, v in _quiz(w, ids).items() if k not in ("class_id", "subject_id")}
         body["expected_question_ids"] = [ids["mcq"], ids["tf"]]
+        body["expected_fields"] = _meta(body)
         assert (await client.patch(f"{Q}/{qid}", headers=w.sara, json=body)).status_code == 409
         # Parent sees it open, not started; stranger parent 404.
         rows = (await client.get(_parent(w), headers=w.parent)).json()
@@ -331,6 +347,7 @@ async def test_stale_quiz_page_cannot_put_back_old_questions(
                 **fields,
                 "question_ids": [ids["mcq"]],
                 "expected_question_ids": [ids["mcq"], ids["tf"]],
+                "expected_fields": _meta(fields),
             },
         )
         assert resp.status_code == 200, resp.text
@@ -340,6 +357,7 @@ async def test_stale_quiz_page_cannot_put_back_old_questions(
             **fields,
             "title_en": "Stale title",
             "expected_question_ids": [ids["mcq"], ids["tf"]],
+            "expected_fields": _meta(fields),
         }
         resp = await client.patch(url, headers=w.sara, json=stale)
         assert resp.status_code == 409 and "reload" in resp.json()["detail"]
@@ -353,7 +371,7 @@ async def test_stale_quiz_page_cannot_put_back_old_questions(
         resp = await client.patch(
             url,
             headers=w.sara,
-            json={**fields, "expected_question_ids": [ids["tf"], ids["mcq"]]},
+            json={**fields, "expected_question_ids": [ids["tf"], ids["mcq"]], "expected_fields": _meta(fields)},
         )
         assert resp.status_code == 409
         detail = (await client.get(url, headers=w.sara)).json()
@@ -369,13 +387,70 @@ async def test_stale_quiz_page_cannot_put_back_old_questions(
         assert resp.status_code == 403
         # Reloaded save works, then publish freezes with its own 409.
         resp = await client.patch(
-            url, headers=w.sara, json={**fields, "expected_question_ids": [ids["mcq"]]}
+            url, headers=w.sara, json={**fields, "expected_question_ids": [ids["mcq"]], "expected_fields": _meta(fields)}
         )
         assert resp.status_code == 200, resp.text
         assert (await client.post(f"{url}/publish", headers=w.sara)).status_code == 200
         resp = await client.patch(
             url,
             headers=w.sara,
-            json={**fields, "expected_question_ids": [ids["tf"]]},
+            json={**fields, "expected_question_ids": [ids["tf"]], "expected_fields": _meta(fields)},
         )
         assert resp.status_code == 409 and "draft" in resp.json()["detail"]
+
+
+async def test_stale_quiz_page_cannot_put_back_old_details(
+    client: httpx.AsyncClient,
+    owner_engine: AsyncEngine,
+    two_schools: tuple[School, School],
+) -> None:
+    """Title/window full-replace: a page loaded before another save
+    renamed the quiz must not silently restore the old details."""
+    school, _ = two_schools
+    w = await _world(owner_engine, school)
+    ids = await _setup(owner_engine, school, w)
+    async with _flags_on(owner_engine, school, *FLAGS):
+        created = await client.post(Q, headers=w.sara, json=_quiz(w, ids))
+        assert created.status_code == 201, created.text
+        url = f"{Q}/{created.json()['id']}"
+        fields = {k: v for k, v in _quiz(w, ids).items() if k not in ("class_id", "subject_id")}
+        loaded = _meta(fields)
+        # Another save renames + lengthens the quiz.
+        resp = await client.patch(
+            url,
+            headers=w.sara,
+            json={
+                **fields,
+                "title_en": "Fractions quiz v2",
+                "duration_minutes": 20,
+                "expected_question_ids": [ids["mcq"], ids["tf"]],
+                "expected_fields": loaded,
+            },
+        )
+        assert resp.status_code == 200, resp.text
+        # Stale page saves old details: refused, nothing written, repeat too.
+        stale = {
+            **fields,
+            "expected_question_ids": [ids["mcq"], ids["tf"]],
+            "expected_fields": loaded,
+        }
+        for _ in range(2):
+            resp = await client.patch(url, headers=w.sara, json=stale)
+            assert resp.status_code == 409 and "reload" in resp.json()["detail"]
+        detail = (await client.get(url, headers=w.sara)).json()
+        assert detail["title_en"] == "Fractions quiz v2" and detail["duration_minutes"] == 20
+        # Missing expected_fields (old cached page) 422; reloaded save works.
+        blind = {**fields, "expected_question_ids": [ids["mcq"], ids["tf"]]}
+        assert (await client.patch(url, headers=w.sara, json=blind)).status_code == 422
+        resp = await client.patch(
+            url,
+            headers=w.sara,
+            json={
+                **fields,
+                "title_en": "Fractions quiz v2",
+                "duration_minutes": 20,
+                "expected_question_ids": [ids["mcq"], ids["tf"]],
+                "expected_fields": {**loaded, "title_en": "Fractions quiz v2", "duration_minutes": 20},
+            },
+        )
+        assert resp.status_code == 200, resp.text

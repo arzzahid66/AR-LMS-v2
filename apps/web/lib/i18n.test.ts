@@ -147,6 +147,12 @@ describe("server-action error messages follow the chosen language", () => {
     expect(offenders).toEqual([]);
     const layout = readFileSync(join(process.cwd(), "app", "layout.tsx"), "utf8");
     expect(layout).toContain("<LocaleProvider locale={locale}>");
+    // No-cookie requests follow the school's default_locale everywhere
+    // (layout, headings, actions) via getServerLocale — not cookie-only.
+    const server = readFileSync(join(process.cwd(), "lib", "i18n-server.ts"), "utf8");
+    expect(server).toContain("default_locale");
+    expect(server).toContain("jar.has(LOCALE_COOKIE)");
+    expect(layout).toContain("await getServerLocale()");
   });
 
   it("no bare getT() in server actions or server-only lib files", () => {
@@ -251,6 +257,10 @@ describe("server-action error messages follow the chosen language", () => {
     expect(read("components/onlineexams/forms.tsx")).toContain('name="expected_question_ids"');
     expect(read("lib/onlineexams/actions.ts")).toContain("expected_question_ids");
     expect(read("lib/onlineexams/rules.ts")).toContain("expected_question_ids");
+    expect(read("components/onlineexams/forms.tsx")).toContain('name="expected_fields"');
+    expect(read("components/questionbank/forms.tsx")).toContain('name="expected_fields"');
+    expect(read("lib/onlineexams/actions.ts")).toContain("parseExpectedQuizFields");
+    expect(read("lib/questionbank/actions.ts")).toContain("parseExpectedPaperFields");
     for (const key of [
       "acd.err.classSubjectsChanged",
       "ex.err.gradeBandsChanged",

@@ -64,11 +64,26 @@ export function QuizForm({
         // quiz lock and refuses a stale save. It only refreshes when a save
         // succeeds and the page revalidates — a refusal keeps the old list,
         // so a repeat Save keeps refusing.
-        <input
-          type="hidden"
-          name="expected_question_ids"
-          value={JSON.stringify(quiz.questions.map((q) => q.question_id))}
-        />
+        <>
+          <input
+            type="hidden"
+            name="expected_question_ids"
+            value={JSON.stringify(quiz.questions.map((q) => q.question_id))}
+          />
+          <input
+            type="hidden"
+            name="expected_fields"
+            value={JSON.stringify({
+              title_en: quiz.title_en,
+              title_ur: quiz.title_ur,
+              instructions_en: quiz.instructions_en,
+              instructions_ur: quiz.instructions_ur,
+              duration_minutes: quiz.duration_minutes,
+              opens_at: quiz.opens_at,
+              closes_at: quiz.closes_at,
+            })}
+          />
+        </>
       ) : null}
       <input type="hidden" name="class_id" value={classId} />
       <input type="hidden" name="subject_id" value={subjectId} />

@@ -64,6 +64,16 @@ class QbPaperIn(QbPaperFields):
     subject_id: UUID
 
 
+class QbPaperUpdateIn(QbPaperFields):
+    """Draft metadata edit. ``expected_fields`` is the title/label/
+    duration/instructions the page loaded: if the stored paper no
+    longer matches, the save is refused instead of silently putting
+    back what another save changed. Required, so a page cached from
+    before this guard cannot blind-save (422)."""
+
+    expected_fields: QbPaperFields
+
+
 class QbPaperQuestionIn(BaseModel):
     question_id: UUID
     marks_override: Marks | None = None
@@ -392,12 +402,32 @@ async def _own_draft(db: CurrentTenantDB, access: Access, paper_id: UUID) -> Any
 @router.patch("/papers/{paper_id}", operation_id="questionbankUpdatePaper")
 async def update_paper(
     paper_id: UUID,
-    body: QbPaperFields,
+    body: QbPaperUpdateIn,
     db: CurrentTenantDB,
     access: Annotated[Access, guard(MANAGE)],
 ) -> QbPaperDetailOut:
     check_write_limit(db)
-    await _own_draft(db, access, paper_id)
+    row = await _own_draft(db, access, paper_id)
+    exp = body.expected_fields
+    stored_meta = (
+        row.title,
+        row.exam_label,
+        row.duration_minutes,
+        row.instructions_en,
+        row.instructions_ur,
+    )
+    loaded_meta = (
+        exp.title,
+        exp.exam_label,
+        exp.duration_minutes,
+        exp.instructions_en,
+        exp.instructions_ur,
+    )
+    if stored_meta != loaded_meta:
+        raise HTTPException(
+            status_code=409,
+            detail="someone else changed this paper's details; reload the page",
+        )
     changed = (
         await db.session.execute(
             text(

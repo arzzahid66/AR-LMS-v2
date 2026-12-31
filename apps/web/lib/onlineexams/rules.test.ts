@@ -10,6 +10,7 @@ import {
   countdownLabel,
   isTeacherScoped,
   parseExpectedQuestionIds,
+  parseExpectedQuizFields,
   quizCreateBody,
   quizUpdateBody,
   quizErrorKey,
@@ -119,7 +120,23 @@ describe("online quiz rules", () => {
 
   it("update body carries the loaded question list; parser refuses junk", () => {
     const parsed = quizSchema(t).parse(base);
-    expect(quizUpdateBody(parsed, [Q1]).expected_question_ids).toEqual([Q1]);
+    const loaded = {
+      title_en: "Fractions",
+      title_ur: null,
+      instructions_en: null,
+      instructions_ur: null,
+      duration_minutes: 15,
+      opens_at: null,
+      closes_at: null,
+    };
+    expect(quizUpdateBody(parsed, [Q1], loaded).expected_question_ids).toEqual([Q1]);
+    expect(quizUpdateBody(parsed, [Q1], loaded).expected_fields).toEqual(loaded);
+    expect(parseExpectedQuizFields(JSON.stringify(loaded))).toEqual(loaded);
+    expect(parseExpectedQuizFields("")).toBeNull();
+    expect(parseExpectedQuizFields(JSON.stringify({ ...loaded, duration_minutes: 0 }))).toBeNull();
+    expect(quizErrorKey(409, "someone else changed this quiz's details; reload the page")).toBe(
+      "oe.err.quizChanged",
+    );
     expect(parseExpectedQuestionIds(JSON.stringify([Q1, Q2]))).toEqual([Q1, Q2]);
     expect(parseExpectedQuestionIds("")).toBeNull();
     expect(parseExpectedQuestionIds("[]")).toBeNull();

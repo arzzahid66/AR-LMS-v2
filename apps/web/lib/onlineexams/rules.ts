@@ -172,11 +172,54 @@ export function quizCreateBody(form: QuizForm): S["QuizIn"] {
   return { class_id: form.class_id, subject_id: form.subject_id, ...quizFields(form) };
 }
 
-/** Form values -> the full-replace draft edit body. ``expectedQuestionIds``
- *  is the ordered question list the page loaded: the API compares it under
- *  the quiz lock and refuses (409) a stale save. */
-export function quizUpdateBody(form: QuizForm, expectedQuestionIds: string[]): S["QuizUpdateIn"] {
-  return { ...quizFields(form), expected_question_ids: expectedQuestionIds };
+export type QuizExpectedFields = S["QuizMetaFields"];
+
+/** Form values -> the full-replace draft edit body. The expected lists are
+ *  what the page loaded (questions + title/window fields): the API
+ *  compares them under the quiz lock and refuses (409) a stale save. */
+export function quizUpdateBody(
+  form: QuizForm,
+  expectedQuestionIds: string[],
+  expectedFields: QuizExpectedFields,
+): S["QuizUpdateIn"] {
+  return {
+    ...quizFields(form),
+    expected_question_ids: expectedQuestionIds,
+    expected_fields: expectedFields,
+  };
+}
+
+/** The hidden loaded-fields object from the edit form; null when missing
+ *  or unreadable (a page cached from before the guard must not save blind). */
+export function parseExpectedQuizFields(value: string): QuizExpectedFields | null {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const o = parsed as Record<string, unknown>;
+    const text = (v: unknown) => (v === null || typeof v === "string" ? v : undefined);
+    const title_en = text(o.title_en);
+    const title_ur = text(o.title_ur);
+    const instructions_en = text(o.instructions_en);
+    const instructions_ur = text(o.instructions_ur);
+    const opens_at = text(o.opens_at);
+    const closes_at = text(o.closes_at);
+    if ([title_en, title_ur, instructions_en, instructions_ur, opens_at, closes_at].includes(undefined))
+      return null;
+    if (!title_en && !title_ur) return null;
+    if (typeof o.duration_minutes !== "number" || o.duration_minutes < 1 || o.duration_minutes > 180)
+      return null;
+    return {
+      title_en: title_en ?? null,
+      title_ur: title_ur ?? null,
+      instructions_en: instructions_en ?? null,
+      instructions_ur: instructions_ur ?? null,
+      duration_minutes: o.duration_minutes,
+      opens_at: opens_at ?? null,
+      closes_at: closes_at ?? null,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** The hidden loaded-question list from the edit form; null when missing or

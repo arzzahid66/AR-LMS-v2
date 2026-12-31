@@ -12287,6 +12287,27 @@ export interface components {
             title_ur: string | null;
         };
         /**
+         * QbPaperUpdateIn
+         * @description Draft metadata edit. ``expected_fields`` is the title/label/
+         *     duration/instructions the page loaded: if the stored paper no
+         *     longer matches, the save is refused instead of silently putting
+         *     back what another save changed. Required, so a page cached from
+         *     before this guard cannot blind-save (422).
+         */
+        QbPaperUpdateIn: {
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Exam Label */
+            exam_label?: string | null;
+            expected_fields: components["schemas"]["QbPaperFields"];
+            /** Instructions En */
+            instructions_en?: string | null;
+            /** Instructions Ur */
+            instructions_ur?: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
          * QuestionFields
          * @description The editable fields of a question (class/subject never move).
          */
@@ -12469,6 +12490,26 @@ export interface components {
             /** Title Ur */
             title_ur?: string | null;
         };
+        /**
+         * QuizMetaFields
+         * @description The title/instructions/duration/window the edit page loaded.
+         */
+        QuizMetaFields: {
+            /** Closes At */
+            closes_at?: string | null;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Instructions En */
+            instructions_en?: string | null;
+            /** Instructions Ur */
+            instructions_ur?: string | null;
+            /** Opens At */
+            opens_at?: string | null;
+            /** Title En */
+            title_en?: string | null;
+            /** Title Ur */
+            title_ur?: string | null;
+        };
         /** QuizOut */
         QuizOut: {
             /** Attempt Count */
@@ -12578,17 +12619,18 @@ export interface components {
         /**
          * QuizUpdateIn
          * @description Full-replace draft edit. ``expected_question_ids`` is the ordered
-         *     question list the page loaded: if the stored snapshot no longer
-         *     matches it, the save is refused instead of silently putting back
-         *     questions another save removed (or dropping ones it added).
-         *     Required, so a page cached from before this guard cannot
-         *     blind-save (422).
+         *     question list the page loaded and ``expected_fields`` the loaded
+         *     title/instructions/duration/window: if either no longer matches
+         *     the stored quiz, the save is refused instead of silently putting
+         *     back what another save changed. Both required, so a page cached
+         *     from before these guards cannot blind-save (422).
          */
         QuizUpdateIn: {
             /** Closes At */
             closes_at?: string | null;
             /** Duration Minutes */
             duration_minutes: number;
+            expected_fields: components["schemas"]["QuizMetaFields"];
             /** Expected Question Ids */
             expected_question_ids: string[];
             /** Instructions En */
@@ -33335,7 +33377,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["QbPaperFields"];
+                "application/json": components["schemas"]["QbPaperUpdateIn"];
             };
         };
         responses: {

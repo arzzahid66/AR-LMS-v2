@@ -88,15 +88,36 @@ class QuizIn(QuizFields):
     subject_id: UUID
 
 
+class QuizMetaFields(BaseModel):
+    """The title/instructions/duration/window the edit page loaded."""
+
+    title_en: Title | None = None
+    title_ur: Title | None = None
+    instructions_en: Instructions | None = None
+    instructions_ur: Instructions | None = None
+    duration_minutes: Annotated[int, Field(ge=1, le=180)]
+    opens_at: datetime | None = None
+    closes_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def _shape(self) -> "QuizMetaFields":
+        if not self.title_en and not self.title_ur:
+            raise ValueError("quiz needs an English or Urdu title")
+        if self.opens_at and self.closes_at and self.closes_at <= self.opens_at:
+            raise ValueError("closes_at must be after opens_at")
+        return self
+
+
 class QuizUpdateIn(QuizFields):
     """Full-replace draft edit. ``expected_question_ids`` is the ordered
-    question list the page loaded: if the stored snapshot no longer
-    matches it, the save is refused instead of silently putting back
-    questions another save removed (or dropping ones it added).
-    Required, so a page cached from before this guard cannot
-    blind-save (422)."""
+    question list the page loaded and ``expected_fields`` the loaded
+    title/instructions/duration/window: if either no longer matches
+    the stored quiz, the save is refused instead of silently putting
+    back what another save changed. Both required, so a page cached
+    from before these guards cannot blind-save (422)."""
 
     expected_question_ids: list[UUID] = Field(max_length=100)
+    expected_fields: QuizMetaFields
 
     @model_validator(mode="after")
     def _expected_unique(self) -> "QuizUpdateIn":
@@ -506,6 +527,30 @@ async def update_quiz(
         raise HTTPException(
             status_code=409,
             detail="someone else changed this quiz's questions; reload the page",
+        )
+    exp = body.expected_fields
+    stored_meta = (
+        row.title_en,
+        row.title_ur,
+        row.instructions_en,
+        row.instructions_ur,
+        row.duration_minutes,
+        row.opens_at,
+        row.closes_at,
+    )
+    loaded_meta = (
+        exp.title_en,
+        exp.title_ur,
+        exp.instructions_en,
+        exp.instructions_ur,
+        exp.duration_minutes,
+        exp.opens_at,
+        exp.closes_at,
+    )
+    if stored_meta != loaded_meta:
+        raise HTTPException(
+            status_code=409,
+            detail="someone else changed this quiz's details; reload the page",
         )
     updated = (
         await db.session.execute(

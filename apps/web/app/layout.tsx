@@ -2,10 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import { LocaleProvider } from "@/components/locale-provider";
 import { TenantStatusPage } from "@/components/tenant-status";
-import { getDir, getHtmlLang, getT, resolveLocale } from "@/lib/i18n";
+import { getDir, getHtmlLang, getT } from "@/lib/i18n";
 import { getServerLocale, getServerT } from "@/lib/i18n-server";
-import { cookies } from "next/headers";
-import { LOCALE_COOKIE } from "@/lib/i18n";
 import { isPlatformRequest } from "@/lib/platform/request";
 import { currentTenantSelection, getTenantResult } from "@/lib/tenant";
 import { themeVars } from "@/lib/branding/colors";
@@ -50,10 +48,9 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Device-chosen language (English unless the user picked Urdu). The Super
   // Admin console stays English/LTR; school portals follow the choice.
-  const cookieLocale = await getServerLocale();
-  const tenantForLocale = (await isPlatformRequest()) ? null : await getTenantResult();
-  const hasChoice = (await cookies()).has(LOCALE_COOKIE);
-  const locale = hasChoice || tenantForLocale?.kind !== "ok" ? cookieLocale : resolveLocale(tenantForLocale.school.branding.default_locale);
+  // Cookie choice wins; no cookie follows the school's default_locale
+  // (getServerLocale owns that rule so headings/actions agree).
+  const locale = await getServerLocale();
   // The Super Admin host has no school: no tenant lookup, no school theme (a school outage must not hide the console).
   if (await isPlatformRequest()) {
     return (
