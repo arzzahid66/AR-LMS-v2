@@ -37,6 +37,28 @@ export function Joined({ parts }: { parts: (string | null | undefined)[] }) {
   ));
 }
 
+/**
+ * "Grade 5 - A · Roll 1" on the student detail card. Each part is bdi-isolated
+ * and joined by a literal separator, never a logical margin (ms-*): in an RTL
+ * page ms-2 is margin-right, so an English roll label rendered hard against
+ * the section ("Grade 5 - ARoll 1") with the gap after it instead of before.
+ */
+export function EnrollmentLine({ className, sectionName, rollLabel }: { className: string; sectionName: string; rollLabel: string | null }) {
+  return (
+    <p className="text-base font-medium">
+      <bdi>
+        {className} - {sectionName}
+      </bdi>
+      {rollLabel ? (
+        <span className="text-sm font-normal text-muted-foreground">
+          {" · "}
+          <bdi>{rollLabel}</bdi>
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
 /** Label/value pair used on detail cards. */
 export function Fact({ label, value }: { label: string; value: string | null | undefined }) {
   if (!value) return null;

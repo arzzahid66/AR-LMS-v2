@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
 import { ActionButton } from "@/components/school/action-button";
-import { Avatar, Fact, StatusPill, fullName } from "@/components/students/bits";
+import { Avatar, EnrollmentLine, Fact, StatusPill, fullName } from "@/components/students/bits";
 import { EditStudentForm, EnrollForm } from "@/components/students/forms";
 import { ParentLogin } from "@/components/students/parent-login";
 import { UnlinkGuardian } from "@/components/students/unlink-guardian";
@@ -64,10 +64,11 @@ export async function ApiStudentDetailPage({ id }: { id: string }) {
       <Card className="flex flex-col gap-3">
         <CardTitle>{t("acd.detail.enrollment")}</CardTitle>
         {s.enrollment ? (
-          <p className="text-base font-medium">
-            {s.enrollment.class_name} - {s.enrollment.section_name}
-            {s.enrollment.roll_no ? <span className="ms-2 text-sm font-normal text-muted-foreground">{t("acd.students.roll", { no: String(s.enrollment.roll_no) })}</span> : null}
-          </p>
+          <EnrollmentLine
+            className={s.enrollment.class_name}
+            sectionName={s.enrollment.section_name}
+            rollLabel={s.enrollment.roll_no ? t("acd.students.roll", { no: String(s.enrollment.roll_no) }) : null}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">{t("acd.detail.notEnrolled")}</p>
         )}
