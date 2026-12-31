@@ -1,10 +1,10 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
 import { createPlan, updatePlan } from "@/lib/platform/actions";
 import { MODULE_KEYS, planSchema } from "@/lib/platform/schemas";
 
@@ -12,7 +12,7 @@ export type PlanView = { id: string; key: string; name: string; isActive: boolea
 
 /** Create (no `plan`) or edit one plan: name, modules and the student limit. Edits do not change schools already on the plan. */
 export function PlanForm({ plan }: { plan?: PlanView }) {
-  const t = getT();
+  const t = useT();
   const creating = !plan;
   const schema = useMemo(() => planSchema(t, creating), [t, creating]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(creating ? createPlan : updatePlan, schema);

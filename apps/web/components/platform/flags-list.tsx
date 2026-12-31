@@ -1,8 +1,8 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { Card, CardDescription } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { FLAG_STAGES, type FeatureFlag, type FlagStage } from "@/mocks/platform";
 
@@ -27,7 +27,7 @@ export function FlagsList({ flags, schools }: { flags: FlagRow[]; schools: Schoo
 }
 
 function FlagCard({ flag, schools, onChange }: { flag: FlagRow; schools: School[]; onChange: (c: Partial<FlagRow>) => void }) {
-  const t = getT();
+  const t = useT();
   const selectId = `stage-${flag.key}`;
   const pilots = flag.pilotTenantIds;
   const togglePilot = (id: string) =>

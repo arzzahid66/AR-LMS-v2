@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo, useState, useTransition } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { ColorFields } from "@/components/branding/color-fields";
@@ -9,14 +10,13 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { Switch } from "@/components/ui/switch";
-import { getT } from "@/lib/i18n";
 import { assignPlan, reactivateSchool, removeSchoolLogoPlatform, setSchoolModule, suspendSchool, updateBranding, uploadSchoolLogoPlatform } from "@/lib/platform/actions";
 import { brandingSchema, reasonSchema } from "@/lib/platform/schemas";
 import { z } from "zod";
 
 /** Suspend (active/trial school) or reactivate (suspended school); a reason is required and goes to the audit log. */
 export function StatusForm({ schoolId, suspended }: { schoolId: string; suspended: boolean }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => reasonSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(suspended ? reactivateSchool : suspendSchool, schema);
   return (
@@ -34,7 +34,7 @@ export function StatusForm({ schoolId, suspended }: { schoolId: string; suspende
 }
 
 export function PlanForm({ schoolId, plans, currentPlanId }: { schoolId: string; plans: { id: string; name: string }[]; currentPlanId?: string }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => z.object({ plan_id: z.string().min(1, t("platform.err.pickPlan")) }), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(assignPlan, schema);
   return (
@@ -65,7 +65,7 @@ export function PlanForm({ schoolId, plans, currentPlanId }: { schoolId: string;
 
 /** On/off per module for this school (an override on top of the plan). Saved on each switch. */
 export function ModuleSwitches({ schoolId, modules }: { schoolId: string; modules: { key: string; label: string; enabled: boolean }[] }) {
-  const t = getT();
+  const t = useT();
   const [on, setOn] = useState(() => Object.fromEntries(modules.map((m) => [m.key, m.enabled])));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -106,7 +106,7 @@ export function BrandingForm({
   schoolId: string;
   initial: { name: string; short_name: string; primary_foreground_color: string; logo_url: string | null; has_logo: boolean; show_powered_by: boolean } & Partial<BrandColors>;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => brandingSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(updateBranding, schema);
   const v = { ...initial, ...state.values };

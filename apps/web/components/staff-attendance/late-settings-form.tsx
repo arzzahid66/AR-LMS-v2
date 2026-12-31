@@ -1,9 +1,9 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
 import { saveLateSettings } from "@/lib/staff-attendance/actions";
 
 export type LateRules = {
@@ -16,7 +16,7 @@ export type LateRules = {
 /** Late-rules settings on the monthly report (office, staff.manage).
  * Deduction days are information only; nothing cuts salary. */
 export function LateSettingsForm({ rules, canManage }: { rules: LateRules; canManage: boolean }) {
-  const t = getT();
+  const t = useT();
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   if (!rules.enabled) {

@@ -1,19 +1,19 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { initialAuthState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import { assignRole } from "@/lib/school/actions";
 
 type Option = { id: string; name: string };
 
 /** Give a user a role, at one branch or at all branches (only the branches this admin may use are offered). */
 export function AssignRoleForm({ userId, roles, branches, allBranches }: { userId: string; roles: Option[]; branches: Option[]; allBranches: boolean }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(assignRole, initialAuthState);
   return (
     <form action={formAction} className="flex flex-col gap-3 border-t pt-3">

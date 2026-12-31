@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo, useState } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { ActionButton } from "@/components/school/action-button";
@@ -7,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import { decideAiDraft, generateAiDrafts, saveAiDraft } from "@/lib/questionbank/ai-actions";
 import {
   AI_QTYPES,
@@ -49,7 +49,7 @@ export function AiGenerateForm({
   defaultClassId?: string;
   defaultSubjectId?: string;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => aiGenerateSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(generateAiDrafts, "qb.ai.err.lost"),
@@ -276,7 +276,7 @@ export function AiDraftEditForm({
   className: string;
   subjectName: string;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => questionSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(saveAiDraft, "qb.ai.err.lost"),
@@ -476,7 +476,7 @@ export function AiDraftEditForm({
 
 /** Accept into the bank / reject, each behind the two-tap confirm. */
 export function AiDraftDecide({ draft }: { draft: AiDraft }) {
-  const t = getT();
+  const t = useT();
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">

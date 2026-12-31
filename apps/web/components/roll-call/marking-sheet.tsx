@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import type { components } from "@fss/api-client";
@@ -8,7 +9,6 @@ import { LeaveHint } from "@/components/roll-call/leave-bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { newKey } from "@/lib/fee-desk/attempt";
-import { getT } from "@/lib/i18n";
 import { saveSheet } from "@/lib/roll-call/actions";
 import {
   clearQueueEntry,
@@ -38,7 +38,7 @@ type Sheet = components["schemas"]["Sheet"];
  * sheet in the phone's queue, then sends it; no connection leaves it queued to send itself later.
  */
 export function MarkingSheet({ sheet, owner, offline }: { sheet: Sheet; owner?: string; offline?: boolean }) {
-  const t = getT();
+  const t = useT();
   const [picks, setPicks] = useState<Picks>({});
   const [error, setError] = useState("");
   const [justSaved, setJustSaved] = useState(false);

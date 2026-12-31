@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
@@ -9,7 +10,6 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import {
   activateSchoolDomain,
   addCustomDomain,
@@ -84,7 +84,7 @@ export function SchoolDomains({
   initial: DomainListView;
   mode: "api" | "mock";
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => customDomainSchema(t), [t]);
   const [items, setItems] = useState<SchoolDomainView[]>(() => sortDomains(initial.items));
   const [host, setHost] = useState("");

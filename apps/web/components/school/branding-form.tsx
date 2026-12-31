@@ -1,18 +1,18 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { ColorFields } from "@/components/branding/color-fields";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { BrandColors } from "@/lib/branding/colors";
-import { getT } from "@/lib/i18n";
 import { updateSchoolBranding } from "@/lib/school/actions";
 import { brandingColorsSchema } from "@/lib/school/schemas";
 
 /** School settings → Branding & colours: the five white-label colours for this school. */
 export function SchoolBrandingForm({ initial, defaultLocale = "en" }: { initial: BrandColors; defaultLocale?: string }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => brandingColorsSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(updateSchoolBranding, schema);
   return (

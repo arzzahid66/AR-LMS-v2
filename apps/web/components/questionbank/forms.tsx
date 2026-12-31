@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
@@ -7,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import {
   finalizePaper,
   reviewQuestion,
@@ -51,7 +51,7 @@ function ClassSubjectFields({
   fixed?: { className: string; subjectName: string };
   errors: Record<string, string>;
 }) {
-  const t = getT();
+  const t = useT();
   const cls = pickers.classes.find((c) => c.id === classId);
   const subjects = cls ? pickers.subjects.filter((s) => cls.subjectIds.includes(s.id)) : pickers.subjects;
   if (fixed) {
@@ -117,7 +117,7 @@ export function QuestionForm({
   defaultClassId?: string;
   defaultSubjectId?: string;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => questionSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(saveQuestion, "qb.err.lost"),
@@ -402,7 +402,7 @@ export function QuestionForm({
 
 /** Send for approval / take back to draft. */
 export function TransitionForm({ question, move }: { question: QbQuestion; move: "submit" | "withdraw" }) {
-  const t = getT();
+  const t = useT();
   const { formAction, pending, formError } = useAuthForm(
     keepOnFailure(transitionQuestion, "qb.err.lost"),
     emptySchema,
@@ -421,7 +421,7 @@ export function TransitionForm({ question, move }: { question: QbQuestion; move:
 
 /** Approve, or send back with the note the author will read. */
 export function ReviewForm({ question }: { question: QbQuestion }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => reviewSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(reviewQuestion, "qb.err.lost"),
@@ -488,7 +488,7 @@ export function PaperForm({
   defaultClassId?: string;
   defaultSubjectId?: string;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => paperSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(savePaper, "qb.err.lost"),
@@ -591,7 +591,7 @@ export function PaperForm({
 
 /** Lock a draft paper as final. */
 export function FinalizeForm({ paperId }: { paperId: string }) {
-  const t = getT();
+  const t = useT();
   const { formAction, pending, formError } = useAuthForm(keepOnFailure(finalizePaper, "qb.err.lost"), emptySchema);
   return (
     <form action={formAction} className="flex flex-col gap-2">

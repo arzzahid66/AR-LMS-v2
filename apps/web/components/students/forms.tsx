@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
@@ -10,7 +11,6 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { initialAuthState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import {
   createClass,
   createSection,
@@ -63,7 +63,7 @@ function Submit({ pending, label, busy }: { pending: boolean; label: string; bus
 // ---- academics --------------------------------------------------------------------------------
 
 export function ClassForm({ branches }: { branches: Option[] }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => classSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createClass, schema);
   const ref = useResetOnDone(state.done);
@@ -95,7 +95,7 @@ export function SectionForm({
   /** Sections tab: one Add button for every class, so the form picks the class. */
   classes?: Option[];
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => sectionSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createSection, schema);
   const ref = useResetOnDone(state.done);
@@ -120,7 +120,7 @@ export function SectionForm({
 }
 
 export function SubjectForm() {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => subjectSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createSubject, schema);
   const ref = useResetOnDone(state.done);
@@ -140,7 +140,7 @@ export function SubjectForm() {
 
 /** Tick the subjects this class teaches. */
 export function ClassSubjectsForm({ classId, subjects, chosen }: { classId: string; subjects: Option[]; chosen: string[] }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(setClassSubjects, initialAuthState);
   return (
     <form action={formAction} className="flex flex-col gap-2">
@@ -187,7 +187,7 @@ export function ClassTeacherForm({
   currentName?: string | null;
   manage?: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(setClassTeacher, initialAuthState);
   const [open, setOpen] = useState(false);
   const [seenDone, setSeenDone] = useState(false);
@@ -265,7 +265,7 @@ export function ClassTeacherForm({
 // ---- students ---------------------------------------------------------------------------------
 
 export function GuardianFields({ n, title, values, errors, required }: { n: "g1" | "g2"; title: string; values: Record<string, string>; errors: Record<string, string>; required?: boolean }) {
-  const t = getT();
+  const t = useT();
   return (
     <Card className="flex flex-col gap-3">
       <CardTitle>{title}</CardTitle>
@@ -281,7 +281,7 @@ export function GuardianFields({ n, title, values, errors, required }: { n: "g1"
 
 /** One form: student + guardians (or an existing family) + class. `family` is set when adding a sibling. */
 export function NewStudentForm({ sections, family, familyNote }: { sections: Option[]; family?: { id: string }; familyNote?: ReactNode }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => studentSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createStudent, schema);
   const v = state.values ?? {};
@@ -323,7 +323,7 @@ export function NewStudentForm({ sections, family, familyNote }: { sections: Opt
 }
 
 export function EditStudentForm({ student }: { student: { id: string; first_name: string; last_name?: string | null; gender?: string | null; dob?: string | null; admission_no: string } }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => studentEditSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(updateStudent, schema);
   const v = state.values ?? {};
@@ -348,7 +348,7 @@ export function EditStudentForm({ student }: { student: { id: string; first_name
 }
 
 export function EnrollForm({ studentId, sections, current }: { studentId: string; sections: Option[]; current?: { section_id: string; roll_no: number | null } | null }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => enrollSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(enrollStudent, schema);
   const v = state.values ?? {};
@@ -369,7 +369,7 @@ export function EnrollForm({ studentId, sections, current }: { studentId: string
 // ---- staff ------------------------------------------------------------------------------------
 
 export function NewStaffForm({ branches, users, showShift, showProfileFields }: { branches: Option[]; users: Option[]; showShift?: boolean; showProfileFields?: boolean }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => staffSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createStaff, schema);
   const v = state.values ?? {};
@@ -403,7 +403,7 @@ export function NewStaffForm({ branches, users, showShift, showProfileFields }: 
 }
 
 function ShiftInputs({ prefix, values, errors }: { prefix: string; values: Record<string, string>; errors: Record<string, string> }) {
-  const t = getT();
+  const t = useT();
   return (
     <div className="grid grid-cols-2 gap-3">
       {(["shift_start", "shift_end"] as const).map((name) => (
@@ -416,7 +416,7 @@ function ShiftInputs({ prefix, values, errors }: { prefix: string; values: Recor
 
 /** Shift times of an existing staff member (used for late minutes in staff attendance). */
 export function ShiftForm({ staffId, start, end }: { staffId: string; start: string; end: string }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => shiftSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(updateStaffShift, schema);
   return (

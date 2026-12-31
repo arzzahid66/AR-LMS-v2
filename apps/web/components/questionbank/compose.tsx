@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
@@ -8,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField } from "@/components/ui/form-field";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import { saveComposition } from "@/lib/questionbank/actions";
 import {
   addableQuestions,
@@ -40,7 +40,7 @@ const emptySection = (): ComposeSection => ({
  * live section + total marks. Saving replaces the whole composition.
  */
 export function ComposeEditor({ paper, approved }: { paper: QbPaperDetail; approved: QbQuestion[] }) {
-  const t = getT();
+  const t = useT();
   const { state, formAction, pending, formError } = useAuthForm(
     keepOnFailure(saveComposition, "qb.err.lost"),
     emptySchema,
@@ -347,6 +347,16 @@ export function ComposeEditor({ paper, approved }: { paper: QbPaperDetail; appro
       <form action={formAction} className="flex flex-col gap-2">
         <input type="hidden" name="paper_id" value={paper.id} />
         <input type="hidden" name="composition_json" value={JSON.stringify(sections)} />
+        {/* The composition as loaded (from the server paper, never the typed
+            sections): the API compares it under the paper lock and refuses a
+            stale save. It only refreshes when a save succeeds and the page
+            revalidates — a refusal keeps the old list, so a repeat Save
+            keeps refusing instead of overwriting the other save. */}
+        <input
+          type="hidden"
+          name="expected_composition_json"
+          value={JSON.stringify(paper.sections.length > 0 ? composeState(paper, ownMarks) : [])}
+        />
         <FormAlert message={formError} />
         {state.done ? (
           <p role="status" className="text-sm font-medium text-primary">

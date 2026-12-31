@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +12,7 @@ import { PlanNotice } from "@/components/students/plan-notice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatCount, formatDateTime } from "@/lib/format";
-import { getLocale, getT, type Translate } from "@/lib/i18n";
+import { getLocale, type Translate } from "@/lib/i18n";
 import type { MessageKey } from "@/messages/en";
 import {
   FILTERS,
@@ -47,7 +48,7 @@ type Notice = { tone: "warn" | "lost"; text: string; changed?: number[] } | null
 
 /** The check of an open import: totals, rows with reasons, decisions, then the import itself. */
 export function ImportCheck({ initial }: { initial: Report }) {
-  const t = getT();
+  const t = useT();
   const id = initial.id;
   const [report, setReport] = useState(initial);
   const [pending, setPending] = useState<Pending>({});

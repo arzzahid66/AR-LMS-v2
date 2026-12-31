@@ -1,11 +1,11 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useMemo, useRef } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { SavedNote } from "@/components/school/action-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
 import { createBranch, createRole, createSession, renameRole, updateBranch, updateSession } from "@/lib/school/actions";
 import { branchSchema, renameRoleSchema, roleSchema, sessionSchema } from "@/lib/school/schemas";
 
@@ -21,7 +21,7 @@ function useResetOnDone(done: boolean | undefined, reset: boolean) {
 }
 
 export function CreateRoleForm() {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => roleSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createRole, schema);
   return (
@@ -39,7 +39,7 @@ export function CreateRoleForm() {
 }
 
 export function RenameRoleForm({ roleId, name }: { roleId: string; name: string }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => renameRoleSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(renameRole, schema);
   return (
@@ -60,7 +60,7 @@ export function RenameRoleForm({ roleId, name }: { roleId: string; name: string 
 
 /** Create (no `branch`) or edit one branch. */
 export function BranchForm({ branch }: { branch?: { id: string; name: string; address: string | null } }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => branchSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(branch ? updateBranch : createBranch, schema);
   const ref = useResetOnDone(state.done, !branch);
@@ -84,7 +84,7 @@ export function BranchForm({ branch }: { branch?: { id: string; name: string; ad
 
 /** Create (no `session`) or edit one academic session. */
 export function SessionForm({ session }: { session?: { id: string; name: string; starts_on: string; ends_on: string } }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => sessionSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(session ? updateSession : createSession, schema);
   const ref = useResetOnDone(state.done, !session);

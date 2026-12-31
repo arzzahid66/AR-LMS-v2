@@ -1,14 +1,14 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
-import { getT } from "@/lib/i18n";
 import { platformCancelLogin, platformLogin, platformTotp } from "@/lib/platform/actions";
 import { loginSchema, totpSchema } from "@/lib/platform/schemas";
 
 export function PlatformLoginForm() {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => loginSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(platformLogin, schema);
   return (
@@ -34,7 +34,7 @@ export function PlatformLoginForm() {
 }
 
 export function PlatformTotpForm() {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => totpSchema(t), [t]);
   const { formAction, pending, onSubmit, errors, formError } = useAuthForm(platformTotp, schema);
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useState, type FormEvent } from "react";
 import type { components } from "@fss/api-client";
 import { FormAlert } from "@/components/auth/form-bits";
@@ -29,7 +30,7 @@ async function decide(prev: AuthFormState, form: FormData): Promise<AuthFormStat
 }
 
 export function LeaveList({ items, today, canManage }: { items: Item[]; today: string; canManage: boolean }) {
-  const t = getT();
+  const t = useT();
   // One answer for the whole list, so "Approved" stays after the request has moved out of the filter.
   const [state, formAction, pending] = useActionState(decide, initialAuthState);
   const about = state.values?.request_id;
@@ -84,7 +85,7 @@ function Request({
   action: (form: FormData) => void;
   pending: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState("");

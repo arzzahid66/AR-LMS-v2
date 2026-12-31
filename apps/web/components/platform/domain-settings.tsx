@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -7,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { Switch } from "@/components/ui/switch";
-import { getT } from "@/lib/i18n";
 import { saveDomainSettings } from "@/lib/platform/actions";
 import {
   DEPLOYMENT_STATUSES,
@@ -42,7 +42,7 @@ const toForm = (s: DomainSettingsView): DomainSettingsForm => ({
  * fields exist here by design — deployment secrets stay in hosting env.
  */
 export function DomainSettings({ initial, mode }: { initial: DomainSettingsView; mode: "api" | "mock" }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => domainSettingsSchema(t), [t]);
   const [saved, setSaved] = useState<DomainSettingsView>(initial);
   const [form, setForm] = useState<DomainSettingsForm>(() => toForm(initial));

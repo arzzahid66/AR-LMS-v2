@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/platform/status-badge";
@@ -15,7 +16,7 @@ import type { ModuleKey, TenantStatus } from "@/mocks/tenants";
 
 /** One school in the console. Status and module switches are local state only (prototype). */
 export function SchoolDetail({ school, plan }: { school: PlatformSchool; plan: string }) {
-  const t = getT();
+  const t = useT();
   const { tenant, branding, usage, subscription } = school;
   const [status, setStatus] = useState<TenantStatus>(tenant.status);
   const [enabled, setEnabled] = useState<Record<ModuleKey, boolean>>(

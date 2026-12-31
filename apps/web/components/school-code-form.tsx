@@ -1,9 +1,9 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
 import { normalizeSchoolCode, schoolCodeHref } from "@/lib/school-code";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * branding/manifest take over). `attempted` is a code that was not found.
  */
 export function SchoolCodeForm({ attempted }: { attempted?: string }) {
-  const t = getT();
+  const t = useT();
   const [value, setValue] = useState(attempted ?? "");
   const [error, setError] = useState<string | undefined>(
     attempted ? t("schoolCode.err.notFound", { code: attempted }) : undefined,

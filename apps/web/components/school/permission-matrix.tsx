@@ -1,18 +1,18 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
 import { SavedNote } from "@/components/school/action-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { initialAuthState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import { setRolePermissions } from "@/lib/school/actions";
 import { extraPermissions, groupPermissions } from "@/lib/school/permissions";
 
 /** View / Manage checkboxes per area, then one box for every other right. `readOnly` shows the same grid without a save button (admin role, no manage right). */
 export function PermissionMatrix({ roleId, catalog, granted, readOnly }: { roleId: string; catalog: string[]; granted: string[]; readOnly: boolean }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(setRolePermissions, initialAuthState);
   const rows = groupPermissions(catalog);
   const has = new Set(granted);

@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import { addShopStock, reverseShopSale, saveShopProduct } from "@/lib/shop/actions";
 import type { ShopProduct, ShopSale } from "@/lib/shop/rules";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 // replies. Tap targets are at least 44px.
 
 function StateNote({ state }: { state: AuthFormState }) {
-  const t = getT();
+  const t = useT();
   if (state.error)
     return (
       <p role="alert" className="rounded-md bg-danger px-3 py-2 text-sm text-danger-foreground">
@@ -43,7 +43,7 @@ export function ShopProductForm({
   branchId: string;
   product?: ShopProduct;
 }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(
     keepOnFailure(saveShopProduct, "shop.err.lost"),
     initialAuthState,
@@ -149,7 +149,7 @@ export function ShopProductForm({
 
 /** Stop / resume selling one product (never deleted). */
 export function ShopProductActiveForm({ product }: { product: ShopProduct }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(
     keepOnFailure(saveShopProduct, "shop.err.lost"),
     initialAuthState,
@@ -187,7 +187,7 @@ const STOCK_KINDS = ["purchase", "opening", "adjustment_in", "adjustment_out"] a
 
 /** Stock in / adjustment for one product. */
 export function ShopStockForm({ product }: { product: ShopProduct }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(
     keepOnFailure(addShopStock, "shop.err.lost"),
     initialAuthState,
@@ -267,7 +267,7 @@ export function ShopStockForm({ product }: { product: ShopProduct }) {
 
 /** Reverse one sale: two-step (open, reason, confirm). */
 export function ShopReverseForm({ sale }: { sale: ShopSale }) {
-  const t = getT();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     keepOnFailure(reverseShopSale, "shop.err.lost"),

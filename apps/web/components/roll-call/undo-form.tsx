@@ -1,15 +1,15 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { SavedNote } from "@/components/school/action-button";
 import { Button } from "@/components/ui/button";
-import { getT } from "@/lib/i18n";
 import { saveUndoMinutes } from "@/lib/roll-call/actions";
 import { undoSchema } from "@/lib/roll-call/undo";
 
 export function UndoForm({ minutes }: { minutes: number }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => undoSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(saveUndoMinutes, schema);
   return (

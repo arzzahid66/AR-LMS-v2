@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { initialAuthState } from "@/lib/auth/form-state";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import { formatRupees, parseRupees } from "@/lib/money";
 import { createShopSale } from "@/lib/shop/actions";
 import {
@@ -38,7 +38,7 @@ export function ShopPos({
   products: ShopProduct[];
   canManage: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [method, setMethod] = useState<PaymentMethod>("cash");

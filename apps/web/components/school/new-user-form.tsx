@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo } from "react";
 import Link from "next/link";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
@@ -9,7 +10,6 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { SecretValue } from "@/components/ui/password-input";
-import { getT } from "@/lib/i18n";
 import { createUser } from "@/lib/school/actions";
 import { userSchema } from "@/lib/school/schemas";
 
@@ -17,7 +17,7 @@ type Option = { id: string; name: string };
 
 /** Create a user. On success the temporary password is shown once (we never keep it). */
 export function NewUserForm({ roles, branches, allBranches }: { roles: Option[]; branches: Option[]; allBranches: boolean }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => userSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createUser, schema);
   const v = state.values ?? {};

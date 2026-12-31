@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/platform/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatCount, formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import type { TenantStatus } from "@/mocks/tenants";
 
 export type SchoolRow = {
@@ -23,7 +23,7 @@ export type SchoolRow = {
 
 /** Search box + list: cards on phones, a table from md up. */
 export function SchoolsList({ rows }: { rows: SchoolRow[] }) {
-  const t = getT();
+  const t = useT();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const shown = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.slug.includes(q)) : rows;

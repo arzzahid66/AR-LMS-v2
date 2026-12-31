@@ -1,11 +1,11 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useState } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import type { MessageKey } from "@/messages/en";
 
 type Action = (prev: AuthFormState, formData: FormData) => Promise<AuthFormState>;
@@ -37,7 +37,7 @@ export function ActionButton({
   /** Keep the page when the answer is lost, and say this instead. */
   lostMessage?: MessageKey;
 }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(lostMessage ? keepOnFailure(action, lostMessage) : action, initialAuthState);
   const [armed, setArmed] = useState(false);
   return (
@@ -64,10 +64,11 @@ export function ActionButton({
 
 /** "Saved." after a successful edit form. */
 export function SavedNote({ done }: { done?: boolean }) {
+  const t = useT();
   if (!done) return null;
   return (
     <p role="status" className="text-sm text-muted-foreground">
-      {getT()("sch.saved")}
+      {t("sch.saved")}
     </p>
   );
 }

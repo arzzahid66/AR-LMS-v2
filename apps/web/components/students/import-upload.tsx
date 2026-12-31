@@ -1,18 +1,18 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
 import { fileProblem, uploadError } from "@/lib/students/import";
 
 type Option = { id: string; name: string };
 
 /** Choose branch, academic year and file, then send the file's bytes for checking. */
 export function ImportUpload({ branches, sessions, currentSession }: { branches: Option[]; sessions: Option[]; currentSession: string }) {
-  const t = getT();
+  const t = useT();
   const router = useRouter();
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);

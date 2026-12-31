@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import type { components } from "@fss/api-client";
@@ -8,7 +9,7 @@ import { LeaveHint } from "@/components/roll-call/leave-bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
-import { getT, type Translate } from "@/lib/i18n";
+import { type Translate } from "@/lib/i18n";
 import { STATUSES } from "@/lib/roll-call/sheet";
 import { saveStaffSheet } from "@/lib/staff-attendance/actions";
 import { duration } from "@/lib/staff-attendance/format";
@@ -48,7 +49,7 @@ function summary(t: Translate, v: Edit, late: number | null, worked: number | nu
 }
 
 function Person({ row, current }: { row: StaffRow; current: Edit["status"] }) {
-  const t = getT();
+  const t = useT();
   return (
     <div className="min-w-0">
       <p className="break-words font-medium">
@@ -70,7 +71,7 @@ const markedBy = (t: Translate, row: StaffRow) => (row.marked_by_name ? t("sta.m
 
 /** Nothing is marked until the office taps (approved leave preselects LV). Only changed people are sent. */
 export function StaffSheetForm({ sheet, canManage }: { sheet: Sheet; canManage: boolean }) {
-  const t = getT();
+  const t = useT();
   const [edits, setEdits] = useState<Edits>({});
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [reason, setReason] = useState("");

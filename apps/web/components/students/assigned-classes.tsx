@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { FormAlert } from "@/components/auth/form-bits";
@@ -10,7 +11,6 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { initialAuthState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import { assignSubjectTeacher, removeSubjectTeacher, setClassTeacher } from "@/lib/students/actions";
 
 export type AssignedSection = { id: string; label: string; subjectIds: string[] };
@@ -39,7 +39,7 @@ export function AssignedClasses({
   teachingEnabled: boolean;
   canManage: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const [ctState, ctAction, ctPending] = useActionState(setClassTeacher, initialAuthState);
   const [subState, subAction, subPending] = useActionState(assignSubjectTeacher, initialAuthState);
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? "");

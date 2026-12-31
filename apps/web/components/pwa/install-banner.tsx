@@ -1,8 +1,8 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { getT } from "@/lib/i18n";
 import { needsHomeScreen, registerWorker, scriptUrlOf } from "@/lib/parent/push";
 import { installDismissed, isStandalone, ownerSchoolKey, readDismissal, writeDismissal } from "@/lib/parent/pwa";
 import { installBannerKind, isMobileDevice } from "@/lib/pwa-install";
@@ -23,7 +23,7 @@ const standaloneNow = () =>
   isStandalone(navigator as Navigator & { standalone?: boolean }, window.matchMedia("(display-mode: standalone)").matches);
 
 export function InstallBanner({ slug, schoolName }: { slug: string; schoolName: string }) {
-  const t = getT();
+  const t = useT();
   const [kind, setKind] = useState<"prompt" | "ios" | null>(null);
   const [busy, setBusy] = useState(false);
   const promptRef = useRef<InstallPrompt | null>(null);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
@@ -13,7 +14,7 @@ export type Slip = { guardian: string; children?: string; username: string; pass
 
 /** The paper a parent gets. One layout for one slip or many. */
 export function LoginSlip({ school, slip }: { school: School; slip: Slip }) {
-  const t = getT();
+  const t = useT();
   return (
     <div className="slip">
       <div className="slip-school">
@@ -46,7 +47,7 @@ export function useLeaveWarning(active: boolean) {
 }
 
 export function Confirm({ text, yes, onYes, onNo }: { text: string; yes: string; onYes: () => void; onNo: () => void }) {
-  const t = getT();
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.scrollIntoView({ block: "nearest" });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useMemo, useState } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ const ask = orLost(askStaffLeave);
 const withdraw = orLost(withdrawStaffLeave);
 
 export function MyLeaveForm({ earliest, latest, maxDays }: { earliest: string; latest: string; maxDays: number }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => askSchema(t, { earliest, latest, maxDays }), [t, earliest, latest, maxDays]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(ask, schema);
   const [picked, setPicked] = useState("");
@@ -83,7 +84,7 @@ export function MyLeaveForm({ earliest, latest, maxDays }: { earliest: string; l
 
 /** Withdraw with a second tap to confirm. */
 export function MyWithdraw({ requestId, allowed, approved }: { requestId: string; allowed: boolean; approved: boolean }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(withdraw, initialAuthState);
   const [asking, setAsking] = useState(false);
   return (

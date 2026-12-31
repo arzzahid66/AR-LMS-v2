@@ -1,15 +1,15 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useRef } from "react";
 import { Pill } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
 import type { MyClassGroup } from "@/lib/students/teaching";
 
 /** Read-only grouped cards for My classes: one card per class-section, class-teacher
  *  sections first and badged, subjects as pills. No edit controls at all — the office assigns. */
 export function MyClassesView({ groups }: { groups: MyClassGroup[] }) {
-  const t = getT();
+  const t = useT();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });

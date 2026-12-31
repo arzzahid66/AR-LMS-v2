@@ -1,11 +1,11 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { StatusChips } from "@/components/roll-call/bits";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { saveSheet } from "@/lib/roll-call/actions";
 import {
   clearQueueEntry,
@@ -31,7 +31,7 @@ const spacingMs = (attempts: number) => Math.min(60_000, 15_000 * 2 ** Math.min(
  * on Retry. A refusal marks the sheet failed and stops auto-retry; no answer keeps it waiting.
  */
 export function OfflineQueue({ owner }: { owner: string }) {
-  const t = getT();
+  const t = useT();
   const router = useRouter();
   const snapshot = useSyncExternalStore(subscribeQueue, () => readQueueSnapshot(owner), () => "[]");
   const entries = useMemo(() => parseQueueSnapshot(snapshot), [snapshot]);
