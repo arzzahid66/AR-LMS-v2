@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { SchoolStoreProvider } from "@/components/admin/school-store";
 import { OfflineQueue } from "@/components/roll-call/offline-queue";
@@ -33,6 +34,7 @@ import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
 import { myProfileHref, teachingAssignmentsEnabled } from "@/lib/students/flags";
 import { can } from "@/lib/school/permissions";
 import { requireRole } from "@/lib/session";
+import { flagRouteOpen } from "@/lib/flag-routes";
 import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
 import { teacherView } from "@/lib/views";
 import { getSchoolData } from "@/mocks/school-data";
@@ -59,6 +61,9 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
   if (isParentOnly(me.roles)) redirect("/parent");
   if (!can(me.permissions, "attendance.view")) redirect("/home");
   const school = await getCurrentTenant();
+  // Typed flag-off URL: true 404 before the loading shell streams a 200
+  // (lib/flag-routes.ts). After the auth/home redirects above.
+  if (!flagRouteOpen((await headers()).get("x-pathname"), school)) notFound();
   const chatBadge = chatEnabled(school) && can(me.permissions, "chat.view") ? await staffUnread() : 0;
   const menu = [
     { href: "/home", label: t("nav.home") },

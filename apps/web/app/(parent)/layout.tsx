@@ -1,5 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import type { Viewport } from "next";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { ParentAlerts, ParentAlertsSync } from "@/components/parent/api-alerts";
 import { ParentPwa, ParentPwaCleanup } from "@/components/parent/pwa";
@@ -15,6 +17,7 @@ import { getChildren, parentUser } from "@/lib/parent/data";
 import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
 import { ChildProvider } from "@/components/parent/child-switcher";
 import { requireRole } from "@/lib/session";
+import { flagRouteOpen } from "@/lib/flag-routes";
 import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
 import { parentView } from "@/lib/views";
 import { parentBottomMenu, parentMenu } from "@/lib/parent/menu";
@@ -54,6 +57,10 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
   const school = await getCurrentTenant();
   const childrenResult = await getChildren();
   const off = childrenResult.kind === "forbidden";
+  // Typed flag-off URL: true 404 before the loading shell streams a 200
+  // (lib/flag-routes.ts). Skipped when the parent app itself is off: that
+  // screen (with its phone turn-off card) replaces children by design.
+  if (!off && !flagRouteOpen((await headers()).get("x-pathname"), school)) notFound();
   // Server-rendered unread badge (no polling): refreshed on every page load.
   const chatBadge =
     !off && parentChatEnabled(school) && childrenResult.kind === "ok"
