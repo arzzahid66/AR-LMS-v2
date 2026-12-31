@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { z } from "zod";
 import Link from "next/link";
@@ -20,6 +20,7 @@ import type { FeeChallan, FeeChallanItem } from "@/mocks/school-types";
 /** Pick class + month + due date, preview the new challans, then issue them. */
 export function GenerateChallans() {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data, addChallans, newId } = useSchoolStore();
   const [classId, setClassId] = useState("");
   const [period, setPeriod] = useState(data.today.slice(0, 7));
@@ -137,7 +138,7 @@ export function GenerateChallans() {
 
       {preview ? (
         <Card className="flex flex-col gap-3">
-          <CardTitle>{t("gen.previewTitle", { month: formatMonth(period), due: formatDate(dueDate) })}</CardTitle>
+          <CardTitle>{t("gen.previewTitle", { month: formatMonth(period, locale), due: formatDate(dueDate, locale) })}</CardTitle>
           {preview.challans.length === 0 ? (
             <p className="text-sm">{t("gen.nothing")}</p>
           ) : (

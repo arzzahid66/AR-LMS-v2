@@ -8,12 +8,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { groupByDay } from "@/lib/announcements/rules";
 import { formatDateTime, formatLongDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { getChildAnnouncements } from "@/lib/parent/data";
 
 /** Parent announcements for the selected child, newest first, grouped by day. */
 export async function ParentAnnouncementsPage({ childId, page }: { childId: string | undefined; page: number }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const { stop, child, items } = await loadChild("/parent/announcements", childId);
   if (!child) return stop;
   const result = await getChildAnnouncements(child.id, page);
@@ -42,7 +43,7 @@ export async function ParentAnnouncementsPage({ childId, page }: { childId: stri
       ) : (
         groupByDay(data.items).map((group) => (
           <section key={group.day} className="flex flex-col gap-3">
-            <h2 className="text-sm font-semibold text-muted-foreground">{formatLongDate(group.day)}</h2>
+            <h2 className="text-sm font-semibold text-muted-foreground">{formatLongDate(group.day, locale)}</h2>
             <ul className="flex flex-col gap-3">
               {group.items.map((item) => (
                 <li key={item.id}>
@@ -61,6 +62,7 @@ export async function ParentAnnouncementsPage({ childId, page }: { childId: stri
 /** Parent home: the selected child's latest notices (three) and the way to all of them. */
 export async function ParentAnnouncementsCard({ childId }: { childId: string }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const result = await getChildAnnouncements(childId, 1, 3);
   if (result.kind === "forbidden") return null; // switched off between the flag check and here
   return (
@@ -80,7 +82,7 @@ export async function ParentAnnouncementsCard({ childId }: { childId: string }) 
               <p className="line-clamp-2 whitespace-pre-wrap text-sm text-muted-foreground">
                 <bdi>{item.body}</bdi>
               </p>
-              <p className="text-xs text-muted-foreground">{formatDateTime(item.publish_at)}</p>
+              <p className="text-xs text-muted-foreground">{formatDateTime(item.publish_at, locale)}</p>
             </li>
           ))}
         </ul>

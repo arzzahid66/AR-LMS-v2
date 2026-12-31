@@ -7,7 +7,6 @@ import { SignOutForm } from "@/components/sign-out-form";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/auth-actions";
 import { getT, type Locale } from "@/lib/i18n";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { ProfileMenu } from "@/components/profile-menu";
 import { groupMenuItems, NAV_GROUP_LABEL, navFor, type ShellMenuItem } from "@/lib/nav";
 import type { Role } from "@/lib/roles";
@@ -82,8 +81,8 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
         <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 bg-primary bg-[image:var(--primary-gradient)] px-3 pt-[env(safe-area-inset-top)] text-primary-foreground shadow-[0_10px_24px_-14px_var(--primary)] sm:gap-3 sm:px-4 print:hidden">
           {school ? <SchoolLogo name={school.branding.short_name} logoUrl={school.branding.logo_url} size={32} /> : null}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold leading-tight sm:text-base">{title}</p>
-            <p className="hidden truncate text-xs opacity-90 sm:block">{userLabel}</p>
+            <p className="truncate text-base font-semibold leading-tight">{title}</p>
+            <p className="hidden truncate text-caption opacity-90 sm:block">{userLabel}</p>
           </div>
           {/* Language + sign out live in the profile dropdown, not the bar. */}
           <ProfileMenu
@@ -91,7 +90,7 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
             userLabel={userLabel}
             userInitials={userInitials}
             languageLabel={t("locale.label")}
-            languageSwitcher={<LanguageSwitcher locale={locale} menu />}
+            locale={locale}
             accountLinks={accountLinks}
             onGradient
             signOut={
@@ -204,12 +203,12 @@ export function AppShell({ role, school, admin, signOutAction, owner, menu, keep
               <SchoolLogo name={title} logoUrl={null} size={42} primaryColor="#171717" gradientColor="#525252" className="rounded-lg" />
             )}
             <span className="shell-brand-text min-w-0">
-              <span className="block truncate text-[15px] font-bold leading-tight tracking-tight">{title}</span>
-              <span className="block truncate text-xs text-muted-foreground">{t(`role.${role}`)}</span>
+              <span className="block truncate text-base font-bold leading-tight tracking-tight">{title}</span>
+              <span className="block truncate text-caption text-muted-foreground">{t(`role.${role}`)}</span>
             </span>
           </>
         }
-        languageSwitcher={<LanguageSwitcher locale={locale} menu />}
+        locale={locale}
         accountLinks={accountLinks}
         signOut={
           <SignOutForm action={signOutAction ?? signOut} owner={owner}>

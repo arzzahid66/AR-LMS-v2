@@ -19,7 +19,7 @@ from app.core.logo import ProcessedLogo, icon_png
 from app.core.rbac import Access, guard, not_found
 from app.core.schemas import ApiError
 from app.core.tenancy import CurrentTenantDB
-from app.modules.fees import pdf_render
+from app.modules.fees import pdf_render, pdf_text
 from app.modules.fees.challans import ChallanDetail, challan_detail
 from app.modules.fees.common import ERRORS, VIEW, Period, challans, school_today, scope_ids
 
@@ -46,6 +46,7 @@ class School:
     # Uploaded logo (or monogram) as PNG bytes: the renderer takes PNG/JPEG only,
     # so WebP/SVG uploads and the no-logo monogram are rendered to PNG here.
     logo_png: bytes | None = None
+    locale: str = "en"  # school default language for the printed labels
 
 
 @dataclass(frozen=True)
@@ -82,7 +83,8 @@ async def _school(db: CurrentTenantDB) -> School:
             text(
                 "SELECT t.name, coalesce(b.short_name, t.name) AS short_name, b.logo_key,"
                 " b.primary_color, b.gradient_color, b.primary_foreground_color,"
-                " l.content_type AS logo_type, l.data AS logo_data, l.width, l.height"
+                " l.content_type AS logo_type, l.data AS logo_data, l.width, l.height,"
+                " coalesce(b.default_locale, 'en') AS default_locale"
                 " FROM tenants t LEFT JOIN tenant_branding b ON b.tenant_id = t.id"
                 " LEFT JOIN tenant_logo l ON l.tenant_id = t.id"
             )
@@ -103,7 +105,7 @@ async def _school(db: CurrentTenantDB) -> School:
         if uploaded or not row.logo_key
         else None
     )
-    return School(row.name, row.logo_key, color, text_color, logo_png)
+    return School(row.name, row.logo_key, color, text_color, logo_png, row.default_locale)
 
 
 async def _branches(db: CurrentTenantDB, student_ids: list[UUID]) -> dict[UUID, Branch]:
@@ -157,7 +159,13 @@ async def _pdf(
         if school.logo_png
         else await pdf_render.fetch_logo(get_settings().logo_base_url, school.logo_path)
     )
-    context = {**context, "school": school, "today": today}
+    context = {
+        **context,
+        "school": school,
+        "today": today,
+        "t": pdf_text.labels(school.locale),
+        "locale": school.locale,
+    }
     body = await pdf_render.render(place, template, context, logo)
     return Response(
         body,

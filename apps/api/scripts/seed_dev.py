@@ -251,6 +251,23 @@ async def seed_academics(conn: Any, branch_id: str) -> None:
                 )
             ).scalar_one()
             sections.append((section_id, sec_name))
+    # Subject assignments too, so the demo teacher login opens My classes /
+    # diary / live classes with real work instead of "no assignment yet".
+    # Nadia (the `teacher` login) teaches English + Urdu in Grade 5-A, her
+    # class-teacher section; Farhan teaches Mathematics + Science in 6-A.
+    for staff_id, section_id, codes in (
+        (staff_ids[0], sections[0][0], ("ENG", "URD")),
+        (staff_ids[1], sections[2][0], ("MTH", "SCI")),
+    ):
+        for code in codes:
+            await conn.execute(
+                text(
+                    "INSERT INTO teaching_assignments (staff_id, section_id, subject_id)"
+                    " SELECT :stf, :sec, id FROM subjects WHERE code = :code"
+                    " ON CONFLICT DO NOTHING"
+                ),
+                {"stf": staff_id, "sec": section_id, "code": code},
+            )
     family_ids: list[str] = []
     rolls: dict[Any, int] = dict.fromkeys([sid for sid, _ in sections], 0)
     for i in range(30):

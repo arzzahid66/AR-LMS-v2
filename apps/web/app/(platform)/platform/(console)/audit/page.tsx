@@ -6,7 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { UUID_RE, load } from "@/lib/platform/api";
 import { isApiMode } from "@/lib/tenant";
 
@@ -17,6 +17,7 @@ const ACTIONS = ["school.create", "school.suspend", "school.reactivate", "school
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ school?: string; action?: string; offset?: string }> }) {
   if (!isApiMode()) return <SectionPlaceholder section="audit" />;
   const t = await getServerT();
+  const locale = await getServerLocale();
   const sp = await searchParams;
   const school = sp.school && UUID_RE.test(sp.school) ? sp.school : "";
   const action = (sp.action ?? "").trim().slice(0, 60);
@@ -84,7 +85,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                 <Card className="flex flex-col gap-1 text-sm">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="font-mono font-semibold break-all">{e.action}</p>
-                    <p className="text-xs text-muted-foreground">{formatDateTime(e.at)}</p>
+                    <p className="text-xs text-muted-foreground">{formatDateTime(e.at, locale)}</p>
                   </div>
                   <p>
                     {t("platform.audit.by", { actor: e.actor_email })}

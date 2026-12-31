@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FeeStatusBadge, StudentStatusBadge } from "@/components/admin/badges";
@@ -13,6 +13,7 @@ import { fullName, guardiansOf, sectionLabel } from "@/lib/school";
 
 export function StudentDetail({ id }: { id: string }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data, modules } = useSchoolStore();
   const student = data.students.find((s) => s.id === id);
   if (!student) notFound();
@@ -39,9 +40,9 @@ export function StudentDetail({ id }: { id: string }) {
           <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
             <Field label={t("students.col.admissionNo")} value={student.admission_no} />
             <Field label={t("students.col.classSection")} value={sectionLabel(data, student.section_id)} />
-            <Field label={t("student.dob")} value={formatDate(student.dob)} />
+            <Field label={t("student.dob")} value={formatDate(student.dob, locale)} />
             <Field label={t("student.gender")} value={t(`gender.${student.gender}`)} />
-            <Field label={t("student.admittedOn")} value={formatDate(student.admitted_on)} />
+            <Field label={t("student.admittedOn")} value={formatDate(student.admitted_on, locale)} />
             <Field label={t("student.formB")} value={student.form_b_no ?? t("common.none")} />
           </dl>
         </Card>

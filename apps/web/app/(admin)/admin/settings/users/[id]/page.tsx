@@ -4,7 +4,8 @@ import { AssignRoleForm } from "@/components/school/assign-role-form";
 import { PageHeader, Pill } from "@/components/school/bits";
 import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getServerT } from "@/lib/i18n-server";
+import { formatDateTime } from "@/lib/format";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { removeRole, setUserStatus } from "@/lib/school/actions";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { settingsUser } from "@/lib/school/access";
@@ -13,6 +14,7 @@ import { SettingsLayout } from "@/components/school/settings-layout";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
   const me = await settingsUser(`/admin/settings/users/${id}`);
@@ -31,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const branchName = new Map(allBranches.map((b) => [b.id, b.name]));
   const pickable = branchChoices(me.allowed_branch_ids, allBranches.filter((b) => b.is_active)).map((b) => ({ id: b.id, name: b.name }));
   const rolePick = roles?.kind === "ok" ? roles.data.map((r) => ({ id: r.id, name: r.name })) : [];
-  const when = u.last_login_at ? new Date(u.last_login_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
+  const when = u.last_login_at ? formatDateTime(u.last_login_at, locale) : "";
 
   return (
     <SettingsLayout section="users">

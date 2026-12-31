@@ -66,10 +66,12 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
   if (!flagRouteOpen((await headers()).get("x-pathname"), school)) notFound();
   const chatBadge = chatEnabled(school) && can(me.permissions, "chat.view") ? await staffUnread() : 0;
   const menu = [
-    { href: "/home", label: t("nav.home") },
+    // One Home item, opening the teacher day itself. A separate /home item
+    // bounced straight back here (landing redirect), so two tabs opened the
+    // same screen and Home never highlighted.
     {
       href: "/teacher",
-      label: t("nav.attendance"),
+      label: t("nav.home"),
       ...(staffLeaveEnabled(school) ? { children: [{ href: "/teacher/my-leave", label: t("nav.myLeave") }] } : {}),
     },
     ...(teachingAssignmentsEnabled(school) ? [{ href: "/teacher/my-classes", label: t("nav.myClasses") }] : []),

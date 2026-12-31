@@ -41,6 +41,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from markupsafe import Markup
 from PIL import Image
 
+from app.modules.fees import pdf_text
 from app.modules.fees.pdf_worker import LOGO_URL, PdfUnavailable
 
 logger = logging.getLogger("app")
@@ -60,6 +61,9 @@ FAILED = "the PDF could not be made"
 MONTHS = (
     "January February March April May June July August September October November December"
 ).split()
+# Roman-Urdu readers use the same month names (web lib/format.ts); Urdu
+# month names with Latin digits, like every other amount/date in the app.
+MONTHS_UR = "جنوری فروری مارچ اپریل مئی جون جولائی اگست ستمبر اکتوبر نومبر دسمبر".split()
 
 
 # ---- formatting (same output as the web app) ----
@@ -70,12 +74,15 @@ def rupees(minor: int) -> str:
     return f"{'-' if minor < 0 else ''}Rs {whole:,}" + (f".{paisa:02d}" if paisa else "")
 
 
-def month_name(period: str) -> str:
+def month_name(period: str, locale: str = "en") -> str:
     year, month = period.split("-")
-    return f"{MONTHS[int(month) - 1]} {year}"
+    names = MONTHS_UR if locale == "ur" else MONTHS
+    return f"{names[int(month) - 1]} {year}"
 
 
-def day(value: Any) -> str:
+def day(value: Any, locale: str = "en") -> str:
+    if locale == "ur":
+        return f"{value.day} {MONTHS_UR[value.month - 1]} {value.year}"
     return f"{value.day} {MONTHS[value.month - 1][:3]} {value.year}"
 
 
@@ -291,7 +298,9 @@ def write_pdf(
 def _make(
     lane: Lane, template: str, context: Mapping[str, Any], logo: tuple[bytes, str] | None
 ) -> bytes:
-    html = _environment().get_template(template).render(**context, logo=LOGO_URL if logo else None)
+    locale = context.get("locale") or getattr(context.get("school"), "locale", "en")
+    full = {"t": pdf_text.labels(locale), "locale": locale, **context}
+    html = _environment().get_template(template).render(**full, logo=LOGO_URL if logo else None)
     return write_pdf(lane, html, logo, template == "challan.html")
 
 

@@ -16,6 +16,8 @@ import { timetableEnabled } from "@/lib/timetable/flags";
 import { timetableHref } from "@/lib/timetable/rules";
 import { examsEnabled } from "@/lib/exams/flags";
 import { payrollEnabled } from "@/lib/payroll/flags";
+import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
+import { teachingAssignmentsEnabled } from "@/lib/students/flags";
 import { payrollHref } from "@/lib/payroll/rules";
 import { certificatesEnabled } from "@/lib/certificates/flags";
 import { certificatesHref } from "@/lib/certificates/rules";
@@ -76,8 +78,10 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
   const dashboard = adminDashboardEnabled(school) && canSeeDashboard(me.permissions);
   const chatBadge = chatEnabled(school) && chatHref(me.permissions) ? await staffUnread() : 0;
   const menu = [
-    // Home and Dashboard are the same landing for office logins: show only one.
-    ...(dashboard ? [{ href: "/admin", label: t("nav.dashboard") }] : [{ href: "/home", label: t("nav.home") }]),
+    // Dashboard is the office landing. With it off there is no Home item:
+    // /home now redirects to the first useful area, so a Home tab would only
+    // duplicate that area's tab and never highlight.
+    ...(dashboard ? [{ href: "/admin", label: t("nav.dashboard") }] : []),
     ...(has("students.view")
       ? [
           {
@@ -234,7 +238,7 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
   // and the card lives on /home instead — staffAlertsHome. Each my-* page
   // keeps its own guard, API is the real check). x-pathname is
   // set/overwritten by proxy.ts; absent = redirect.
-  if (menu.length === 1 && !adminOwnPage((await headers()).get("x-pathname"))) redirect("/home");
+  if (menu.length === 0 && !adminOwnPage((await headers()).get("x-pathname"))) redirect("/home");
   // Typed flag-off URL: true 404 before the loading shell streams a 200
   // (lib/flag-routes.ts). After the home-only redirect above, so a
   // home-only login still lands on /home exactly as before.
@@ -249,6 +253,11 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
         ...(myProfileHref(school, "/admin/my-profile")
           ? [{ href: "/admin/my-profile", label: t("nav.myProfile") }]
           : []),
+        // Own-account pages: /home used to be their only entry, and it now
+        // redirects to the landing screen, so they live with the account.
+        ...(staffLeaveEnabled(school) ? [{ href: "/admin/my-leave", label: t("nav.myLeave") }] : []),
+        ...(teachingAssignmentsEnabled(school) ? [{ href: "/admin/my-classes", label: t("nav.myClasses") }] : []),
+        ...(payrollEnabled(school) ? [{ href: "/admin/my-payslips", label: t("nav.myPayslips") }] : []),
         { href: "/change-password", label: t("auth.home.changePassword") },
       ]}
       signOutAction={logout}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -129,6 +129,7 @@ function amountSchema(t: Translate, payable: number) {
 
 function ChallanSummary({ challan }: { challan: FeeChallan }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data } = useSchoolStore();
   const student = data.students.find((s) => s.id === challanStudentId(data, challan.id));
   return (
@@ -138,7 +139,7 @@ function ChallanSummary({ challan }: { challan: FeeChallan }) {
         <FeeStatusBadge status={challanStatus(data, challan, data.today)} />
       </div>
       <p className="text-muted-foreground">
-        {challan.challan_no} · {formatMonth(challan.period)}
+        {challan.challan_no} · {formatMonth(challan.period, locale)}
         {student ? ` · ${student.admission_no} · ${sectionLabel(data, student.section_id)}` : ""}
       </p>
       <p className="mt-2 text-base font-semibold">{t("fees.payableNow", { amount: formatRupees(payableMinor(data, challan.id)) })}</p>
@@ -211,11 +212,12 @@ function AmountForm({ challan, onChange, onNext }: { challan: FeeChallan; onChan
 
 /** Where the money went. On the receipt (`linked`) every challan is a link, so an older arrears challan can be found to reverse. */
 function AllocationLines({ parts, data, linked }: { parts: { challan_id: string; amount_minor: number }[]; data: SchoolData; linked?: boolean }) {
+  const locale = useLocale() ?? "en";
   return (
     <ul className="divide-y text-sm">
       {parts.map((p) => {
         const c = data.challans.find((x) => x.id === p.challan_id)!;
-        const label = `${c.challan_no} · ${formatMonth(c.period)}`;
+        const label = `${c.challan_no} · ${formatMonth(c.period, locale)}`;
         return (
           <li key={p.challan_id}>
             {linked ? (
@@ -299,12 +301,13 @@ function Receipt({
   onAnother: () => void;
 }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { payment } = receipt;
   return (
     <Card role="status" className="flex flex-col gap-3">
       <CardTitle>{t("collect.saved", { receipt: payment.receipt_no })}</CardTitle>
       <p className="text-sm">
-        {formatRupees(payment.amount_minor)} · {t(`method.${payment.method}`)} · {formatDateTime(payment.received_at)}
+        {formatRupees(payment.amount_minor)} · {t(`method.${payment.method}`)} · {formatDateTime(payment.received_at, locale)}
       </p>
       <AllocationLines parts={receipt.allocations} data={data} linked />
       <p className="text-sm font-semibold">

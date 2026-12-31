@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { audienceLabel, type Announcement } from "@/lib/announcements/rules";
 import { formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { pageCount } from "@/lib/parent/views";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +24,7 @@ export async function AudiencePills({ item, roleNames }: { item: Announcement; r
 /** One notice, read-only (staff inbox, parent list, home card). */
 export async function AnnouncementCard({ item, roleNames }: { item: Announcement; roleNames?: ReadonlyMap<string, string> }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   return (
     <Card className="flex flex-col gap-2 border-s-4 border-s-primary" data-testid="announcement">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -37,8 +38,8 @@ export async function AnnouncementCard({ item, roleNames }: { item: Announcement
       </p>
       <p className="text-xs text-muted-foreground">
         {item.is_published
-          ? t("ann.publishedOn", { date: formatDateTime(item.publish_at) })
-          : t("ann.scheduledFor", { date: formatDateTime(item.publish_at) })}
+          ? t("ann.publishedOn", { date: formatDateTime(item.publish_at, locale) })
+          : t("ann.scheduledFor", { date: formatDateTime(item.publish_at, locale) })}
       </p>
     </Card>
   );
@@ -47,6 +48,7 @@ export async function AnnouncementCard({ item, roleNames }: { item: Announcement
 /** One office list row: the whole card opens the announcement. */
 export async function AnnouncementRow({ item, roleNames }: { item: Announcement; roleNames?: ReadonlyMap<string, string> }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   return (
     <Link
       href={`/admin/announcements/${item.id}`}
@@ -64,8 +66,8 @@ export async function AnnouncementRow({ item, roleNames }: { item: Announcement;
       </span>
       <span className="text-xs text-muted-foreground">
         {item.is_published
-          ? t("ann.publishedOn", { date: formatDateTime(item.publish_at) })
-          : t("ann.scheduledFor", { date: formatDateTime(item.publish_at) })}
+          ? t("ann.publishedOn", { date: formatDateTime(item.publish_at, locale) })
+          : t("ann.scheduledFor", { date: formatDateTime(item.publish_at, locale) })}
       </span>
     </Link>
   );

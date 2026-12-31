@@ -21,7 +21,7 @@ from PIL import Image
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.modules.fees import pdf_render, pdf_worker
+from app.modules.fees import pdf_render, pdf_text, pdf_worker
 from app.modules.fees.pdf import School as Brand
 from tests.conftest import TEST_USER_ID, School, set_context
 from tests.test_attendance_api import _h, _user
@@ -182,6 +182,53 @@ async def test_void_and_paid_say_so(
         admission = {str(r.id): r.admission_no for r in rows}
     assert html.index(admission[f.students[0]]) < html.index(admission[f.students[2]])
     assert admission[f.students[1]] not in html
+
+
+async def test_pdf_labels_follow_the_school_default_language(
+    client: httpx.AsyncClient,
+    owner_engine: AsyncEngine,
+    two_schools: tuple[School, School],
+    printed: list[str],
+) -> None:
+    f = await setup_fees(client, owner_engine, two_schools[0])
+    ids = (await generate(client, f))["challan_ids"]
+    for locale, label, payable in (
+        ("ur", "چالان نمبر", "اب کل واجب الادا"),
+        ("roman", "Challan no.", "Ab kul wajib-ul-ada"),
+    ):
+        await _sql(
+            owner_engine,
+            f.school,
+            "UPDATE tenant_branding SET default_locale = :loc",
+            loc=locale,
+        )
+        r = await client.get(f"{F}/challans/{ids[0]}/pdf", headers=f.h)
+        assert r.status_code == 200, r.text
+        html = printed[-1]
+        words = visible(html)
+        assert label in words and payable in words
+        assert "Total payable now" not in words  # English label gone
+        assert f'lang="{locale}"' in html
+        assert ('dir="rtl"' in html) == (locale == "ur")
+    # family slip follows the same school language (still roman here)
+    r = await client.get(f"{F}/students/{f.students[0]}/family-slip/pdf", headers=f.h)
+    assert r.status_code == 200, r.text
+    assert "Khandan ka kul" in visible(printed[-1])
+
+
+def test_pdf_label_parity_and_month_names() -> None:
+    for key, label in pdf_text.LABELS.items():
+        assert set(label) == {"en", "ur", "roman"}, key
+        assert all(label.values()), key
+    assert pdf_text.labels("ur")["payable_now"] == "اب کل واجب الادا"
+    assert pdf_text.labels("xx")["payable_now"] == "Total payable now"  # unknown -> English
+    assert pdf_render.month_name("2026-12") == "December 2026"
+    assert pdf_render.month_name("2026-12", "roman") == "December 2026"
+    assert pdf_render.month_name("2026-12", "ur") == "دسمبر 2026"
+    from datetime import date
+
+    assert pdf_render.day(date(2026, 12, 31)) == "31 Dec 2026"
+    assert pdf_render.day(date(2026, 12, 31), "ur") == "31 دسمبر 2026"
 
 
 async def test_pdf_figures_equal_the_challan_screen(

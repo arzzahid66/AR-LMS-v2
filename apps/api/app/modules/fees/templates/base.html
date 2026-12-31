@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ locale }}"{% if locale == "ur" %} dir="rtl"{% endif %}>
 <head>
 <meta charset="utf-8">
 <title>{% block title %}{% endblock %}</title>
@@ -14,16 +14,19 @@
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   td, th { padding: 1.2pt 0; vertical-align: top; overflow-wrap: anywhere; }
   .head { background: {{ school.color }}; color: {{ school.text_color }}; padding: 5pt 6pt; border-radius: 3pt; }
-  .head img { float: left; width: 26pt; height: 26pt; margin-right: 5pt; object-fit: contain; background: #fff; border-radius: 2pt; }
+  .head img { float: inline-start; width: 26pt; height: 26pt; margin-inline-end: 5pt; object-fit: contain; background: #fff; border-radius: 2pt; }
   .school { font-size: 11pt; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
   .branch { font-size: 7.5pt; overflow-wrap: anywhere; }
   .clear { clear: both; }
   .name { font-weight: bold; }
-  .amount { width: 34%; text-align: right; white-space: nowrap; }
+  .amount { width: 34%; text-align: end; white-space: nowrap; }
   .total td { font-weight: bold; border-top: 0.8pt solid #111; }
   .payable td { font-weight: bold; font-size: 10.5pt; border-top: 1.2pt solid #111; border-bottom: 1.2pt solid #111; padding: 3pt 0; }
   .banner { margin-top: 4pt; padding: 3pt 5pt; border: 1.5pt solid #111; font-weight: bold; text-align: center; overflow-wrap: anywhere; }
   .muted { color: #444; font-size: 7.5pt; }
+  /* Nastaleeq needs taller lines or the tops of the letters clip. */
+  html[dir="rtl"] body { line-height: 1.9; }
+  html[dir="rtl"] td, html[dir="rtl"] th { padding: 2.5pt 0; }
 {% block style %}{% endblock %}
 </style>
 </head>

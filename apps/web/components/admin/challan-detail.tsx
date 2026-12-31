@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,6 +33,7 @@ import type { Payment } from "@/mocks/school-types";
 /** One challan: lines, previous balance, payments. No edit, delete or "mark as paid" (RULES R4). */
 export function ChallanDetail({ id }: { id: string }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data } = useSchoolStore();
   const challan = data.challans.find((c) => c.id === id);
   if (!challan) notFound();
@@ -56,7 +57,7 @@ export function ChallanDetail({ id }: { id: string }) {
             <FeeStatusBadge status={challanStatus(data, challan, data.today)} />
           </div>
           <p className="text-sm text-muted-foreground">
-            {formatMonth(challan.period)} · {t("fees.due", { date: formatDate(challan.due_date) })}
+            {formatMonth(challan.period, locale)} · {t("fees.due", { date: formatDate(challan.due_date, locale) })}
           </p>
           {student ? (
             <p className="text-sm">
@@ -105,7 +106,7 @@ export function ChallanDetail({ id }: { id: string }) {
               <li key={c.challan.id}>
                 <Link href={`/admin/fees/challans/${c.challan.id}`} className="flex min-h-11 items-center justify-between gap-3 py-2 hover:bg-muted">
                   <span className="underline">
-                    {c.challan.challan_no} · {formatMonth(c.challan.period)}
+                    {c.challan.challan_no} · {formatMonth(c.challan.period, locale)}
                   </span>
                   <span className="tabular-nums">{t("fees.stillDue", { amount: formatRupees(Math.max(c.balance, 0)) })}</span>
                 </Link>
@@ -136,6 +137,7 @@ export function ChallanDetail({ id }: { id: string }) {
 
 function PaymentRow({ payment, amountHere }: { payment: Payment; amountHere: number }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data, role, addPayment, newId } = useSchoolStore();
   const [reversing, setReversing] = useState(false);
   const reversal = reversalOf(data, payment.id);
@@ -149,7 +151,7 @@ function PaymentRow({ payment, amountHere }: { payment: Payment; amountHere: num
           <p className="font-medium">
             {payment.receipt_no} · {t(`method.${payment.method}`)}
           </p>
-          <p className="text-xs text-muted-foreground">{formatDateTime(payment.received_at)}</p>
+          <p className="text-xs text-muted-foreground">{formatDateTime(payment.received_at, locale)}</p>
           {original ? <p className="text-xs">{t("fees.reversalOf", { receipt: original.receipt_no, reason: payment.reason ?? "" })}</p> : null}
           {reversal ? <p className="text-xs">{t("fees.reversedBy", { receipt: reversal.receipt_no })}</p> : null}
         </div>

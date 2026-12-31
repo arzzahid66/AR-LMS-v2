@@ -8,9 +8,10 @@ import { MyLeaveLink } from "@/components/staff-leave/links";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
+import { landingHref } from "@/lib/auth/landing";
 import { logout } from "@/lib/auth/actions";
-import { getServerT } from "@/lib/i18n-server";
-import { isParentOnly } from "@/lib/parent/rules";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
+import { ProfileMenu } from "@/components/profile-menu";
 import { attendanceHref, can, canManageBranding, settingsItems } from "@/lib/school/permissions";
 import { StaffAlerts } from "@/components/staff/api-alerts";
 import { staffAlertsHome } from "@/lib/staff/alerts";
@@ -27,13 +28,27 @@ import { MyPayslipsLink } from "@/components/payroll/my";
 import { getCurrentTenant, isApiMode } from "@/lib/tenant";
 
 // API mode (M1 slice 1): the signed-in landing page, from GET /auth/me. Role areas come in slice 2.
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ alerts?: string }> }) {
   if (!isApiMode()) notFound();
   const t = await getServerT();
+  const locale = await getServerLocale();
   const school = await getCurrentTenant();
   const { tenant, branding } = school;
   const me = await requireUser("/home");
-  if (isParentOnly(me.roles)) redirect("/parent");
+  // Sign-in, the app root and password change all arrive here first. Send
+  // each login straight to its daily work screen; /home itself remains only
+  // for a login with no work area yet (account + phone-alerts card below).
+  const landing = landingHref({
+    roles: me.roles,
+    permissions: me.permissions,
+    dashboardEnabled: adminDashboardEnabled(school),
+    announcementsEnabled: announcementsEnabled(school),
+  });
+  // An explicit alerts arrival (?alerts=1, staffAlertsHref when My profile
+  // is off) stays: /home is then the phone-alerts card's only home, and
+  // redirecting would strand turn-on/turn-off.
+  const alertsArrival = (await searchParams).alerts === "1";
+  if (landing !== "/home" && !alertsArrival) redirect(landing);
   const attendance = attendanceHref(me.permissions);
   const alertsHome = staffAlertsHome({
     profileEnabled: staffProfileEnabled(school),
@@ -45,11 +60,25 @@ export default async function HomePage() {
       <header className="flex h-14 items-center gap-3 bg-primary bg-[image:var(--primary-gradient)] px-4 text-primary-foreground">
         <SchoolLogo name={branding.short_name} logoUrl={branding.logo_url} size={32} />
         <p className="min-w-0 flex-1 truncate text-base font-semibold">{tenant.name}</p>
-        <SignOutForm action={logout} owner={await sessionOwner(me.id)}>
-          <Button type="submit" variant="ghost" className="px-3 text-primary-foreground hover:bg-white/15">
-            {t("shell.signOut")}
-          </Button>
-        </SignOutForm>
+        {/* Same top-right profile dropdown as every other screen: language
+            and sign out live inside it, never bare in the bar. This fallback
+            screen is for the most confused login, so it needs them most. */}
+        <ProfileMenu
+          title={tenant.name}
+          userLabel={me.username}
+          userInitials={(me.username[0] ?? "?").toUpperCase()}
+          languageLabel={t("locale.label")}
+          locale={locale}
+          accountLinks={[{ href: "/change-password", label: t("auth.home.changePassword") }]}
+          onGradient
+          signOut={
+            <SignOutForm action={logout} owner={await sessionOwner(me.id)}>
+              <Button type="submit" variant="outline" className="px-3">
+                {t("shell.signOut")}
+              </Button>
+            </SignOutForm>
+          }
+        />
       </header>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
         <h1 className="text-lg font-semibold">{t("auth.home.title")}</h1>

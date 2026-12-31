@@ -5,7 +5,7 @@ import { fieldClass } from "@/components/ui/field";
 import { kindKey } from "@/lib/certificates/rules";
 import { verifyCertificate } from "@/lib/certificates/verify-server";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { one } from "@/lib/parent/views";
 import { getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
@@ -23,6 +23,7 @@ export default async function Page({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const q = await searchParams;
   const code = (one(q.code) ?? "").trim().slice(0, 200);
   const schoolParam = one(q.school);
@@ -90,7 +91,7 @@ export default async function Page({
               <dd className="font-medium">{answer.result.serial_no}</dd>
               <dt className="text-muted-foreground">{t("cert.date")}</dt>
               <dd className="font-medium">
-                {answer.result.issued_on ? formatDate(answer.result.issued_on) : ""}
+                {answer.result.issued_on ? formatDate(answer.result.issued_on, locale) : ""}
               </dd>
             </dl>
           </Card>

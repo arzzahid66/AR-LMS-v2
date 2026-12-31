@@ -10,7 +10,7 @@ import { requireUser } from "@/lib/auth/api";
 import { loadPickers, roleNames } from "@/lib/announcements/pickers";
 import type { AudienceType } from "@/lib/announcements/rules";
 import { formatDateTime } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { pageParam } from "@/lib/parent/views";
 import { scall, signal } from "@/lib/school/api";
 import { branchChoices, can } from "@/lib/school/permissions";
@@ -151,6 +151,7 @@ export async function NewAnnouncementPage() {
 /** One announcement: read it, and with manage change or delete it. */
 export async function AnnouncementDetailPage({ id }: { id: string }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await requireUser(`${PATH}/${id}`);
   if (!can(me.permissions, "announcements.view")) return <NoAccess />;
   const [result, pickers] = await Promise.all([
@@ -178,8 +179,8 @@ export async function AnnouncementDetailPage({ id }: { id: string }) {
       {header}
       <AnnouncementCard item={item} roleNames={roleNames(pickers)} />
       <p className="text-xs text-muted-foreground">
-        {t("ann.detail.created", { date: formatDateTime(item.created_at) })} ·{" "}
-        {t("ann.detail.updated", { date: formatDateTime(item.updated_at) })}
+        {t("ann.detail.created", { date: formatDateTime(item.created_at, locale) })} ·{" "}
+        {t("ann.detail.updated", { date: formatDateTime(item.updated_at, locale) })}
       </p>
       {manage && locked ? (
         <Card role="note">

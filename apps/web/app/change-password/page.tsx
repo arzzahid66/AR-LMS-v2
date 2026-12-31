@@ -5,7 +5,8 @@ import { ChangePasswordForm } from "@/components/auth/change-password-form";
 import { Button } from "@/components/ui/button";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { logout } from "@/lib/auth/actions";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { getCurrentTenant, isApiMode } from "@/lib/tenant";
 
 // API mode. A first-login user (must_change_password) is sent here from every signed-in page and
@@ -13,6 +14,7 @@ import { getCurrentTenant, isApiMode } from "@/lib/tenant";
 export default async function ChangePasswordPage() {
   if (!isApiMode()) notFound();
   const t = await getServerT();
+  const locale = await getServerLocale();
   const school = await getCurrentTenant();
   const me = await requireUser("/change-password", { allowMustChange: true });
 
@@ -30,6 +32,11 @@ export default async function ChangePasswordPage() {
       }
     >
       <ChangePasswordForm username={me.username} />
+      {/* A first-login user who cannot read the hint must be able to switch
+          language here, not sign out and start again. */}
+      <div className="mt-4 flex justify-center">
+        <LanguageSwitcher locale={locale} />
+      </div>
       {me.must_change_password ? null : (
         <a href="/home" className="mt-2 flex min-h-11 items-center justify-center text-sm underline underline-offset-4">
           {t("auth.home.title")}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -398,11 +398,12 @@ function Review({
   onSave: () => void;
 }) {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const existing = family.mode === "existing" ? data.families.find((f) => f.id === family.family_id) : undefined;
   const guardian = existing ? guardiansOf(data, existing.id)[0] : undefined;
   const rows: [string, string][] = [
     [t("reg.name"), fullName(student)],
-    [t("student.dob"), formatDate(student.dob)],
+    [t("student.dob"), formatDate(student.dob, locale)],
     [t("student.gender"), t(`gender.${student.gender}`)],
     [t("student.formB"), student.form_b_no || t("common.none")],
     family.mode === "existing"

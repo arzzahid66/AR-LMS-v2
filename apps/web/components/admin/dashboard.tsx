@@ -69,7 +69,7 @@ function IconChip({ name, tone = "primary" }: { name: string; tone?: "primary" |
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset",
+        "flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset sm:size-10",
         tone === "primary" && "bg-[linear-gradient(135deg,color-mix(in_srgb,var(--gradient)_24%,var(--card)),color-mix(in_srgb,var(--primary)_12%,var(--card)))] text-primary ring-primary/20",
         tone === "success" && "bg-success text-success-foreground ring-black/5",
         tone === "warning" && "bg-warning text-warning-foreground ring-black/5",
@@ -99,11 +99,11 @@ export function AdminDashboard() {
   const collectedPercent = fees && fees.billed > 0 ? Math.min(100, Math.round((fees.collected / fees.billed) * 100)) : null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-[22px] font-bold leading-tight tracking-tight">{t("nav.dashboard")}</h1>
+    <div className="flex flex-col gap-4 md:gap-6">
+      <h1 className="text-heading font-bold tracking-tight">{t("nav.dashboard")}</h1>
 
       {/* 2-up phone (last card full width, no orphan), 3-up tablet, 5-up desktop. */}
-      <div className="grid grid-cols-2 gap-3 md:[grid-template-columns:repeat(auto-fit,minmax(200px,1fr))] [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 md:[grid-template-columns:repeat(auto-fit,minmax(200px,1fr))] [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
         {showStudents ? <Kpi icon="students" label={t("dash.students")} value={formatCount(activeStudents)} hint={t("dash.active")} /> : null}
         {showAttendance ? (
           <Kpi
@@ -132,11 +132,11 @@ export function AdminDashboard() {
 
       <div className="grid items-start gap-4 md:grid-cols-2">
         {showFees ? (
-          <Card className="p-4 md:p-5">
-            <CardTitle className="text-base">{t("dash.defaulters")}</CardTitle>
+          <Card className="p-4 md:p-6">
+            <CardTitle>{t("dash.defaulters")}</CardTitle>
             <CardDescription>{t("dash.defaultersHint")}</CardDescription>
             {late.length === 0 ? (
-              <p className="mt-3 rounded-xl bg-success px-3 py-2.5 text-sm font-medium text-success-foreground">{t("dash.noDefaulters")}</p>
+              <p className="mt-3 rounded-xl bg-success px-3 py-2 text-body font-medium text-success-foreground">{t("dash.noDefaulters")}</p>
             ) : (
               <ul className="mt-2 divide-y">
                 {late.map((d) => {
@@ -152,13 +152,13 @@ export function AdminDashboard() {
                     <>
                       <span
                         aria-hidden="true"
-                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-warning text-[13px] font-bold text-warning-foreground ring-1 ring-inset ring-black/5"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-warning text-caption font-bold text-warning-foreground ring-1 ring-inset ring-black/5"
                       >
                         {initials}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">{name}</span>
-                        <span className="block text-xs text-muted-foreground">
+                        <span className="block text-caption text-muted-foreground">
                           {student.admission_no} · {sectionLabel(data, student.section_id)}
                         </span>
                       </span>
@@ -185,8 +185,8 @@ export function AdminDashboard() {
           </Card>
         ) : null}
 
-        <Card className="p-4 md:p-5">
-          <CardTitle className="text-base">{t("dash.quickLinks")}</CardTitle>
+        <Card className="p-4 md:p-6">
+          <CardTitle>{t("dash.quickLinks")}</CardTitle>
           <CardDescription>{t("dash.quickLinksHint")}</CardDescription>
           <nav aria-label={t("dash.quickLinks")} className="mt-3 flex flex-col gap-2">
             {modules.includes("students") ? <QuickTile href="/admin/students/new" icon="register" label={t("students.register")} /> : null}
@@ -207,7 +207,7 @@ function QuickTile({ href, icon, label }: { href: string; icon: string; label: s
   return (
     <Link
       href={href}
-      className="card-hover group flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 font-semibold shadow-[var(--shadow-card)] hover:bg-muted/40"
+      className="card-hover group flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border bg-card px-3 py-2 text-body font-semibold shadow-[var(--shadow-card)] hover:bg-muted/40"
     >
       <IconChip name={icon} />
       <span className="min-w-0 flex-1 break-words">{label}</span>
@@ -234,14 +234,14 @@ function Kpi({
   progress?: number;
 }) {
   return (
-    <Card className="relative overflow-hidden p-4 md:p-5">
+    <Card className="relative overflow-hidden p-4 md:p-6">
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 text-[11px] font-semibold uppercase leading-snug tracking-wide text-muted-foreground sm:text-xs">{label}</p>
+        <p className="min-w-0 flex-1 break-normal text-caption font-semibold uppercase text-muted-foreground [hyphens:none]">{label}</p>
         <IconChip name={icon} tone={tone} />
       </div>
-      <p className="mt-1 break-words text-2xl font-bold leading-none tracking-tight tabular-nums md:text-[28px]">{value}</p>
-      {hint ? <p className="mt-1.5 text-xs text-muted-foreground">{hint}</p> : null}
+      <p className="mt-1 break-words text-kpi font-bold tracking-tight tabular-nums">{value}</p>
+      {hint ? <p className="mt-2 text-caption text-muted-foreground">{hint}</p> : null}
       {progress !== undefined ? (
         <div aria-hidden="true" className="mt-3 h-2 overflow-hidden rounded-full bg-muted shadow-[inset_0_1px_2px_color-mix(in_srgb,var(--primary)_14%,transparent)]">
           <div

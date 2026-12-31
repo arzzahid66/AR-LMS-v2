@@ -3,7 +3,7 @@ import { SchoolLogo } from "@/components/branding/school-logo";
 import { InquiryForm } from "@/components/website/forms";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { getCurrentTenant } from "@/lib/tenant";
 import { publicSchoolPage } from "@/lib/website/public-server";
 import { formatPhone, telHref } from "@/lib/website/rules";
@@ -23,6 +23,7 @@ export default async function Page({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const q = await searchParams;
   const schoolParam = Array.isArray(q.school) ? q.school[0] : q.school;
   const result = await publicSchoolPage(schoolParam);
@@ -76,12 +77,12 @@ export default async function Page({
         </CardTitle>
         {page.admissions_opens_on && !page.admissions_open ? (
           <CardDescription>
-            {t("website.public.opensOn", { date: formatDate(page.admissions_opens_on) })}
+            {t("website.public.opensOn", { date: formatDate(page.admissions_opens_on, locale) })}
           </CardDescription>
         ) : null}
         {page.admissions_closes_on && page.admissions_open ? (
           <CardDescription>
-            {t("website.public.closesOn", { date: formatDate(page.admissions_closes_on) })}
+            {t("website.public.closesOn", { date: formatDate(page.admissions_closes_on, locale) })}
           </CardDescription>
         ) : null}
         {page.admissions_open ? (

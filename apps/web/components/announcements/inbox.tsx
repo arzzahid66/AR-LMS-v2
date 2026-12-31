@@ -6,7 +6,7 @@ import { StaffAnnouncementAlertsHint } from "@/components/staff/api-alerts";
 import { Card, CardDescription } from "@/components/ui/card";
 import { groupByDay } from "@/lib/announcements/rules";
 import { formatLongDate } from "@/lib/format";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 
 const PAGE_SIZE = 20;
@@ -18,6 +18,7 @@ const PAGE_SIZE = 20;
  */
 export async function AnnouncementsInboxPage({ base, page }: { base: "/teacher/announcements" | "/admin/my-announcements"; page: number }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const result = await scall((c) =>
     c.GET("/api/v1/announcements/mine", { params: { query: { page, page_size: PAGE_SIZE } }, cache: "no-store", signal: signal() }),
   );
@@ -57,7 +58,7 @@ export async function AnnouncementsInboxPage({ base, page }: { base: "/teacher/a
       ) : (
         groupByDay(data.items).map((group) => (
           <section key={group.day} className="flex flex-col gap-3">
-            <h2 className="text-sm font-semibold text-muted-foreground">{formatLongDate(group.day)}</h2>
+            <h2 className="text-sm font-semibold text-muted-foreground">{formatLongDate(group.day, locale)}</h2>
             <ul className="flex flex-col gap-3">
               {group.items.map((item) => (
                 <li key={item.id}>

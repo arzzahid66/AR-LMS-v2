@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useState } from "react";
 import Link from "next/link";
 import { FeeStatusBadge } from "@/components/admin/badges";
@@ -17,6 +17,7 @@ const STATUSES: FeeStatus[] = ["issued", "partial", "paid", "overdue"];
 
 export function ChallanList() {
   const t = useT();
+  const locale = useLocale() ?? "en";
   const { data } = useSchoolStore();
   const periods = [...new Set(data.challans.map((c) => c.period))].sort().reverse();
   const [period, setPeriod] = useState(periods[0] ?? "");
@@ -53,7 +54,7 @@ export function ChallanList() {
           <select value={period} onChange={(e) => setPeriod(e.target.value)} className={fieldClass}>
             {periods.map((p) => (
               <option key={p} value={p}>
-                {formatMonth(p)}
+                {formatMonth(p, locale)}
               </option>
             ))}
           </select>
