@@ -2,7 +2,7 @@
 
 import { startTransition, useRef, type FormEvent, type ReactNode } from "react";
 import { clearAllAttempts, hasAttempt } from "@/lib/fee-desk/attempt";
-import { getT } from "@/lib/i18n";
+import { useT } from "@/components/locale-provider";
 import { endPhone, markSigningOut, pushSupported } from "@/lib/parent/push";
 import { clearPhoneCaches, ownerSchoolKey } from "@/lib/parent/pwa";
 import { clearOwnQueueEntries, hasQueueEntries } from "@/lib/roll-call/offline";
@@ -14,6 +14,7 @@ import { clearOwnQueueEntries, hasQueueEntries } from "@/lib/roll-call/offline";
  * when the server is down or the session has expired.
  */
 export function SignOutForm({ action, owner, children }: { action: (formData: FormData) => Promise<void>; owner?: string; children: ReactNode }) {
+  const t = useT();
   const leaving = useRef(false);
   const onSubmit = (event: FormEvent) => {
     // Without network the sign-out never leaves the browser: say so, someone else may use this phone next.
@@ -22,10 +23,10 @@ export function SignOutForm({ action, owner, children }: { action: (formData: Fo
       markSigningOut();
       void clearPhoneCaches(ownerSchoolKey(owner));
       void endPhone(); // the phone may be handed over anyway
-      return window.alert(getT()("shell.signOutOffline"));
+      return window.alert(t("shell.signOutOffline"));
     }
-    if (owner && hasAttempt(owner) && !window.confirm(getT()("fd.pending.signOutConfirm"))) return event.preventDefault();
-    if (owner && hasQueueEntries(owner) && !window.confirm(getT()("rc.offline.signOutConfirm"))) return event.preventDefault();
+    if (owner && hasAttempt(owner) && !window.confirm(t("fd.pending.signOutConfirm"))) return event.preventDefault();
+    if (owner && hasQueueEntries(owner) && !window.confirm(t("rc.offline.signOutConfirm"))) return event.preventDefault();
     clearAllAttempts();
     if (owner) clearOwnQueueEntries(owner);
     // Non-shell caches + install dismissal go with the login (the public shell may stay).

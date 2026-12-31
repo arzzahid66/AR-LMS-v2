@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { keepOnFailure } from "@/lib/fee-desk/offline";
+import { getT } from "@/lib/i18n";
 import nextConfig from "../../next.config";
 
 // AI tutor PWA/mobile rules (Phase 3): a child's questions/answers are
@@ -23,12 +24,12 @@ const form = () => {
 
 describe("ai tutor offline plain fail", () => {
   it("passes a normal result through", async () => {
-    const run = keepOnFailure(async () => ({ done: true }), "tutor.err.lost");
+    const run = keepOnFailure(getT("en"), async () => ({ done: true }), "tutor.err.lost");
     await expect(run({}, form())).resolves.toEqual({ done: true });
   });
 
   it("a dropped connection keeps the typed question and gives no answer", async () => {
-    const run = keepOnFailure(async () => {
+    const run = keepOnFailure(getT("en"), async () => {
       throw new TypeError("Failed to fetch");
     }, "tutor.err.lost");
     const state = await run({}, form());
@@ -38,11 +39,26 @@ describe("ai tutor offline plain fail", () => {
     expect(state.data).toBeUndefined();
   });
 
+  it("the lost message follows the caller's locale (school default, no cookie)", async () => {
+    for (const locale of ["ur", "roman"] as const) {
+      const run = keepOnFailure(
+        getT(locale),
+        async () => {
+          throw new TypeError("Failed to fetch");
+        },
+        "tutor.err.lost",
+      );
+      const state = await run({}, form());
+      expect(state.error).toBe(getT(locale)("tutor.err.lost"));
+      expect(state.error).not.toContain("no answer came back");
+    }
+  });
+
   it("every write form is wrapped, and nothing is stored on the phone", () => {
     const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
     const forms = read("../../components/aitutor/forms.tsx");
     // Ask + settings switch.
-    expect(forms.match(/keepOnFailure\(\w+, "tutor\.err\.lost"\)/g)).toHaveLength(2);
+    expect(forms.match(/keepOnFailure\(t, \w+, "tutor\.err\.lost"\)/g)).toHaveLength(2);
     for (const source of [forms, read("../../lib/aitutor/actions.ts"), read("./data.ts")]) {
       expect(source).not.toMatch(/localStorage|sessionStorage|indexedDB|caches\./);
     }

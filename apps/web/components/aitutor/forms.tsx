@@ -30,7 +30,7 @@ function StateNote({ state }: { state: AuthFormState }) {
 export function AskTutorForm({ studentId, status }: { studentId: string; status: TutorStatus }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(
-    keepOnFailure(askTutor, "tutor.err.lost"),
+    keepOnFailure(t, askTutor, "tutor.err.lost"),
     initialAuthState,
   );
   const [question, setQuestion] = useState("");
@@ -141,7 +141,7 @@ export function AskTutorForm({ studentId, status }: { studentId: string; status:
 export function TutorSwitch({ enabled }: { enabled: boolean }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(
-    keepOnFailure(saveTutorSettings, "tutor.err.lost"),
+    keepOnFailure(t, saveTutorSettings, "tutor.err.lost"),
     initialAuthState,
   );
   const [confirming, setConfirming] = useState(false);

@@ -14,7 +14,7 @@ import { keepOnFailure } from "@/lib/fee-desk/offline";
 export function DiscountLimitForm({ limit }: { limit: number }) {
   const t = useT();
   const id = useId();
-  const [state, formAction, pending] = useActionState(keepOnFailure(saveDiscountLimit, "fd.err.noAnswer"), initialAuthState);
+  const [state, formAction, pending] = useActionState(keepOnFailure(t, saveDiscountLimit, "fd.err.noAnswer"), initialAuthState);
   const error = state.fields?.limit_pct;
   const value = state.values?.limit_pct ?? String(limit);
   return (

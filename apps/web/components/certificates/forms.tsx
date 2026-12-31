@@ -33,7 +33,7 @@ export function TemplateForm({ template }: { template?: CertificateTemplate }) {
   const t = useT();
   const schema = useMemo(() => templateSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(saveTemplate, "cert.err.lost"),
+    keepOnFailure(t, saveTemplate, "cert.err.lost"),
     schema,
   );
   const id = template ? `cert-template-${template.id}` : "cert-template-new";
@@ -101,7 +101,7 @@ export function TemplateForm({ template }: { template?: CertificateTemplate }) {
 /** Switch one template on/off. */
 export function TemplateActiveForm({ template }: { template: CertificateTemplate }) {
   const t = useT();
-  const { formAction, pending, formError } = useAuthForm(keepOnFailure(setTemplateActive, "cert.err.lost"), z.object({}).passthrough());
+  const { formAction, pending, formError } = useAuthForm(keepOnFailure(t, setTemplateActive, "cert.err.lost"), z.object({}).passthrough());
   return (
     <form action={formAction} className="print:hidden">
       <input type="hidden" name="template_id" value={template.id} />
@@ -119,7 +119,7 @@ export function IssueForm({ school, templates }: { school: CertSchool; templates
   const t = useT();
   const schema = useMemo(() => issueSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(issueCertificate, "cert.err.lost"),
+    keepOnFailure(t, issueCertificate, "cert.err.lost"),
     schema,
   );
   const [query, setQuery] = useState("");
@@ -268,7 +268,7 @@ export function CertificateActions({
   const [revoking, setRevoking] = useState(false);
   const schema = useMemo(() => revokeSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(revokeCertificate, "cert.err.lost"),
+    keepOnFailure(t, revokeCertificate, "cert.err.lost"),
     schema,
   );
   return (

@@ -116,7 +116,7 @@ export function LiveRefresh({
 export function StartChatButton({ studentId, staffId, office, label }: { studentId: string; staffId: string | null; office: boolean; label: string }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(
-    orLost(async (_prev, form) => {
+    orLost(t, async (_prev, form) => {
       await startParentChat(form); // redirects into the thread on success
       return {};
     }),
@@ -137,7 +137,7 @@ export function SendForm({ hidden, parent, group = false }: { hidden: Hidden; pa
   const t = useT();
   const [body, setBody] = useState("");
   const [state, formAction, pending] = useActionState(
-    orLost(async (prev: AuthFormState, form: FormData) => {
+    orLost(t, async (prev: AuthFormState, form: FormData) => {
       const result = await (group ? sendParentGroupMessage : parent ? sendParentMessage : sendStaffMessage)(prev, form);
       if (result.done) setBody("");
       return result;
@@ -182,7 +182,7 @@ export function SendForm({ hidden, parent, group = false }: { hidden: Hidden; pa
 /** Report the thread (or one message): collapsed until tapped, 44px targets. */
 export function ReportForm({ hidden, parent, messageId, group = false }: { hidden: Hidden; parent: boolean; messageId?: string; group?: boolean }) {
   const t = useT();
-  const [state, formAction, pending] = useActionState(orLost(group ? reportParentGroupChat : parent ? reportParentChat : reportStaffChat), initialAuthState);
+  const [state, formAction, pending] = useActionState(orLost(t, group ? reportParentGroupChat : parent ? reportParentChat : reportStaffChat), initialAuthState);
   if (state.done) return <StateNote state={state} doneText={t("chat.reportDone")} />;
   return (
     <details className="rounded-xl border bg-card px-3 py-1" data-testid="chat-report">
@@ -218,7 +218,7 @@ export function BlockForm({ hidden, blocked }: { hidden: Hidden; blocked: boolea
   // note keyed on the prop would say "unblocked" right after blocking (QA).
   const [acted, setActed] = useState<"block" | "unblock" | null>(null);
   const [state, formAction, pending] = useActionState(
-    orLost(async (prev: AuthFormState, form: FormData) => {
+    orLost(t, async (prev: AuthFormState, form: FormData) => {
       setActed(blocked ? "unblock" : "block");
       return (blocked ? unblockChat : blockChat)(prev, form);
     }),
@@ -253,7 +253,7 @@ export function BlockForm({ hidden, blocked }: { hidden: Hidden; blocked: boolea
 
 export function ResolveForm({ reportId }: { reportId: string }) {
   const t = useT();
-  const [state, formAction, pending] = useActionState(orLost(resolveReport), initialAuthState);
+  const [state, formAction, pending] = useActionState(orLost(t, resolveReport), initialAuthState);
   if (state.done) return <StateNote state={state} doneText={t("chat.reports.resolvedDone")} />;
   return (
     <form action={formAction} className="flex flex-col gap-2" data-testid="chat-resolve-form">
@@ -278,7 +278,7 @@ export function ResolveForm({ reportId }: { reportId: string }) {
 
 export function SettingsForm({ settings }: { settings: ChatSettings }) {
   const t = useT();
-  const [state, formAction, pending] = useActionState(orLost(saveChatSettings), initialAuthState);
+  const [state, formAction, pending] = useActionState(orLost(t, saveChatSettings), initialAuthState);
   const input = "min-h-11 rounded-xl border bg-background px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <form action={formAction} className="flex flex-col gap-4" data-testid="chat-settings-form">

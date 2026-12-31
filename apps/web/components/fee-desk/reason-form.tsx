@@ -13,7 +13,7 @@ import { keepOnFailure } from "@/lib/fee-desk/offline";
 /** A destructive fee action: the first button opens the warning and the reason box, the second one does it. */
 export function ReasonForm({ kind, id, warning }: { kind: "reverse" | "void"; id: string; warning: string }) {
   const t = useT();
-  const [state, formAction, pending] = useActionState(keepOnFailure(kind === "reverse" ? reversePayment : voidChallan, "fd.err.noAnswer"), initialAuthState);
+  const [state, formAction, pending] = useActionState(keepOnFailure(t, kind === "reverse" ? reversePayment : voidChallan, "fd.err.noAnswer"), initialAuthState);
   const [open, setOpen] = useState(false);
   const fieldId = useId();
   if (!open) {

@@ -45,7 +45,7 @@ export function ShopProductForm({
 }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(
-    keepOnFailure(saveShopProduct, "shop.err.lost"),
+    keepOnFailure(t, saveShopProduct, "shop.err.lost"),
     initialAuthState,
   );
   const v = state.values;
@@ -151,7 +151,7 @@ export function ShopProductForm({
 export function ShopProductActiveForm({ product }: { product: ShopProduct }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(
-    keepOnFailure(saveShopProduct, "shop.err.lost"),
+    keepOnFailure(t, saveShopProduct, "shop.err.lost"),
     initialAuthState,
   );
   return (
@@ -189,7 +189,7 @@ const STOCK_KINDS = ["purchase", "opening", "adjustment_in", "adjustment_out"] a
 export function ShopStockForm({ product }: { product: ShopProduct }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(
-    keepOnFailure(addShopStock, "shop.err.lost"),
+    keepOnFailure(t, addShopStock, "shop.err.lost"),
     initialAuthState,
   );
   const v = state.values;
@@ -270,7 +270,7 @@ export function ShopReverseForm({ sale }: { sale: ShopSale }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
-    keepOnFailure(reverseShopSale, "shop.err.lost"),
+    keepOnFailure(t, reverseShopSale, "shop.err.lost"),
     initialAuthState,
   );
   if (!open)

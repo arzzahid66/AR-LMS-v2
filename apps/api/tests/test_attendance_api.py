@@ -133,12 +133,22 @@ async def _setup(owner: AsyncEngine, school: School) -> Setup:
     return Setup(school, today, _h(school, teacher_id), teacher_id, mine, other, far)
 
 
-def _body(day: date, room: Room, *statuses: str) -> dict[str, object]:
+def _body(
+    day: date,
+    room: Room,
+    *statuses: str,
+    expected: tuple[str | None, ...] | None = None,
+) -> dict[str, object]:
+    """An online save: the marks, plus what the loaded sheet showed (unmarked by default)."""
+    loaded = expected if expected is not None else (None,) * len(statuses)
     return {
         "date": day.isoformat(),
         "records": [
             {"enrollment_id": e, "status": s}
             for e, s in zip(room.enrollments, statuses, strict=True)
+        ],
+        "expected_records": [
+            {"enrollment_id": e, "status": s} for e, s in zip(room.enrollments, loaded, strict=True)
         ],
     }
 
@@ -148,6 +158,7 @@ def _queued(
 ) -> dict[str, object]:
     """A sheet saved from the offline queue: the marks, plus what the teacher saw."""
     body = _body(day, room, *statuses)
+    del body["expected_records"]  # a queued sheet names its base the offline way
     body["base_records"] = [
         {"enrollment_id": e, "status": s} for e, s in zip(room.enrollments, base, strict=True)
     ]
@@ -228,7 +239,11 @@ async def test_mark_resave_correct_and_report(
     # the repeat wrote nothing: still three rows, three audit entries
     assert [x[0] for x in await _audit(owner_engine, s.school)] == ["INSERT"] * 3
 
-    fixed = await client.put(url, headers=s.teacher, json=_body(s.today, s.mine, "P", "L", "P"))
+    fixed = await client.put(
+        url,
+        headers=s.teacher,
+        json=_body(s.today, s.mine, "P", "L", "P", expected=("P", "A", "P")),
+    )
     assert fixed.status_code == 200, fixed.text
     log = await _audit(owner_engine, s.school)
     assert len(log) == 4 and log[-1] == ("UPDATE", "A", "L", s.teacher_id)
@@ -272,8 +287,11 @@ async def test_sheet_must_match_enrolled_students(
         [first, second, third, s.far.enrollments[0]],  # extra
     ):
         records = [{"enrollment_id": e, "status": "P"} for e in ids]
+        expected = [{"enrollment_id": e, "status": None} for e in ids]
         r = await client.put(
-            url, headers=s.teacher, json={"date": s.today.isoformat(), "records": records}
+            url,
+            headers=s.teacher,
+            json={"date": s.today.isoformat(), "records": records, "expected_records": expected},
         )
         assert r.status_code == 422, (ids, r.text)
     bad = await client.put(url, headers=s.teacher, json=_body(s.today, s.mine, "P", "P", "X"))
@@ -430,7 +448,7 @@ async def test_module_gate_and_students_off(
     assert len(await _audit(owner_engine, a)) == 3  # data kept, nothing changed
 
 
-async def test_concurrent_saves_neither_duplicate_nor_fail(
+async def test_concurrent_saves_one_sheet_wins_the_rest_refuse(
     client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
 ) -> None:
     s = await _setup(owner_engine, two_schools[0])
@@ -442,7 +460,9 @@ async def test_concurrent_saves_neither_duplicate_nor_fail(
             for statuses in sheets
         )
     )
-    assert [r.status_code for r in results] == [200] * len(sheets)
+    # One whole sheet wins; the sheets that agree with it repeat as a no-op, and the
+    # conflicting ones are refused stale instead of overwriting it (loaded base: unmarked).
+    assert sorted(r.status_code for r in results) == [200, 200, 200, 409, 409, 409]
     final = [x["status"] for x in (await client.get(url, headers=s.teacher)).json()["students"]]
     assert final in (["P", "P", "P"], ["A", "A", "A"])  # one whole sheet wins
     assert [x[0] for x in await _audit(owner_engine, s.school)].count("INSERT") == 3
@@ -510,7 +530,8 @@ async def test_marks_stay_with_their_section_after_a_move(
     # a sheet loaded before the move, or a hand-made request, cannot take the mark over
     def both(status: str) -> dict[str, object]:
         records = [{"enrollment_id": e, "status": status} for e in (resident, moved)]
-        return {"date": s.today.isoformat(), "records": records}
+        expected = [{"enrollment_id": e, "status": None} for e in (resident, moved)]
+        return {"date": s.today.isoformat(), "records": records, "expected_records": expected}
 
     refused = await client.put(new, headers=office, json=both("P"))
     assert refused.status_code == 409, refused.text
@@ -524,7 +545,11 @@ async def test_marks_stay_with_their_section_after_a_move(
     assert counts[s.other.section][0] == 1 and counts[s.other.section][1]["A"] == 0
 
     # the old section still corrects its own mark
-    r = await client.put(old, headers=s.teacher, json=_body(s.today, s.mine, "P", "P", "LV"))
+    r = await client.put(
+        old,
+        headers=s.teacher,
+        json=_body(s.today, s.mine, "P", "P", "LV", expected=("P", "P", "A")),
+    )
     assert r.status_code == 200, r.text
 
     async def report(url: str) -> dict[str, dict[str, str]]:
@@ -545,6 +570,7 @@ async def test_marks_stay_with_their_section_after_a_move(
         json={
             "date": later.isoformat(),
             "records": [{"enrollment_id": e, "status": "P"} for e in (resident, moved)],
+            "expected_records": [{"enrollment_id": e, "status": None} for e in (resident, moved)],
         },
     )
     assert r.status_code == 200, r.text
@@ -570,6 +596,7 @@ async def test_transfer_during_a_save_is_refused_not_reported_as_saved(
     body = {
         "date": s.today.isoformat(),
         "records": [{"enrollment_id": e, "status": "A"} for e in ids],
+        "expected_records": [{"enrollment_id": e, "status": None} for e in ids],
     }
     async with owner_engine.begin() as conn:
         await set_context(conn, s.school.id, TEST_USER_ID)
@@ -646,7 +673,9 @@ async def test_offline_base_records_save_conflict_and_repeat(
 
         # the office then corrects one mark; a queued sheet based on the old one conflicts
         fixed = await client.put(
-            url, headers=_h(s.school), json=_body(s.today, s.mine, "P", "L", "P")
+            url,
+            headers=_h(s.school),
+            json=_body(s.today, s.mine, "P", "L", "P", expected=("P", "A", "P")),
         )
         assert fixed.status_code == 200, fixed.text
         audit_before, alerts_before = await _audit(owner_engine, s.school), await alerts()
@@ -689,6 +718,107 @@ async def test_offline_base_records_flag_off(
     assert refused.status_code == 403, refused.text
     assert refused.json()["detail"] == "feature not enabled"
     assert await _audit(owner_engine, s.school) == []  # nothing was written
-    # a normal save without base_records behaves exactly as before the flag existed
+    # a normal online save needs no flag: it names its loaded base as expected_records
     ok = await client.put(url, headers=s.teacher, json=_body(s.today, s.mine, "P", "P", "P"))
     assert ok.status_code == 200, ok.text
+
+
+async def test_online_stale_sheet_refused_and_repeat_refused(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    s = await _setup(owner_engine, two_schools[0])
+    url = f"{A}/sections/{s.mine.section}"
+    office = _h(s.school)
+    # a parent login for the three children, so saves queue alerts we can watch
+    async with owner_engine.begin() as conn:
+        await set_context(conn, s.school.id, TEST_USER_ID)
+        parent_id = await _user(conn, "parent")
+        guardian = await _one(
+            conn,
+            "INSERT INTO guardians (family_id, user_id, first_name, relation)"
+            " SELECT st.family_id, :u, 'Aslam', 'father' FROM enrollments e"
+            " JOIN students st ON st.id = e.student_id WHERE e.id = :e RETURNING id",
+            u=parent_id,
+            e=s.mine.enrollments[0],
+        )
+        for e in s.mine.enrollments:
+            await conn.execute(
+                text(
+                    "INSERT INTO student_guardians (student_id, guardian_id)"
+                    " SELECT student_id, :g FROM enrollments WHERE id = :e"
+                ),
+                {"g": guardian, "e": e},
+            )
+
+    async def alerts() -> list[tuple[str, str]]:
+        async with owner_engine.begin() as conn:
+            await set_context(conn, s.school.id)
+            rows = await conn.execute(
+                text("SELECT status, state FROM attendance_alerts ORDER BY student_id")
+            )
+            return [(r[0], r[1]) for r in rows]
+
+    async def statuses() -> list[str | None]:
+        sheet = (await client.get(url, headers=s.teacher)).json()
+        return [x["status"] for x in sheet["students"]]
+
+    async with _flags_on(owner_engine, s.school, "attendance_alerts", "parent_portal"):
+        # teacher loads and saves P A P; the office then corrects the second mark to L
+        saved = await client.put(url, headers=s.teacher, json=_body(s.today, s.mine, "P", "A", "P"))
+        assert saved.status_code == 200, saved.text
+        fixed = await client.put(
+            url,
+            headers=office,
+            json=_body(s.today, s.mine, "P", "L", "P", expected=("P", "A", "P")),
+        )
+        assert fixed.status_code == 200, fixed.text
+        audit_before, alerts_before = await _audit(owner_engine, s.school), await alerts()
+
+        # the teacher's page still shows P A P; they change only the third mark. The
+        # untouched second row must not quietly go back from L to A: whole sheet refused.
+        stale = _body(s.today, s.mine, "P", "A", "HD", expected=("P", "A", "P"))
+        for _ in range(2):  # the repeat Save from the same stale page refuses too
+            refused = await client.put(url, headers=s.teacher, json=stale)
+            assert refused.status_code == 409, refused.text
+            assert refused.json()["detail"] == "someone else changed this sheet; reload the sheet"
+        assert await statuses() == ["P", "L", "P"]  # nothing was written, HD included
+        assert await _audit(owner_engine, s.school) == audit_before
+        assert await alerts() == alerts_before  # and no alerts were queued
+
+        # after a reload the same change saves against the fresh loaded base
+        fresh = _body(s.today, s.mine, "P", "L", "HD", expected=("P", "L", "P"))
+        ok = await client.put(url, headers=s.teacher, json=fresh)
+        assert ok.status_code == 200, ok.text
+        assert await statuses() == ["P", "L", "HD"]
+        # repeating that exact save is a no-op, not a refusal of itself
+        assert (await client.put(url, headers=s.teacher, json=fresh)).status_code == 200
+
+        # a blind save (a page cached from before the guard) is refused, nothing written
+        blind = _body(s.today, s.mine, "A", "A", "A", expected=("P", "L", "HD"))
+        del blind["expected_records"]
+        refused = await client.put(url, headers=s.teacher, json=blind)
+        assert refused.status_code == 422, refused.text
+        assert refused.json()["detail"] == "expected_records is required; reload the sheet"
+        assert await statuses() == ["P", "L", "HD"]
+
+        # both bases, or a base naming other students, is refused before any write
+        both = _body(s.today, s.mine, "A", "A", "A", expected=("P", "L", "HD"))
+        both["base_records"] = both["expected_records"]
+        assert (await client.put(url, headers=s.teacher, json=both)).status_code == 422
+        mismatch = _body(s.today, s.mine, "A", "A", "A", expected=("P", "L", "HD"))
+        mismatch["expected_records"] = mismatch["expected_records"][:2]  # type: ignore[index]
+        bad = await client.put(url, headers=s.teacher, json=mismatch)
+        assert bad.status_code == 422, bad.text
+        assert bad.json()["detail"] == "expected_records must match records"
+        assert await statuses() == ["P", "L", "HD"]
+
+    # permission/scope/editable order is unchanged for a blind save: another section is
+    # still 404 and a teacher's past day is still 403, never the missing-base 422
+    blind = _body(s.today, s.other, "P")
+    del blind["expected_records"]
+    r = await client.put(f"{A}/sections/{s.other.section}", headers=s.teacher, json=blind)
+    assert r.status_code == 404, r.text
+    blind = _body(s.today - timedelta(days=1), s.mine, "P", "P", "P")
+    del blind["expected_records"]
+    r = await client.put(url, headers=s.teacher, json=blind)
+    assert r.status_code == 403, r.text

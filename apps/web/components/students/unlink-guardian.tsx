@@ -11,7 +11,7 @@ import { unlinkGuardian } from "@/lib/students/actions";
 /** Takes one guardian off one student, after saying what that changes. */
 export function UnlinkGuardian({ studentId, guardianId, guardian, child, primary, hasLogin }: { studentId: string; guardianId: string; guardian: string; child: string; primary: boolean; hasLogin: boolean }) {
   const t = useT();
-  const [state, action, pending] = useActionState(keepOnFailure(unlinkGuardian, "pl.unlink.lost"), initialAuthState);
+  const [state, action, pending] = useActionState(keepOnFailure(t, unlinkGuardian, "pl.unlink.lost"), initialAuthState);
   const [asking, setAsking] = useState(false);
   return (
     <form action={action} onSubmit={() => setAsking(false)} className="flex flex-col gap-2 text-sm">

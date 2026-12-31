@@ -38,7 +38,7 @@ export function QuizForm({
   const t = useT();
   const schema = useMemo(() => quizSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(saveQuiz, "oe.err.lost"),
+    keepOnFailure(t, saveQuiz, "oe.err.lost"),
     schema,
   );
   const [picked, setPicked] = useState<ReadonlySet<string>>(

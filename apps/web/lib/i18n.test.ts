@@ -125,8 +125,8 @@ describe("server-action error messages follow the chosen language", () => {
     // getT() cannot read the locale cookie and renders English until
     // hydration swaps it (the Urdu/Roman flash). Render-path calls use
     // useT() (LocaleProvider in the root layout carries the server
-    // locale); getT() remains only in browser event handlers/offline
-    // wrappers, which run after hydration.
+    // locale). Event handlers/offline wrappers take that t too — pinned
+    // by the bare-getT() guard below.
     const offenders: string[] = [];
     let scanned = 0;
     const walk = (dir: string) => {
@@ -160,7 +160,7 @@ describe("server-action error messages follow the chosen language", () => {
     // locale cookie and always answers in English — including every mapped
     // API refusal (the *ErrorKey tables) and validation message. Actions use
     // await getServerT(). Client wrappers (lib/chat/offline.ts,
-    // lib/fee-desk/offline.ts) run in the browser and keep getT().
+    // lib/fee-desk/offline.ts) take the caller's useT() instead.
     const offenders: string[] = [];
     let scanned = 0;
     const walk = (dir: string) => {
@@ -267,6 +267,56 @@ describe("server-action error messages follow the chosen language", () => {
       "ex.err.marksChanged",
       "qb.err.compositionChanged",
       "oe.err.quizChanged",
+    ] as const) {
+      expect(getT("ur")(key), key).not.toBe(en[key]);
+      expect(getT("roman")(key), key).not.toBe(en[key]);
+    }
+  });
+
+  it("no bare getT() anywhere but useT()'s outside-provider fallback", () => {
+    // Bare getT() reads only the switcher's cookie. On a no-cookie
+    // Urdu/Roman-default school the screen follows default_locale, so a
+    // confirm/alert/offline-lost message from bare getT() spoke English
+    // inside an Urdu screen. Handlers and offline wrappers now take the
+    // caller's useT() (provider locale: cookie choice wins, tampered
+    // cookie English, platform English by default).
+    const offenders: string[] = [];
+    let scanned = 0;
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(entry.name) && !entry.name.includes(".test.")) {
+          scanned += 1;
+          if (path.endsWith(join("components", "locale-provider.tsx"))) continue;
+          const source = readFileSync(path, "utf8")
+            .replace(/\/\*[\s\S]*?\*\//g, "")
+            .replace(/^\s*\/\/.*$/gm, "");
+          if (/\bgetT\(\)/.test(source)) offenders.push(path);
+        }
+      }
+    };
+    walk(join(process.cwd(), "app"));
+    walk(join(process.cwd(), "components"));
+    walk(join(process.cwd(), "lib"));
+    expect(scanned).toBeGreaterThan(500);
+    expect(offenders).toEqual([]);
+    // The wrappers require the caller's t — no silent cookie fallback.
+    const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+    expect(read("lib/fee-desk/offline.ts")).toContain("(t: Translate, action: Action");
+    expect(read("lib/chat/offline.ts")).toContain("(t: Translate, action: Action");
+    expect(read("components/sign-out-form.tsx")).toContain("const t = useT();");
+    expect(read("components/students/login-bits.tsx")).toContain("useLocale()");
+    // Confirm/alert/offline keys themselves are translated, not fallback.
+    for (const key of [
+      "shell.signOutOffline",
+      "fd.pending.signOutConfirm",
+      "rc.offline.signOutConfirm",
+      "pl.leave",
+      "lv.err.lost",
+      "lv.err.lostDecision",
+      "chat.err.lost",
+      "limit.students_cap",
     ] as const) {
       expect(getT("ur")(key), key).not.toBe(en[key]);
       expect(getT("roman")(key), key).not.toBe(en[key]);

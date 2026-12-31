@@ -45,7 +45,7 @@ export function ShopPos({
   const [tendered, setTendered] = useState("");
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [state, formAction, pending] = useActionState(
-    keepOnFailure(createShopSale, "shop.err.lost"),
+    keepOnFailure(t, createShopSale, "shop.err.lost"),
     initialAuthState,
   );
 

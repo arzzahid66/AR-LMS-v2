@@ -333,9 +333,9 @@ test("office: the day's alerts, who was not reached, and the waiting time", asyn
   // Parent A has a phone; parent B can sign in but has none; the third child's parent has no login.
   const a = await token(parents.a, OWN);
   await call("PUT", "/parent/alerts/phone", { endpoint: `https://fcm.googleapis.com/fcm/send/office-${RUN}`, ...fakeKeys() }, a);
-  const sheet = (await call("GET", `/attendance/sections/${section}`)).students as { enrollment_id: string }[];
+  const sheet = (await call("GET", `/attendance/sections/${section}`)).students as { enrollment_id: string; status: string | null }[];
   const today = (await call("GET", "/attendance/sections")).today as string;
-  await call("PUT", `/attendance/sections/${section}`, { date: today, records: sheet.map((s) => ({ enrollment_id: s.enrollment_id, status: "A" })) });
+  await call("PUT", `/attendance/sections/${section}`, { date: today, records: sheet.map((s) => ({ enrollment_id: s.enrollment_id, status: "A" })), expected_records: sheet.map((s) => ({ enrollment_id: s.enrollment_id, status: s.status })) });
 
   await signIn(page, "admin", PW, /\/(home|admin)/);
   await page.goto("/admin/attendance");

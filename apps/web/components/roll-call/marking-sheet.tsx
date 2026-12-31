@@ -109,12 +109,14 @@ export function MarkingSheet({ sheet, owner, offline }: { sheet: Sheet; owner?: 
     setJustSaved(false);
     startSaving(async () => {
       const toSend = records(students, picks);
-      // Offline queue: keep the sheet on the phone before sending, with what the loaded sheet showed as
-      // base_records, so a change made since then is refused instead of overwritten.
+      // What the loaded sheet showed travels with every save, so a change made since then is
+      // refused instead of overwritten: base_records through the offline queue, else
+      // expected_records. The offline queue also keeps the sheet on the phone before sending.
+      const loaded = baseRecords(students);
       let queueId: string | null = null;
       let base: ReturnType<typeof baseRecords> | undefined;
       if (queueOwner) {
-        base = baseRecords(students);
+        base = loaded;
         queueId = newKey();
         writeQueueEntry(queueOwner, {
           v: 1,
@@ -137,7 +139,7 @@ export function MarkingSheet({ sheet, owner, offline }: { sheet: Sheet; owner?: 
           section_id: sheet.section_id,
           date: sheet.date,
           records: toSend,
-          ...(base ? { base_records: base } : {}),
+          ...(base ? { base_records: base } : { expected_records: loaded }),
         });
         if (result.ok) {
           dropQueued();

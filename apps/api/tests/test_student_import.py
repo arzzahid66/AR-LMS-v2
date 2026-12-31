@@ -1636,6 +1636,9 @@ async def test_writes_behind_a_running_import_answer_503_and_save_nothing(
     ).json()
     sheet = (await client.get(f"/api/v1/attendance/sections/{section_id}", headers=h)).json()
     marks = [{"enrollment_id": r["enrollment_id"], "status": "P"} for r in sheet["students"]]
+    loaded = [
+        {"enrollment_id": r["enrollment_id"], "status": r["status"]} for r in sheet["students"]
+    ]
     family = old["family"]["id"]
 
     report = await checked(
@@ -1661,7 +1664,7 @@ async def test_writes_behind_a_running_import_answer_503_and_save_nothing(
         (
             "PUT",
             f"/api/v1/attendance/sections/{section_id}",
-            {"date": sheet["date"], "records": marks},
+            {"date": sheet["date"], "records": marks, "expected_records": loaded},
         ),
         ("POST", S, {"first_name": "Auto", "guardians": [guardian]}),  # the counter
         ("POST", S, sibling(admission_no="T-1", section_id=section_id)),  # the section
@@ -1723,9 +1726,12 @@ async def test_writes_behind_a_running_import_answer_503_and_save_nothing(
     assert (await running).status_code == 200
     now = (await client.get(f"/api/v1/attendance/sections/{section_id}", headers=h)).json()
     everyone = [{"enrollment_id": r["enrollment_id"], "status": "P"} for r in now["students"]]
+    now_loaded = [
+        {"enrollment_id": r["enrollment_id"], "status": r["status"]} for r in now["students"]
+    ]
     blocked[0] = (
         *blocked[0][:2],
-        {"date": now["date"], "records": everyone},
+        {"date": now["date"], "records": everyone, "expected_records": now_loaded},
     )  # with the new pupils
     for method, path, payload in blocked:
         r = await client.request(method, path, headers=h, json=payload)

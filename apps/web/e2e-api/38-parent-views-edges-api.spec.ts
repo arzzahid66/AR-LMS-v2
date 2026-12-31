@@ -74,10 +74,10 @@ const newStudent = (school: string, sectionId: string, first: string, extra: Rec
   ok("POST", school, "/students", { first_name: first, last_name: RUN, section_id: sectionId, ...extra }) as Promise<Created>;
 const father = { guardians: [{ first_name: "Khan", last_name: RUN, relation: "father", phone: PHONE }] };
 
-type Sheet = { students: { enrollment_id: string; student_id: string }[] };
+type Sheet = { students: { enrollment_id: string; student_id: string; status: string | null }[] };
 async function mark(day: string, statusOf: Record<string, string>) {
   const sheet = (await ok("GET", A, `/attendance/sections/${section.id}?date=${day}`)) as Sheet;
-  await ok("PUT", A, `/attendance/sections/${section.id}`, { date: day, records: sheet.students.map((s) => ({ enrollment_id: s.enrollment_id, status: statusOf[s.student_id] ?? "P" })) });
+  await ok("PUT", A, `/attendance/sections/${section.id}`, { date: day, records: sheet.students.map((s) => ({ enrollment_id: s.enrollment_id, status: statusOf[s.student_id] ?? "P" })), expected_records: sheet.students.map((s) => ({ enrollment_id: s.enrollment_id, status: s.status })) });
 }
 
 test.beforeAll(async ({ playwright }) => {

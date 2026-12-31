@@ -481,12 +481,19 @@ def main() -> None:
                 }
                 for r in rows
             ]
+            expected = [
+                {"enrollment_id": r["enrollment_id"], "status": r.get("status")} for r in rows
+            ]
             if records:
                 check(
                     *api.call(
                         "PUT",
                         f"/attendance/sections/{sec['id']}",
-                        {"date": today.isoformat(), "records": records},
+                        {
+                            "date": today.isoformat(),
+                            "records": records,
+                            "expected_records": expected,
+                        },
                     ),
                     "attendance save",
                 )

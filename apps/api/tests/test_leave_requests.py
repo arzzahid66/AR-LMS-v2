@@ -677,10 +677,12 @@ async def test_sheet_of_sixty(lv: tuple[World, World], owner_engine: AsyncEngine
         r = await w.client.get(url, headers=_h(w.school))
         loaded = time.perf_counter()
         assert r.status_code == 200, r.text
+        by_id = {x["enrollment_id"]: x["status"] for x in r.json()["students"]}
+        expected = tuple(by_id.get(e) for e in room.enrollments)
         r = await w.client.put(
             url,
             headers=_h(w.school),
-            json=_body(w.s.today, room, *["P" if i % 2 else "LV"] * 60),
+            json=_body(w.s.today, room, *["P" if i % 2 else "LV"] * 60, expected=expected),
         )
         assert r.status_code == 200, r.text
         return loaded - start, time.perf_counter() - loaded

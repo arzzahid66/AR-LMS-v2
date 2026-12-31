@@ -52,7 +52,7 @@ export function AiGenerateForm({
   const t = useT();
   const schema = useMemo(() => aiGenerateSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(generateAiDrafts, "qb.ai.err.lost"),
+    keepOnFailure(t, generateAiDrafts, "qb.ai.err.lost"),
     schema,
   );
   const firstClass = defaultClassId ?? pickers.classes[0]?.id ?? "";
@@ -279,7 +279,7 @@ export function AiDraftEditForm({
   const t = useT();
   const schema = useMemo(() => questionSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(saveAiDraft, "qb.ai.err.lost"),
+    keepOnFailure(t, saveAiDraft, "qb.ai.err.lost"),
     schema,
   );
   const [qtype, setQtype] = useState<AiQType>(

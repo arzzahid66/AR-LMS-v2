@@ -9,27 +9,25 @@ import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n";
 import { TEXT_MAX, askSchema } from "@/lib/leave/rules";
 import { askStaffLeave, withdrawStaffLeave } from "@/lib/staff-leave/actions";
 import { cn } from "@/lib/utils";
 
 // No connection to our own server: keep the page and what was typed, not the error screen.
-const orLost = (run: typeof askStaffLeave) => async (prev: AuthFormState, form: FormData): Promise<AuthFormState> => {
+const orLost = (t: Translate, run: typeof askStaffLeave) => async (prev: AuthFormState, form: FormData): Promise<AuthFormState> => {
   try {
     return await run(prev, form);
   } catch (error) {
     if (!(error instanceof TypeError)) throw error; // redirects and server faults go on
-    return { error: getT()("lv.err.lost"), values: Object.fromEntries(form) as Record<string, string> };
+    return { error: t("lv.err.lost"), values: Object.fromEntries(form) as Record<string, string> };
   }
 };
-const ask = orLost(askStaffLeave);
-const withdraw = orLost(withdrawStaffLeave);
 
 export function MyLeaveForm({ earliest, latest, maxDays }: { earliest: string; latest: string; maxDays: number }) {
   const t = useT();
   const schema = useMemo(() => askSchema(t, { earliest, latest, maxDays }), [t, earliest, latest, maxDays]);
-  const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(ask, schema);
+  const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(orLost(t, askStaffLeave), schema);
   const [picked, setPicked] = useState("");
   const from = picked || state.values?.from_date || "";
   return (
@@ -85,7 +83,7 @@ export function MyLeaveForm({ earliest, latest, maxDays }: { earliest: string; l
 /** Withdraw with a second tap to confirm. */
 export function MyWithdraw({ requestId, allowed, approved }: { requestId: string; allowed: boolean; approved: boolean }) {
   const t = useT();
-  const [state, formAction, pending] = useActionState(withdraw, initialAuthState);
+  const [state, formAction, pending] = useActionState(orLost(t, withdrawStaffLeave), initialAuthState);
   const [asking, setAsking] = useState(false);
   return (
     <>

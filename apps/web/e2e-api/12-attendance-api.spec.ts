@@ -182,8 +182,8 @@ test("a student already marked today by the old section: a clear message, taps k
   await mark(page, "Absent", "Erum").click();
 
   await move(state.mine);
-  const sheet = (await api("GET", `/attendance/sections/${state.mine}`)) as { students: { enrollment_id: string }[] };
-  await api("PUT", `/attendance/sections/${state.mine}`, { date: state.today, records: sheet.students.map((s) => ({ enrollment_id: s.enrollment_id, status: "P" })) });
+  const sheet = (await api("GET", `/attendance/sections/${state.mine}`)) as { students: { enrollment_id: string; status: string | null }[] };
+  await api("PUT", `/attendance/sections/${state.mine}`, { date: state.today, records: sheet.students.map((s) => ({ enrollment_id: s.enrollment_id, status: "P" })), expected_records: sheet.students.map((s) => ({ enrollment_id: s.enrollment_id, status: s.status })) });
   await move(state.other);
 
   await page.getByRole("button", { name: "Save attendance (2)" }).click();
@@ -214,8 +214,8 @@ test("section changed on the student screen: each section's monthly report keeps
   const moved = await add("Farid", from, 5);
   await add("Gul", to, 9);
   const markAll = async (section: string, date: string, status: string) => {
-    const sheet = (await api("GET", `/attendance/sections/${section}?date=${date}`)) as { students: { enrollment_id: string }[] };
-    await api("PUT", `/attendance/sections/${section}`, { date, records: sheet.students.map((s) => ({ enrollment_id: s.enrollment_id, status })) });
+    const sheet = (await api("GET", `/attendance/sections/${section}?date=${date}`)) as { students: { enrollment_id: string; status: string | null }[] };
+    await api("PUT", `/attendance/sections/${section}`, { date, records: sheet.students.map((s) => ({ enrollment_id: s.enrollment_id, status })), expected_records: sheet.students.map((s) => ({ enrollment_id: s.enrollment_id, status: s.status })) });
   };
   await markAll(from, state.yesterday, "L");
   await markAll(from, state.today, "A");

@@ -21,7 +21,7 @@ const KINDS = ["primary", "additional"] as const;
 export function HeadForm({ head }: { head?: Head }) {
   const t = useT();
   const id = useId();
-  const [state, formAction, pending] = useActionState(keepOnFailure(saveHead, "fd.err.noAnswer"), initialAuthState);
+  const [state, formAction, pending] = useActionState(keepOnFailure(t, saveHead, "fd.err.noAnswer"), initialAuthState);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.done && !head) ref.current?.reset();
@@ -73,7 +73,7 @@ export function ClassFeesForm({
   heads: { id: string; name: string; frequency: Head["frequency"]; amount_minor: number | null }[];
 }) {
   const t = useT();
-  const [state, formAction, pending] = useActionState(keepOnFailure(saveClassFees, "fd.err.noAnswer"), initialAuthState);
+  const [state, formAction, pending] = useActionState(keepOnFailure(t, saveClassFees, "fd.err.noAnswer"), initialAuthState);
   return (
     <form action={formAction} aria-label={t("fd.setup.feesOf", { name: className })} className="flex flex-col gap-3 pt-2">
       <input type="hidden" name="class_id" value={classId} />

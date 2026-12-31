@@ -232,10 +232,15 @@ class World:
 
     async def save(self, *statuses: str, room: Room | None = None) -> None:
         room = room or self.s.mine
+        sheet = (
+            await self.client.get(f"{A}/sections/{room.section}", headers=_h(self.school))
+        ).json()
+        by_id = {x["enrollment_id"]: x["status"] for x in sheet["students"]}
+        loaded = tuple(by_id.get(e) for e in room.enrollments)
         r = await self.client.put(
             f"{A}/sections/{room.section}",
             headers=_h(self.school),
-            json=_body(self.s.today, room, *statuses),
+            json=_body(self.s.today, room, *statuses, expected=loaded),
         )
         assert r.status_code == 200, r.text
 

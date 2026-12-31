@@ -45,7 +45,7 @@ export function LiveClassForm({
   const t = useT();
   const schema = useMemo(() => liveClassSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(saveLiveClass, "live.err.lost"),
+    keepOnFailure(t, saveLiveClass, "live.err.lost"),
     schema,
   );
   const id = session ? `live-class-${session.id}` : "live-class-new";

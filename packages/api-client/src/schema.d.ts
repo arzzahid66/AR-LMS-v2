@@ -329,8 +329,11 @@ export interface paths {
         get: operations["getAttendanceSheet"];
         /**
          * Save Attendance Sheet
-         * @description Save the whole sheet (one status per enrolled student). Safe to repeat: unchanged
-         *     rows are not rewritten, so they keep their marked_by and add no audit entry.
+         * @description Save the whole sheet (one status per enrolled student). The loaded statuses
+         *     (`expected_records`, or `base_records` for an offline-queued sheet) must still be
+         *     the stored ones, else 409 and nothing is written: a page left open cannot quietly
+         *     undo another teacher's correction. Safe to repeat: unchanged rows are not
+         *     rewritten, so they keep their marked_by and add no audit entry.
          */
         put: operations["saveAttendanceSheet"];
         post?: never;
@@ -6715,7 +6718,7 @@ export interface components {
         };
         /**
          * BaseRecord
-         * @description What the sheet showed when an offline save was queued; None = not marked then.
+         * @description What the loaded sheet showed for one student; None = not marked then.
          */
         BaseRecord: {
             /**
@@ -13639,6 +13642,8 @@ export interface components {
              * Format: date
              */
             date: string;
+            /** Expected Records */
+            expected_records?: components["schemas"]["BaseRecord"][] | null;
             /** Records */
             records: components["schemas"]["Record"][];
         };
@@ -16594,7 +16599,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked */
+            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or the sheet changed since it was loaded (or, offline, since it was marked) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16663,7 +16668,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked */
+            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or the sheet changed since it was loaded (or, offline, since it was marked) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16734,7 +16739,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked */
+            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or the sheet changed since it was loaded (or, offline, since it was marked) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16803,7 +16808,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked */
+            /** @description No current academic session, or (save) a student was already marked that day in their previous section, or the sheet changed since it was loaded (or, offline, since it was marked) */
             409: {
                 headers: {
                     [name: string]: unknown;

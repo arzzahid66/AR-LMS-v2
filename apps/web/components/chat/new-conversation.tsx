@@ -86,7 +86,7 @@ export function NewConversationForm() {
   const [classPick, setClassPick] = useState<ClassPick | null>(null);
   const [audience, setAudience] = useState<"parents" | "teachers">("parents");
   const [state, formAction, pending] = useActionState(
-    orLost(createChatGroup),
+    orLost(t, createChatGroup),
     initialAuthState,
   );
   const kind = createKind({
@@ -320,9 +320,9 @@ export function ParticipantsManager({
   const t = useT();
   const [tab, setTab] = useState<"parents" | "teachers">("parents");
   const [items, setItems] = useState<Item[]>([]);
-  const [addState, addAction, addPending] = useActionState(orLost(addChatParticipants), initialAuthState);
+  const [addState, addAction, addPending] = useActionState(orLost(t, addChatParticipants), initialAuthState);
   const [removeState, removeAction, removePending] = useActionState(
-    orLost(removeChatParticipant),
+    orLost(t, removeChatParticipant),
     initialAuthState,
   );
   const activeIds = new Set(participants.filter((p) => p.is_active).map((p) => p.user_id));

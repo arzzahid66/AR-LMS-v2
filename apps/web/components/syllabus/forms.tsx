@@ -27,7 +27,7 @@ export function TopicForm({
   const t = useT();
   const schema = useMemo(() => topicSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(saveTopic, "syl.err.lost"),
+    keepOnFailure(t, saveTopic, "syl.err.lost"),
     schema,
   );
   const id = topic ? `syl-topic-${topic.id}` : "syl-topic-new";
@@ -101,7 +101,7 @@ export function TopicForm({
 /** Switch one topic on/off (off = kept in the plan, hidden from parents). */
 export function TopicActiveForm({ topic }: { topic: SyllabusTopic }) {
   const t = useT();
-  const { formAction, pending, formError } = useAuthForm(keepOnFailure(setTopicActive, "syl.err.lost"), emptySchema);
+  const { formAction, pending, formError } = useAuthForm(keepOnFailure(t, setTopicActive, "syl.err.lost"), emptySchema);
   return (
     <form action={formAction}>
       <input type="hidden" name="topic_id" value={topic.id} />
@@ -129,7 +129,7 @@ export function MoveTopicForm({
   topicIds: string[] | null;
 }) {
   const t = useT();
-  const { formAction, pending, formError } = useAuthForm(keepOnFailure(reorderTopics, "syl.err.lost"), emptySchema);
+  const { formAction, pending, formError } = useAuthForm(keepOnFailure(t, reorderTopics, "syl.err.lost"), emptySchema);
   const label = t(direction === "up" ? "syl.moveUp" : "syl.moveDown", { title: topic.title });
   return (
     <form action={formAction} className="flex flex-col">
@@ -164,7 +164,7 @@ export function MarkCoveredForm({
   const t = useT();
   const schema = useMemo(() => markCoveredSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(markCovered, "syl.err.lost"),
+    keepOnFailure(t, markCovered, "syl.err.lost"),
     schema,
   );
   const id = `syl-mark-${topic.id}`;
@@ -209,7 +209,7 @@ export function MarkCoveredForm({
 /** Undo the covered mark for the chosen section. */
 export function UnmarkCoveredForm({ topic, sectionId }: { topic: SyllabusTopic; sectionId: string }) {
   const t = useT();
-  const { formAction, pending, formError } = useAuthForm(keepOnFailure(unmarkCovered, "syl.err.lost"), emptySchema);
+  const { formAction, pending, formError } = useAuthForm(keepOnFailure(t, unmarkCovered, "syl.err.lost"), emptySchema);
   return (
     <form action={formAction}>
       <input type="hidden" name="topic_id" value={topic.id} />

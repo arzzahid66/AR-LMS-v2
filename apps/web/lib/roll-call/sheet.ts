@@ -34,8 +34,9 @@ export const hasEdits = (rows: Row[], picks: Picks) => rows.some((r) => statusFo
 /** The whole sheet, as the API wants it. */
 export const records = (rows: Row[], picks: Picks) => rows.map((r) => ({ enrollment_id: r.enrollment_id, status: statusFor(r, picks) }));
 
-/** The statuses the loaded sheet showed (null = not marked then). Offline saves send these as base_records,
- * so the API can refuse a sheet that changed since it was marked instead of overwriting the change. */
+/** The statuses the loaded sheet showed (null = not marked then). Every save sends these — online as
+ * expected_records, offline-queued as base_records — so the API can refuse a sheet that changed since
+ * it was loaded instead of overwriting the change. */
 export const baseRecords = (rows: Row[]) => rows.map((r) => ({ enrollment_id: r.enrollment_id, status: r.status }));
 
 /** A real calendar date in ISO form, or undefined (so a bad `?date=` falls back to today). */
@@ -54,10 +55,16 @@ export const saveSchema = z.object({
     .array(z.object({ enrollment_id: z.string().regex(UUID_PATTERN), status: z.enum(["P", "A", "L", "LV", "HD"]) }))
     .min(1)
     .max(1000),
-  // Offline queue only (flag attendance_offline): what the sheet showed when it was marked.
+  // What the loaded sheet showed: expected_records online, base_records for the offline
+  // queue (flag attendance_offline). Exactly one, mirroring the API: no blind save.
+  expected_records: z
+    .array(z.object({ enrollment_id: z.string().regex(UUID_PATTERN), status: z.enum(["P", "A", "L", "LV", "HD"]).nullable() }))
+    .min(1)
+    .max(1000)
+    .optional(),
   base_records: z
     .array(z.object({ enrollment_id: z.string().regex(UUID_PATTERN), status: z.enum(["P", "A", "L", "LV", "HD"]).nullable() }))
     .min(1)
     .max(1000)
     .optional(),
-});
+}).refine((v) => (v.expected_records === undefined) !== (v.base_records === undefined));

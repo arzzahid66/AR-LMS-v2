@@ -1,6 +1,6 @@
 "use client";
 
-import { useT } from "@/components/locale-provider";
+import { useLocale, useT } from "@/components/locale-provider";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
@@ -43,7 +43,13 @@ export function LoginSlip({ school, slip }: { school: School; slip: Slip }) {
 
 /** While passwords are only on this screen: ask before anything takes the page away. */
 export function useLeaveWarning(active: boolean) {
-  useEffect(() => (active ? holdLeaveGuard(() => window.confirm(getT()("pl.leave"))) : undefined), [active]);
+  // Provider locale (cookie choice, else school default), not cookie-only
+  // getT(): a no-cookie Urdu-default school must ask in Urdu like its screen.
+  const locale = useLocale();
+  useEffect(
+    () => (active ? holdLeaveGuard(() => window.confirm(getT(locale ?? undefined)("pl.leave"))) : undefined),
+    [active, locale],
+  );
 }
 
 export function Confirm({ text, yes, onYes, onNo }: { text: string; yes: string; onYes: () => void; onNo: () => void }) {

@@ -26,7 +26,7 @@ export function DiscountDecision({
   list?: { tab: string; student?: string };
 }) {
   const t = useT();
-  const [state, formAction, pending] = useActionState(keepOnFailure(decideDiscount, "fd.err.noAnswer"), initialAuthState);
+  const [state, formAction, pending] = useActionState(keepOnFailure(t, decideDiscount, "fd.err.noAnswer"), initialAuthState);
   const [open, setOpen] = useState<Decision | null>(null);
   // The button that opened the reason box gets the focus back on cancel.
   const [last, setLast] = useState<Decision | null>(null);

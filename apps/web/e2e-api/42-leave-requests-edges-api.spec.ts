@@ -117,6 +117,7 @@ async function save(section: string, marks: [Kid, string][], school = A) {
   return call(school, "PUT", `/attendance/sections/${section}`, {
     date: today[school],
     records: sheet.map((s) => ({ enrollment_id: s.enrollment_id, status: wanted.get(s.enrollment_id) ?? s.status ?? "P" })),
+    expected_records: sheet.map((s) => ({ enrollment_id: s.enrollment_id, status: s.status })),
   });
 }
 

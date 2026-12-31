@@ -34,11 +34,19 @@ describe("input checks", () => {
     expect(isoMonth("2026-13")).toBeUndefined();
   });
   it("rejects a bad save", () => {
-    const ok = { section_id: id(9), date: "2026-12-23", records: records(fresh, {}) };
+    const ok = { section_id: id(9), date: "2026-12-23", records: records(fresh, {}), expected_records: baseRecords(fresh) };
     expect(saveSchema.safeParse(ok).success).toBe(true);
+    // no loaded base at all (a page cached from before the guard) never saves blind
+    expect(saveSchema.safeParse({ ...ok, expected_records: undefined }).success).toBe(false);
     for (const bad of [{ records: [] }, { date: "today" }, { section_id: "x" }, { records: [{ enrollment_id: id(1), status: "X" }] }]) {
       expect(saveSchema.safeParse({ ...ok, ...bad }).success).toBe(false);
     }
+  });
+  it("accepts expected_records online and base_records for the offline queue, never both", () => {
+    const online = { section_id: id(9), date: "2026-12-23", records: records(fresh, {}), expected_records: baseRecords(saved) };
+    expect(saveSchema.safeParse(online).success).toBe(true);
+    expect(saveSchema.safeParse({ ...online, base_records: baseRecords(saved) }).success).toBe(false);
+    expect(saveSchema.safeParse({ ...online, expected_records: [{ enrollment_id: id(1), status: "X" }] }).success).toBe(false);
   });
   it("accepts base_records for the offline queue, nulls included, and rejects bad ones", () => {
     const ok = { section_id: id(9), date: "2026-12-23", records: records(fresh, {}), base_records: baseRecords(saved) };
@@ -57,6 +65,8 @@ describe("input checks", () => {
     expect(attendanceErrorKey("date is outside the current session")).toBe("rc.err.outside");
     expect(attendanceErrorKey("a student was already marked for this day in their previous section; reload the sheet")).toBe("rc.err.markedElsewhere");
     expect(attendanceErrorKey("the sheet changed since it was marked; reload the sheet")).toBe("rc.err.changedSince");
+    expect(attendanceErrorKey("someone else changed this sheet; reload the sheet")).toBe("rc.err.staleSheet");
+    expect(attendanceErrorKey("expected_records is required; reload the sheet")).toBe("rc.err.staleSheet");
     expect(attendanceErrorKey("something else")).toBeNull();
   });
 });

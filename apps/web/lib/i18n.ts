@@ -40,8 +40,10 @@ export function getDir(locale: Locale): "ltr" | "rtl" {
  * always render English, so render-path code must not use it: server
  * components use getServerT(), client components use useT() (the root
  * layout's LocaleProvider carries the server locale into their first
- * HTML). Bare getT() remains only in browser event handlers/offline
- * wrappers. lib/i18n.test.ts guards both rules.
+ * HTML). Event handlers/offline wrappers take the caller's useT() for the
+ * same reason (cookie-only getT() spoke English on a no-cookie Urdu-default
+ * school's screen). Bare getT() remains only as useT()'s outside-provider
+ * fallback. lib/i18n.test.ts guards these rules.
  */
 export function getLocale(): Locale {
   if (typeof document === "undefined") return DEFAULT_LOCALE;

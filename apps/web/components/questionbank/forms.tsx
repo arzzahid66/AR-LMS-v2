@@ -120,7 +120,7 @@ export function QuestionForm({
   const t = useT();
   const schema = useMemo(() => questionSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(saveQuestion, "qb.err.lost"),
+    keepOnFailure(t, saveQuestion, "qb.err.lost"),
     schema,
   );
   const firstClass = question?.class_id ?? defaultClassId ?? pickers.classes[0]?.id ?? "";
@@ -404,7 +404,7 @@ export function QuestionForm({
 export function TransitionForm({ question, move }: { question: QbQuestion; move: "submit" | "withdraw" }) {
   const t = useT();
   const { formAction, pending, formError } = useAuthForm(
-    keepOnFailure(transitionQuestion, "qb.err.lost"),
+    keepOnFailure(t, transitionQuestion, "qb.err.lost"),
     emptySchema,
   );
   return (
@@ -424,7 +424,7 @@ export function ReviewForm({ question }: { question: QbQuestion }) {
   const t = useT();
   const schema = useMemo(() => reviewSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(reviewQuestion, "qb.err.lost"),
+    keepOnFailure(t, reviewQuestion, "qb.err.lost"),
     schema,
   );
   const [decision, setDecision] = useState<"approve" | "reject">("approve");
@@ -491,7 +491,7 @@ export function PaperForm({
   const t = useT();
   const schema = useMemo(() => paperSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(savePaper, "qb.err.lost"),
+    keepOnFailure(t, savePaper, "qb.err.lost"),
     schema,
   );
   const firstClass = paper?.class_id ?? defaultClassId ?? pickers.classes[0]?.id ?? "";
@@ -603,7 +603,7 @@ export function PaperForm({
 /** Lock a draft paper as final. */
 export function FinalizeForm({ paperId }: { paperId: string }) {
   const t = useT();
-  const { formAction, pending, formError } = useAuthForm(keepOnFailure(finalizePaper, "qb.err.lost"), emptySchema);
+  const { formAction, pending, formError } = useAuthForm(keepOnFailure(t, finalizePaper, "qb.err.lost"), emptySchema);
   return (
     <form action={formAction} className="flex flex-col gap-2">
       <input type="hidden" name="paper_id" value={paperId} />

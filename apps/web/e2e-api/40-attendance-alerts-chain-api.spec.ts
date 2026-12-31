@@ -150,9 +150,17 @@ async function section(school: string, kids: { first: string; guardians?: string
   for (const k of made) k.enrollment = sheet.students.find((s: { student_id: string }) => s.student_id === k.id).enrollment_id;
   return { school, id, kids: made, today: sheet.date };
 }
-/** One status per kid, in the section's order. */
-const save = (s: Section, ...statuses: string[]) =>
-  call(s.school, "PUT", `/attendance/sections/${s.id}`, { date: s.today, records: s.kids.map((k, i) => ({ enrollment_id: k.enrollment, status: statuses[i] ?? statuses[0] })) });
+/** One status per kid, in the section's order. Loads first, like the page, so the save
+ * names the statuses it saw (expected_records) instead of overwriting blind. */
+const save = async (s: Section, ...statuses: string[]) => {
+  const sheet = await call(s.school, "GET", `/attendance/sections/${s.id}`);
+  const loaded = new Map(sheet.students.map((x: { enrollment_id: string; status: string | null }) => [x.enrollment_id, x.status]));
+  return call(s.school, "PUT", `/attendance/sections/${s.id}`, {
+    date: s.today,
+    records: s.kids.map((k, i) => ({ enrollment_id: k.enrollment, status: statuses[i] ?? statuses[0] })),
+    expected_records: s.kids.map((k) => ({ enrollment_id: k.enrollment, status: loaded.get(k.enrollment) ?? null })),
+  });
+};
 
 type Parent = { username: string; token: string; guardian: string };
 async function parent(school: string, guardian: string, username: string, ...phones: Phone[]): Promise<Parent> {

@@ -3948,6 +3948,7 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "rc.err.noAnswer": "Server ne waqt par jawab nahi diya, is liye yeh mehfooz hua ho ya na hua ho. Jo aap ne chuna woh abhi isi screen par hai: dobara Mehfooz karen dabayen.",
   "rc.err.offline": "Server tak rasai nahi hui. Aap ke nishan abhi isi screen par hain. Dobara Mehfooz karen azmayen.",
   "rc.err.changedSince": "Aap ke nishan lagane ke baad yeh sheet badal gayi thi, is liye kuch mehfooz nahi hua. Sheet dobara load kar ke dobara nishan lagayen.",
+  "rc.err.staleSheet": "Aap ke kholne ke baad kisi aur ne yeh sheet badal di thi, is liye kuch mehfooz nahi hua. Sheet dobara load kar ke dobara nishan lagayen.",
   "rc.offline.title": "Is phone par hazri",
   "rc.offline.queuedOnPhone": "Is phone par mehfooz hai. Connection wapas ane par bhej di jayegi.",
   "rc.offline.waiting": "Bhejne ki muntazir. Connection wapas ane par bhej di jayegi.",

@@ -1290,7 +1290,7 @@
         "type": "object"
       },
       "BaseRecord": {
-        "description": "What the sheet showed when an offline save was queued; None = not marked then.",
+        "description": "What the loaded sheet showed for one student; None = not marked then.",
         "properties": {
           "enrollment_id": {
             "format": "uuid",
@@ -19073,6 +19073,21 @@
             "title": "Date",
             "type": "string"
           },
+          "expected_records": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BaseRecord"
+                },
+                "maxItems": 1000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Records"
+          },
           "records": {
             "items": {
               "$ref": "#/components/schemas/Record"
@@ -25828,7 +25843,7 @@
                 }
               }
             },
-            "description": "No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked"
+            "description": "No current academic session, or (save) a student was already marked that day in their previous section, or the sheet changed since it was loaded (or, offline, since it was marked)"
           },
           "422": {
             "content": {
@@ -25929,7 +25944,7 @@
                 }
               }
             },
-            "description": "No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked"
+            "description": "No current academic session, or (save) a student was already marked that day in their previous section, or the sheet changed since it was loaded (or, offline, since it was marked)"
           },
           "422": {
             "content": {
@@ -25949,7 +25964,7 @@
         ]
       },
       "put": {
-        "description": "Save the whole sheet (one status per enrolled student). Safe to repeat: unchanged\nrows are not rewritten, so they keep their marked_by and add no audit entry.",
+        "description": "Save the whole sheet (one status per enrolled student). The loaded statuses\n(`expected_records`, or `base_records` for an offline-queued sheet) must still be\nthe stored ones, else 409 and nothing is written: a page left open cannot quietly\nundo another teacher's correction. Safe to repeat: unchanged rows are not\nrewritten, so they keep their marked_by and add no audit entry.",
         "operationId": "saveAttendanceSheet",
         "parameters": [
           {
@@ -26022,7 +26037,7 @@
                 }
               }
             },
-            "description": "No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked"
+            "description": "No current academic session, or (save) a student was already marked that day in their previous section, or the sheet changed since it was loaded (or, offline, since it was marked)"
           },
           "422": {
             "content": {
@@ -26124,7 +26139,7 @@
                 }
               }
             },
-            "description": "No current academic session, or (save) a student was already marked that day in their previous section, or (offline save) the sheet changed since it was marked"
+            "description": "No current academic session, or (save) a student was already marked that day in their previous section, or the sheet changed since it was loaded (or, offline, since it was marked)"
           },
           "422": {
             "content": {

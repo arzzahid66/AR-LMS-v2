@@ -8,8 +8,9 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { keepOnFailure } from "@/lib/fee-desk/offline";
+import { getT } from "@/lib/i18n";
 
-// The namaz forms wrap every write in keepOnFailure(..., "namaz.err.lost"):
+// The namaz forms wrap every write in keepOnFailure(getT("en"), ..., "namaz.err.lost"):
 // offline, a prayer tap must fail plainly on the same screen — never the
 // error page, never queued/stored on the phone, never shown as saved.
 const form = () => {
@@ -23,12 +24,12 @@ const form = () => {
 
 describe("namaz offline plain fail", () => {
   it("passes a normal result through", async () => {
-    const run = keepOnFailure(async () => ({ done: true }), "namaz.err.lost");
+    const run = keepOnFailure(getT("en"), async () => ({ done: true }), "namaz.err.lost");
     await expect(run({}, form())).resolves.toEqual({ done: true });
   });
 
   it("a dropped connection keeps the selection and says it may not be saved", async () => {
-    const run = keepOnFailure(async () => {
+    const run = keepOnFailure(getT("en"), async () => {
       throw new TypeError("Failed to fetch");
     }, "namaz.err.lost");
     const state = await run({}, form());
@@ -38,7 +39,7 @@ describe("namaz offline plain fail", () => {
   });
 
   it("redirects still go on (sign-in)", async () => {
-    const run = keepOnFailure(async () => {
+    const run = keepOnFailure(getT("en"), async () => {
       throw new Error("NEXT_REDIRECT;/login");
     }, "namaz.err.lost");
     await expect(run({}, form())).rejects.toThrow("NEXT_REDIRECT");

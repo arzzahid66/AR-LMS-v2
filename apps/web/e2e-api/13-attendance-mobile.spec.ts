@@ -69,7 +69,9 @@ test.beforeAll(async ({ playwright }) => {
   for (let back = 1; back <= 12; back++) {
     const date = new Date(Date.parse(`${today}T00:00:00Z`) - back * 86_400_000).toISOString().slice(0, 10);
     const records = sheet.map((s, i) => ({ enrollment_id: s.enrollment_id, status: (["P", "A", "L", "LV", "HD"] as const)[(i + back) % 5] }));
-    await api("PUT", `/attendance/sections/${section}`, { date, records });
+    // Past days nobody marked yet: the loaded base is unmarked for everyone.
+    const expected_records = sheet.map((s) => ({ enrollment_id: s.enrollment_id, status: null }));
+    await api("PUT", `/attendance/sections/${section}`, { date, records, expected_records });
   }
   await request.dispose();
 });

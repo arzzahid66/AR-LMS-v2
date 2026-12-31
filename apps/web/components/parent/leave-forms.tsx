@@ -9,27 +9,25 @@ import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n";
 import { askLeave, withdrawLeave } from "@/lib/leave/actions";
 import { TEXT_MAX, askSchema } from "@/lib/leave/rules";
 import { cn } from "@/lib/utils";
 
 // No connection to our own server: keep the page and what was typed, not the error screen.
-const orLost = (run: typeof askLeave) => async (prev: AuthFormState, form: FormData): Promise<AuthFormState> => {
+const orLost = (t: Translate, run: typeof askLeave) => async (prev: AuthFormState, form: FormData): Promise<AuthFormState> => {
   try {
     return await run(prev, form);
   } catch (error) {
     if (!(error instanceof TypeError)) throw error; // redirects and server faults go on
-    return { error: getT()("lv.err.lost"), values: Object.fromEntries(form) as Record<string, string> };
+    return { error: t("lv.err.lost"), values: Object.fromEntries(form) as Record<string, string> };
   }
 };
-const ask = orLost(askLeave);
-const withdraw = orLost(withdrawLeave);
 
 export function LeaveForm({ studentId, earliest, latest, maxDays }: { studentId: string; earliest: string; latest: string; maxDays: number }) {
   const t = useT();
   const schema = useMemo(() => askSchema(t, { earliest, latest, maxDays }), [t, earliest, latest, maxDays]);
-  const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(ask, schema);
+  const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(orLost(t, askLeave), schema);
   const [picked, setPicked] = useState("");
   const from = picked || state.values?.from_date || "";
   return (
@@ -86,7 +84,7 @@ export function LeaveForm({ studentId, earliest, latest, maxDays }: { studentId:
 /** Withdraw with a second tap to confirm. */
 export function Withdraw({ studentId, requestId, allowed, approved }: { studentId: string; requestId: string; allowed: boolean; approved: boolean }) {
   const t = useT();
-  const [state, formAction, pending] = useActionState(withdraw, initialAuthState);
+  const [state, formAction, pending] = useActionState(orLost(t, withdrawLeave), initialAuthState);
   const [asking, setAsking] = useState(false);
   return (
     <>

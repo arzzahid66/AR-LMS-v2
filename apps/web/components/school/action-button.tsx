@@ -38,7 +38,7 @@ export function ActionButton({
   lostMessage?: MessageKey;
 }) {
   const t = useT();
-  const [state, formAction, pending] = useActionState(lostMessage ? keepOnFailure(action, lostMessage) : action, initialAuthState);
+  const [state, formAction, pending] = useActionState(lostMessage ? keepOnFailure(t, action, lostMessage) : action, initialAuthState);
   const [armed, setArmed] = useState(false);
   return (
     <form

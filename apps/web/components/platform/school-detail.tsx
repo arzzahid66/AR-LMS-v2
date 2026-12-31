@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { formatCount, formatDate, formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n";
 import { mockSchoolDomains, type PlatformSchool } from "@/mocks/platform";
 import type { ModuleKey, TenantStatus } from "@/mocks/tenants";
 
@@ -102,7 +102,7 @@ export function SchoolDetail({ school, plan }: { school: PlatformSchool; plan: s
                   <p className="text-xs text-muted-foreground">
                     {limits.length === 0
                       ? t("school.noLimits")
-                      : limits.map(([key, value]) => limitLabel(key, value)).join(" · ")}
+                      : limits.map(([key, value]) => limitLabel(t, key, value)).join(" · ")}
                   </p>
                 </div>
                 <Switch
@@ -120,9 +120,9 @@ export function SchoolDetail({ school, plan }: { school: PlatformSchool; plan: s
   );
 }
 
-function limitLabel(key: string, value: number): string {
+function limitLabel(t: Translate, key: string, value: number): string {
   // Only known limits have a label; unknown keys fall back to "key: value".
-  if (key === "students_cap") return getT()("limit.students_cap", { value: formatCount(value) });
+  if (key === "students_cap") return t("limit.students_cap", { value: formatCount(value) });
   return `${key}: ${formatCount(value)}`;
 }
 

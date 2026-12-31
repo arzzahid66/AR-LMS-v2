@@ -29,7 +29,7 @@ export function LessonForm({
   const t = useT();
   const schema = useMemo(() => lessonSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
-    keepOnFailure(saveLesson, "lms.err.lost"),
+    keepOnFailure(t, saveLesson, "lms.err.lost"),
     schema,
   );
   const id = lesson ? `lms-lesson-${lesson.id}` : "lms-lesson-new";

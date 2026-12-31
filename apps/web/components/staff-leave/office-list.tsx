@@ -11,7 +11,7 @@ import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n";
 import { TEXT_MAX, noteSchema } from "@/lib/leave/rules";
 import { decideStaffLeave } from "@/lib/staff-leave/actions";
 import { decideOpen } from "@/lib/staff-leave/rules";
@@ -21,14 +21,14 @@ type Item = components["schemas"]["StaffLeaveRequest"];
 
 // No connection to our own server: keep the page, the buttons and the typed note. Sending again is safe:
 // if the first one was saved after all, the version no longer matches and the user is told.
-async function decide(prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+const decide = (t: Translate) => async (prev: AuthFormState, form: FormData): Promise<AuthFormState> => {
   try {
     return await decideStaffLeave(prev, form);
   } catch (error) {
     if (!(error instanceof TypeError)) throw error; // redirects and server faults go on
-    return { error: getT()("lv.err.lostDecision"), values: { request_id: String(form.get("request_id")), name: String(form.get("name")) } };
+    return { error: t("lv.err.lostDecision"), values: { request_id: String(form.get("request_id")), name: String(form.get("name")) } };
   }
-}
+};
 
 export function StaffLeaveList({
   items,
@@ -43,7 +43,7 @@ export function StaffLeaveList({
 }) {
   const t = useT();
   // One answer for the whole list, so "Approved" stays after the request has moved out of the filter.
-  const [state, formAction, pending] = useActionState(decide, initialAuthState);
+  const [state, formAction, pending] = useActionState(decide(t), initialAuthState);
   const about = state.values?.request_id;
   const listed = items.some((i) => i.id === about);
 

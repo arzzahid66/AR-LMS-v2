@@ -52,8 +52,8 @@ export function PrayerRow({
   editable: boolean;
 }) {
   const t = useT();
-  const [setState, setAction, setPending] = useActionState(keepOnFailure(setPrayer, "namaz.err.lost"), initialAuthState);
-  const [clearState, clearAction, clearPending] = useActionState(keepOnFailure(clearPrayer, "namaz.err.lost"), initialAuthState);
+  const [setState, setAction, setPending] = useActionState(keepOnFailure(t, setPrayer, "namaz.err.lost"), initialAuthState);
+  const [clearState, clearAction, clearPending] = useActionState(keepOnFailure(t, clearPrayer, "namaz.err.lost"), initialAuthState);
   const pending = setPending || clearPending;
   // Only the latest action's note shows: clear then re-mark must not stack
   // two "Saved" lines (QA, spec 59 screenshot 03).
@@ -135,7 +135,7 @@ export function PrayerRow({
 /** Office switch for the teacher class summary (manage only; API re-checks). */
 export function TeacherSummarySwitch({ enabled }: { enabled: boolean }) {
   const t = useT();
-  const [state, formAction, pending] = useActionState(keepOnFailure(saveNamazSettings, "namaz.err.lost"), initialAuthState);
+  const [state, formAction, pending] = useActionState(keepOnFailure(t, saveNamazSettings, "namaz.err.lost"), initialAuthState);
   return (
     <form action={formAction} className="flex flex-col gap-2">
       <input type="hidden" name="teacher_summary_enabled" value={enabled ? "false" : "true"} />

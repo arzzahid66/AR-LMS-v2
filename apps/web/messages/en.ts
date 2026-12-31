@@ -1607,6 +1607,7 @@ export const en = {
   "rc.err.noAnswer": "The server did not answer in time, so this may or may not have been saved. What you chose is still on this screen: press Save again.",
   "rc.err.offline": "Could not reach the server. Your marks are still on this screen. Try Save again.",
   "rc.err.changedSince": "This sheet was changed after you marked it, so nothing was saved. Reload the sheet and mark again.",
+  "rc.err.staleSheet": "Someone else changed this sheet after you opened it, so nothing was saved. Reload the sheet and mark again.",
   "rc.offline.title": "Attendance on this phone",
   "rc.offline.queuedOnPhone": "Saved on this phone. It will be sent when the connection returns.",
   "rc.offline.waiting": "Waiting to send. It will be sent when the connection returns.",

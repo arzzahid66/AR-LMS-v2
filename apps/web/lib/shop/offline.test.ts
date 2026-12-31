@@ -14,11 +14,12 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { keepOnFailure } from "@/lib/fee-desk/offline";
+import { getT } from "@/lib/i18n";
 import type { AuthFormState } from "@/lib/auth/form-state";
 
 describe("school shop offline", () => {
   it("keeps the bill and its request id when the sale action drops", async () => {
-    const dropped = keepOnFailure(
+    const dropped = keepOnFailure(getT("en"), 
       async (): Promise<AuthFormState> => {
         throw new TypeError("fetch failed");
       },

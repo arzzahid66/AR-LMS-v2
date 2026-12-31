@@ -47,8 +47,8 @@ router = APIRouter(
         409: {
             "model": ApiError,
             "description": "No current academic session, or (save) a student was already"
-            " marked that day in their previous section, or (offline save) the sheet"
-            " changed since it was marked",
+            " marked that day in their previous section, or the sheet changed since"
+            " it was loaded (or, offline, since it was marked)",
         },
     },
 )
@@ -112,7 +112,7 @@ class Record(BaseModel):
 
 
 class BaseRecord(BaseModel):
-    """What the sheet showed when an offline save was queued; None = not marked then."""
+    """What the loaded sheet showed for one student; None = not marked then."""
 
     enrollment_id: UUID
     status: Status | None
@@ -121,8 +121,13 @@ class BaseRecord(BaseModel):
 class SheetSave(BaseModel):
     date: Day
     records: list[Record] = Field(max_length=1000)
-    # Offline queue only (flag `attendance_offline`): the statuses the teacher saw when
-    # marking. Absent = a normal save, exactly as before.
+    # Exactly one loaded base is required, so no save is a blind overwrite of a sheet
+    # someone else corrected meanwhile. Online saves send `expected_records` (the
+    # statuses the page loaded, as marks/fees saves do). Offline-queued sheets send
+    # `base_records` instead (flag `attendance_offline`): the statuses the teacher saw
+    # when marking, kept apart so the flag gate and the repeat-sync no-op stay as they
+    # were, including for sheets queued by an older page. Neither = refused.
+    expected_records: list[BaseRecord] | None = Field(default=None, max_length=1000)
     base_records: list[BaseRecord] | None = Field(default=None, max_length=1000)
 
 
@@ -410,20 +415,33 @@ async def save_attendance_sheet(
     db: CurrentTenantDB,
     access: Annotated[Access, guard(MANAGE)],
 ) -> Sheet:
-    """Save the whole sheet (one status per enrolled student). Safe to repeat: unchanged
-    rows are not rewritten, so they keep their marked_by and add no audit entry."""
+    """Save the whole sheet (one status per enrolled student). The loaded statuses
+    (`expected_records`, or `base_records` for an offline-queued sheet) must still be
+    the stored ones, else 409 and nothing is written: a page left open cannot quietly
+    undo another teacher's correction. Safe to repeat: unchanged rows are not
+    rewritten, so they keep their marked_by and add no audit entry."""
     section = await _section(db, access, MANAGE, section_id)
     term = await current_term(db)
     _check_date(term, body.date)
     if not section.editable(access, body.date, term.today):
         raise HTTPException(status_code=403, detail="only today's attendance can be changed")
+    if body.base_records is not None and body.expected_records is not None:
+        raise HTTPException(
+            status_code=422, detail="send only one of expected_records and base_records"
+        )
+    loaded = body.base_records if body.base_records is not None else body.expected_records
+    if loaded is None:  # a page cached from before the guard: never a blind save
+        raise HTTPException(
+            status_code=422, detail="expected_records is required; reload the sheet"
+        )
     if body.base_records is not None:  # an offline-queued sheet (flag-gated, R9)
         await require_flag(OFFLINE_FLAG)(db)
-        base_ids = [r.enrollment_id for r in body.base_records]
-        if len(base_ids) != len(body.records) or set(base_ids) != {
-            r.enrollment_id for r in body.records
-        }:
-            raise HTTPException(status_code=422, detail="base_records must match records")
+    loaded_ids = [r.enrollment_id for r in loaded]
+    if len(loaded_ids) != len(body.records) or set(loaded_ids) != {
+        r.enrollment_id for r in body.records
+    }:
+        field = "base_records" if body.base_records is not None else "expected_records"
+        raise HTTPException(status_code=422, detail=f"{field} must match records")
     # One save per section at a time, so two sheets never interleave.
     await db.session.execute(
         text("SELECT 1 FROM sections WHERE id = :id FOR NO KEY UPDATE"), {"id": section_id}
@@ -437,25 +455,31 @@ async def save_attendance_sheet(
         raise HTTPException(status_code=422, detail="a student is not in this section")
     if enrolled - set(ids):
         raise HTTPException(status_code=422, detail="every student needs a status")
-    if body.base_records is not None:
-        # Refuse the whole queued sheet if anyone's mark changed since it was queued,
-        # unless it already holds the queued status (a repeat sync is a no-op). Checked
-        # under the section lock, so no other save can slip between check and write.
-        base = {r.enrollment_id: r.status for r in body.base_records}
-        queued = {r.enrollment_id: r.status for r in body.records}
-        rows = await db.session.execute(
-            text(
-                "SELECT enrollment_id, status FROM student_attendance"
-                " WHERE date = :d AND enrollment_id = ANY(:ids)"
+    # Refuse the whole sheet if anyone's mark changed since it was loaded (online) or
+    # queued (offline), unless it already holds the status being saved: that row needs
+    # no write, so a repeat of the same save (or a repeat offline sync) stays a no-op
+    # instead of refusing itself, and no differing mark is ever overwritten. Checked
+    # under the section lock, so no other save can slip between check and write; a
+    # refusal writes nothing and queues no parent alerts.
+    base = {r.enrollment_id: r.status for r in loaded}
+    wanted = {r.enrollment_id: r.status for r in body.records}
+    rows = await db.session.execute(
+        text(
+            "SELECT enrollment_id, status FROM student_attendance"
+            " WHERE date = :d AND enrollment_id = ANY(:ids)"
+        ),
+        {"d": body.date, "ids": ids},
+    )
+    current: dict[UUID, Status | None] = {r.enrollment_id: r.status for r in rows}
+    if any(current.get(e) != base[e] and current.get(e) != wanted[e] for e in ids):
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "the sheet changed since it was marked; reload the sheet"
+                if body.base_records is not None
+                else "someone else changed this sheet; reload the sheet"
             ),
-            {"d": body.date, "ids": ids},
         )
-        current: dict[UUID, Status | None] = {r.enrollment_id: r.status for r in rows}
-        if any(current.get(e) != base[e] and current.get(e) != queued[e] for e in ids):
-            raise HTTPException(
-                status_code=409,
-                detail="the sheet changed since it was marked; reload the sheet",
-            )
     saved = await db.session.execute(
         text(
             "INSERT INTO student_attendance"

@@ -53,7 +53,7 @@ const toggleClass = (active: boolean) =>
 export function IssueForm({ school, canStudents, canStaff }: { school: PrintSchool; canStudents: boolean; canStaff: boolean }) {
   const t = useT();
   const schema = useMemo(() => issueSchema(t), [t]);
-  const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(keepOnFailure(issueCard, "id.err.lost"), schema);
+  const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(keepOnFailure(t, issueCard, "id.err.lost"), schema);
   const [personType, setPersonType] = useState<PersonType>(canStudents ? "student" : "staff");
   const [query, setQuery] = useState("");
   const [people, setPeople] = useState<PersonChoice[]>([]);
@@ -197,7 +197,7 @@ export function BulkForm({
 }) {
   const t = useT();
   const schema = useMemo(() => bulkSchema(t), [t]);
-  const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(keepOnFailure(bulkIssueCards, "id.err.lost"), schema);
+  const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(keepOnFailure(t, bulkIssueCards, "id.err.lost"), schema);
   const [target, setTarget] = useState<BulkTarget>(classes.length > 0 ? "section" : "staff");
   const sheet = usePrintSheet(state.done ? state.data : undefined);
   const sections = classes.flatMap((c) => c.sections.map((s) => ({ id: s.id, label: `${c.name} · ${s.name}` })));
@@ -286,9 +286,9 @@ export function CardActions({ school, card }: { school: PrintSchool; card: IdCar
   const t = useT();
   const [open, setOpen] = useState<"regenerate" | "revoke" | null>(null);
   const regenSchema = useMemo(() => regenerateSchema(t), [t]);
-  const regen = useAuthForm(keepOnFailure(regenerateCard, "id.err.lost"), regenSchema);
+  const regen = useAuthForm(keepOnFailure(t, regenerateCard, "id.err.lost"), regenSchema);
   const revSchema = useMemo(() => revokeSchema(t), [t]);
-  const rev = useAuthForm(keepOnFailure(revokeCard, "id.err.lost"), revSchema);
+  const rev = useAuthForm(keepOnFailure(t, revokeCard, "id.err.lost"), revSchema);
   const sheet = usePrintSheet(regen.state.done ? regen.state.data : undefined);
   const id = (field: string) => `id-card-${card.id}-${field}`;
 

@@ -37,7 +37,7 @@ function StateNote({ state, savedKey }: { state: AuthFormState; savedKey: "websi
 export function WebsiteSettingsForm({ settings, canManage }: { settings: WebsiteSettings; canManage: boolean }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(
-    keepOnFailure(saveWebsiteSettings, "website.err.lost"),
+    keepOnFailure(t, saveWebsiteSettings, "website.err.lost"),
     initialAuthState,
   );
   const v = state.values;
@@ -155,7 +155,7 @@ export function WebsiteSettingsForm({ settings, canManage }: { settings: Website
 export function InquiryUpdateForm({ inquiry, canManage }: { inquiry: Inquiry; canManage: boolean }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(
-    keepOnFailure(updateInquiry, "website.err.lost"),
+    keepOnFailure(t, updateInquiry, "website.err.lost"),
     initialAuthState,
   );
   const id = `inquiry-${inquiry.id}`;
@@ -212,7 +212,7 @@ export function InquiryUpdateForm({ inquiry, canManage }: { inquiry: Inquiry; ca
 export function InquiryForm({ school }: { school?: string }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(
-    keepOnFailure(submitInquiry, "website.err.lost"),
+    keepOnFailure(t, submitInquiry, "website.err.lost"),
     initialAuthState,
   );
   const v = state.values;

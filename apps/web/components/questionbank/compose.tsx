@@ -42,7 +42,7 @@ const emptySection = (): ComposeSection => ({
 export function ComposeEditor({ paper, approved }: { paper: QbPaperDetail; approved: QbQuestion[] }) {
   const t = useT();
   const { state, formAction, pending, formError } = useAuthForm(
-    keepOnFailure(saveComposition, "qb.err.lost"),
+    keepOnFailure(t, saveComposition, "qb.err.lost"),
     emptySchema,
   );
   const byId = useMemo(() => new Map(approved.map((q) => [q.id, q])), [approved]);
