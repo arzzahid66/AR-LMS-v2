@@ -11,6 +11,18 @@ export function staffProfileEnabled(school: ShellTenant): boolean {
   return school.feature_flags.includes("staff_profile") && enabledModules(school).includes("students");
 }
 
+/** The profile-dropdown My profile link, or null when that route 404s
+ *  (staff_profile flag or students module off — the exact route guard).
+ *  Every My profile link must go through this or staffProfileEnabled:
+ *  an ungated link is a dead end, and phone alerts already have their
+ *  /home card home in that state (staffAlertsHome). */
+export function myProfileHref(
+  school: ShellTenant,
+  base: "/admin/my-profile" | "/teacher/my-profile",
+): string | null {
+  return staffProfileEnabled(school) ? base : null;
+}
+
 /** Subject-teacher assignments exist only with the flag and the students module (M2).
  *  Flag off = today's academics/staff/teacher screens exactly, no My classes page or links. */
 export function teachingAssignmentsEnabled(school: ShellTenant): boolean {

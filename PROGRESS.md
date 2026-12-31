@@ -6,6 +6,27 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-31: Spec 70 home-only + profile gate — UI/UX PASS (`fix/spec70-home-only-profile-gate`, local)
+- **Verdict PASS (docs only, no product code):** frontend 01-04 (teacher off 360/desktop, teacher on 360, admin off desktop) + QA qa-01/02/03/05 dropdowns, qa-04/17 profile pages viewed native, dummy data — profile off menu shrinks cleanly to Change password with no empty row/gap, profile on My profile first unchanged; premium tenant gradient pill/language control, no flat/cartoon regression, no new unmanaged empty space
+- 360 menu fits no clipping/side scroll; 44px `min-h-11` pill/links/language/sign-out; avatar top-right only, language/sign-out only in dropdown (code-checked), no shell help box. Urdu RTL dropdown not in either set — by construction only (logical end/ps/pe), visual + real-device unverified. Next: coordinator merge; no push. Handoff: `docs/handoffs/spec70-home-only-profile-gate.md`
+
+### 2026-12-31: Spec 70 home-only + profile gate — QA READY FOR OWNER (`fix/spec70-home-only-profile-gate`, local)
+- **Verdict READY FOR OWNER** (tests/docs only, no product code): independent isolated throwaway PG16 :55497 (fresh 0071 + seed, API :8055/platform :8056/web prod :3253, dummy data, Neon/`.env` untouched, torn down); new permanent spec-70 journey (now 7 tests) — profile off admin+teacher dropdowns no My profile, Change password present, typed my-profile URLs show Page not found; profile on (Fatima-like) dropdowns unchanged + both pages open from dropdown; home-only staff reachable
+- Counts: regression 70–79 **24 passed**, web unit 92/704, tsc + eslint touched clean; screenshots qa-01..08 + 17-home-only 360 viewed in `~/workspace/AR-LMS-v2-screenshots/spec70-home-only-qa/`, no side scroll. Honest note: typed flag-off URL is soft-404 HTTP 200 with not-found page (pre-existing streamed shell, specs 47/54 same), no profile data shown. Residual: proof readable with `fees.view` owner decision untouched. Next: coordinator merge; no push. Handoff: `docs/handoffs/spec70-home-only-profile-gate.md`
+
+### 2026-12-31: Spec 70 home-only + profile gate — Security PASS (`fix/spec70-home-only-profile-gate`, local)
+- Gating subtractive only (dropdown links strict subset of before), route guards still 404 flag/students-off on direct URL, no permission/backend/migration change, tenant source server-side, spoofed `x-pathname` still overwritten by proxy + anchored fail-closed `adminOwnPage`, Change password path unchanged/signed-in only
+- Screenshots dummy-only (seed school, admin/teacher usernames, no PII/secrets in image or PNG strings), diff secret-scan clean; targeted unit rerun 41 passed, spec 70 6 passed x2 isolated relied on; proof-screenshot `fees.view` residual owner decision untouched. Next: QA, coordinator merge; no push
+
+### 2026-12-31: Spec 70 home-only + profile gate — Frontend PASS (`fix/spec70-home-only-profile-gate`, local)
+- Dropdown gating verified both layouts (`myProfileHref` = exact route guard), Change password always, profile-on dropdown unchanged (Fatima), language/sign-out only in profile dropdown, no help box, i18n 4195/4195 both locales; no frontend defect, no product code changed
+- Rerun: web unit 92/704, tsc + eslint touched clean, e2e spec 70 6 passed isolated throwaway PG :55496/API :8053/platform :8054/web :3252 (dummy, Neon/`.env` untouched, torn down); 4 dropdown screenshots desktop+360 in `docs/handoffs/screenshots/spec70-home-only/`. Next: security/QA, coordinator merge; no push
+
+### 2026-12-31: Spec 70 home-only reconciled + profile-dropdown dead link (`fix/spec70-home-only-profile-gate`, local)
+- Root cause both halves: home-only e2e was stale (set `staff_profile` off, expected My profile link + "Your account" heading; by design flag off = profile routes 404, `/home` carries alerts card, no link) AND product bug: admin+teacher profile dropdowns offered My profile unconditionally, a 404 dead link whenever flag/students off — the last ungated My profile link
+- Fix: pure `myProfileHref` (exact route-guard predicate) gates both dropdowns, Change password always; spec 70 home-only now flag on + "My profile" heading, profile-off asserts no My profile menuitem; no backend/flag/migration/i18n change, Fatima flags untouched
+- Verified isolated throwaway PG16 :55495 (fresh 0071 + seed, API :8051/platform :8052/web prod :3251, dummy data, Neon/`.env` untouched, torn down): spec 70 **6 passed**, web unit 92 files/704, tsc + eslint touched clean, screenshots 17 + profile-off hint viewed 360 no side scroll. Next: frontend/security/QA, coordinator merge; no push. Handoff: `docs/handoffs/spec70-home-only-profile-gate.md`
+
 ### 2026-12-31: Contact masking completion — UI/UX (`feature/contact-masking-completion`, local)
 - **Verdict PASS (docs only, no product code):** all 14 screenshots viewed native (frontend + QA sets 01–07, dummy data) — viewer masked + quiet muted note both screens 360/desktop, admin whole + call link + no note; note is one professional muted line, no banner/colour, masked phone plain text not link-styled
 - 360px no side scroll (spec 79 asserts) / no clipping, chips + long ids wrap; touch targets 44px (`min-h-11` chips/buttons/call link/profile pill/checkbox labels); desktop full-width managed layout, no new empty space; avatar top-right only, language/sign-out only in profile dropdown (code-checked), no help box; tenant gradient + card look premium, no flat/cartoon regression

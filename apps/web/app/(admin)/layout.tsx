@@ -36,6 +36,7 @@ import { staffUnread } from "@/lib/chat/data";
 import { idcardsEnabled } from "@/lib/idcards/flags";
 import { onlineFeesEnabled } from "@/lib/online-fees/flags";
 import { leaveEnabled } from "@/lib/leave/flags";
+import { myProfileHref } from "@/lib/students/flags";
 import { idcardsHref } from "@/lib/idcards/rules";
 import { examsHref } from "@/lib/exams/rules";
 import { adminDashboardEnabled } from "@/lib/dashboard/flags";
@@ -226,9 +227,12 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
       : []),
   ];
   // Nothing to open in the menu: back to the signed-in home — except own-account
-  // pages (/admin/my-*), which a Home-only login still owns (My profile is its
-  // phone-alerts turn-on home; each my-* page keeps its own guard, API is the
-  // real check). x-pathname is set/overwritten by proxy.ts; absent = redirect.
+  // pages (/admin/my-*), which a Home-only login still owns (when the
+  // staff_profile flag + students module make My profile exist, it is its
+  // phone-alerts turn-on home; flag/module off, that route 404s by design
+  // and the card lives on /home instead — staffAlertsHome. Each my-* page
+  // keeps its own guard, API is the real check). x-pathname is
+  // set/overwritten by proxy.ts; absent = redirect.
   if (menu.length === 1 && !adminOwnPage((await headers()).get("x-pathname"))) redirect("/home");
   return (
     <AppShell
@@ -237,7 +241,9 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
       admin={me.username}
       menu={menu}
       accountLinks={[
-        { href: "/admin/my-profile", label: t("nav.myProfile") },
+        ...(myProfileHref(school, "/admin/my-profile")
+          ? [{ href: "/admin/my-profile", label: t("nav.myProfile") }]
+          : []),
         { href: "/change-password", label: t("auth.home.changePassword") },
       ]}
       signOutAction={logout}

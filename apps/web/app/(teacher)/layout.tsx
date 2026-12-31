@@ -30,7 +30,7 @@ import { onlineExamsEnabled } from "@/lib/onlineexams/flags";
 import { canOpenQuizzes } from "@/lib/onlineexams/rules";
 import { offlineEnabled } from "@/lib/roll-call/flags";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
-import { teachingAssignmentsEnabled } from "@/lib/students/flags";
+import { myProfileHref, teachingAssignmentsEnabled } from "@/lib/students/flags";
 import { can } from "@/lib/school/permissions";
 import { requireRole } from "@/lib/session";
 import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
@@ -115,7 +115,12 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
   ];
   const owner = await sessionOwner(me.id);
   return (
-    <AppShell role="teacher" school={school} admin={me.username} menu={menu} signOutAction={logout} owner={owner} locale={locale} accountLinks={[{ href: "/teacher/my-profile", label: t("nav.myProfile") }, { href: "/change-password", label: t("auth.home.changePassword") }]}>
+    <AppShell role="teacher" school={school} admin={me.username} menu={menu} signOutAction={logout} owner={owner} locale={locale} accountLinks={[
+        ...(myProfileHref(school, "/teacher/my-profile")
+          ? [{ href: "/teacher/my-profile", label: t("nav.myProfile") }]
+          : []),
+        { href: "/change-password", label: t("auth.home.changePassword") },
+      ]}>
       {/* Offline attendance queue (flag attendance_offline): banner + sender on every teacher screen. */}
       {offlineEnabled(school) ? <OfflineQueue owner={owner} /> : null}
       {/* Phone alerts (live-class reminders): keep this phone registered to this login. */}

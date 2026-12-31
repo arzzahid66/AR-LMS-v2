@@ -407,6 +407,13 @@ test("profile-off staff: chat hint leads to the full /home card, turn on, featur
     await signIn(page, "teacher");
 
     await page.goto("/teacher/chat");
+    // The profile dropdown must not offer My profile either: that route
+    // 404s with the flag off (the /home card below is the alerts home).
+    await page.locator('button[aria-haspopup="menu"]:visible').first().click();
+    await expect(page.getByRole("menuitem", { name: "My profile" })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "Change password" })).toBeVisible();
+    await page.keyboard.press("Escape").catch(() => {});
+    await page.mouse.click(5, 5);
     const hint = page.getByTestId("chat-alerts-hint");
     await expect(hint.getByRole("link", { name: "Turn on alerts" })).toHaveAttribute("href", "/home#phone-alerts");
     await noSideScroll(page);
@@ -463,11 +470,14 @@ test("home-only staff: My profile account page reachable, menu pages still bounc
   // guard used to bounce /admin/my-profile back to /home and the
   // phone-alerts turn-on was unreachable. Own-account pages are exempt;
   // menu pages keep bouncing, and a spoofed x-pathname changes nothing
-  // (proxy overwrites it).
+  // (proxy overwrites it). staff_profile stays ON here: that flag (+ the
+  // students module) is what makes the My profile route exist at all —
+  // flag off is the profile-off journey above, where /home carries the
+  // card and no My profile link is offered anywhere.
   setPairs(["chat"]);
   setAttendanceModule(true);
   setStudents(true);
-  setStaffProfile(false);
+  setStaffProfile(true);
   const perms = sql(
     "SELECT string_agg(rp.permission_key, ',') FROM role_permissions rp JOIN roles r ON r.id = rp.role_id " +
       "WHERE r.key = 'teacher' AND rp.tenant_id = current_setting('app.tenant_id')::uuid;",
@@ -487,7 +497,7 @@ test("home-only staff: My profile account page reachable, menu pages still bounc
     await page.goto("/home");
     await page.getByRole("link", { name: "My profile" }).click();
     await expect(page).toHaveURL(/\/admin\/my-profile/);
-    await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My profile" })).toBeVisible();
     const card = page.getByTestId("staff-alerts-card");
     await expect(card).toContainText("Alerts on this phone");
     await noSideScroll(page);
@@ -516,5 +526,83 @@ test("home-only staff: My profile account page reachable, menu pages still bounc
       ? "INSERT INTO feature_flag_tenants (tenant_id, flag_key) SELECT current_setting('app.tenant_id')::uuid, 'announcements' ON CONFLICT DO NOTHING;"
       : ""));
     setStaffProfile(true);
+  }
+});
+
+test("profile dropdown gating: admin + teacher, flag off hides My profile and typed URL 404s, flag on unchanged", async ({ page, context }) => {
+  // QA journey for the dropdown gate: the profile-off test above covers the
+  // teacher menu; this covers both areas, the typed/bookmarked URL, and the
+  // profile-on (Fatima-like: flag + students module) dropdown unchanged.
+  setPairs(["chat"]);
+  setAttendanceModule(true);
+  setStudents(true);
+  setStaffProfile(false);
+  const openDropdown = async () => {
+    await page.locator('button[aria-haspopup="menu"]:visible').first().click();
+  };
+  try {
+    // Teacher, flag off: no My profile menuitem, Change password stays,
+    // typed my-profile URL is a real 404.
+    await signIn(page, "teacher");
+    await page.goto("/teacher/chat");
+    await openDropdown();
+    await expect(page.getByRole("menuitem", { name: "My profile" })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "Change password" })).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, "qa-01-teacher-dropdown-profile-off-360");
+    // Typed URL: the not-found page, never the profile (house convention,
+    // specs 47/54: the streamed shell makes this a soft-404 HTTP 200).
+    await page.goto("/teacher/my-profile");
+    await expect(page.getByText("Page not found")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "My profile" })).toHaveCount(0);
+    await shot(page, "qa-07-teacher-typed-my-profile-off-360");
+
+    // Admin, flag off: same dropdown, same typed-URL 404.
+    await context.clearCookies();
+    await signIn(page, "admin");
+    await page.goto("/admin");
+    await openDropdown();
+    await expect(page.getByRole("menuitem", { name: "My profile" })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "Change password" })).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, "qa-02-admin-dropdown-profile-off-360");
+    await page.goto("/admin/my-profile");
+    await expect(page.getByText("Page not found")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "My profile" })).toHaveCount(0);
+    await shot(page, "qa-08-admin-typed-my-profile-off-360");
+
+    // Flag on (Fatima-like): admin dropdown offers My profile first again
+    // and the page opens from it.
+    setStaffProfile(true);
+    await page.goto("/admin");
+    await openDropdown();
+    await expect(page.getByRole("menuitem", { name: "My profile" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Change password" })).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, "qa-03-admin-dropdown-profile-on-360");
+    await page.getByRole("menuitem", { name: "My profile" }).click();
+    await expect(page).toHaveURL(/\/admin\/my-profile/);
+    await expect(page.getByRole("heading", { name: "My profile" })).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, "qa-04-admin-my-profile-on-360");
+
+    // Teacher, flag on: same, page opens from the dropdown.
+    await context.clearCookies();
+    await signIn(page, "teacher");
+    await page.goto("/teacher/chat");
+    await openDropdown();
+    await expect(page.getByRole("menuitem", { name: "My profile" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Change password" })).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, "qa-05-teacher-dropdown-profile-on-360");
+    await page.getByRole("menuitem", { name: "My profile" }).click();
+    await expect(page).toHaveURL(/\/teacher\/my-profile/);
+    await expect(page.getByRole("heading", { name: "My profile" })).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, "qa-06-teacher-my-profile-on-360");
+  } finally {
+    setStaffProfile(true);
+    setStudents(true);
+    setAttendanceModule(true);
   }
 });

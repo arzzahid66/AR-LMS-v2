@@ -6,7 +6,7 @@ vi.mock("@/lib/tenant", () => ({
     school.modules.filter((m) => m.enabled).map((m) => m.module_key),
 }));
 import { getT } from "@/lib/i18n";
-import { staffProfileEnabled } from "@/lib/students/flags";
+import { myProfileHref, staffProfileEnabled } from "@/lib/students/flags";
 import { staffEditSchema, staffSchema } from "@/lib/students/schemas";
 import { classTeacherLabel, isMaskedProfile } from "@/lib/students/staff-profile";
 import type { ShellTenant } from "@/lib/tenant-map";
@@ -38,6 +38,13 @@ describe("staffProfileEnabled", () => {
     expect(staffProfileEnabled(school(["staff_profile"], ["students"]))).toBe(true);
     expect(staffProfileEnabled(school([], ["students"]))).toBe(false);
     expect(staffProfileEnabled(school(["staff_profile"], []))).toBe(false);
+  });
+  it("myProfileHref is null exactly when the route 404s (no dead dropdown link)", () => {
+    expect(myProfileHref(school(["staff_profile"], ["students"]), "/admin/my-profile")).toBe("/admin/my-profile");
+    expect(myProfileHref(school(["staff_profile"], ["students"]), "/teacher/my-profile")).toBe("/teacher/my-profile");
+    expect(myProfileHref(school([], ["students"]), "/admin/my-profile")).toBeNull();
+    expect(myProfileHref(school(["staff_profile"], []), "/teacher/my-profile")).toBeNull();
+    expect(myProfileHref(school([], []), "/admin/my-profile")).toBeNull();
   });
 });
 
