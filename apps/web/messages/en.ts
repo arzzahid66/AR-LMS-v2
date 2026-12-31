@@ -2800,6 +2800,7 @@ export const en = {
   "ex.err.locked": "This exam is published, so it is locked. Unpublish it first — nothing was saved.",
   "ex.err.gradeBandsChanged": "Someone else changed this exam's grade bands while this page was open. Nothing was saved. Reload the page and try again.",
   "ex.err.marksChanged": "Someone else changed these marks while this page was open. Nothing was saved. Reload the page and try again.",
+  "ex.err.paperChanged": "Someone else changed this paper while this page was open. Nothing was saved. Reload the page and try again.",
   "ex.err.sessionLocked": "The session cannot change once the exam has papers. Nothing was saved.",
   "ex.err.paperLocked": "Section and subject cannot change once marks are entered. Nothing was saved.",
   "ex.err.totalBelow": "Total marks cannot be less than marks already entered. Nothing was saved.",

@@ -11,6 +11,7 @@ import {
   paperBody,
   parseExpectedBands,
   parseExpectedMarks,
+  parseExpectedPaper,
   paperSchema,
   uuidParam,
   type MarkRow,
@@ -157,7 +158,8 @@ export async function setExamPublished(_prev: AuthFormState, form: FormData): Pr
   return await finish(result, status, detail);
 }
 
-/** Add or edit one date-sheet paper. */
+/** Add or edit one date-sheet paper. An edit names the fields the page
+ * loaded, so a stale page cannot put back an old total/pass mark. */
 export async function savePaper(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
   const t = await getServerT();
@@ -175,13 +177,20 @@ export async function savePaper(_prev: AuthFormState, form: FormData): Promise<A
   const parsed = paperSchema(t).safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
   const body = paperBody(parsed.data);
+  // The paper fields the page loaded. Missing/unreadable on an edit means a
+  // page cached from before this guard existed: refuse instead of saving blind.
+  const loadedPaper = form.get("expected_paper");
+  const expected_fields = parsed.data.paper_id
+    ? parseExpectedPaper(typeof loadedPaper === "string" ? loadedPaper : null)
+    : null;
+  if (parsed.data.paper_id && expected_fields === null) return { error: t("ex.err.paperChanged"), values };
   let status = 0;
   let detail = "";
   const result = await scall(async (client) => {
     const res = parsed.data.paper_id
       ? await client.PUT("/api/v1/exams/{exam_id}/papers/{paper_id}", {
           params: { path: { exam_id: parsed.data.exam_id, paper_id: parsed.data.paper_id } },
-          body,
+          body: { ...body, expected_fields: expected_fields as NonNullable<typeof expected_fields> },
           signal: writeSignal(),
         })
       : await client.POST("/api/v1/exams/{exam_id}/papers", {
@@ -193,7 +202,11 @@ export async function savePaper(_prev: AuthFormState, form: FormData): Promise<A
     detail = errorDetail(res.error);
     return res;
   });
-  revalidateExams(parsed.data.exam_id);
+  // Only on success: revalidating after a refusal would re-render the form
+  // with the other admin's paper as the new "loaded" fields, so a second
+  // Save click would silently overwrite them (the stale guard must keep
+  // refusing until the user reloads and sees the new paper).
+  if (result.kind === "ok") revalidateExams(parsed.data.exam_id);
   return await finish(result, status, detail, values);
 }
 

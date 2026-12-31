@@ -33,6 +33,12 @@ band or an old minimum/label. The exam edit form sends its bands with the exam
 update itself, so a stale refusal there writes neither the exam fields nor
 the bands.
 
+A paper edit replaces the whole sitting (section, subject, date, times, total
+and pass marks), so it must name the fields the page loaded
+(`expected_fields`): if another admin changed the paper since, the save
+answers 409 and writes nothing, so a stale page editing only the date cannot
+put back an old total/pass mark (or section/subject) over a correction.
+
 A marks save is a bulk upsert of the whole sheet the page shows, so it must
 likewise name the marks the page loaded for the enrollments it sends
 (`expected_entries`): if another teacher or admin changed any of those marks
@@ -209,6 +215,16 @@ class PaperIn(BaseModel):
         if self.pass_marks > self.total_marks:
             raise ValueError("pass_marks must not be more than total_marks")
         return self
+
+
+class PaperUpdate(PaperIn):
+    """Paper edit. ``expected_fields`` is the section/subject/date/times/
+    total/pass the page loaded: if the stored paper no longer matches, the
+    save is refused instead of silently putting back what another save
+    changed. Required, so a page cached from before this guard cannot
+    blind-save (422)."""
+
+    expected_fields: PaperIn
 
 
 class PaperOut(BaseModel):
@@ -701,6 +717,36 @@ def _paper_out(row: Any) -> PaperOut:
     )
 
 
+def _require_paper_unchanged(paper: Any, expected: PaperIn) -> None:
+    """409 when the stored paper is not the one the page loaded. Callers hold
+    the exam-row lock to commit (every paper writer takes it), so the check
+    and the write cannot race another paper save: the second saver waits,
+    then sees the new fields and gets 409."""
+    stored = (
+        paper.section_id,
+        paper.subject_id,
+        paper.exam_date,
+        paper.start_time.replace(second=0, microsecond=0),
+        paper.end_time.replace(second=0, microsecond=0),
+        Decimal(str(paper.total_marks)),
+        Decimal(str(paper.pass_marks)),
+    )
+    loaded = (
+        expected.section_id,
+        expected.subject_id,
+        expected.exam_date,
+        expected.start_time,
+        expected.end_time,
+        expected.total_marks,
+        expected.pass_marks,
+    )
+    if stored != loaded:
+        raise HTTPException(
+            status_code=409,
+            detail="someone else changed this paper; reload the page",
+        )
+
+
 async def _check_paper_target(db: CurrentTenantDB, access: Access, exam: Any, body: PaperIn) -> Any:
     """Section in manage scope (404), subject taught in its class (422),
     paper date inside the exam's session (422). Returns the section row."""
@@ -1019,12 +1065,14 @@ async def get_paper(
 async def update_paper(
     exam_id: UUID,
     paper_id: UUID,
-    body: PaperIn,
+    body: PaperUpdate,
     db: CurrentTenantDB,
     access: Annotated[Access, guard(MANAGE)],
 ) -> PaperOut:
     """Replace one paper. Both branches must be in manage scope; section/subject
-    cannot change once marks exist, and total cannot drop below a recorded mark."""
+    cannot change once marks exist, and total cannot drop below a recorded mark.
+    The loaded fields (`expected_fields`) must still be the stored ones, else
+    409 and nothing is written."""
     exam = await exam_row(db, exam_id, lock=True)
     _require_unpublished(exam)
     paper = await _paper_row(db, exam_id, paper_id)
@@ -1050,6 +1098,10 @@ async def update_paper(
             raise HTTPException(
                 status_code=422, detail="total_marks is below marks already entered"
             )
+    # Before any write, under the exam-row lock held above: a stale page
+    # refuses whole, so its old total/pass (or section/subject/date/times)
+    # cannot put back over another admin's correction.
+    _require_paper_unchanged(paper, body.expected_fields)
     with _duplicate_as_409("this section already has a paper for that subject in this exam"):
         await db.session.execute(
             text(

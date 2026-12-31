@@ -1368,6 +1368,7 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "ex.err.locked": "Ye imtehan shaya ho chuka hai, is liye lock hai. Pehle ise ghair shaya karen — kuchh mehfooz nahi hua.",
   "ex.err.gradeBandsChanged": "Is imtehan ke grade band kisi aur ne badal diye the jab yeh page khula tha. Kuch save nahi hua. Page dobara load karke phir koshish karen.",
   "ex.err.marksChanged": "Yeh number kisi aur ne badal diye the jab yeh page khula tha. Kuch save nahi hua. Page dobara load karke phir koshish karen.",
+  "ex.err.paperChanged": "Yeh paper kisi aur ne badal diya tha jab yeh page khula tha. Kuch save nahi hua. Page dobara load karke phir koshish karen.",
   "ex.err.sessionLocked": "Imtehan ke parchy ban jane ke baad session nahi badal sakta. Kuchh mehfooz nahi hua.",
   "ex.err.paperLocked": "Number likhe jane ke baad section aur mazmoon nahi badal sakte. Kuchh mehfooz nahi hua.",
   "ex.err.totalBelow": "Kul number pehle se likhe gaye numberon se kam nahi ho sakte. Kuchh mehfooz nahi hua.",

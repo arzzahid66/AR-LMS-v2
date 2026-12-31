@@ -46,7 +46,7 @@ import httpx
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession
 
-from app.core import push
+from app.core import push, push_text
 from app.core.flags import enabled_flags
 from app.core.parents import FLAG as PARENT_FLAG
 from app.core.tenancy import set_job_context
@@ -73,8 +73,8 @@ RUN_SECONDS = 45.0
 KEEP_DAYS = 90  # reminder rows due longer ago than this are removed at night
 PURGE_BATCH = 1000
 # Generic on purpose: no meeting link, no child name, no class title.
-BODY_PARENT = "A live class starts soon. Open the app to join."
-BODY_TEACHER = "Your live class starts soon. Open the app to start it."
+BODY_PARENT = push_text.BODIES["live_parent"]["en"]  # sent in the school default language
+BODY_TEACHER = push_text.BODIES["live_teacher"]["en"]  # (core.push_text)
 
 
 # ---- Queueing: part of writing the class. Writes rows only. ----
@@ -257,7 +257,8 @@ async def _claim(engine: AsyncEngine, tenant_id: UUID, can_send: bool) -> _Batch
         school = (
             await conn.execute(
                 text(
-                    "SELECT t.name, t.status, b.logo_key FROM tenants t"
+                    "SELECT t.name, t.status, b.logo_key,"
+                    " coalesce(b.default_locale, 'en') AS default_locale FROM tenants t"
                     " LEFT JOIN tenant_branding b ON b.tenant_id = t.id"
                 )
             )
@@ -384,7 +385,10 @@ async def _claim(engine: AsyncEngine, tenant_id: UUID, can_send: bool) -> _Batch
                 body = {
                     "v": 1,
                     "title": school.name,
-                    "body": BODY_TEACHER if row.recipient_kind == "teacher" else BODY_PARENT,
+                    "body": push_text.body(
+                        "live_teacher" if row.recipient_kind == "teacher" else "live_parent",
+                        school.default_locale,
+                    ),
                     "icon": school.logo_key,
                     "url": (
                         "/teacher/live-classes"

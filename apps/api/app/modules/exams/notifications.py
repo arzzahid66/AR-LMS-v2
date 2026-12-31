@@ -68,7 +68,7 @@ import httpx
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession
 
-from app.core import push
+from app.core import push, push_text
 from app.core.flags import enabled_flags
 from app.core.parents import FLAG as PARENT_FLAG
 from app.core.tenancy import set_job_context
@@ -93,7 +93,7 @@ EXPIRE_DAYS = 3
 KEEP_DAYS = 90  # queue rows due longer ago than this are removed at night
 PURGE_BATCH = 1000
 # Generic on purpose: no exam name, marks or child name, ever.
-BODY = "Exam results have been published. Open the app to see them."
+BODY = push_text.BODIES["exams"]["en"]  # sent in the school default language (core.push_text)
 URL = "/parent/exams"
 
 # Who may be rung, as a SQL fragment over users alias `u` and a
@@ -239,7 +239,8 @@ async def _claim(engine: AsyncEngine, tenant_id: UUID, can_send: bool) -> _Batch
         school = (
             await conn.execute(
                 text(
-                    "SELECT t.name, t.status, b.logo_key FROM tenants t"
+                    "SELECT t.name, t.status, b.logo_key,"
+                    " coalesce(b.default_locale, 'en') AS default_locale FROM tenants t"
                     " LEFT JOIN tenant_branding b ON b.tenant_id = t.id"
                 )
             )
@@ -375,7 +376,7 @@ async def _claim(engine: AsyncEngine, tenant_id: UUID, can_send: bool) -> _Batch
             body = {
                 "v": 1,
                 "title": school.name,
-                "body": BODY,
+                "body": push_text.body("exams", school.default_locale),
                 "icon": school.logo_key,
                 "url": URL,
                 "tag": f"exam-{newest.exam_id}",

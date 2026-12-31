@@ -11955,6 +11955,77 @@
         "title": "PaperOut",
         "type": "object"
       },
+      "PaperUpdate": {
+        "description": "Paper edit. ``expected_fields`` is the section/subject/date/times/\ntotal/pass the page loaded: if the stored paper no longer matches, the\nsave is refused instead of silently putting back what another save\nchanged. Required, so a page cached from before this guard cannot\nblind-save (422).",
+        "properties": {
+          "end_time": {
+            "format": "time",
+            "title": "End Time",
+            "type": "string"
+          },
+          "exam_date": {
+            "format": "date",
+            "title": "Exam Date",
+            "type": "string"
+          },
+          "expected_fields": {
+            "$ref": "#/components/schemas/PaperIn"
+          },
+          "pass_marks": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Pass Marks"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "start_time": {
+            "format": "time",
+            "title": "Start Time",
+            "type": "string"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "total_marks": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Total Marks"
+          }
+        },
+        "required": [
+          "section_id",
+          "subject_id",
+          "exam_date",
+          "start_time",
+          "end_time",
+          "total_marks",
+          "pass_marks",
+          "expected_fields"
+        ],
+        "title": "PaperUpdate",
+        "type": "object"
+      },
       "ParentChallan": {
         "properties": {
           "balance_minor": {
@@ -32025,7 +32096,7 @@
         ]
       },
       "put": {
-        "description": "Replace one paper. Both branches must be in manage scope; section/subject\ncannot change once marks exist, and total cannot drop below a recorded mark.",
+        "description": "Replace one paper. Both branches must be in manage scope; section/subject\ncannot change once marks exist, and total cannot drop below a recorded mark.\nThe loaded fields (`expected_fields`) must still be the stored ones, else\n409 and nothing is written.",
         "operationId": "updateExamPaper",
         "parameters": [
           {
@@ -32053,7 +32124,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PaperIn"
+                "$ref": "#/components/schemas/PaperUpdate"
               }
             }
           },

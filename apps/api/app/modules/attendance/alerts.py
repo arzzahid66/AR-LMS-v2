@@ -28,7 +28,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from app.core import push
+from app.core import push, push_text
 from app.core.flags import enabled_flags, require_flag
 from app.core.parents import FLAG as PARENT_FLAG
 from app.core.rbac import Access, require_parent
@@ -53,7 +53,8 @@ MORNING_ENDS = 11  # o'clock: a later mark is not when the child arrived, so no 
 KEEP_DAYS = 90  # alert rows older than this are removed at night
 PURGE_BATCH = 1000
 
-# Server-side message text, keyed by language then status, so Urdu can be added later.
+# Server-side message text, keyed by the school's default language then status
+# (core.push_text.resolve_push_locale picks the language; unknown -> English).
 MESSAGES: dict[str, dict[str, str]] = {
     "en": {
         "P": "{name} has reached school. Today's attendance is marked: Present.",
@@ -69,13 +70,43 @@ MESSAGES: dict[str, dict[str, str]] = {
         "status_A": "Absent",
         "status_HD": "Half day",
         "status_LV": "On leave",
-    }
+    },
+    "ur": {
+        "P": "{name} اسکول پہنچ گئے ہیں۔ آج کی حاضری: حاضر۔",
+        "L": "{name} آج اسکول دیر سے پہنچے ہیں۔",
+        "P_timed": "{name} اسکول پہنچ گئے ہیں۔ آج کی حاضری: حاضر ({time})۔",
+        "L_timed": "{name} آج اسکول دیر سے پہنچے ہیں ({time})۔",
+        "A": "{name} آج غیر حاضر ہیں (حاضری کے وقت کلاس میں نہیں تھے)۔"
+        " اگر یہ غلط ہے تو اسکول سے رابطہ کریں۔",
+        "HD": "{name} آج آدھے دن کے لیے نشان زد ہیں۔",
+        "correction": "تازہ خبر: {name} کی حاضری {status} ہے۔",
+        "status_P": "حاضر",
+        "status_L": "دیر سے",
+        "status_A": "غیر حاضر",
+        "status_HD": "آدھا دن",
+        "status_LV": "چھٹی پر",
+    },
+    "roman": {
+        "P": "{name} school pohanch gaye hain. Aaj ki hazri: Hazir.",
+        "L": "{name} aaj school der se pohanchay hain.",
+        "P_timed": "{name} school pohanch gaye hain. Aaj ki hazri: Hazir ({time}).",
+        "L_timed": "{name} aaj school der se pohanchay hain ({time}).",
+        "A": "{name} aaj ghair hazir hain (hazri ke waqt class mein nahi thay)."
+        " Agar yeh ghalat hai to school se rabta karen.",
+        "HD": "{name} aaj aadhe din ke liye nishan zad hain.",
+        "correction": "Taza khabar: {name} ki hazri {status} hai.",
+        "status_P": "Hazir",
+        "status_L": "Der se",
+        "status_A": "Ghair hazir",
+        "status_HD": "Aadha din",
+        "status_LV": "Chhutti par",
+    },
 }
 
 
 def message(status: str, told: str | None, name: str, at: datetime, lang: str = "en") -> str:
     """`at`: when the mark was saved, school time."""
-    words = MESSAGES[lang]
+    words = MESSAGES[push_text.resolve_push_locale(lang)]
     if told is not None:
         return words["correction"].format(name=name, status=words[f"status_{status}"])
     timed = status in ("P", "L") and at.hour < MORNING_ENDS
@@ -145,6 +176,7 @@ class _Batch:
 
 _SCHOOL = text(
     "SELECT t.name, t.status, t.timezone, b.logo_key,"
+    " coalesce(b.default_locale, 'en') AS default_locale,"
     " (now() AT TIME ZONE t.timezone)::date AS today,"
     " extract(epoch FROM ((now() AT TIME ZONE t.timezone)::date + 1)::timestamp"
     "   AT TIME ZONE t.timezone - now()) AS seconds_left"
@@ -253,7 +285,13 @@ async def _claim(engine: AsyncEngine, tenant_id: UUID, can_send: bool) -> _Batch
                 body = {
                     "v": 1,
                     "title": school.name,
-                    "body": message(d.status, row.sent_status, d.first_name, d.marked_at),
+                    "body": message(
+                        d.status,
+                        row.sent_status,
+                        d.first_name,
+                        d.marked_at,
+                        school.default_locale,
+                    ),
                     "icon": school.logo_key,
                     "url": f"/parent/attendance?child={row.student_id}",
                     "tag": f"attendance-{row.student_id}-{school.today}",

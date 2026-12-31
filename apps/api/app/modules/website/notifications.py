@@ -47,7 +47,7 @@ import httpx
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession
 
-from app.core import push
+from app.core import push, push_text
 from app.core.flags import enabled_flags
 from app.core.tenancy import set_job_context
 from app.modules.website.common import FLAG, VIEW
@@ -73,7 +73,7 @@ EXPIRE_DAYS = 3
 KEEP_DAYS = 90  # queue rows due longer ago than this are removed at night
 PURGE_BATCH = 1000
 # Generic on purpose: no parent name, phone, class or message, ever.
-BODY = "A new admission inquiry has arrived. Open the app to see it."
+BODY = push_text.BODIES["website_inquiry"]["en"]  # school default language: core.push_text
 URL = "/admin/website"
 
 # Who may be rung, as one SQL fragment over users alias `u`, shared by
@@ -193,7 +193,8 @@ async def _claim(engine: AsyncEngine, tenant_id: UUID, can_send: bool) -> _Batch
         school = (
             await conn.execute(
                 text(
-                    "SELECT t.name, t.status, b.logo_key FROM tenants t"
+                    "SELECT t.name, t.status, b.logo_key,"
+                    " coalesce(b.default_locale, 'en') AS default_locale FROM tenants t"
                     " LEFT JOIN tenant_branding b ON b.tenant_id = t.id"
                 )
             )
@@ -322,7 +323,7 @@ async def _claim(engine: AsyncEngine, tenant_id: UUID, can_send: bool) -> _Batch
             body = {
                 "v": 1,
                 "title": school.name,
-                "body": BODY,
+                "body": push_text.body("website_inquiry", school.default_locale),
                 "icon": school.logo_key,
                 "url": URL,
                 "tag": f"website-inquiry-{newest.inquiry_id}",

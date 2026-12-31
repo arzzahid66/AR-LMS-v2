@@ -16,6 +16,7 @@ import {
   examSchema,
   formatMarks,
   loadedMarkEntries,
+  loadedPaperFields,
   marksBody,
   paperSchema,
   parseBands,
@@ -271,6 +272,12 @@ export function PaperForm({
     <form key={formKey} action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       <input type="hidden" name="exam_id" value={examId} />
       <input type="hidden" name="paper_id" value={initial?.id ?? ""} />
+      {/* The paper this page loaded, so a stale page cannot put back an old
+          total/pass mark (or section/subject/date): the API answers 409 if
+          another admin changed it since. Create sends none. */}
+      {initial ? (
+        <input type="hidden" name="expected_paper" value={JSON.stringify(loadedPaperFields(initial))} />
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField id={id("section")} label={t("ex.section")} error={errors.section_id}>
           <select

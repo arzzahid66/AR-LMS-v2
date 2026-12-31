@@ -10,6 +10,7 @@ import {
   examsHref,
   formatMarks,
   loadedMarkEntries,
+  loadedPaperFields,
   marksBody,
   ordinal,
   paperBody,
@@ -18,6 +19,7 @@ import {
   parseBands,
   parseExpectedBands,
   parseExpectedMarks,
+  parseExpectedPaper,
   sortPapers,
   type MarkEntry,
   type Paper,
@@ -235,9 +237,11 @@ describe("refusal wording and menu links", () => {
     // stale full-list guard: specific translated key, never the plain fallback
     expect(examsErrorKey(409, "someone else changed this exam's grade bands; reload the page")).toBe("ex.err.gradeBandsChanged");
     expect(examsErrorKey(409, "someone else changed this paper's marks; reload the page")).toBe("ex.err.marksChanged");
+    expect(examsErrorKey(409, "someone else changed this paper; reload the page")).toBe("ex.err.paperChanged");
     for (const locale of ["ur", "roman"] as const) {
       expect(getT(locale)("ex.err.gradeBandsChanged")).not.toBe(getT("en")("ex.err.gradeBandsChanged"));
       expect(getT(locale)("ex.err.marksChanged")).not.toBe(getT("en")("ex.err.marksChanged"));
+      expect(getT(locale)("ex.err.paperChanged")).not.toBe(getT("en")("ex.err.paperChanged"));
     }
   });
 
@@ -294,5 +298,34 @@ describe("parseExpectedMarks (stale marks guard)", () => {
         JSON.stringify([loaded[0], loaded[0]]),
       ),
     ).toBeNull();
+  });
+});
+
+describe("parseExpectedPaper (stale paper guard)", () => {
+  const loaded = loadedPaperFields(paper({}));
+  it("names back exactly the fields the page loaded, times to the minute", () => {
+    expect(loaded).toEqual({
+      section_id: UUID3,
+      subject_id: UUID2,
+      exam_date: "2027-01-05",
+      start_time: "09:00",
+      end_time: "11:00",
+      total_marks: 100,
+      pass_marks: 33,
+    });
+    expect(parseExpectedPaper(JSON.stringify(loaded))).toEqual(loaded);
+  });
+  it("missing or unreadable loaded fields are refused, never a blind save", () => {
+    expect(parseExpectedPaper(null)).toBeNull();
+    expect(parseExpectedPaper("")).toBeNull();
+    expect(parseExpectedPaper("not json")).toBeNull();
+    expect(parseExpectedPaper("[]")).toBeNull();
+    expect(parseExpectedPaper(JSON.stringify({ ...loaded, section_id: "nope" }))).toBeNull();
+    expect(parseExpectedPaper(JSON.stringify({ ...loaded, total_marks: "100" }))).toBeNull();
+    expect(parseExpectedPaper(JSON.stringify({ ...loaded, total_marks: 0 }))).toBeNull();
+    expect(parseExpectedPaper(JSON.stringify({ ...loaded, pass_marks: 101 }))).toBeNull();
+    expect(parseExpectedPaper(JSON.stringify({ ...loaded, end_time: "09:00" }))).toBeNull();
+    const missing = { ...loaded, pass_marks: undefined };
+    expect(parseExpectedPaper(JSON.stringify(missing))).toBeNull();
   });
 });

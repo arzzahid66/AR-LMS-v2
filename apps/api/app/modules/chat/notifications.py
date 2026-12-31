@@ -29,7 +29,7 @@ import httpx
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from app.core import push
+from app.core import push, push_text
 from app.core.flags import enabled_flags
 from app.core.tenancy import set_job_context
 from app.modules.chat.common import FLAG, is_quiet, load_settings, next_open
@@ -42,7 +42,7 @@ BATCH = 20
 LEASE_MINUTES = 5
 RUN_SECONDS = 45.0
 EXPIRE_DAYS = 3
-BODY = "You have a new message."  # generic on purpose: no text, no names
+BODY = push_text.BODIES["chat"]["en"]  # sent in the school default language (core.push_text)
 
 
 @dataclass
@@ -94,7 +94,8 @@ async def _claim(engine: AsyncEngine, tenant_id: UUID, can_send: bool) -> _Batch
         school = (
             await conn.execute(
                 text(
-                    "SELECT t.name, t.status, b.logo_key FROM tenants t"
+                    "SELECT t.name, t.status, b.logo_key,"
+                    " coalesce(b.default_locale, 'en') AS default_locale FROM tenants t"
                     " LEFT JOIN tenant_branding b ON b.tenant_id = t.id"
                 )
             )
@@ -230,7 +231,7 @@ async def _claim(engine: AsyncEngine, tenant_id: UUID, can_send: bool) -> _Batch
                 body = {
                     "v": 1,
                     "title": school.name,
-                    "body": BODY,
+                    "body": push_text.body("chat", school.default_locale),
                     "icon": school.logo_key,
                     "url": _url(row.recipient_kind, row.student_id, row.conversation_id),
                     "tag": f"chat-{row.conversation_id}",

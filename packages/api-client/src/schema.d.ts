@@ -1417,6 +1417,8 @@ export interface paths {
          * Update Paper
          * @description Replace one paper. Both branches must be in manage scope; section/subject
          *     cannot change once marks exist, and total cannot drop below a recorded mark.
+         *     The loaded fields (`expected_fields`) must still be the stored ones, else
+         *     409 and nothing is written.
          */
         put: operations["updateExamPaper"];
         post?: never;
@@ -10958,6 +10960,46 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * PaperUpdate
+         * @description Paper edit. ``expected_fields`` is the section/subject/date/times/
+         *     total/pass the page loaded: if the stored paper no longer matches, the
+         *     save is refused instead of silently putting back what another save
+         *     changed. Required, so a page cached from before this guard cannot
+         *     blind-save (422).
+         */
+        PaperUpdate: {
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /**
+             * Exam Date
+             * Format: date
+             */
+            exam_date: string;
+            expected_fields: components["schemas"]["PaperIn"];
+            /** Pass Marks */
+            pass_marks: number | string;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Total Marks */
+            total_marks: number | string;
         };
         /** ParentChallan */
         ParentChallan: {
@@ -21420,7 +21462,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PaperIn"];
+                "application/json": components["schemas"]["PaperUpdate"];
             };
         };
         responses: {

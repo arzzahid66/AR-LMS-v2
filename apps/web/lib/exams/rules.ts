@@ -222,6 +222,48 @@ export function paperBody(v: PaperForm): S["PaperIn"] {
   };
 }
 
+/** The paper fields the edit page loaded, in the shape the save names back
+ * to the API (stale guard). Times trimmed to the minute, as the form shows. */
+export function loadedPaperFields(paper: Paper): S["PaperIn"] {
+  return {
+    section_id: paper.section_id,
+    subject_id: paper.subject_id,
+    exam_date: paper.exam_date,
+    start_time: paper.start_time.slice(0, 5),
+    end_time: paper.end_time.slice(0, 5),
+    total_marks: paper.total_marks,
+    pass_marks: paper.pass_marks,
+  };
+}
+
+/**
+ * The loaded paper fields the edit form carries (one JSON field), or null
+ * when missing/unreadable — a page cached from before the stale guard
+ * existed, which must be refused with the reload message instead of
+ * saving blind over another admin's correction.
+ */
+export function parseExpectedPaper(raw: string | null): S["PaperIn"] | null {
+  if (raw === null) return null;
+  try {
+    const row = JSON.parse(raw) as unknown;
+    if (typeof row !== "object" || row === null || Array.isArray(row)) return null;
+    const { section_id, subject_id, exam_date, start_time, end_time, total_marks, pass_marks } =
+      row as Record<string, unknown>;
+    if (typeof section_id !== "string" || !UUID_RE.test(section_id)) return null;
+    if (typeof subject_id !== "string" || !UUID_RE.test(subject_id)) return null;
+    if (typeof exam_date !== "string" || !DATE_RE.test(exam_date)) return null;
+    if (typeof start_time !== "string" || !TIME_RE.test(start_time)) return null;
+    if (typeof end_time !== "string" || !TIME_RE.test(end_time) || end_time <= start_time) return null;
+    if (typeof total_marks !== "number" || !Number.isFinite(total_marks)) return null;
+    if (total_marks <= 0 || total_marks > MAX_MARKS) return null;
+    if (typeof pass_marks !== "number" || !Number.isFinite(pass_marks)) return null;
+    if (pass_marks < 0 || pass_marks > total_marks) return null;
+    return { section_id, subject_id, exam_date, start_time, end_time, total_marks, pass_marks };
+  } catch {
+    return null;
+  }
+}
+
 /** One marks-sheet row as typed: empty obtained = not entered yet. */
 export type MarkRow = { enrollment_id: string; obtained: string; absent: boolean };
 
@@ -317,6 +359,7 @@ export const enteredCount = (rows: readonly MarkRow[]): number =>
 export function examsErrorKey(status: number, detail: string): MessageKey {
   if (status === 409) {
     if (detail.includes("grade bands; reload")) return "ex.err.gradeBandsChanged";
+    if (detail.includes("changed this paper; reload")) return "ex.err.paperChanged";
     if (detail.includes("marks; reload")) return "ex.err.marksChanged";
     if (detail.includes("published")) return "ex.err.locked";
     if (detail.includes("exam with that name")) return "ex.err.duplicateExam";

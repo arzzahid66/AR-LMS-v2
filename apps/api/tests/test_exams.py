@@ -216,6 +216,22 @@ async def _paper(
     return await client.post(f"{N}/{exam_id}/papers", headers=h, json=body)
 
 
+def _loaded_fields(paper: dict[str, Any]) -> dict[str, Any]:
+    """The paper fields an edit page loaded, as its save names them back."""
+    return {
+        k: paper[k]
+        for k in (
+            "section_id",
+            "subject_id",
+            "exam_date",
+            "start_time",
+            "end_time",
+            "total_marks",
+            "pass_marks",
+        )
+    }
+
+
 async def _marks(
     client: httpx.AsyncClient,
     h: dict[str, str],
@@ -461,6 +477,58 @@ async def test_stale_grade_bands_page_cannot_restore_a_removed_band(
         assert exam["grade_bands"] == fresh_bands
 
 
+async def test_stale_paper_page_cannot_put_back_old_total_and_pass(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    a, _ = two_schools
+    w = await _world(owner_engine, a)
+    async with _flags_on(owner_engine, a, "exams_results"):
+        exam_id = (await _exam(client, _h(a), w)).json()["id"]
+        paper = (await _paper(client, _h(a), w, exam_id)).json()
+        loaded = _loaded_fields(paper)  # total 100, pass 40, date 2026-12-10
+        url = f"{N}/{exam_id}/papers/{paper['id']}"
+        # another admin corrects total/pass while the first page is open
+        corrected = {**loaded, "total_marks": 50, "pass_marks": 20}
+        r = await client.put(url, headers=_h(a), json={**corrected, "expected_fields": loaded})
+        assert r.status_code == 200, r.text
+        # the stale page only meant to move the date, but its form still
+        # carries total 100 / pass 40: refused whole, nothing written
+        stale_body = {**loaded, "exam_date": "2026-12-12", "expected_fields": loaded}
+        stale = await client.put(url, headers=_h(a), json=stale_body)
+        assert stale.status_code == 409, stale.text
+        assert "reload the page" in stale.json()["detail"]
+        # a repeat Save from the same stale page refuses again
+        repeat = await client.put(url, headers=_h(a), json=stale_body)
+        assert repeat.status_code == 409, repeat.text
+        now = (await client.get(url, headers=_h(a))).json()
+        assert now["total_marks"] == 50 and now["pass_marks"] == 20
+        assert now["exam_date"] == "2026-12-10"  # the typed date was not written
+        # no loaded fields = no blind save (a page cached from before the guard)
+        blind = await client.put(url, headers=_h(a), json={**loaded, "exam_date": "2026-12-12"})
+        assert blind.status_code == 422, blind.text
+        now = (await client.get(url, headers=_h(a))).json()
+        assert now["total_marks"] == 50 and now["exam_date"] == "2026-12-10"
+        # scope/permission order unchanged: far-branch manage and a teacher
+        # are refused before any compare, even naming the current fields
+        fresh = _loaded_fields(now)
+        for headers, status in ((w.principal_far, 404), (w.sara, 403)):
+            denied = await client.put(
+                url,
+                headers=headers,
+                json={**fresh, "exam_date": "2026-12-12", "expected_fields": fresh},
+            )
+            assert denied.status_code == status, denied.text
+        # a reloaded page saves the date move on top of the correction
+        r = await client.put(
+            url,
+            headers=_h(a),
+            json={**fresh, "exam_date": "2026-12-12", "expected_fields": fresh},
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["exam_date"] == "2026-12-12"
+        assert r.json()["total_marks"] == 50 and r.json()["pass_marks"] == 20
+
+
 async def test_papers_validation_and_scope(
     client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
 ) -> None:
@@ -529,6 +597,7 @@ async def test_papers_validation_and_scope(
             "end_time": "12:00",
             "total_marks": 80,
             "pass_marks": 32,
+            "expected_fields": _loaded_fields(math_paper),
         }
         assert (
             await client.put(f"{N}/{exam_id}/papers/{math_paper['id']}", headers=_h(a), json=body)
@@ -1128,6 +1197,7 @@ async def test_more_than_two_decimal_places_rejected_not_rounded(
             "end_time": "12:00",
             "total_marks": 100.001,
             "pass_marks": 40.5,
+            "expected_fields": _loaded_fields(paper),
         }
         assert (
             await client.put(f"{N}/{exam_id}/papers/{paper_id}", headers=_h(a), json=body)
