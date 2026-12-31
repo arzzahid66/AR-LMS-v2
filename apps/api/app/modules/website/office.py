@@ -4,7 +4,8 @@ Gated by module `website` (router mount) and flag `school_website`
 (here); website.view reads, website.manage edits/decides. Both need a
 school-wide (all-branches) grant: the public page and its inbox belong
 to the whole school, and the inbox holds parent phone numbers, so
-teachers/accountants hold neither permission by default. Converting an
+teachers/accountants hold neither permission by default; a view-only
+caller sees those numbers masked. Converting an
 inquiry is a status + office note only in v1 — no student row is
 created; the office admits the child through Students as today.
 """
@@ -18,6 +19,7 @@ from pydantic import BaseModel, model_validator
 from sqlalchemy import text
 
 from app.core.flags import require_flag
+from app.core.identity import mask_tail
 from app.core.parents import no_store
 from app.core.rbac import Access, guard, not_found
 from app.core.schemas import ApiError
@@ -90,7 +92,7 @@ async def put_settings(
 class InquiryOut(BaseModel):
     id: UUID
     parent_name: str
-    phone: str
+    phone: str  # masked in the inbox unless website.manage (school-wide)
     child_class: str
     message: str | None
     status: Status
@@ -108,11 +110,15 @@ class InboxOut(BaseModel):
 @router.get("/inquiries")
 async def list_inquiries(
     db: CurrentTenantDB,
-    _: ViewAccess,
+    access: ViewAccess,
     response: Response,
     status: Annotated[Status | Literal["all"], Query()] = "all",
 ) -> InboxOut:
-    """Newest first, capped; counts cover the whole inbox, not the page."""
+    """Newest first, capped; counts cover the whole inbox, not the page.
+
+    website.view without school-wide website.manage sees the parent's phone
+    masked (same rule as guardian/user contact details); the manage caller
+    who works the inbox — and the PATCH answer — stay whole."""
     no_store(response)
     rows = (
         await db.session.execute(
@@ -132,7 +138,12 @@ async def list_inquiries(
     ).all()
     counts = {s: 0 for s in STATUSES}
     counts.update({r.status: r.n for r in count_rows})
-    return InboxOut(items=[InquiryOut(**r._asdict()) for r in rows], counts=counts)
+    whole = access.has_global(MANAGE)
+    items = [
+        InquiryOut(**{**r._asdict(), "phone": r.phone if whole else mask_tail(r.phone, 3)})
+        for r in rows
+    ]
+    return InboxOut(items=items, counts=counts)
 
 
 class InquiryUpdateIn(BaseModel):

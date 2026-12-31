@@ -6064,6 +6064,10 @@ export interface paths {
         /**
          * List Inquiries
          * @description Newest first, capped; counts cover the whole inbox, not the page.
+         *
+         *     website.view without school-wide website.manage sees the parent's phone
+         *     masked (same rule as guardian/user contact details); the manage caller
+         *     who works the inbox — and the PATCH answer — stay whole.
          */
         get: operations["websiteListInquiries"];
         put?: never;

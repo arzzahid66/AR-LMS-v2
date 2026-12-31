@@ -58073,7 +58073,7 @@
     },
     "/api/v1/website/inquiries": {
       "get": {
-        "description": "Newest first, capped; counts cover the whole inbox, not the page.",
+        "description": "Newest first, capped; counts cover the whole inbox, not the page.\n\nwebsite.view without school-wide website.manage sees the parent's phone\nmasked (same rule as guardian/user contact details); the manage caller\nwho works the inbox — and the PATCH answer — stay whole.",
         "operationId": "websiteListInquiries",
         "parameters": [
           {

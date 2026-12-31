@@ -5,6 +5,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
 import { getT } from "@/lib/i18n";
+import { isMaskedContact } from "@/lib/masked-contact";
 import { formatRupees } from "@/lib/money";
 import {
   ONLINE_STATUSES,
@@ -171,9 +172,19 @@ function SubmissionCard({ sub, school }: { sub: OnlineSubmission; school: Receip
         {t("of.challan")} {sub.challan_no} ({sub.period})
         {sub.class_label ? ` · ${sub.class_label}` : ""}
         {sub.payer_name ? ` · ${t("of.payer")} ${sub.payer_name}` : ""}
-        {sub.payer_phone ? ` · ${sub.payer_phone}` : ""}
+        {sub.payer_phone ? (
+          <>
+            {" · "}
+            <span dir="ltr">{sub.payer_phone}</span>
+          </>
+        ) : null}
         {sub.receipt_no ? ` · ${t("of.receipt", { no: sub.receipt_no })}` : ""}
       </p>
+      {isMaskedContact(sub.payer_phone) ? (
+        <p className="text-sm text-muted-foreground" data-testid="payer-phone-masked-note">
+          {t("of.maskedNote")}
+        </p>
+      ) : null}
       {sub.decision_reason ? (
         <p className="text-sm">
           {t("of.reason")}: {sub.decision_reason}

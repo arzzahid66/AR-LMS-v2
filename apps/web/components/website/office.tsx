@@ -6,6 +6,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
 import { getT } from "@/lib/i18n";
+import { isMaskedContact } from "@/lib/masked-contact";
 import { admissionInbox, websiteSettings } from "@/lib/website/data";
 import {
   INQUIRY_STATUSES,
@@ -135,16 +136,29 @@ export async function WebsiteOfficePage({ status }: { status: InquiryStatus | "a
                     {inquiry.message}
                   </p>
                 ) : null}
-                <p className="mt-2">
-                  <a
-                    href={telHref(inquiry.phone)}
-                    dir="ltr"
-                    className="inline-flex min-h-11 items-center text-sm font-medium underline"
-                    data-testid="inquiry-call"
-                  >
-                    {t("website.call", { phone: formatPhone(inquiry.phone) })}
-                  </a>
-                </p>
+                {isMaskedContact(inquiry.phone) ? (
+                  // View-only: the API masked the number, so plain text only —
+                  // never a tel: link or copy target for a partial number.
+                  <p className="mt-2 flex flex-col gap-1">
+                    <span dir="ltr" className="text-sm font-medium" data-testid="inquiry-phone-masked">
+                      {formatPhone(inquiry.phone)}
+                    </span>
+                    <span className="text-sm text-muted-foreground" data-testid="inquiry-masked-note">
+                      {t("website.maskedNote")}
+                    </span>
+                  </p>
+                ) : (
+                  <p className="mt-2">
+                    <a
+                      href={telHref(inquiry.phone)}
+                      dir="ltr"
+                      className="inline-flex min-h-11 items-center text-sm font-medium underline"
+                      data-testid="inquiry-call"
+                    >
+                      {t("website.call", { phone: formatPhone(inquiry.phone) })}
+                    </a>
+                  </p>
+                )}
                 <InquiryUpdateForm inquiry={inquiry} canManage={manage} />
               </li>
             ))}

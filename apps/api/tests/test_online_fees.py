@@ -13,6 +13,7 @@ from PIL import Image
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.core.rbac import grant_role
 from tests.conftest import TEST_USER_ID, School, set_context
 from tests.test_attendance_api import _flags_on, _h, _user
 from tests.test_fees_api import TUITION, F, Fees, generate, pay, setup_fees
@@ -327,3 +328,49 @@ async def test_parallel_verify_allocates_once(
         history = (await client.get(f"{F}/students/{w.child}", headers=w.f.h)).json()
         assert history["balance_minor"] == 0
         assert len([p for p in history["payments"] if p["method"] == "jazzcash"]) == 1
+
+
+async def test_payer_phone_masked_for_fees_view_only(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, schools: tuple[School, School]
+) -> None:
+    a, _b = schools
+    w = await _world(client, owner_engine, a)
+    async with _flags_on(owner_engine, a, "online_fees"):
+        await _enable_accounts(client, w)
+        sub = (await _submit(client, w)).json()
+        assert sub["payer_phone"] == "0300-1234567"  # the parent's own, whole
+        # A fees.view-only role, and one whose fees.manage is the other branch.
+        async with owner_engine.begin() as conn:
+            await set_context(conn, a.id, TEST_USER_ID)
+            role = (
+                await conn.execute(
+                    text(
+                        "INSERT INTO roles (key, name) VALUES ('fees_viewer', 'Fees viewer')"
+                        " RETURNING id"
+                    )
+                )
+            ).scalar_one()
+            await conn.execute(
+                text(
+                    "INSERT INTO role_permissions (role_id, permission_key)"
+                    " VALUES (:r, 'fees.view')"
+                ),
+                {"r": role},
+            )
+            viewer = _h(a, await _user(conn, "fees_viewer"))
+            elsewhere_id = await _user(conn, "fees_viewer")
+            await grant_role(conn, elsewhere_id, "accountant", a.branch_ids[1])
+            elsewhere = _h(a, elsewhere_id)
+        for headers in (viewer, elsewhere):
+            listed = (await client.get(f"{ON}/submissions", headers=headers)).json()["items"]
+            assert listed[0]["payer_phone"] == "****-****567"
+            one = (await client.get(f"{ON}/submissions/{sub['id']}", headers=headers)).json()
+            assert one["payer_phone"] == "****-****567"
+            assert one["can_verify"] is False
+        # fees.manage in the branch (accountant, admin) stays whole.
+        for headers in (w.accountant, w.f.h):
+            one = (await client.get(f"{ON}/submissions/{sub['id']}", headers=headers)).json()
+            assert one["payer_phone"] == "0300-1234567"
+        # The parent still sees their own number whole.
+        mine = (await client.get(f"{P}/{w.child}/online-fees", headers=w.parent)).json()
+        assert mine["submissions"][0]["payer_phone"] == "0300-1234567"

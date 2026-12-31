@@ -38,6 +38,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.body import body_first
 from app.core.flags import require_flag
 from app.core.gate import Gate
+from app.core.identity import mask_tail
 from app.core.logo import sniff
 from app.core.parents import MyChild, no_store
 from app.core.ratelimit import FixedWindowLimiter
@@ -187,7 +188,7 @@ class SubmissionOut(BaseModel):
     amount_minor: int
     reference: str
     payer_name: str | None
-    payer_phone: str | None
+    payer_phone: str | None  # masked unless fees.manage in the branch (parent: own, whole)
     paid_on: date
     status: Status  # effective: a ledger reversal of the payment shows reversed
     decision_reason: str | None
@@ -315,6 +316,12 @@ _SELECT = (
 
 def _out(row: Any, access: Access | None = None) -> SubmissionOut:
     data = {k: v for k, v in row._asdict().items() if k not in ("branch_id", "n")}
+    if access is not None and not branch_in_scope(access, MANAGE, row.branch_id):
+        # fees.view without fees.manage in the branch: the payer's phone is
+        # masked, the same rule as guardian/user contact details. The parent
+        # paths pass no access (own submissions stay whole); verify/reject
+        # callers hold fees.manage in the branch and stay whole too.
+        data["payer_phone"] = mask_tail(data["payer_phone"], 3)
     out = SubmissionOut(**data)
     if access is not None:
         out.can_verify = out.status == "pending" and branch_in_scope(access, MANAGE, row.branch_id)

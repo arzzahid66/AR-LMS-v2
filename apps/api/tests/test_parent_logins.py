@@ -402,8 +402,12 @@ async def test_parent_gets_nothing_from_any_other_route(
         f"{API}/tenant",
         f"{API}/parent/children",
         # own-device push status/unsubscribe: reachable with every feature
-        # off so a phone is never stranded (subscribe itself stays gated)
+        # off so a phone is never stranded. Subscribe is the parent's own
+        # route too, and this fixture turns fees + parent_portal on (a push
+        # pair since the fee-challan slice), so its gate is open here; the
+        # gated-off case is covered in test_modules_flags.
         f"{API}/parent/alerts",
+        f"{API}/parent/alerts/phone",
         f"{API}/parent/alerts/phone/off",
         *(f"{API}/auth/{p}" for p in ("login", "refresh", "logout", "me", "change-password")),
         *(f"{API}/auth/{p}" for p in ("forgot-password", "reset-password")),

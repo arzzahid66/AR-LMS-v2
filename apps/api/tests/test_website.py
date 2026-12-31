@@ -258,3 +258,77 @@ async def test_public_page_inquiry_and_office_inbox(
             assert r.status_code == 201, r.text
         r = await client.post(f"{T}/public/inquiries", headers=public_host, json=_inquiry())
         assert r.status_code == 429 and r.headers.get("retry-after")
+
+
+async def test_inquiry_phone_masked_for_website_view_only(
+    client: httpx.AsyncClient,
+    owner_engine: AsyncEngine,
+    two_schools: tuple[School, School],
+) -> None:
+    school, _other = two_schools
+    admin = school.headers()
+    await _module_on(owner_engine, school)
+    async with _flags_on(owner_engine, school, "school_website"):
+        r = await client.put(f"{T}/settings", headers=admin, json={"admissions_open": True})
+        assert r.status_code == 200, r.text
+        for limiter in (
+            public_module.IP_LIMITER,
+            public_module.PHONE_LIMITER,
+            public_module.SCHOOL_LIMITER,
+        ):
+            limiter.clear()
+        r = await client.post(
+            f"{T}/public/inquiries", headers={"Host": school.host}, json=_inquiry()
+        )
+        assert r.status_code == 201, r.text
+        # website.view-only role; plus a caller whose website.manage is
+        # branch-scoped only (cannot work the inbox, so still masked).
+        async with owner_engine.begin() as conn:
+            await set_context(conn, school.id, TEST_USER_ID)
+            for key, perms in (
+                ("site_viewer", ["website.view"]),
+                ("site_manager", ["website.view", "website.manage"]),
+            ):
+                role = (
+                    await conn.execute(
+                        text("INSERT INTO roles (key, name) VALUES (:k, :k) RETURNING id"),
+                        {"k": key},
+                    )
+                ).scalar_one()
+                for perm in perms:
+                    await conn.execute(
+                        text(
+                            "INSERT INTO role_permissions (role_id, permission_key) VALUES (:r, :p)"
+                        ),
+                        {"r": role, "p": perm},
+                    )
+            branch_uid = uuid4()
+            await conn.execute(
+                text("INSERT INTO users (id, username, password_hash) VALUES (:id, :u, :h)"),
+                {"id": branch_uid, "u": f"branch-mgr-{branch_uid.hex[:8]}", "h": _HASH},
+            )
+            await grant_role(conn, branch_uid, "site_viewer")
+            await grant_role(conn, branch_uid, "site_manager", school.branch_ids[0])
+        token, _ = create_access_token(branch_uid, school.id, 0)
+        branch_manager = {"Host": school.host, "Authorization": f"Bearer {token}"}
+        viewer = await _user_with(owner_engine, school, "site_viewer")
+        for headers in (viewer, branch_manager):
+            inbox = (await client.get(f"{T}/inquiries", headers=headers)).json()
+            assert inbox["items"][0]["phone"] == "********567"
+            assert inbox["counts"]["new"] == 1
+        # School-wide website.manage (admin) stays whole, inbox and PATCH.
+        inbox = (await client.get(f"{T}/inquiries", headers=admin)).json()
+        assert inbox["items"][0]["phone"] == "03001234567"
+        r = await client.patch(
+            f"{T}/inquiries/{inbox['items'][0]['id']}",
+            headers=admin,
+            json={"status": "contacted"},
+        )
+        assert r.status_code == 200 and r.json()["phone"] == "03001234567"
+        # View-only cannot decide an inquiry either.
+        r = await client.patch(
+            f"{T}/inquiries/{inbox['items'][0]['id']}",
+            headers=viewer,
+            json={"status": "rejected"},
+        )
+        assert r.status_code == 403
