@@ -9,6 +9,9 @@ Writing is an upsert on (section, subject, entry_date): saving again edits the
 same entry, never a second one. Entries are editable on the day and the next
 day (school timezone); after that they lock (409) and there is no delete in v1.
 Future-dated entries are refused (422): the diary records today/yesterday.
+Writing an entry also queues one generic phone push per parent who may read
+that section's diary, coalesced per section + entry_date + parent so a day's
+subjects and edits ring once (notifications.py).
 
 Gated by module `diary` (router mount) and feature flag `daily_diary` (here):
 both must be on for the school. Permissions: diary.view (list/read, branch
@@ -37,8 +40,9 @@ from app.core.rbac import (
 )
 from app.core.schemas import ApiError
 from app.core.tenancy import CurrentTenantDB
+from app.modules.diary.common import FLAG
+from app.modules.diary.notifications import queue_diary_push
 
-FLAG = "daily_diary"
 VIEW = "diary.view"
 WRITE = "diary.write"
 MANAGE = "diary.manage"
@@ -362,6 +366,9 @@ async def upsert_diary_entry(
             },
         )
     ).scalar_one()
+    # Same transaction: the section's parents ring once for this
+    # entry_date, however many subjects/edits follow (notifications.py).
+    await queue_diary_push(db.session, body.section_id, body.entry_date)
     row = (
         await db.session.execute(
             text(_SELECT + " WHERE d.id = :id"), {"id": entry_id, "today": today}

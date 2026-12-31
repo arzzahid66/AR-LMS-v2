@@ -5,14 +5,15 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
 import { getServerT } from "@/lib/i18n-server";
-import { alertsEnabled, parentAlertsCard } from "@/lib/parent/alerts";
+import { alertsEnabled, parentAlertsCard, parentAlertsHintVisible } from "@/lib/parent/alerts";
 import { getAlerts, parentUser } from "@/lib/parent/data";
 import type { Worker } from "@/lib/parent/push";
 import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
 import { getCurrentTenant, type ShellTenant } from "@/lib/tenant";
 
 // Parent phone alerts: one subscription for every push the school can send
-// (attendance, live-class reminders, teacher messages). The API status is
+// (attendance, live-class reminders, teacher messages, announcements,
+// daily diary, exam results). The API status is
 // the source of truth: `enabled` (parent portal + any whole push pair on)
 // shows the turn-on card; with alerts switched off but a phone still
 // registered, the card stays on More as a turn-off home so no phone is
@@ -89,17 +90,17 @@ export async function ParentAlerts({ home = false, appOff = false }: { home?: bo
 
 /**
  * One quiet line pointing at the More card, only while no phone is
- * registered yet — a parent who came for messages/announcements learns
+ * registered yet — a parent who came for messages/announcements/diary/results learns
  * here that new ones can reach their phone, without a second full card
  * crowding the screen. Gone once any phone is on.
  */
-async function parentAlertsHint(hint: "al.chatHint" | "al.announcementHint", testId: string) {
+async function parentAlertsHint(hint: "al.chatHint" | "al.announcementHint" | "al.diaryHint" | "al.examsHint", testId: string) {
   const school = await getCurrentTenant();
   if (!alertsEnabled(school)) return null;
   const settings = await getAlerts();
   if (settings.kind !== "ok") return null;
   const { enabled, phones, sending_configured } = settings.data;
-  if (!enabled || !sending_configured || phones > 0) return null;
+  if (!parentAlertsHintVisible({ enabled, phones, sendingConfigured: sending_configured })) return null;
   // Server-rendered: bare getT() cannot read the locale cookie here and
   // would always render English in the first HTML.
   const t = await getServerT();
@@ -123,4 +124,14 @@ export async function ParentChatAlertsHint() {
 /** Announcements screen: the same quiet line (new notices can ring). */
 export async function ParentAnnouncementAlertsHint() {
   return parentAlertsHint("al.announcementHint", "announcement-alerts-hint");
+}
+
+/** Diary screen: the same quiet line (new homework diary can ring). */
+export async function ParentDiaryAlertsHint() {
+  return parentAlertsHint("al.diaryHint", "diary-alerts-hint");
+}
+
+/** Exams screen: the same quiet line (published results can ring). */
+export async function ParentExamsAlertsHint() {
+  return parentAlertsHint("al.examsHint", "exams-alerts-hint");
 }

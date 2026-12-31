@@ -4047,6 +4047,8 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "al.chatHint": "Naye paighamaat is phone par sirf tab aate hain jab phone alerts on hon.",
   "al.websiteHint": "Admission ki nayi darkhwastein is phone par sirf tab aati hain jab phone alerts on hon.",
   "al.announcementHint": "Naye ailanat is phone par sirf tab aate hain jab phone alerts on hon.",
+  "al.diaryHint": "Diary ki nayi homework entries is phone par sirf tab aati hain jab phone alerts on hon.",
+  "al.examsHint": "Imtihan ke naye nataij is phone par sirf tab aate hain jab phone alerts on hon.",
   "al.checking": "Yeh phone check ho raha hai...",
   "al.on": "Is phone ke liye alerts on hain.",
   "al.off": "Is phone par alerts band hain.",

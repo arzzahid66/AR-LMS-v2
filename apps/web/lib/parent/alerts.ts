@@ -3,7 +3,8 @@ import type { ShellTenant } from "@/lib/tenant-map";
 
 // Parent phone alerts: one shared push subscription, opened by any whole
 // (module, flag) pair that can send a push — attendance, live classes,
-// teacher chat or announcements — plus the parent portal itself. Mirrors the API gate
+// teacher chat, announcements, the daily diary or exam results — plus the
+// parent portal itself. Mirrors the API gate
 // (`push.PUSH_FEATURES` + `parent_portal`); the status endpoint's `enabled`
 // stays the source of truth before the card is shown.
 
@@ -12,6 +13,8 @@ const PUSH_PAIRS = [
   ["lms", "lms_live_classes"],
   ["chat", "teacher_parent_chat"],
   ["announcements", "announcements"],
+  ["diary", "daily_diary"],
+  ["exams", "exams_results"],
 ] as const;
 
 function pairOn(school: ShellTenant, module: ModuleKey, flag: string): boolean {
@@ -60,4 +63,23 @@ export function parentAlertsCard({
   if (appOff) return phones > 0 ? "turn-off-only" : "hidden";
   if (!enabled && (home || phones === 0)) return "hidden";
   return !enabled || (!sendingConfigured && phones > 0) ? "turn-off-only" : "turn-on";
+}
+
+/**
+ * The quiet hint on a screen whose new items can ring (chat, announcements,
+ * diary, exams): only while the status says alerts are enabled for this parent,
+ * sending is configured, and no phone is registered yet. Gone once any
+ * phone is on (the card stays on More/Home). The school-level gate
+ * (`alertsEnabled`) is checked by the caller before the status read.
+ */
+export function parentAlertsHintVisible({
+  enabled,
+  phones,
+  sendingConfigured,
+}: {
+  enabled: boolean;
+  phones: number;
+  sendingConfigured: boolean;
+}): boolean {
+  return enabled && sendingConfigured && phones === 0;
 }

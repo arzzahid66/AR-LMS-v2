@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExamsEmpty, ResultPill, ResultSummary } from "@/components/exams/bits";
+import { ParentExamsAlertsHint } from "@/components/parent/api-alerts";
 import { ChildSwitch, PartFailed, childName, loadChild } from "@/components/parent/api-shared";
 import { LoadProblem, PageHeader } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
@@ -57,6 +58,7 @@ export async function ParentExamsPage({ childId }: { childId: string | undefined
     <div className={shell}>
       {header}
       <ChildSwitch items={items} current={child.id} path="/parent/exams" />
+      <ParentExamsAlertsHint />
       {result.data.length === 0 ? (
         <ExamsEmpty title={t("ex.parent.none")} />
       ) : (

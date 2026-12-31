@@ -53,11 +53,13 @@ ACADEMICS_TABLES = (
     "teaching_assignments",
     "announcements",
     "diary_entries",
+    "diary_notifications",
     "timetable_entries",
     "exams",
     "exam_grade_bands",
     "exam_papers",
     "exam_marks",
+    "exam_result_notifications",
     "salary_structures",
     "payslips",
     "salary_payments",
@@ -291,6 +293,13 @@ async def test_academics_tables_are_isolated(
                 stf=staff,
             )
             await q(
+                "INSERT INTO diary_notifications"
+                " (section_id, entry_date, recipient_user_id, due_at)"
+                " VALUES (:sec, current_date, :u, now())",
+                sec=sec,
+                u=school.user_id,
+            )
+            await q(
                 "INSERT INTO timetable_entries (section_id, weekday, period_no, start_time,"
                 " end_time, subject_id, staff_id) SELECT :sec, 1, 1, '08:00', '08:40', id, :stf"
                 " FROM subjects",
@@ -323,6 +332,12 @@ async def test_academics_tables_are_isolated(
                 " SELECT :p, id, student_id, 80, :stf FROM enrollments",
                 p=paper,
                 stf=staff,
+            )
+            await q(
+                "INSERT INTO exam_result_notifications"
+                " (exam_id, recipient_user_id, due_at) VALUES (:e, :u, now())",
+                e=exam,
+                u=school.user_id,
             )
             structure = (
                 await q(

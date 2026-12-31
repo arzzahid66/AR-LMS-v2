@@ -7,6 +7,8 @@ the section + subject they are assigned to teach (`teaching_assignments`), and
 publishing locks everything: papers, grade bands and marks refuse changes with
 409 until the office unpublishes. Parents only ever see published exams
 (parent.py); office/teacher result reads also work unpublished (preview).
+The publish transition queues a generic phone push to exactly the parents
+who may read the result (notifications.py).
 
 Permissions: exams.view (exams, date sheet, section results, roll slips and
 result cards in branch scope), exams.manage (office: exam setup is school-wide
@@ -54,8 +56,9 @@ from app.core.rbac import (
 )
 from app.core.schemas import ApiError, LocalTime
 from app.core.tenancy import CurrentTenantDB
+from app.modules.exams.common import FLAG
+from app.modules.exams.notifications import cancel_exam_result_push, queue_exam_result_push
 
-FLAG = "exams_results"
 VIEW = "exams.view"
 MANAGE = "exams.manage"
 MARKS = "exams.marks"
@@ -722,6 +725,9 @@ async def delete_exam(
     _require_manage_global(access)
     exam = await exam_row(db, exam_id, lock=True)
     _require_unpublished(exam)
+    # Pending result pushes never ring for a deleted exam; sent rows
+    # keep their ring-cap anchor with the link nulled (notifications.py).
+    await cancel_exam_result_push(db.session, exam_id)
     await db.session.execute(
         text(
             "DELETE FROM exam_marks WHERE paper_id IN"
@@ -769,6 +775,9 @@ async def publish_exam(
 ) -> ExamOut:
     """Publish results: parents can read them and every edit locks. Publishing
     an already published exam is a no-op (double-click safe)."""
+    # Only the unpublished -> published transition queues the generic
+    # parent phone push (notifications.py), in this transaction; the
+    # no-op path queues nothing.
     _require_manage_global(access)
     exam = await exam_row(db, exam_id, lock=True)
     if not exam.is_published:
@@ -778,6 +787,7 @@ async def publish_exam(
             text("UPDATE exams SET is_published = true, published_at = now() WHERE id = :id"),
             {"id": exam_id},
         )
+        await queue_exam_result_push(db.session, exam_id)
     return await _exam_out(db, await exam_row(db, exam_id))
 
 

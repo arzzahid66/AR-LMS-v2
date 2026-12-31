@@ -1,8 +1,8 @@
 """Web Push (RFC 8030, 8291, 8292): the VAPID key, the allow-list of push services, sending one
 message, the phones (`push_subscriptions`) of a login, and which (module, flag) features may
 open a subscribe surface. Attendance alerts, live-class reminders, chat, admission
-inquiries and announcements use it; anything that notifies later adds its pair to
-`PUSH_FEATURES`.
+inquiries, announcements, the daily diary and exam results use it; anything that notifies
+later adds its pair to `PUSH_FEATURES`.
 
 Payload encryption is `http-ece` (web-push-libs); the VAPID token is PyJWT; the request is ours,
 so redirects are never followed and only allow-listed hosts are ever called. Endpoints and keys
@@ -59,13 +59,21 @@ Sent = Literal["ok", "gone", "retry", "rejected"]
 # design, but the inquiry sender only rings school-wide website.view
 # logins, and the parent web gate is deliberately not widened for it. The
 # announcements pair rings both audiences (parents by guardian link,
-# staff by linked staff record), so both web gates widen for it.
+# staff by linked staff record), so both web gates widen for it. The diary
+# pair is parent-facing (section parents by guardian link): it likewise
+# opens the staff API gate by this shared design, but the diary sender only
+# rings parents, and the staff web gate is deliberately not widened for it.
+# The exams pair is likewise parent-facing (parents of children whose
+# section sat the published exam, by guardian link): same shared-gate
+# note, sender rings parents only, staff web gate not widened for it.
 PUSH_FEATURES = (
     ("attendance", "attendance_alerts"),
     ("lms", "lms_live_classes"),
     ("chat", "teacher_parent_chat"),
     ("website", "school_website"),
     ("announcements", "announcements"),
+    ("diary", "daily_diary"),
+    ("exams", "exams_results"),
 )
 
 

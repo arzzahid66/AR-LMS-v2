@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AnnouncementsPager } from "@/components/announcements/bits";
 import { DiaryCard, DiaryEmpty } from "@/components/diary/bits";
+import { ParentDiaryAlertsHint } from "@/components/parent/api-alerts";
 import { ChildSwitch, PartFailed, childName, loadChild } from "@/components/parent/api-shared";
 import { LoadProblem, PageHeader } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export async function ParentDiaryPage({ childId, page }: { childId: string | und
     <div className={shell}>
       {header}
       <ChildSwitch items={items} current={child.id} path="/parent/diary" />
+      <ParentDiaryAlertsHint />
       {data.items.length === 0 ? (
         <DiaryEmpty />
       ) : (

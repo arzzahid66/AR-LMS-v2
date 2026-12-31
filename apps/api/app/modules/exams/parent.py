@@ -20,8 +20,8 @@ from app.core.flags import require_flag
 from app.core.parents import MyChild, no_store
 from app.core.rbac import not_found
 from app.core.tenancy import CurrentTenantDB
+from app.modules.exams.common import FLAG
 from app.modules.exams.office import (
-    FLAG,
     ResultCard,
     RollSlip,
     build_roll_slip,

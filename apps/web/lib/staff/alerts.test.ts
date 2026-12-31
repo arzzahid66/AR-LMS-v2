@@ -21,6 +21,12 @@ describe("staffAlertsEnabled", () => {
   it("opens with the announcements pair alone", () => {
     expect(staffAlertsEnabled(school(["announcements"], ["announcements"]))).toBe(true);
   });
+  it("the diary pair alone does not open it (diary push rings parents only)", () => {
+    expect(staffAlertsEnabled(school(["diary"], ["daily_diary"]))).toBe(false);
+  });
+  it("the exams pair alone does not open it (exam result push rings parents only)", () => {
+    expect(staffAlertsEnabled(school(["exams"], ["exams_results"]))).toBe(false);
+  });
   it("a flag without its module does not open it", () => {
     expect(staffAlertsEnabled(school([], ["lms_live_classes", "attendance_alerts", "teacher_parent_chat", "school_website", "announcements"]))).toBe(false);
     expect(staffAlertsEnabled(school(["attendance"], ["lms_live_classes"]))).toBe(false);

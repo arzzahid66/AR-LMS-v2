@@ -14,7 +14,8 @@ from pydantic import BaseModel
 from app.core.flags import require_flag
 from app.core.parents import MyChild, no_store
 from app.core.tenancy import CurrentTenantDB
-from app.modules.diary.office import FLAG, DiaryEntry, Page, PageSize, page_sql, run_page
+from app.modules.diary.common import FLAG
+from app.modules.diary.office import DiaryEntry, Page, PageSize, page_sql, run_page
 
 router = APIRouter(tags=["parent: diary"], dependencies=[Depends(require_flag(FLAG))])
 
