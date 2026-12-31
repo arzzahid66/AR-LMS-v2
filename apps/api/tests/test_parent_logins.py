@@ -307,7 +307,7 @@ async def test_account_with_another_role_is_never_touched(
     r = await client.put(
         f"{API}/roles/{parent_role}/permissions",
         headers=a.headers(),
-        json={"permissions": ["students.view"]},
+        json={"permissions": ["students.view"], "expected_permissions": []},
     )
     assert r.status_code == 403
     # and if a row got there some other way, no login is made or reset

@@ -161,7 +161,8 @@ async def test_branch_scoped_user_cannot_see_or_act_on_other_branch(
                 "students.view",
                 "branches.view",
                 "branches.manage",
-            ]
+            ],
+            "expected_permissions": acc_role["permissions"],
         },
     )
     assert resp.status_code == 200
@@ -241,7 +242,10 @@ async def test_escalation_guards(
     resp = await client.put(
         f"{API}/roles/{hr_role['id']}/permissions",
         headers=h,
-        json={"permissions": ["users.manage", "roles.manage", "fees.manage"]},
+        json={
+            "permissions": ["users.manage", "roles.manage", "fees.manage"],
+            "expected_permissions": hr_role["permissions"],
+        },
     )
     assert resp.status_code == 403
     resp = await client.post(
@@ -262,11 +266,16 @@ async def test_escalation_guards(
     resp = await client.put(
         f"{API}/roles/{roles['teacher']['id']}/permissions",
         headers=admin,
-        json={"permissions": ["fees.delete"]},
+        json={
+            "permissions": ["fees.delete"],
+            "expected_permissions": roles["teacher"]["permissions"],
+        },
     )
     assert resp.status_code == 422
     resp = await client.put(
-        f"{API}/roles/{roles['admin']['id']}/permissions", headers=admin, json={"permissions": []}
+        f"{API}/roles/{roles['admin']['id']}/permissions",
+        headers=admin,
+        json={"permissions": [], "expected_permissions": roles["admin"]["permissions"]},
     )
     assert resp.status_code == 403
     assert (
@@ -350,7 +359,7 @@ async def test_cross_school_ids_are_refused(
         await client.put(
             f"{API}/roles/{b_roles['teacher']['id']}/permissions",
             headers=a.headers(),
-            json={"permissions": []},
+            json={"permissions": [], "expected_permissions": []},
         )
     ).status_code == 404
     # A's token on B's host is refused, as in slice 1
@@ -457,7 +466,9 @@ async def test_role_edit_needs_grant_over_removed_permissions(
     h = _h(a, await _user_with(owner_engine, a, "rolemgr"))
     for key in ("principal", "accountant"):
         resp = await client.put(
-            f"{API}/roles/{roles[key]['id']}/permissions", headers=h, json={"permissions": []}
+            f"{API}/roles/{roles[key]['id']}/permissions",
+            headers=h,
+            json={"permissions": [], "expected_permissions": roles[key]["permissions"]},
         )
         assert resp.status_code == 403, key
     # removing one permission they do not hold is refused too
@@ -465,7 +476,7 @@ async def test_role_edit_needs_grant_over_removed_permissions(
     resp = await client.put(
         f"{API}/roles/{roles['accountant']['id']}/permissions",
         headers=h,
-        json={"permissions": keep},
+        json={"permissions": keep, "expected_permissions": roles["accountant"]["permissions"]},
     )
     assert resp.status_code == 403
     # permissions they do hold can still be changed
@@ -477,9 +488,67 @@ async def test_role_edit_needs_grant_over_removed_permissions(
         )
     ).json()
     resp = await client.put(
-        f"{API}/roles/{custom['id']}/permissions", headers=h, json={"permissions": ["roles.view"]}
+        f"{API}/roles/{custom['id']}/permissions",
+        headers=h,
+        json={"permissions": ["roles.view"], "expected_permissions": custom["permissions"]},
     )
     assert resp.status_code == 200 and resp.json()["permissions"] == ["roles.view"]
+
+
+async def test_stale_role_page_cannot_restore_a_removed_permission(
+    client: httpx.AsyncClient, two_schools: tuple[School, School]
+) -> None:
+    """W2: the form sends the full list, so a page loaded before another admin removed a
+    right must not put it back. The save names the loaded list; a mismatch is 409 and
+    writes nothing."""
+    a, _ = two_schools
+    admin = a.headers()
+    loaded = ["fees.view", "roles.view"]
+    role = (
+        await client.post(
+            f"{API}/roles",
+            headers=admin,
+            json={"key": "stale1", "name": "Stale", "permissions": loaded},
+        )
+    ).json()
+    url = f"{API}/roles/{role['id']}/permissions"
+    # Another admin removes fees.view first (fresh page: expected = loaded).
+    resp = await client.put(
+        url, headers=admin, json={"permissions": ["roles.view"], "expected_permissions": loaded}
+    )
+    assert resp.status_code == 200 and resp.json()["permissions"] == ["roles.view"]
+    # The stale page now saves its full old list (fees.view ticked) plus one new tick.
+    resp = await client.put(
+        url,
+        headers=admin,
+        json={
+            "permissions": ["fees.view", "roles.view", "users.view"],
+            "expected_permissions": loaded,
+        },
+    )
+    assert resp.status_code == 409
+    after = (await client.get(f"{API}/roles/{role['id']}", headers=admin)).json()
+    assert after["permissions"] == ["roles.view"]  # nothing written, fees.view stays removed
+    # Reloaded page (expected = current, any order, duplicates tolerated) saves fine.
+    resp = await client.put(
+        url,
+        headers=admin,
+        json={
+            "permissions": ["roles.view", "users.view"],
+            "expected_permissions": ["roles.view", "roles.view"],
+        },
+    )
+    assert resp.status_code == 200 and resp.json()["permissions"] == ["roles.view", "users.view"]
+    # No expected list at all is refused, not saved blind; an unknown expected key is a
+    # mismatch (409), never a write.
+    resp = await client.put(url, headers=admin, json={"permissions": []})
+    assert resp.status_code == 422
+    resp = await client.put(
+        url, headers=admin, json={"permissions": [], "expected_permissions": ["nope.view"]}
+    )
+    assert resp.status_code == 409
+    after = (await client.get(f"{API}/roles/{role['id']}", headers=admin)).json()
+    assert after["permissions"] == ["roles.view", "users.view"]
 
 
 async def test_system_role_rename_blocked(

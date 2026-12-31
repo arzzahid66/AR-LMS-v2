@@ -1050,6 +1050,7 @@ export const en = {
   "sch.err.lastAdmin": "There must always be at least one active admin. Make someone else an admin first.",
   "sch.err.systemRole": "System roles cannot be renamed or deleted, and the admin role cannot be changed.",
   "sch.err.roleInUse": "This role is still given to users. Remove it from them first.",
+  "sch.err.roleChanged": "Someone else changed this role's permissions while this page was open. Nothing was saved. Reload the page and try again.",
   "sch.err.roleExists": "A role with a similar name already exists. Use a different name.",
   "sch.err.usernameTaken": "This username is already used in your school. Choose another one.",
   "sch.err.hasRole": "This user already has this role here.",

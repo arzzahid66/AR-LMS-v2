@@ -664,6 +664,7 @@ export const roman: Partial<Record<MessageKey, string>> = {
 "sch.err.lastAdmin": "Hamesha kam az kam ek faal admin hona chahiye. Pehle kisi aur ko admin banayen.",
 "sch.err.systemRole": "System kirdaron ka naam nahi badla ja sakta aur na hazf kiya ja sakta hai, aur admin kirdar nahi badla ja sakta.",
 "sch.err.roleInUse": "Yeh kirdar abhi sarfeen ko diya hua hai. Pehle un se hatayen.",
+"sch.err.roleChanged": "Jab yeh safha khula tha, kisi aur ne is kirdar ki ijazaten badal di hain. Kuch save nahi hua. Safha dobara load karke phir koshish karen.",
 "sch.err.roleExists": "Milte julte naam ka kirdar pehle se maujood hai. Dusra naam istemal karen.",
 "sch.err.usernameTaken": "Yeh username aap ke school mein pehle se istemal ho raha hai. Dusra muntakhib karen.",
 "sch.err.hasRole": "Is sarif ke paas yahan yeh kirdar pehle se hai.",

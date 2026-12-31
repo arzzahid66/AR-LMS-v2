@@ -106,6 +106,7 @@ describe("schoolErrorKey", () => {
   it("maps known API refusals and leaves unknown ones", () => {
     expect(schoolErrorKey("cannot disable the last active admin")).toBe("sch.err.lastAdmin");
     expect(schoolErrorKey("You cannot change your own access")).toBe("sch.err.self");
+    expect(schoolErrorKey("someone else changed this role's permissions; reload the page")).toBe("sch.err.roleChanged");
     expect(schoolErrorKey("something new")).toBeNull();
   });
 });

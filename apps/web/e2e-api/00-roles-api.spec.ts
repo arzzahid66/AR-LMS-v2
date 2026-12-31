@@ -107,7 +107,10 @@ test("escalation attempts are refused", async ({ request }) => {
   const bad = await post(request, S, p, "/roles", { key: `bad_${RUN}`, name: "Bad", permissions: ["nope.manage"] });
   expect(bad.status()).toBe(422);
   // admin role can't be edited / deleted
-  expect((await put(request, S, p, `/roles/${admin}/permissions`, { permissions: [] })).status()).toBeGreaterThanOrEqual(400);
+  const adminPerms = roles.find((r) => r.key === "admin")!.permissions as string[];
+  expect((await put(request, S, p, `/roles/${admin}/permissions`, { permissions: [], expected_permissions: adminPerms })).status()).toBe(403);
+  // a save without the loaded list is refused, never applied blind
+  expect((await put(request, S, p, `/roles/${admin}/permissions`, { permissions: [] })).status()).toBe(422);
   expect((await request.delete(`${API}/api/v1/roles/${admin}`, { headers: h(S, p) })).status()).toBeGreaterThanOrEqual(400);
 });
 
@@ -232,4 +235,24 @@ test("edge input: long and Urdu names, empty lists, double-click create", async 
   // no token / garbage token
   expect((await request.get(`${API}/api/v1/branches`, { headers: { "X-Tenant": S } })).status()).toBe(401);
   expect((await get(request, S, "garbage", "/branches")).status()).toBe(401);
+});
+
+test("stale role page cannot restore a removed permission (409, nothing written)", async ({ request }) => {
+  const p = await login(request, S, "principal");
+  const loaded = ["fees.view", "roles.view"];
+  const cr = await post(request, S, p, "/roles", { key: `qa_stale_${RUN}`, name: "QA stale", permissions: loaded });
+  expect(cr.status()).toBe(201);
+  const role = await cr.json();
+  // another admin removes fees.view from a fresh page
+  const fresh = await put(request, S, p, `/roles/${role.id}/permissions`, {
+    permissions: ["roles.view"], expected_permissions: loaded,
+  });
+  expect(fresh.status()).toBe(200);
+  // the stale page saves its full old list: refused, fees.view stays removed
+  const stale = await put(request, S, p, `/roles/${role.id}/permissions`, {
+    permissions: loaded, expected_permissions: loaded,
+  });
+  expect(stale.status()).toBe(409);
+  const after = (await (await get(request, S, p, `/roles/${role.id}`)).json()) as Json;
+  expect(after.permissions).toEqual(["roles.view"]);
 });

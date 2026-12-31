@@ -29,6 +29,9 @@ export function PermissionMatrix({ roleId, catalog, granted, readOnly }: { roleI
       <form action={formAction} className="flex flex-col gap-3">
         <CardTitle>{t("sch.roles.permissions")}</CardTitle>
         <input type="hidden" name="role_id" value={roleId} />
+        {/* The list this page loaded: the API refuses (409) if another admin changed the
+            role since, so this stale page cannot put back a removed right. */}
+        <input type="hidden" name="expected_permissions" value={granted.join(",")} />
         <table className="w-full text-sm">
           <thead>
             <tr className="text-start text-muted-foreground">

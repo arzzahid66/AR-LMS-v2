@@ -14,6 +14,7 @@ const KNOWN: Record<string, MessageKey> = {
   "system roles cannot be deleted": "sch.err.systemRole",
   "the admin role always has every permission": "sch.err.systemRole",
   "role is assigned to users": "sch.err.roleInUse",
+  "someone else changed this role's permissions; reload the page": "sch.err.roleChanged",
   "a role with this key already exists": "sch.err.roleExists",
   "username already taken": "sch.err.usernameTaken",
   "user already has this role here": "sch.err.hasRole",

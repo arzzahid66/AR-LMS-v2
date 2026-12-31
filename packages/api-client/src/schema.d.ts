@@ -12854,6 +12854,8 @@ export interface components {
         };
         /** RolePermissions */
         RolePermissions: {
+            /** Expected Permissions */
+            expected_permissions: string[];
             /** Permissions */
             permissions: string[];
         };
@@ -34626,6 +34628,15 @@ export interface operations {
             };
             /** @description Not found (also for other schools' ids) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Someone else changed this role's permissions; reload */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

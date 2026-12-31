@@ -1,8 +1,10 @@
 """Roles, permissions, users and their branch-scoped role assignments (RULES R2.2, R2.3).
 
 Guards: nobody grants or revokes access they don't hold themselves (no escalation), the last
-active admin can't be disabled or lose admin, and nobody changes their own roles. Ids from
-another school are invisible (RLS) and answer 404.
+active admin can't be disabled or lose admin, and nobody changes their own roles. A role
+permission save must name the list the page loaded (`expected_permissions`): if another admin
+changed the role since, the save answers 409 and writes nothing, so a stale page cannot put
+back a right that was just removed. Ids from another school are invisible (RLS) and answer 404.
 """
 
 from datetime import datetime
@@ -52,7 +54,9 @@ class RoleUpdate(BaseModel):
 
 
 class RolePermissions(BaseModel):
-    permissions: list[str]
+    permissions: list[str] = Field(max_length=256)
+    # The list the editor loaded. Required, so no caller can save blind over a newer edit.
+    expected_permissions: list[str] = Field(max_length=256)
 
 
 def _check_known(permissions: list[str]) -> set[str]:
@@ -169,7 +173,15 @@ async def rename_role(
 
 
 @router.put(
-    "/roles/{role_id}/permissions", operation_id="setRolePermissions", responses=DENIED_RESP
+    "/roles/{role_id}/permissions",
+    operation_id="setRolePermissions",
+    responses={
+        **DENIED_RESP,
+        409: {
+            "model": ApiError,
+            "description": "Someone else changed this role's permissions; reload",
+        },
+    },
 )
 async def set_role_permissions(
     role_id: UUID,
@@ -177,12 +189,20 @@ async def set_role_permissions(
     db: CurrentTenantDB,
     access: Annotated[Access, guard("roles.manage")],
 ) -> Role:
+    # The role row lock is held to commit, so the stale check and the write cannot race
+    # another save: the second saver either waits and then sees the new list (409), or
+    # its expected list is the new one.
     role = await _role(db, role_id, lock=True)
     if role.is_system and role.key == ADMIN_KEY:
         raise _forbidden("the admin role always has every permission")
     wanted = _check_known(body.permissions)
     if wanted and role.is_system and role.key == PARENT_KEY:
         raise _forbidden("the parent role cannot have office permissions")
+    if set(body.expected_permissions) != set(role.permissions):
+        raise HTTPException(
+            status_code=409,
+            detail="someone else changed this role's permissions; reload the page",
+        )
     changed = wanted ^ set(role.permissions)  # added and removed
     if not access.can_grant(changed, None):
         raise _forbidden("cannot grant permissions you do not have")

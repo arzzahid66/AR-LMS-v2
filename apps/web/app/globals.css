@@ -417,6 +417,11 @@ html[lang="ur"] h2,
 html[lang="ur"] h3 {
   line-height: 1.7;
 }
+/* Form alerts are text-sm, whose line-height overrides the body leading above;
+   a multi-line Urdu refusal then overlaps itself. Restore Nastaleeq room. */
+html[lang="ur"] [role="alert"] {
+  line-height: 2.1;
+}
 /* Inputs that hold codes/numbers (school code, challan no., amounts) read
    left-to-right even in RTL, like the values typed into them. */
 html[dir="rtl"] input[inputmode="numeric"],
@@ -452,6 +457,17 @@ label:has(> input[type="radio"]) {
 /* Long names/words wrap inside cards and tables instead of pushing layout. */
 main :where(p, li, td, th, h1, h2, h3, dd, dt) {
   overflow-wrap: break-word;
+}
+/* Not-found card inside a shell: fill exactly the height the shell leaves
+   (header, breadcrumb, powered-by footer vary per route/school), so the
+   card centres with no page scroll. See app/not-found.tsx. */
+main:has(> [data-not-found]) {
+  display: flex;
+  flex-direction: column;
+}
+main > [data-not-found] {
+  flex: 1;
+  min-height: 0;
 }
 @media (pointer: coarse) {
   button,

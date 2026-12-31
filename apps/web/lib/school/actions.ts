@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
 import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, scall, type SResult } from "@/lib/school/api";
 import { schoolErrorKey } from "@/lib/school/errors";
@@ -161,11 +162,26 @@ export async function setRolePermissions(_prev: AuthFormState, formData: FormDat
   await requireApiMode();
   const id = asId(field(formData, "role_id"));
   if (!id) return { error: getT()("sch.err.generic") };
+  // The list the page loaded. Missing means a page cached from before this guard existed:
+  // refuse with the reload message instead of saving blind over a newer edit.
+  const loaded = formData.get("expected_permissions");
+  // getServerT, not getT: a server action has no document cookie, so bare getT() is
+  // always English (the not-found slice fixed the same bug on its surface).
+  if (typeof loaded !== "string") return { error: (await getServerT())("sch.err.roleChanged") };
   const permissions = submittedPermissions(formData.getAll("perm"));
+  const expected_permissions = submittedPermissions(loaded.split(","));
   const r = await scall((c) =>
-    c.PUT("/api/v1/roles/{role_id}/permissions", { params: { path: { role_id: id } }, body: { permissions }, signal: writeSignal() }),
+    c.PUT("/api/v1/roles/{role_id}/permissions", {
+      params: { path: { role_id: id } },
+      body: { permissions, expected_permissions },
+      signal: writeSignal(),
+    }),
   );
-  return r.kind === "ok" ? done() : failure(r);
+  if (r.kind === "ok") return done();
+  if (r.kind === "invalid" && schoolErrorKey(r.detail) === "sch.err.roleChanged") {
+    return { error: (await getServerT())("sch.err.roleChanged") };
+  }
+  return failure(r);
 }
 
 export async function deleteRole(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {

@@ -17153,16 +17153,26 @@
       },
       "RolePermissions": {
         "properties": {
+          "expected_permissions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 256,
+            "title": "Expected Permissions",
+            "type": "array"
+          },
           "permissions": {
             "items": {
               "type": "string"
             },
+            "maxItems": 256,
             "title": "Permissions",
             "type": "array"
           }
         },
         "required": [
-          "permissions"
+          "permissions",
+          "expected_permissions"
         ],
         "title": "RolePermissions",
         "type": "object"
@@ -49466,6 +49476,16 @@
               }
             },
             "description": "Not found (also for other schools' ids)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Someone else changed this role's permissions; reload"
           },
           "422": {
             "content": {
