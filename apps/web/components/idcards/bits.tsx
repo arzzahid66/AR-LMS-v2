@@ -1,11 +1,11 @@
 import { Pill } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { cn } from "@/lib/utils";
 
 /** Card status pill: active green, revoked quiet. */
-export function CardStatus({ status }: { status: string }) {
-  const t = getT();
+export async function CardStatus({ status }: { status: string }) {
+  const t = await getServerT();
   return <Pill tone={status === "active" ? "good" : "muted"}>{t(status === "active" ? "id.status.active" : "id.status.revoked")}</Pill>;
 }
 

@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PayrollEmpty, PayslipCard, PayrollSection } from "@/components/payroll/bits";
 import { PayslipAmounts } from "@/components/payroll/office";
-import { LoadProblem, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { uuidParam } from "@/lib/payroll/rules";
 import { scall, signal } from "@/lib/school/api";
@@ -19,7 +20,7 @@ export type MyPayslipsBase = "/teacher/payslips" | "/admin/my-payslips";
 
 /** One's own payslips (linked staff login only; the API answers 403 otherwise). */
 export async function MyPayslipsPage({ base }: { base: MyPayslipsBase }) {
-  const t = getT();
+  const t = await getServerT();
   await requireUser(base);
   const result = await scall((c) => c.GET("/api/v1/payroll/my-payslips", get()));
   const header = <PageHeader title={t("nav.myPayslips")} description={t("pr.my.desc")} />;
@@ -59,7 +60,7 @@ export async function MyPayslipsPage({ base }: { base: MyPayslipsBase }) {
 
 /** One of one's own payslips: amounts, payments received, print. Read-only. */
 export async function MyPayslipPage({ base, payslipId: payslipIdParam }: { base: MyPayslipsBase; payslipId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const payslipId = uuidParam(payslipIdParam);
   if (!payslipId) notFound();
   await requireUser(`${base}/${payslipId}`);
@@ -135,7 +136,7 @@ export async function MyPayslipPage({ base, payslipId: payslipIdParam }: { base:
 /** The way to one's own payslips from Home. Hidden when this login has no
  *  linked staff record (the API says so), like the my-leave link. */
 export async function MyPayslipsLink({ href, className }: { href: string; className?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const result = await scall((c) => c.GET("/api/v1/payroll/my-payslips", get()));
   if (result.kind === "forbidden") return null;
   return (

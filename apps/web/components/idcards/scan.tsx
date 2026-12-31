@@ -1,7 +1,8 @@
 import { ScanClient } from "@/components/idcards/scan-client";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { requireUser } from "@/lib/auth/api";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { loadGateBranches } from "@/lib/idcards/pickers";
 import { canScanCards, canViewCards } from "@/lib/idcards/rules";
 import { scall, signal } from "@/lib/school/api";
@@ -16,7 +17,7 @@ const get = () => ({ cache: "no-store" as const, signal: signal() });
  * session list on this screen works either way).
  */
 export async function GateScanPage({ base }: { base: "/admin/idcards/scan" | "/teacher/idcards/scan" }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!canScanCards(me.permissions)) return <NoAccess />;
   const [scans, branches] = await Promise.all([

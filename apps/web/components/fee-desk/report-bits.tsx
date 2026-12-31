@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { query, REPORTS, reportPath, type ReportKey } from "@/lib/fee-desk/report";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
 import { SchoolLogo } from "@/components/branding/school-logo";
@@ -14,8 +14,8 @@ import { SchoolLogo } from "@/components/branding/school-logo";
 export const reportSignal = () => AbortSignal.timeout(20_000);
 
 /** Title and the three report tabs; not printed. */
-export function ReportHeader({ active }: { active: ReportKey }) {
-  const t = getT();
+export async function ReportHeader({ active }: { active: ReportKey }) {
+  const t = await getServerT();
   return (
     <div className="print:hidden">
       <PageHeader title={t("rep.title")} back={{ href: "/admin/fees", label: t("fd.backFees") }} />
@@ -52,8 +52,8 @@ export async function PrintHeading({ title, detail }: { title: string; detail: s
 }
 
 /** Download CSV (same filters, through our own server) and print. A plain <a>: no prefetch of a file. */
-export function ReportActions({ report, filters, failed }: { report: ReportKey; filters: Record<string, string | undefined>; failed: boolean }) {
-  const t = getT();
+export async function ReportActions({ report, filters, failed }: { report: ReportKey; filters: Record<string, string | undefined>; failed: boolean }) {
+  const t = await getServerT();
   return (
     <div className="flex flex-col gap-2 print:hidden">
       {failed ? (

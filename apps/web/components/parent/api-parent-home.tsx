@@ -11,7 +11,7 @@ import { Pill } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { announcementsEnabled } from "@/lib/announcements/flags";
 import { diaryEnabled } from "@/lib/diary/flags";
 import { timetableEnabled } from "@/lib/timetable/flags";
@@ -24,7 +24,7 @@ import { enabledModules, getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
 
 export async function ApiParentHomePage({ childId }: { childId: string | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent", childId);
   if (!child) return stop;
   const school = await getCurrentTenant();
@@ -46,8 +46,8 @@ export async function ApiParentHomePage({ childId }: { childId: string | undefin
   );
 }
 
-function ChildCard({ child }: { child: Child }) {
-  const t = getT();
+async function ChildCard({ child }: { child: Child }) {
+  const t = await getServerT();
   const klass = child.class_name ? t("pp.class", { class: child.class_name, section: child.section_name ?? "" }) : null;
   return (
     <Card className="flex flex-col gap-3" data-testid="child-card">
@@ -74,7 +74,7 @@ function ChildCard({ child }: { child: Child }) {
 }
 
 async function TodayCard({ child, leave }: { child: Child; leave: boolean }) {
-  const t = getT();
+  const t = await getServerT();
   // A child who is not attending is never "not marked yet": only the history link.
   const today = child.status === "active" ? await getToday(child.id) : null;
   return (
@@ -105,7 +105,7 @@ async function TodayCard({ child, leave }: { child: Child; leave: boolean }) {
 }
 
 async function FeesCard({ child }: { child: Child }) {
-  const t = getT();
+  const t = await getServerT();
   const fees = await getFees(child.id);
   return (
     <Card className="flex flex-col gap-3" data-testid="fees-card">
@@ -118,8 +118,8 @@ async function FeesCard({ child }: { child: Child }) {
   );
 }
 
-export function DueSummary({ fees }: { fees: { due_minor: number; overdue_minor: number; next_due_date: string | null } }) {
-  const t = getT();
+export async function DueSummary({ fees }: { fees: { due_minor: number; overdue_minor: number; next_due_date: string | null } }) {
+  const t = await getServerT();
   if (fees.due_minor <= 0) return <p className="text-base font-medium">{t("pp.nothingDue")}</p>;
   return (
     <div className="flex flex-col gap-2">

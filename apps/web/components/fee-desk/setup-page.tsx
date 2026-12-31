@@ -2,17 +2,18 @@ import { FeeProblem } from "@/components/fee-desk/bits";
 import { ClassFees } from "@/components/fee-desk/class-fees";
 import { HeadForm } from "@/components/fee-desk/setup-forms";
 import { ActionButton } from "@/components/school/action-button";
-import { NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription } from "@/components/ui/card";
 import { setHeadActive } from "@/lib/fee-desk/actions";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 
 /** Fee heads (school-wide) and each class's fees for the current session. */
 export async function ApiFeeSetupPage() {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees/setup");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   const get = { cache: "no-store" as const, signal: signal() };

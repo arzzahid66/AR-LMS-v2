@@ -77,6 +77,16 @@ export function ClassFeesForm({
   return (
     <form action={formAction} aria-label={t("fd.setup.feesOf", { name: className })} className="flex flex-col gap-3 pt-2">
       <input type="hidden" name="class_id" value={classId} />
+      {/* The charged list this page loaded, so a stale page cannot put back a removed
+          head or an old amount: the API answers 409 if it changed since. */}
+      <input
+        type="hidden"
+        name="expected_items"
+        value={heads
+          .filter((h) => h.amount_minor !== null && h.amount_minor > 0)
+          .map((h) => `${h.id}:${h.amount_minor}`)
+          .join(",")}
+      />
       {heads.map((h) => {
         const name = `amount:${h.id}`;
         const id = `${classId}-${h.id}`;

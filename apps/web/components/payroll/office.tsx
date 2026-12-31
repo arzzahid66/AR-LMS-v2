@@ -17,13 +17,14 @@ import {
   StructureForm,
 } from "@/components/payroll/forms";
 import { ActionButton } from "@/components/school/action-button";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { toggleCategory } from "@/lib/payroll/actions";
 import { loadPayrollPickers, type PayrollBranchChoice, type PayrollStaffChoice } from "@/lib/payroll/pickers";
@@ -63,7 +64,7 @@ export type PayrollQuery = {
  * (manage / approve / reverse) and the API re-checks branch scope.
  */
 export async function OfficePayrollPage({ query }: { query: PayrollQuery }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/payroll");
   if (!canViewPayroll(me.permissions)) return <NoAccess />;
   const manage = canManagePayroll(me.permissions);
@@ -449,8 +450,8 @@ export async function OfficePayrollPage({ query }: { query: PayrollQuery }) {
 }
 
 /** Amount lines shared by the office detail and the print sheet. */
-export function PayslipAmounts({ slip }: { slip: PayslipDetail }) {
-  const t = getT();
+export async function PayslipAmounts({ slip }: { slip: PayslipDetail }) {
+  const t = await getServerT();
   const rows: { label: string; value: number; strong?: boolean }[] = [
     { label: t("pr.basic").replace(" (Rs)", ""), value: slip.basic_minor },
     { label: t("pr.allowances").replace(" (Rs)", ""), value: slip.allowances_minor },
@@ -485,7 +486,7 @@ export async function OfficePayslipPage({
   payslipId: string;
   reverse?: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const payslipId = uuidParam(payslipIdParam);
   if (!payslipId) notFound();
   const me = await requireUser(`/admin/payroll/payslips/${payslipId}`);

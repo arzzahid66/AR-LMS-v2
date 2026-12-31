@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { FeeProblem, Line, rupees } from "@/components/fee-desk/bits";
 import { PrintButton } from "@/components/fee-desk/print-button";
 import { ReasonForm } from "@/components/fee-desk/reason-form";
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { paidBefore } from "@/lib/fee-desk/receipt";
 import { formatDateTime, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -17,7 +18,7 @@ import { SchoolLogo } from "@/components/branding/school-logo";
 
 /** A printable receipt in the school's branding. Read fresh each time, so a later reversal shows. */
 export async function ApiReceiptPage({ paymentId, repeat }: { paymentId: string; repeat: boolean }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   if (!UUID_RE.test(paymentId)) notFound();

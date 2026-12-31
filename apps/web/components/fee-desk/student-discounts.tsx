@@ -2,14 +2,14 @@ import type { components } from "@fss/api-client";
 import { DiscountCard } from "@/components/fee-desk/discount-card";
 import { DiscountForm, type HeadChoice } from "@/components/fee-desk/discount-form";
 import { Card, CardDescription } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import type { Me } from "@/lib/auth/api";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 
 /** The discounts part of a student's fee page. */
 export async function StudentDiscounts({ student, me }: { student: components["schemas"]["StudentFees"]; me: Me }) {
-  const t = getT();
+  const t = await getServerT();
   const get = { cache: "no-store" as const, signal: signal() };
   const id = student.student_id;
   const ask = can(me.permissions, "fees.waive");

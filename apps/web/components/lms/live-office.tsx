@@ -1,6 +1,7 @@
 import { LiveCountdown, LiveJoin, LiveStatusPill, LiveWhen } from "@/components/lms/live-bits";
 import { LiveCancel, LiveClassForm, type LiveOption, type LiveSlot } from "@/components/lms/live-forms";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { StaffAlerts } from "@/components/staff/api-alerts";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";

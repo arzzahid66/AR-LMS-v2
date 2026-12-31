@@ -1,4 +1,4 @@
-import { getT } from "@/lib/i18n";
+import { getT, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { TenantStatus } from "@/mocks/tenants";
 
@@ -9,10 +9,10 @@ const STYLE: Record<TenantStatus, string> = {
   suspended: "bg-red-100 text-red-900",
 };
 
-export function StatusBadge({ status }: { status: TenantStatus }) {
+export function StatusBadge({ status, locale }: { status: TenantStatus; locale?: Locale }) {
   return (
     <span className={cn("inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium", STYLE[status])}>
-      {getT()(`status.${status}`)}
+      {getT(locale)(`status.${status}`)}
     </span>
   );
 }

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { PrayerRow } from "@/components/namaz/forms";
 import { childName, loadChild } from "@/components/parent/api-shared";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate, formatLongDate, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { childNamazLog, childNamazSummary } from "@/lib/namaz/data";
 import {
   doneCount,
@@ -76,7 +77,7 @@ export async function ParentNamazPage({
   period: string | undefined;
   date: string | undefined;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/namaz", childId);
   if (!child) return stop;
   const period = parsePeriod(periodParam);

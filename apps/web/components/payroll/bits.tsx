@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Pill } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import {
   expenseStatusKey,
@@ -14,8 +14,8 @@ import {
 import { cn } from "@/lib/utils";
 
 /** Payslip status pill: paid green, partly paid amber, unpaid/replaced quiet. */
-export function PayslipStatus({ status }: { status: string }) {
-  const t = getT();
+export async function PayslipStatus({ status }: { status: string }) {
+  const t = await getServerT();
   return (
     <Pill tone={status === "paid" ? "good" : status === "partial" ? "warn" : "muted"}>
       {t(payslipStatusKey(status))}
@@ -24,8 +24,8 @@ export function PayslipStatus({ status }: { status: string }) {
 }
 
 /** Expense status pill: approved green, waiting amber, rejected/cancelled quiet. */
-export function ExpenseStatus({ status }: { status: string }) {
-  const t = getT();
+export async function ExpenseStatus({ status }: { status: string }) {
+  const t = await getServerT();
   return (
     <Pill tone={status === "approved" ? "good" : status === "pending" ? "warn" : "muted"}>
       {t(expenseStatusKey(status))}
@@ -34,8 +34,8 @@ export function ExpenseStatus({ status }: { status: string }) {
 }
 
 /** One payslip as a tappable card (office list + own list). */
-export function PayslipCard({ slip, href, showStaff = true }: { slip: Payslip; href: string; showStaff?: boolean }) {
-  const t = getT();
+export async function PayslipCard({ slip, href, showStaff = true }: { slip: Payslip; href: string; showStaff?: boolean }) {
+  const t = await getServerT();
   return (
     <Link
       href={href}
@@ -63,8 +63,8 @@ export function PayslipCard({ slip, href, showStaff = true }: { slip: Payslip; h
 }
 
 /** The month P&L as summary cards; net is the school-colour hero card. */
-export function SummaryCards({ summary }: { summary: PayrollSummary }) {
-  const t = getT();
+export async function SummaryCards({ summary }: { summary: PayrollSummary }) {
+  const t = await getServerT();
   const cells: { label: string; value: string; hint?: string }[] = [
     {
       label: t("pr.income"),
@@ -129,8 +129,8 @@ export function SummaryCards({ summary }: { summary: PayrollSummary }) {
 }
 
 /** One expense row (amount, category, date, status, decision reason). */
-export function ExpenseLine({ expense, branchName }: { expense: Expense; branchName?: string }) {
-  const t = getT();
+export async function ExpenseLine({ expense, branchName }: { expense: Expense; branchName?: string }) {
+  const t = await getServerT();
   const reason = expense.status === "cancelled" ? expense.cancel_reason : expense.decision_reason;
   return (
     <div className="min-w-0 flex-1 basis-56">

@@ -3,10 +3,11 @@ import { QuizAttempt } from "@/components/onlineexams/attempt";
 import { QuizBody, QuizMeta, QuizWindow } from "@/components/onlineexams/bits";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
 import { ActionButton } from "@/components/school/action-button";
-import { LoadProblem, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { startAttempt } from "@/lib/onlineexams/actions";
 import { uuidParam, type ChildQuiz } from "@/lib/onlineexams/rules";
 import { getChildOnlineQuizzes, getChildQuizAttempt } from "@/lib/parent/data";
@@ -28,7 +29,7 @@ export async function ParentQuizzesPage({
   childId: string | undefined;
   quizId: string | undefined;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/quizzes", childId);
   if (!child) return stop;
   const result = await getChildOnlineQuizzes(child.id);
@@ -113,7 +114,7 @@ export async function ParentQuizzesPage({
 }
 
 async function QuizDetail({ childId, quiz }: { childId: string; quiz: ChildQuiz }) {
-  const t = getT();
+  const t = await getServerT();
 
   if (quiz.attempt_status === "submitted" || quiz.attempt_status === "expired") {
     return (

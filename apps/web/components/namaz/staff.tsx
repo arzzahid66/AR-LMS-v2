@@ -1,9 +1,10 @@
 import { TeacherSummarySwitch } from "@/components/namaz/forms";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { namazClassSummary, namazSettings } from "@/lib/namaz/data";
 import {
   canManageNamaz,
@@ -16,8 +17,8 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 /** Aggregate cards only: section totals, never a per-student row or ranking.
  * A section with too few families taking part arrives suppressed (null
  * numbers) and shows one plain line instead of any total. */
-function AggregateCards({ summary }: { summary: NamazClassSummary }) {
-  const t = getT();
+async function AggregateCards({ summary }: { summary: NamazClassSummary }) {
+  const t = await getServerT();
   if (summary.sections.length === 0)
     return (
       <Card>
@@ -76,7 +77,7 @@ function AggregateCards({ summary }: { summary: NamazClassSummary }) {
  * respectful message — never zeros, never individual children.
  */
 export async function TeacherNamazPage() {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/teacher/namaz");
   const header = <PageHeader title={t("namaz.title")} description={t("namaz.teacherDesc")} />;
   if (!canViewNamaz(me.permissions) && !canManageNamaz(me.permissions))
@@ -127,7 +128,7 @@ export async function TeacherNamazPage() {
  * Manage permission changes it; view-only logins see the current state.
  */
 export async function OfficeNamazPage() {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/namaz");
   const header = <PageHeader title={t("namaz.title")} description={t("namaz.officeDesc")} />;
   if (!canViewNamaz(me.permissions) && !canManageNamaz(me.permissions))

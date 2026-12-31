@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { QuizBody, QuizMeta, QuizQuestionBody, QuizStatusPill, QuizWindow } from "@/components/onlineexams/bits";
 import { QuizForm, QuizTransitions } from "@/components/onlineexams/forms";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { teacherSlots } from "@/lib/diary/rules";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import {
   approvedForQuiz,
   canChangeQuiz,
@@ -59,7 +60,7 @@ async function loadApproved(classId: string, subjectId: string): Promise<Approve
  * picks from its own slots, and the API re-checks every scope.
  */
 export async function QuizzesPage({ base, query }: { base: QuizzesBase; query: QuizzesQuery }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!canOpenQuizzes(me.permissions)) return <NoAccess />;
   const write = canWriteQuizzes(me.permissions);
@@ -267,8 +268,8 @@ export async function QuizzesPage({ base, query }: { base: QuizzesBase; query: Q
   );
 }
 
-function QuizRow({ base, quiz }: { base: QuizzesBase; quiz: Quiz }) {
-  const t = getT();
+async function QuizRow({ base, quiz }: { base: QuizzesBase; quiz: Quiz }) {
+  const t = await getServerT();
   return (
     <li className="rounded-xl border bg-background p-4" data-testid="oe-quiz">
       <div className="flex flex-wrap items-start gap-2">
@@ -308,7 +309,7 @@ function QuizRow({ base, quiz }: { base: QuizzesBase; quiz: Quiz }) {
  * builder, and results for the author/office. Published is frozen.
  */
 export async function QuizPage({ base, quizId }: { base: QuizzesBase; quizId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!canOpenQuizzes(me.permissions)) return <NoAccess />;
   const result = await scall((c) =>

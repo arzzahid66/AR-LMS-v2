@@ -5,18 +5,19 @@ import { DueSummary } from "@/components/parent/api-parent-home";
 import { ChildSwitch, PartFailed, childName, loadChild } from "@/components/parent/api-shared";
 import { LinkPending } from "@/components/parent/link-pending";
 import { ParentPdfButton } from "@/components/parent/parent-pdf-button";
-import { LoadProblem, PageHeader, Pill, RowLink } from "@/components/school/bits";
+import { PageHeader, Pill, RowLink } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatDate, formatDateTime, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { getChallan, getChallans, getChildren, getFees, getPayments, parentUser, type Challan, type Payment } from "@/lib/parent/data";
 import { isUuid, pageCount } from "@/lib/parent/views";
 import { cn } from "@/lib/utils";
 
 export async function ApiParentFeesPage({ childId, page, paymentsPage }: { childId: string | undefined; page: number; paymentsPage: number }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/fees", childId);
   if (!child) return stop;
   const [fees, challans, payments] = await Promise.all([getFees(child.id), getChallans(child.id, page), getPayments(child.id, paymentsPage)]);
@@ -64,8 +65,8 @@ export async function ApiParentFeesPage({ childId, page, paymentsPage }: { child
   );
 }
 
-function StatusPills({ challan }: { challan: Challan }) {
-  const t = getT();
+async function StatusPills({ challan }: { challan: Challan }) {
+  const t = await getServerT();
   return (
     <span className="flex flex-wrap gap-1">
       {challan.overdue ? <span className="inline-flex rounded-full bg-danger px-2 py-0.5 text-xs font-medium text-danger-foreground">{t("pp.status.overdue")}</span> : null}
@@ -74,8 +75,8 @@ function StatusPills({ challan }: { challan: Challan }) {
   );
 }
 
-function Amounts({ challan }: { challan: Challan }) {
-  const t = getT();
+async function Amounts({ challan }: { challan: Challan }) {
+  const t = await getServerT();
   return (
     <dl className="flex flex-wrap gap-x-3 gap-y-2 text-sm">
       {(
@@ -94,8 +95,8 @@ function Amounts({ challan }: { challan: Challan }) {
   );
 }
 
-function ChallanRow({ child, challan }: { child: string; challan: Challan }) {
-  const t = getT();
+async function ChallanRow({ child, challan }: { child: string; challan: Challan }) {
+  const t = await getServerT();
   return (
     <RowLink href={`/parent/fees/${challan.id}?child=${child}`}>
       <span className="flex flex-wrap items-center justify-between gap-2">
@@ -109,8 +110,8 @@ function ChallanRow({ child, challan }: { child: string; challan: Challan }) {
 }
 
 /** A reversed payment is one row, struck through and said in words: it is not money received. */
-function PaymentList({ items }: { items: Payment[] }) {
-  const t = getT();
+async function PaymentList({ items }: { items: Payment[] }) {
+  const t = await getServerT();
   return (
     <ul className="flex flex-col divide-y rounded-xl border bg-card">
       {items.map((p) => (
@@ -133,8 +134,8 @@ function PaymentList({ items }: { items: Payment[] }) {
   );
 }
 
-function Pager({ page, pages, href }: { page: number; pages: number; href: (p: number) => string }) {
-  const t = getT();
+async function Pager({ page, pages, href }: { page: number; pages: number; href: (p: number) => string }) {
+  const t = await getServerT();
   if (pages < 2 && page === 1) return null;
   const link = cn(buttonVariants({ variant: "outline" }), "relative");
   return (
@@ -170,7 +171,7 @@ function Line({ label, amount, strong }: { label: string; amount: number; strong
 }
 
 export async function ApiParentChallanPage({ challanId, childId }: { challanId: string; childId: string | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   await parentUser(`/parent/fees/${challanId}`);
   const children = await getChildren();
   if (children.kind === "forbidden") return null;

@@ -2,13 +2,14 @@ import Link from "next/link";
 import { CardStatus, CardsEmpty, CardsSection } from "@/components/idcards/bits";
 import { BulkForm, CardActions, IssueForm } from "@/components/idcards/forms";
 import type { PrintSchool } from "@/components/idcards/print-sheet";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { loadCardPickers } from "@/lib/idcards/pickers";
 import {
   canManageCards,
@@ -61,7 +62,7 @@ const RESULTS: ScanResult[] = [
  * API re-checks branch scope for every one.
  */
 export async function OfficeCardsPage({ query }: { query: CardsQuery }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/idcards");
   if (!canViewCards(me.permissions) && !canManageCards(me.permissions)) return <NoAccess />;
   const manage = canManageCards(me.permissions);

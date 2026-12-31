@@ -3,17 +3,18 @@ import { ParentLeaveAlertsHint } from "@/components/parent/api-alerts";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
 import { LeaveForm, Withdraw } from "@/components/parent/leave-forms";
 import { LEAVE_TONE, leaveDays } from "@/components/roll-call/leave-bits";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getLeave } from "@/lib/parent/data";
 import { pageCount } from "@/lib/parent/views";
 import { cn } from "@/lib/utils";
 
 export async function ApiParentLeavePage({ childId, page }: { childId: string | undefined; page: number }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/attendance/leave", childId);
   if (!child) return stop;
   const result = await getLeave(child.id, page);

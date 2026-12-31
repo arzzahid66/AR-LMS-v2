@@ -2,7 +2,7 @@ import { ParentAlerts } from "@/components/parent/api-alerts";
 import { ParentInstallCard } from "@/components/parent/pwa";
 import { PageHeader, RowLink } from "@/components/school/bits";
 import { Card } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { parentUser } from "@/lib/parent/data";
 import { parentMenu, parentMoreMenu } from "@/lib/parent/menu";
 import { navHref } from "@/lib/parent/pwa";
@@ -15,7 +15,7 @@ import { getCurrentTenant } from "@/lib/tenant";
  * dropdown, not here.
  */
 export async function ApiParentMorePage({ child }: { child?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await parentUser("/parent/more");
   const school = await getCurrentTenant();
   const sections = parentMoreMenu(parentMenu(school, t));

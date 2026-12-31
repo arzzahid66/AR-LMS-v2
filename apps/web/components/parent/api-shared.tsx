@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { LinkPending } from "@/components/parent/link-pending";
-import { LoadProblem } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getChildren, parentUser, type Child } from "@/lib/parent/data";
 import { pickChild } from "@/lib/parent/views";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ export async function loadChild(path: string, id: string | undefined) {
   if (result.kind !== "ok") return { stop: <LoadProblem result={result} /> };
   const child = pickChild(result.data, id);
   if (!child) {
-    const t = getT();
+    const t = await getServerT();
     return {
       stop: (
         <Card>
@@ -31,10 +31,10 @@ export async function loadChild(path: string, id: string | undefined) {
 }
 
 /** Links, so the chosen child stays in the address: nothing is kept in the browser. */
-export function ChildSwitch({ items, current, path }: { items: Child[]; current: string; path: string }) {
+export async function ChildSwitch({ items, current, path }: { items: Child[]; current: string; path: string }) {
   if (items.length < 2) return null;
   return (
-    <nav aria-label={getT()("parent.chooseChild")} className="flex flex-wrap gap-2">
+    <nav aria-label={(await getServerT())("parent.chooseChild")} className="flex flex-wrap gap-2">
       {items.map((c) => (
         <Link
           key={c.id}
@@ -54,10 +54,10 @@ export function ChildSwitch({ items, current, path }: { items: Child[]; current:
 }
 
 /** One part of a page that failed to load; the rest of the page stays. */
-export function PartFailed() {
+export async function PartFailed() {
   return (
     <p role="alert" className="rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground">
-      {getT()("pp.partFailed")}
+      {(await getServerT())("pp.partFailed")}
     </p>
   );
 }

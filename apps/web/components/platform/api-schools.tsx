@@ -8,7 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatCount, formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { load } from "@/lib/platform/api";
 import type { TenantStatus } from "@/mocks/tenants";
 
@@ -17,7 +17,8 @@ const STATUS = ["active", "trial", "suspended"] as const;
 
 /** API-mode schools list: search + status filter + paging, all in the URL (works without JavaScript). */
 export async function ApiSchools({ q, status, offset }: { q: string; status: string; offset: number }) {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const st = (STATUS as readonly string[]).includes(status) ? (status as TenantStatus) : undefined;
   const data = await load((c) =>
     c.GET("/platform/v1/schools", { params: { query: { q: q || undefined, status: st, limit: PAGE, offset } }, cache: "no-store" }),
@@ -86,7 +87,7 @@ export async function ApiSchools({ q, status, offset }: { q: string; status: str
                         <p className="break-words font-semibold">{s.name}</p>
                         <p className="truncate text-xs text-muted-foreground">{s.primary_host ?? s.slug}</p>
                       </div>
-                      <StatusBadge status={s.status as TenantStatus} />
+                      <StatusBadge status={s.status as TenantStatus} locale={locale} />
                     </div>
                     <p className="text-sm">
                       {t("schools.branches", { count: formatCount(s.branches_count) })} · {t("platform.users", { count: formatCount(s.users_count) })}
@@ -127,7 +128,7 @@ export async function ApiSchools({ q, status, offset }: { q: string; status: str
                       </Link>
                     </td>
                     <td className="px-3 py-2">
-                      <StatusBadge status={s.status as TenantStatus} />
+                      <StatusBadge status={s.status as TenantStatus} locale={locale} />
                     </td>
                     <td className="px-3 py-2">{s.primary_host ?? ""}</td>
                     <td className="px-3 py-2 tabular-nums">{formatCount(s.branches_count)}</td>

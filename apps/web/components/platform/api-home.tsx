@@ -2,14 +2,15 @@ import Link from "next/link";
 import { PlatformUnavailable } from "@/components/platform/unavailable";
 import { StatusBadge } from "@/components/platform/status-badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { load } from "@/lib/platform/api";
 
 const STATUSES = ["active", "trial", "suspended"] as const;
 
 /** API-mode overview: school totals by status and the flag stages. */
 export async function ApiHome() {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const [all, ...byStatus] = await Promise.all([
     load((c) => c.GET("/platform/v1/schools", { params: { query: { limit: 1 } }, cache: "no-store" })),
     ...STATUSES.map((status) => load((c) => c.GET("/platform/v1/schools", { params: { query: { limit: 1, status } }, cache: "no-store" }))),
@@ -29,7 +30,7 @@ export async function ApiHome() {
             <ul className="mt-3 flex flex-wrap gap-3 text-sm">
               {STATUSES.map((status, i) => (
                 <li key={status} className="flex items-center gap-1.5">
-                  <StatusBadge status={status} />
+                  <StatusBadge status={status} locale={locale} />
                   <span className="font-semibold">{byStatus[i]?.total}</span>
                 </li>
               ))}

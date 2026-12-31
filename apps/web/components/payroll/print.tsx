@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 import { PayslipStatus } from "@/components/payroll/bits";
 import type { MyPayslipsBase } from "@/components/payroll/my";
 import { PrintButton } from "@/components/fee-desk/print-button";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { canViewPayroll, uuidParam, type PayslipDetail } from "@/lib/payroll/rules";
 import { scall, signal } from "@/lib/school/api";
@@ -23,8 +24,8 @@ import { cn } from "@/lib/utils";
  * globals.css). On screen it is the same sheet, readable at 360px.
  */
 
-export function PayslipSheet({ school, slip }: { school: ShellTenant; slip: PayslipDetail }) {
-  const t = getT();
+export async function PayslipSheet({ school, slip }: { school: ShellTenant; slip: PayslipDetail }) {
+  const t = await getServerT();
   const rows: { label: string; value: number; strong?: boolean }[] = [
     { label: t("pr.basic").replace(" (Rs)", ""), value: slip.basic_minor },
     { label: t("pr.allowances").replace(" (Rs)", ""), value: slip.allowances_minor },
@@ -119,7 +120,7 @@ export function PayslipSheet({ school, slip }: { school: ShellTenant; slip: Pays
   );
 }
 
-function PrintShell({
+async function PrintShell({
   backHref,
   backLabel,
   children,
@@ -128,7 +129,7 @@ function PrintShell({
   backLabel: string;
   children: ReactNode;
 }) {
-  const t = getT();
+  const t = await getServerT();
   return (
     <div className="flex w-full flex-col gap-4 [overflow-wrap:anywhere]">
       <div className="flex flex-col gap-3 print:hidden">
@@ -149,7 +150,7 @@ const get = () => ({ cache: "no-store" as const, signal: signal() });
 
 /** Office print page (payroll.view). */
 export async function OfficePayslipPrintPage({ payslipId: payslipIdParam }: { payslipId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const payslipId = uuidParam(payslipIdParam);
   if (!payslipId) notFound();
   const me = await requireUser(`/admin/payroll/payslips/${payslipId}`);
@@ -176,7 +177,7 @@ export async function MyPayslipPrintPage({
   base: MyPayslipsBase;
   payslipId: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const payslipId = uuidParam(payslipIdParam);
   if (!payslipId) notFound();
   await requireUser(`${base}/${payslipId}`);

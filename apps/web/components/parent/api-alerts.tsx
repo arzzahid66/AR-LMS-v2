@@ -3,7 +3,6 @@ import { AlertsCard, PhoneAlertsSync } from "@/components/parent/alerts-card";
 import { PartFailed } from "@/components/parent/api-shared";
 import { Card, CardTitle } from "@/components/ui/card";
 import { sessionOwner } from "@/lib/auth/api";
-import { getT } from "@/lib/i18n";
 import { getServerT } from "@/lib/i18n-server";
 import { alertsEnabled, parentAlertsCard, parentAlertsHintVisible } from "@/lib/parent/alerts";
 import { getAlerts, parentUser } from "@/lib/parent/data";
@@ -25,7 +24,7 @@ async function workerFor(userId: string, school: ShellTenant): Promise<Worker> {
   return {
     owner: await sessionOwner(userId),
     name: school.tenant.name,
-    body: getT()("al.fallback"),
+    body: (await getServerT())("al.fallback"),
     slug: school.tenant.slug,
     pwa: parentPwaEnabled(school),
   };
@@ -67,7 +66,7 @@ export async function ParentAlerts({ home = false, appOff = false }: { home?: bo
     if (home || appOff || !pairOn) return null;
     return (
       <Card id="phone-alerts" className="flex scroll-mt-24 flex-col gap-3">
-        <CardTitle>{getT()("al.title")}</CardTitle>
+        <CardTitle>{(await getServerT())("al.title")}</CardTitle>
         <PartFailed />
       </Card>
     );
@@ -101,7 +100,7 @@ async function parentAlertsHint(hint: "al.chatHint" | "al.announcementHint" | "a
   if (settings.kind !== "ok") return null;
   const { enabled, phones, sending_configured } = settings.data;
   if (!parentAlertsHintVisible({ enabled, phones, sendingConfigured: sending_configured })) return null;
-  // Server-rendered: bare getT() cannot read the locale cookie here and
+  // Server-rendered: a bare client-side translate cannot read the locale cookie here and
   // would always render English in the first HTML.
   const t = await getServerT();
   return (

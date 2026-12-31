@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { ChallanCard, FeeProblem, Line } from "@/components/fee-desk/bits";
 import { PdfButton } from "@/components/fee-desk/pdf-button";
 import { StudentDiscounts } from "@/components/fee-desk/student-discounts";
-import { NoAccess, PageHeader, Pill, RowLink } from "@/components/school/bits";
+import { PageHeader, Pill, RowLink } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -15,7 +16,7 @@ import { can } from "@/lib/school/permissions";
 
 /** One student's fee history: challans, payments and reversals. */
 export async function ApiStudentFeesPage({ studentId }: { studentId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   if (!UUID_RE.test(studentId)) notFound();

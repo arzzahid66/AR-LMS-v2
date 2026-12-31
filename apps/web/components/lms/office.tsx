@@ -1,12 +1,13 @@
 import { LessonBody, LessonLinks, LessonStatusPill, PublishedLine } from "@/components/lms/bits";
 import { LessonForm, LessonTransitions } from "@/components/lms/forms";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { teacherSlots } from "@/lib/diary/rules";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import {
   canEditLesson,
   canOpenLessons,
@@ -46,7 +47,7 @@ export async function LessonsPage({
   base: "/admin/lessons" | "/teacher/lessons";
   query: LessonsQuery;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!canOpenLessons(me.permissions)) return <NoAccess />;
   const write = canWriteLessons(me.permissions);
@@ -263,8 +264,8 @@ export async function LessonsPage({
   );
 }
 
-function LessonRow({ lesson, editable }: { lesson: Lesson; editable: boolean }) {
-  const t = getT();
+async function LessonRow({ lesson, editable }: { lesson: Lesson; editable: boolean }) {
+  const t = await getServerT();
   return (
     <li className="rounded-xl border bg-background p-4" data-testid="lms-lesson">
       <div className="flex flex-wrap items-start gap-2">

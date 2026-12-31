@@ -3,11 +3,12 @@ import { redirect } from "next/navigation";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
 import { MARKS, MARK_TONE } from "@/components/parent/attendance-tones";
 import { LinkPending } from "@/components/parent/link-pending";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { leaveEnabled } from "@/lib/leave/flags";
 import { getMonth, type Child } from "@/lib/parent/data";
 import { monthGrid, shiftMonth } from "@/lib/parent/views";
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
 export async function ApiParentAttendancePage({ childId, month }: { childId: string | undefined; month: string | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/attendance", childId);
   if (!child) return stop;
   const leave = leaveEnabled(await getCurrentTenant());
@@ -39,7 +40,7 @@ export async function ApiParentAttendancePage({ childId, month }: { childId: str
 }
 
 async function Month({ child, month }: { child: Child; month: string | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   const result = await getMonth(child.id, month);
   if (result.kind === "invalid") {
     // A month outside this school year (an old link): go to the latest one. Without one: no school year.

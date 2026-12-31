@@ -1,8 +1,9 @@
 import { LessonBody, LessonLinks, PublishedLine } from "@/components/lms/bits";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getChildLessons } from "@/lib/parent/data";
 
 const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
@@ -10,7 +11,7 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 /** Parent lessons: published video/PDF lessons of the selected child's
  *  class, grouped by subject. Drafts/archived never reach this screen. */
 export async function ParentLessonsPage({ childId }: { childId: string | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/lessons", childId);
   if (!child) return stop;
   const result = await getChildLessons(child.id);

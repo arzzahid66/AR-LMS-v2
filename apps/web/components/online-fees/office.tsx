@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { AccountForm, ReasonForm, ReceiptPrint, VerifyForm, type ReceiptSchool } from "@/components/online-fees/forms";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { isMaskedContact } from "@/lib/masked-contact";
 import { formatRupees } from "@/lib/money";
 import {
@@ -31,7 +32,7 @@ export type OnlineFeesQuery = { status?: string; page?: string };
  * simply never arrive.
  */
 export async function OfficeOnlineFeesPage({ query }: { query: OnlineFeesQuery }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/fees/online");
   if (!me.permissions.includes("fees.view") && !me.permissions.includes("fees.manage")) {
     return <NoAccess />;
@@ -152,8 +153,8 @@ export async function OfficeOnlineFeesPage({ query }: { query: OnlineFeesQuery }
   );
 }
 
-function SubmissionCard({ sub, school }: { sub: OnlineSubmission; school: ReceiptSchool }) {
-  const t = getT();
+async function SubmissionCard({ sub, school }: { sub: OnlineSubmission; school: ReceiptSchool }) {
+  const t = await getServerT();
   const proofHref = `/admin/fees/online/proof?submission=${sub.id}`;
   return (
     <li className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm" data-testid="online-submission">

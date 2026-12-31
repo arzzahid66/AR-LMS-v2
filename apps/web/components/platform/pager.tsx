@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 
 /** Previous / next links for an offset-paged list. `href(offset)` builds the page URL (keeps the filters). */
-export function Pager({ offset, limit, total, href }: { offset: number; limit: number; total: number; href: (offset: number) => string }) {
-  const t = getT();
+export async function Pager({ offset, limit, total, href }: { offset: number; limit: number; total: number; href: (offset: number) => string }) {
+  const t = await getServerT();
   if (total <= limit) return null;
   const from = Math.min(offset + 1, total);
   const to = Math.min(offset + limit, total);

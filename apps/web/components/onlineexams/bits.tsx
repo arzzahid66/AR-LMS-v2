@@ -1,12 +1,12 @@
 import { BilingualText } from "@/components/questionbank/bits";
 import { Pill } from "@/components/school/bits";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import type { ChildQuiz, Quiz, QuizQuestion } from "@/lib/onlineexams/rules";
 
 /** Draft = staff only, published = parents can attempt, closed = history. */
-export function QuizStatusPill({ status }: { status: Quiz["status"] }) {
-  const t = getT();
+export async function QuizStatusPill({ status }: { status: Quiz["status"] }) {
+  const t = await getServerT();
   const tone = status === "published" ? "good" : status === "draft" ? "warn" : "muted";
   return <Pill tone={tone}>{t(`oe.status.${status}`)}</Pill>;
 }
@@ -36,12 +36,12 @@ export function QuizBody({
 }
 
 /** Questions / marks / minutes line, shared by staff and parent screens. */
-export function QuizMeta({
+export async function QuizMeta({
   quiz,
 }: {
   quiz: Pick<Quiz | ChildQuiz, "question_count" | "total_marks" | "duration_minutes">;
 }) {
-  const t = getT();
+  const t = await getServerT();
   return (
     <span className="text-sm text-muted-foreground">
       {t("oe.metaLine", {
@@ -54,12 +54,12 @@ export function QuizMeta({
 }
 
 /** Open/close window in school time, when either end is set. */
-export function QuizWindow({
+export async function QuizWindow({
   quiz,
 }: {
   quiz: Pick<Quiz | ChildQuiz, "opens_at" | "closes_at">;
 }) {
-  const t = getT();
+  const t = await getServerT();
   if (quiz.opens_at && quiz.closes_at) {
     return (
       <p className="mt-1 text-xs text-muted-foreground">
@@ -92,8 +92,8 @@ export function QuizWindow({
  * the correct option, so nothing here can mark or reveal it. Staff preview
  * only (the parent attempt screen has its own tappable options).
  */
-export function QuizQuestionBody({ question, number }: { question: QuizQuestion; number: number }) {
-  const t = getT();
+export async function QuizQuestionBody({ question, number }: { question: QuizQuestion; number: number }) {
+  const t = await getServerT();
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs font-medium text-muted-foreground">

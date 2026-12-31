@@ -1,9 +1,9 @@
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 
-export function PageLoading() {
+export async function PageLoading() {
   return (
     <p role="status" className="p-6 text-sm text-muted-foreground">
-      {getT()("app.loading")}
+      {(await getServerT())("app.loading")}
     </p>
   );
 }

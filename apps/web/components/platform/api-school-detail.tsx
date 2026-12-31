@@ -10,7 +10,7 @@ import { PlatformUnavailable } from "@/components/platform/unavailable";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { pickColors } from "@/lib/branding/colors";
 import { formatCount, formatDate, formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { load, pcall, type PlatformPlan, type SchoolDetail } from "@/lib/platform/api";
 import type { DomainListView } from "@/lib/platform/domains";
 import { MODULE_KEYS } from "@/lib/platform/schemas";
@@ -29,8 +29,9 @@ export async function ApiSchoolDetail({ id }: { id: string }) {
   return <Body school={school} plans={plans} domains={domains} />;
 }
 
-function Body({ school, plans, domains }: { school: SchoolDetail; plans: PlatformPlan[]; domains: DomainListView | null }) {
-  const t = getT();
+async function Body({ school, plans, domains }: { school: SchoolDetail; plans: PlatformPlan[]; domains: DomainListView | null }) {
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const suspended = school.status === "suspended";
   const branding = school.branding;
   const colors = pickColors(branding as unknown as Record<string, unknown> | null);
@@ -47,7 +48,7 @@ function Body({ school, plans, domains }: { school: SchoolDetail; plans: Platfor
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-semibold">{school.name}</h1>
-          <StatusBadge status={school.status as TenantStatus} />
+          <StatusBadge status={school.status as TenantStatus} locale={locale} />
         </div>
         <p className="text-sm text-muted-foreground">{t("school.subdomain", { slug: school.slug })}</p>
         {school.primary_host ? <p className="text-sm text-muted-foreground">{t("platform.host", { host: school.primary_host })}</p> : null}
