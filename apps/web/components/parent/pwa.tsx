@@ -1,9 +1,9 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
 import { needsHomeScreen } from "@/lib/parent/push";
 import { cleanupPwa, installCardKind, installDismissed, isStandalone, readDismissal, registerPwa, writeDismissal } from "@/lib/parent/pwa";
 
@@ -28,7 +28,7 @@ const standaloneNow = () =>
  *  guard for a foreign login's subscription; the registrar never writes the alerts
  *  owner (that is syncPhone/turnOn, after their ownership check). */
 export function ParentPwa({ slug, owner }: { slug: string; owner: string }) {
-  const t = getT();
+  const t = useT();
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export function ParentPwaCleanup({ slug, owner }: { slug: string; owner: string 
 /** Branded install card (home + More, small screens only). Hidden once installed or
  *  dismissed for 30 days; iOS gets Share → Add to Home Screen steps instead of a button. */
 export function ParentInstallCard({ slug, schoolName }: { slug: string; schoolName: string }) {
-  const t = getT();
+  const t = useT();
   const [kind, setKind] = useState<"prompt" | "ios" | null>(null);
   const [busy, setBusy] = useState(false);
 

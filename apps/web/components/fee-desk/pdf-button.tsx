@@ -1,9 +1,9 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { pdfErrorKey, pdfHref, safePdfName, type PdfTarget } from "@/lib/fee-desk/pdf";
-import { getT } from "@/lib/i18n";
 
 type State = { kind: "idle" } | { kind: "working" } | { kind: "ready"; url: string; name: string } | { kind: "error"; message: string };
 
@@ -11,7 +11,7 @@ type Variant = "default" | "outline";
 
 /** An office fee PDF. */
 export function PdfButton({ target, label, variant = "outline" }: { target: PdfTarget; label: string; variant?: Variant }) {
-  const t = getT();
+  const t = useT();
   return (
     <PdfDownload
       href={pdfHref(target)}
@@ -46,7 +46,7 @@ export function PdfDownload({
   errorText: (status: number, detail?: string) => string;
   slowText: string;
 }) {
-  const t = getT();
+  const t = useT();
   const [state, setState] = useState<State>({ kind: "idle" });
   const busy = useRef(false); // a second tap before the button is redrawn must not start a second file
   const url = state.kind === "ready" ? state.url : null;

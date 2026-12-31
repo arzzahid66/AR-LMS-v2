@@ -1,10 +1,10 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo, useState, useTransition } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
 import { createFlag, setFlagPilot, setFlagStage } from "@/lib/platform/actions";
 import { flagSchema } from "@/lib/platform/schemas";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ type School = { id: string; name: string };
 
 /** Feature flags wired to the platform API: stage and pilot schools save on each change. */
 export function ApiFlags({ flags, schools }: { flags: ApiFlag[]; schools: School[] }) {
-  const t = getT();
+  const t = useT();
   return (
     <div className="flex flex-col gap-4">
       <NewFlag />
@@ -38,7 +38,7 @@ export function ApiFlags({ flags, schools }: { flags: ApiFlag[]; schools: School
 }
 
 function NewFlag() {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => flagSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createFlag, schema);
   return (
@@ -58,7 +58,7 @@ function NewFlag() {
 }
 
 function FlagCard({ flag, schools }: { flag: ApiFlag; schools: School[] }) {
-  const t = getT();
+  const t = useT();
   const [stage, setStage] = useState<string>(flag.stage);
   const [pilots, setPilots] = useState(flag.pilotIds);
   const [error, setError] = useState<string | null>(null);

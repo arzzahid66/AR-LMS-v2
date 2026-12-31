@@ -1,9 +1,9 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useSchoolStore } from "@/components/admin/school-store";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
 import { fullName, sectionLabel } from "@/lib/school";
 import { cn } from "@/lib/utils";
 import type { Student } from "@/mocks/school-types";
@@ -26,7 +26,7 @@ export function useChild(): Student | undefined {
 
 /** Chips at the top of each parent page; hidden with one child. Renders an empty state with none. */
 export function ChildSwitcher() {
-  const t = getT();
+  const t = useT();
   const ctx = useContext(ChildContext);
   const { data } = useSchoolStore();
   const current = useChild();

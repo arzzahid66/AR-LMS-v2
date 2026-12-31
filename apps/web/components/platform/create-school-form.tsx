@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo } from "react";
 import Link from "next/link";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
@@ -10,13 +11,12 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { SecretValue } from "@/components/ui/password-input";
-import { getT } from "@/lib/i18n";
 import { createSchool } from "@/lib/platform/actions";
 import { createSchoolSchema } from "@/lib/platform/schemas";
 
 /** Onboard a school. On success the first admin's temporary password is shown once (the API never returns it again). */
 export function CreateSchoolForm({ plans }: { plans: { id: string; name: string }[] }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => createSchoolSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(createSchool, schema);
   const v = state.values ?? {};

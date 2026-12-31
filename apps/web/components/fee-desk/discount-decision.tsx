@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useId, useState } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,6 @@ import { fieldClass } from "@/components/ui/field";
 import { initialAuthState } from "@/lib/auth/form-state";
 import { decideDiscount } from "@/lib/fee-desk/discount-actions";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 
 type Decision = "approve" | "reject" | "end";
 
@@ -25,7 +25,7 @@ export function DiscountDecision({
   pendingRequest: boolean;
   list?: { tab: string; student?: string };
 }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(keepOnFailure(decideDiscount, "fd.err.noAnswer"), initialAuthState);
   const [open, setOpen] = useState<Decision | null>(null);
   // The button that opened the reason box gets the focus back on cancel.

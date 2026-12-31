@@ -1,12 +1,13 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { getT } from "@/lib/i18n";
+import { useT } from "@/components/locale-provider";
 
 export function PrintButton({ label }: { label?: string }) {
+  const t = useT();
   return (
     <Button type="button" onClick={() => window.print()}>
-      {label ?? getT()("fd.receipt.print")}
+      {label ?? t("fd.receipt.print")}
     </Button>
   );
 }

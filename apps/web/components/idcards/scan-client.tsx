@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { scanCard } from "@/lib/idcards/actions";
 import type { CardBranchChoice } from "@/lib/idcards/pickers";
 import {
@@ -38,7 +38,7 @@ type RecentScan = { key: string; scan: ScanOut };
  * A scan result stays big and plain; recent scans list below.
  */
 export function ScanClient({ branches, initialScans }: { branches: CardBranchChoice[]; initialScans: ScanLogItem[] }) {
-  const t = getT();
+  const t = useT();
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const [direction, setDirection] = useState<Direction>("entry");
   const [code, setCode] = useState("");

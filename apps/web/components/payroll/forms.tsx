@@ -1,11 +1,11 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo, useState } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import {
   decideExpense,
@@ -67,7 +67,7 @@ export function StructureForm({
   /** New-version form for one staff member: the picker is locked to them. */
   fixedStaff?: PayrollStaffChoice;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => structureSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(saveStructure, schema);
   const [staffId, setStaffId] = useState(fixedStaff?.id ?? initial?.staff_id ?? "");
@@ -145,7 +145,7 @@ export function StructureForm({
 
 /** Generate one month's payslips from the structures (safe to re-run). */
 export function GenerateForm({ period, branchId }: { period: string; branchId?: string }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => generateSchema(t), [t]);
   const { state, formAction, pending, onSubmit, formError } = useAuthForm(generatePayslips, schema);
   return (
@@ -166,7 +166,7 @@ export function GenerateForm({ period, branchId }: { period: string; branchId?: 
 
 /** Record a salary payment; the balance is the default amount. */
 export function PaymentForm({ payslipId, balanceMinor }: { payslipId: string; balanceMinor: number }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => paymentSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(recordPayment, schema);
   const [amount, setAmount] = useState(rupeesText(balanceMinor));
@@ -220,7 +220,7 @@ export function ReverseForm({
   payslipId: string;
   reversible: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => reverseSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(reversePayment, schema);
   const [reason, setReason] = useState("");
@@ -256,7 +256,7 @@ export function CategoryForm({
   branches: PayrollBranchChoice[];
   schoolWide: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => categorySchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(saveCategory, schema);
   const [name, setName] = useState("");
@@ -298,7 +298,7 @@ export function ExpenseForm({
   categories: ExpenseCategory[];
   defaultBranchId?: string;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => expenseSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(saveExpense, schema);
   const [branchId, setBranchId] = useState(defaultBranchId ?? branches[0]?.id ?? "");
@@ -360,7 +360,7 @@ export function DecisionForm({
   expenseId: string;
   decision: "approve" | "reject" | "cancel";
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => expenseDecisionSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(decideExpense, schema);
   const [reason, setReason] = useState("");

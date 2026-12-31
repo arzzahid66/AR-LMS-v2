@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { useState, useTransition, type FormEvent } from "react";
 import { unstable_rethrow } from "next/navigation";
@@ -12,7 +13,6 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { generateChallans, previewChallans, type GenerateInput } from "@/lib/fee-desk/actions";
 import { formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 
 type Named = { id: string; name: string };
@@ -21,7 +21,7 @@ export type ClassChoice = Named & { sections: Named[]; extras: Named[] };
 type Planned = components["schemas"]["PlannedStudent"];
 
 function PlannedRow({ s }: { s: Planned }) {
-  const t = getT();
+  const t = useT();
   return (
     <li className="flex flex-col gap-1 py-2">
       <div className="flex justify-between gap-2">
@@ -56,7 +56,7 @@ type Step =
 
 /** Choose, preview, confirm. Changing anything means a new preview. */
 export function GenerateForm({ classes, today }: { classes: ClassChoice[]; today: string }) {
-  const t = getT();
+  const t = useT();
   const [classId, setClassId] = useState(classes[0]!.id);
   const [sectionId, setSectionId] = useState("");
   const [period, setPeriod] = useState(today.slice(0, 7));

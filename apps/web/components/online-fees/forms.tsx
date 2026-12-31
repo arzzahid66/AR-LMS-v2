@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { z } from "zod";
 import { createPortal } from "react-dom";
@@ -9,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField } from "@/components/ui/form-field";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import {
   rejectOnlinePayment,
@@ -24,7 +24,7 @@ export type ReceiptSchool = { name: string; shortName: string; logoUrl: string |
 
 /** One destination account form (admin/principal; the API refuses others). */
 export function AccountForm({ account }: { account: OnlineAccount }) {
-  const t = getT();
+  const t = useT();
   const { state, formAction, pending, formError } = useAuthForm(saveOnlineAccount, z.object({}).passthrough());
   const id = `of-account-${account.method}`;
   return (
@@ -79,7 +79,7 @@ export function AccountForm({ account }: { account: OnlineAccount }) {
 
 /** Verify (one tap) for a pending claim the caller may decide. */
 export function VerifyForm({ submissionId }: { submissionId: string }) {
-  const t = getT();
+  const t = useT();
   const { formAction, pending, formError } = useAuthForm(verifyOnlinePayment, z.object({}).passthrough());
   return (
     <form action={formAction} className="flex flex-col gap-2">
@@ -100,7 +100,7 @@ export function ReasonForm({
   submissionId: string;
   kind: "reject" | "reverse";
 }) {
-  const t = getT();
+  const t = useT();
   const { formAction, pending, formError } = useAuthForm(
     kind === "reject" ? rejectOnlinePayment : reverseOnlinePayment,
     z.object({}).passthrough(),
@@ -121,7 +121,7 @@ export function ReasonForm({
 }
 
 function ReceiptFace({ school, sub }: { school: ReceiptSchool; sub: OnlineSubmission }) {
-  const t = getT();
+  const t = useT();
   const rows: [string, string][] = [
     [t("of.receipt", { no: sub.receipt_no ?? "" }), formatDate(sub.paid_on)],
     [t("of.forStudent"), `${sub.student_name} (${sub.admission_no})${sub.class_label ? ` · ${sub.class_label}` : ""}`],
@@ -160,7 +160,7 @@ function ReceiptFace({ school, sub }: { school: ReceiptSchool; sub: OnlineSubmis
 
 /** Receipt preview + print (school logo/colours), for office and parent. */
 export function ReceiptPrint({ school, sub }: { school: ReceiptSchool; sub: OnlineSubmission }) {
-  const t = getT();
+  const t = useT();
   const [open, setOpen] = useState(false);
   if (!sub.receipt_no) return null;
   return (

@@ -1,10 +1,10 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BilingualText } from "@/components/questionbank/bits";
 import { Button } from "@/components/ui/button";
-import { getT } from "@/lib/i18n";
 import { saveAnswers, submitAttempt } from "@/lib/onlineexams/actions";
 import { countdownLabel, remainingMs, type Attempt, type ChildQuiz } from "@/lib/onlineexams/rules";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,7 @@ export function QuizAttempt({
   quiz: ChildQuiz;
   attempt: Attempt;
 }) {
-  const t = getT();
+  const t = useT();
   const router = useRouter();
   const [answers, setAnswers] = useState<Record<string, string>>(() =>
     Object.fromEntries(attempt.answers.map((a) => [a.quiz_question_id, a.selected_option])),

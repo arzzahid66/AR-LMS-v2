@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useMemo, useState } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { ActionButton } from "@/components/school/action-button";
@@ -7,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import {
   cancelLiveClass,
   cancelLiveClassSeries,
@@ -42,7 +42,7 @@ export function LiveClassForm({
   subjects?: LiveOption[];
   teachers?: LiveOption[];
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => liveClassSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(saveLiveClass, "live.err.lost"),
@@ -275,7 +275,7 @@ export function LiveClassForm({
 
 /** Cancel one class, behind the two-tap confirm; the API guards the state. */
 export function LiveCancel({ session }: { session: LiveClass }) {
-  const t = getT();
+  const t = useT();
   if (session.status === "cancelled" || session.status === "completed") return null;
   return (
     <div className="flex flex-col gap-1">
@@ -327,7 +327,7 @@ function AudiencePicker({
   sectionId: string;
   error?: string;
 }) {
-  const t = getT();
+  const t = useT();
   const [audience, setAudience] = useState<"section" | "selected">(
     session?.audience ?? "section",
   );

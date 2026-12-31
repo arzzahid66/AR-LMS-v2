@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { getT } from "@/lib/i18n";
 
 /** Copies text to the clipboard (browser only; the text is already on this page). */
 export function CopyButton({ value, label }: { value: string; label: string }) {
-  const t = getT();
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <Button

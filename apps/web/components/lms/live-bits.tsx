@@ -1,16 +1,16 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useState } from "react";
 import { Pill } from "@/components/school/bits";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { countdownText, type LiveClass } from "@/lib/lms/live-rules";
 import { isHttpsLink } from "@/lib/lms/rules";
 import type { MessageKey } from "@/messages/en";
 
 /** Scheduled / live now / completed / cancelled, at a glance. */
 export function LiveStatusPill({ session }: { session: Pick<LiveClass, "status"> }) {
-  const t = getT();
+  const t = useT();
   const tone =
     session.status === "live"
       ? "good"
@@ -42,7 +42,7 @@ export function LiveWhen({ session }: { session: Pick<LiveClass, "starts_at" | "
  * server-computed text first, then takes over after mount.
  */
 export function LiveCountdown({ session }: { session: Pick<LiveClass, "starts_at" | "status"> }) {
-  const t = getT();
+  const t = useT();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
@@ -73,7 +73,7 @@ export function LiveJoin({
   session: Pick<LiveClass, "meeting_url" | "joinable" | "status">;
   family?: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   if (session.meeting_url && isHttpsLink(session.meeting_url)) {
     return (
       <div className="mt-3">

@@ -1,10 +1,10 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { getT } from "@/lib/i18n";
 import { removePhone, savePhone, setMutePresent, type AlertResult } from "@/lib/parent/alert-actions";
 import { alertsView } from "@/lib/parent/alerts-view";
 import { endPhone, phoneState, syncPhone, turnOn, type PhoneKeys, type PhoneState, type Worker } from "@/lib/parent/push";
@@ -70,7 +70,7 @@ export function AlertsCard({
   /** Where the compact line's Manage link goes (the full card's home). */
   manageHref?: string;
 }) {
-  const t = getT();
+  const t = useT();
   const [state, setState] = useState<PhoneState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);

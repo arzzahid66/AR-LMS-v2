@@ -1,18 +1,18 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { FeeStatusBadge } from "@/components/admin/badges";
 import { useSchoolStore } from "@/components/admin/school-store";
 import { ChildSwitcher, useChild } from "@/components/parent/child-switcher";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { carriedChallans, challanPaid, challanStatus, challanStudentId, challanTotal } from "@/lib/fees";
 import { formatDate, formatDateTime, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { fullName } from "@/lib/school";
 
 /** Read-only challans and receipts for the selected child. No pay button yet (online payment is Phase 2). */
 export function ParentFees() {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const child = useChild();
   const challans = child

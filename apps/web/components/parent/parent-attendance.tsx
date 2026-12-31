@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { useSchoolStore } from "@/components/admin/school-store";
 import { ChildSwitcher, useChild } from "@/components/parent/child-switcher";
@@ -8,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { presentPercent } from "@/lib/attendance";
 import { formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { fullName } from "@/lib/school";
 import { cn } from "@/lib/utils";
 import type { AttendanceStatus } from "@/mocks/school-types";
@@ -18,7 +18,7 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
 /** Month calendar of the selected child's attendance, with counts and % present. */
 export function ParentAttendance() {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const child = useChild();
   const months = [...new Set(data.attendance.map((r) => r.date.slice(0, 7)))].sort();

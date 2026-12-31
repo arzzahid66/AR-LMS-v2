@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { FeeStatusBadge } from "@/components/admin/badges";
 import { useSchoolStore } from "@/components/admin/school-store";
@@ -9,7 +10,6 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { recordFor } from "@/lib/attendance";
 import { challanStatus, challanStudentId, payableMinor } from "@/lib/fees";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { fullName } from "@/lib/school";
 
@@ -34,7 +34,7 @@ export function ParentHome() {
 }
 
 function TodayCard({ studentId }: { studentId: string }) {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const record = recordFor(data, studentId, data.today);
   return (
@@ -54,7 +54,7 @@ function TodayCard({ studentId }: { studentId: string }) {
 }
 
 function DuesCard({ studentId }: { studentId: string }) {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const challans = data.challans
     .filter((c) => challanStudentId(data, c.id) === studentId)

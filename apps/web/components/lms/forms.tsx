@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { ActionButton } from "@/components/school/action-button";
@@ -7,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import { saveLesson, transitionLesson } from "@/lib/lms/actions";
 import { lessonSchema, type Lesson } from "@/lib/lms/rules";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,7 @@ export function LessonForm({
   subjectId: string;
   lesson?: Lesson;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => lessonSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(saveLesson, "lms.err.lost"),
@@ -126,7 +126,7 @@ export function LessonForm({
  * lesson's state allows are offered; the API guards them again.
  */
 export function LessonTransitions({ lesson }: { lesson: Lesson }) {
-  const t = getT();
+  const t = useT();
   if (lesson.status === "archived") {
     return <p className="text-sm text-muted-foreground">{t("lms.archivedNote")}</p>;
   }

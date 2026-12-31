@@ -1,9 +1,9 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
 import { clearPrayer, saveNamazSettings, setPrayer } from "@/lib/namaz/actions";
 import { PRAYER_KEYS, STATUSES, STATUS_KEYS, type Prayer, type PrayerStatus } from "@/lib/namaz/rules";
@@ -51,7 +51,7 @@ export function PrayerRow({
   status: PrayerStatus | null;
   editable: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const [setState, setAction, setPending] = useActionState(keepOnFailure(setPrayer, "namaz.err.lost"), initialAuthState);
   const [clearState, clearAction, clearPending] = useActionState(keepOnFailure(clearPrayer, "namaz.err.lost"), initialAuthState);
   const pending = setPending || clearPending;
@@ -134,7 +134,7 @@ export function PrayerRow({
 
 /** Office switch for the teacher class summary (manage only; API re-checks). */
 export function TeacherSummarySwitch({ enabled }: { enabled: boolean }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(keepOnFailure(saveNamazSettings, "namaz.err.lost"), initialAuthState);
   return (
     <form action={formAction} className="flex flex-col gap-2">

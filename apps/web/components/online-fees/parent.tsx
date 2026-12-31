@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FormAlert } from "@/components/auth/form-bits";
@@ -9,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField } from "@/components/ui/form-field";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { formatRupees, parseRupees } from "@/lib/money";
 import {
   PROOF_ACCEPT,
@@ -56,7 +56,7 @@ export function ParentOnlineFees({
   school: ReceiptSchool;
   today: string;
 }) {
-  const t = getT();
+  const t = useT();
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | undefined>();

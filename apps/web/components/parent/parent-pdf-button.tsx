@@ -1,11 +1,11 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { PdfDownload } from "@/components/fee-desk/pdf-button";
-import { getT } from "@/lib/i18n";
 import { challanPdfHref, parentPdfErrorKey } from "@/lib/parent/views";
 
 export function ParentPdfButton({ child, challan }: { child: string; challan: string }) {
-  const t = getT();
+  const t = useT();
   return (
     <PdfDownload
       href={challanPdfHref(child, challan)}

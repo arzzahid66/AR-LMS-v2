@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { memo, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "react-qr-code";
 import { SchoolLogo } from "@/components/branding/school-logo";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { cardClassLine, personNoKey, type IssuedCard } from "@/lib/idcards/rules";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +33,7 @@ export function PrintSheet({
   skipped: number;
   onClose: () => void;
 }) {
-  const t = getT();
+  const t = useT();
   const [armed, setArmed] = useState(false);
 
   // Leaving now loses the only copy of these QR codes: make the browser ask.
@@ -114,7 +114,7 @@ export function PrintSheet({
  *  Memoised: arming the close button re-renders the sheet, and a bulk sheet
  *  must not re-encode hundreds of QR codes for that. */
 const IdCardFace = memo(function IdCardFace({ school, card }: { school: PrintSchool; card: PrintCard }) {
-  const t = getT();
+  const t = useT();
   const detail = card.detail?.trim() ? card.detail.trim() : cardClassLine(card, t);
   return (
     <article

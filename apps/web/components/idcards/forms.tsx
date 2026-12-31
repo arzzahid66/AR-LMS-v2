@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { PrintSheet, type PrintCard, type PrintSchool } from "@/components/idcards/print-sheet";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
-import { getT } from "@/lib/i18n";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
 import { bulkIssueCards, issueCard, regenerateCard, revokeCard, searchPeople, type PersonChoice } from "@/lib/idcards/actions";
 import type { CardBranchChoice, CardClassChoice } from "@/lib/idcards/pickers";
@@ -51,7 +51,7 @@ const toggleClass = (active: boolean) =>
 
 /** Issue one card: search a student/staff member, issue, print straight away. */
 export function IssueForm({ school, canStudents, canStaff }: { school: PrintSchool; canStudents: boolean; canStaff: boolean }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => issueSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(keepOnFailure(issueCard, "id.err.lost"), schema);
   const [personType, setPersonType] = useState<PersonType>(canStudents ? "student" : "staff");
@@ -195,7 +195,7 @@ export function BulkForm({
   branches: CardBranchChoice[];
   classes: CardClassChoice[];
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => bulkSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(keepOnFailure(bulkIssueCards, "id.err.lost"), schema);
   const [target, setTarget] = useState<BulkTarget>(classes.length > 0 ? "section" : "staff");
@@ -283,7 +283,7 @@ export function BulkForm({
 
 /** Regenerate (reprint) + revoke for one card row, each behind a confirm. */
 export function CardActions({ school, card }: { school: PrintSchool; card: IdCard }) {
-  const t = getT();
+  const t = useT();
   const [open, setOpen] = useState<"regenerate" | "revoke" | null>(null);
   const regenSchema = useMemo(() => regenerateSchema(t), [t]);
   const regen = useAuthForm(keepOnFailure(regenerateCard, "id.err.lost"), regenSchema);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState, useTransition, type FormEvent } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { FormAlert } from "@/components/auth/form-bits";
@@ -11,7 +12,6 @@ import { fieldAria, FormField } from "@/components/ui/form-field";
 import { readAmount } from "@/lib/fee-desk/amount";
 import { amountOff, DISCOUNT_TYPES, discountOutcome, readPercent, type DiscountType } from "@/lib/fee-desk/discount";
 import { createDiscount } from "@/lib/fee-desk/discount-actions";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 
 /** `charge`: the class fee for this student; null = none set, undefined = could not be read. */
@@ -19,7 +19,7 @@ export type HeadChoice = { id: string; name: string; charge: number | null | und
 
 /** Ask for a discount. Says before saving whether it applies at once and what remains to pay. */
 export function DiscountForm({ studentId, heads, limitPct, ownAuto, month }: { studentId: string; heads: HeadChoice[]; limitPct: number; ownAuto: boolean; month: string }) {
-  const t = getT();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [closed, setClosed] = useState(false); // after cancel or save the focus returns to the button
   const [headId, setHeadId] = useState(heads[0]?.id ?? "");

@@ -1,8 +1,8 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { joinLiveClass } from "@/lib/lms/live-actions";
 import { showLiveReminder, type LiveClass } from "@/lib/lms/live-rules";
 import { isHttpsLink } from "@/lib/lms/rules";
@@ -24,7 +24,7 @@ export function LiveJoinButton({
     "id" | "joinable" | "status" | "reminder_at" | "my_first_joined_at" | "my_join_count"
   >;
 }) {
-  const t = getT();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
@@ -110,7 +110,7 @@ export function LiveJoinButton({
 }
 
 function JoinedLine({ joinedAt, joinCount }: { joinedAt: string; joinCount: number }) {
-  const t = getT();
+  const t = useT();
   return (
     <p className="mt-2 text-sm font-medium text-primary" data-testid="live-joined">
       ✓ {t("live.joinedAt", { time: formatDateTime(joinedAt) })}

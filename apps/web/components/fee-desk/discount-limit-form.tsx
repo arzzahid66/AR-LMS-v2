@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useId } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
 import { SavedNote } from "@/components/school/action-button";
@@ -9,10 +10,9 @@ import { fieldAria, FormField } from "@/components/ui/form-field";
 import { initialAuthState } from "@/lib/auth/form-state";
 import { saveDiscountLimit } from "@/lib/fee-desk/discount-actions";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 
 export function DiscountLimitForm({ limit }: { limit: number }) {
-  const t = getT();
+  const t = useT();
   const id = useId();
   const [state, formAction, pending] = useActionState(keepOnFailure(saveDiscountLimit, "fd.err.noAnswer"), initialAuthState);
   const error = state.fields?.limit_pct;

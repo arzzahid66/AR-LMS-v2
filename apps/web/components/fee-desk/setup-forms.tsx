@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useEffect, useId, useRef } from "react";
 import type { components } from "@fss/api-client";
 import { FormAlert } from "@/components/auth/form-bits";
@@ -11,7 +12,6 @@ import { initialAuthState } from "@/lib/auth/form-state";
 import { saveClassFees, saveHead } from "@/lib/fee-desk/actions";
 import { amountInput } from "@/lib/fee-desk/amount";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 
 type Head = components["schemas"]["FeeHead"];
 const FREQUENCIES = ["monthly", "quarterly", "annual", "one_time"] as const;
@@ -19,7 +19,7 @@ const KINDS = ["primary", "additional"] as const;
 
 /** Add a fee head, or edit `head`. */
 export function HeadForm({ head }: { head?: Head }) {
-  const t = getT();
+  const t = useT();
   const id = useId();
   const [state, formAction, pending] = useActionState(keepOnFailure(saveHead, "fd.err.noAnswer"), initialAuthState);
   const ref = useRef<HTMLFormElement>(null);
@@ -72,7 +72,7 @@ export function ClassFeesForm({
   className: string;
   heads: { id: string; name: string; frequency: Head["frequency"]; amount_minor: number | null }[];
 }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(keepOnFailure(saveClassFees, "fd.err.noAnswer"), initialAuthState);
   return (
     <form action={formAction} aria-label={t("fd.setup.feesOf", { name: className })} className="flex flex-col gap-3 pt-2">

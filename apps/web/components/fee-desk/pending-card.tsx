@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
@@ -10,7 +11,6 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { refreshPaidToday } from "@/lib/fee-desk/actions";
 import type { Attempt } from "@/lib/fee-desk/attempt";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 
 /**
@@ -30,7 +30,7 @@ export function PendingCard({
   onSend: () => void;
   onForget: () => void;
 }) {
-  const t = getT();
+  const t = useT();
   const card = useRef<HTMLDivElement>(null);
   const [list, setList] = useState<"loading" | "fresh" | "old">("loading");
   const [, startLoading] = useTransition();

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo, useState } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { BilingualText } from "@/components/questionbank/bits";
@@ -8,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import { saveQuiz, transitionQuiz } from "@/lib/onlineexams/actions";
 import {
   publishAtLocal,
@@ -35,7 +35,7 @@ export function QuizForm({
   approved: ApprovedQuestion[];
   quiz?: Quiz;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => quizSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(saveQuiz, "oe.err.lost"),
@@ -59,6 +59,17 @@ export function QuizForm({
   return (
     <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       <input type="hidden" name="quiz_id" value={quiz?.id ?? ""} />
+      {quiz ? (
+        // The ordered question list as loaded: the API compares it under the
+        // quiz lock and refuses a stale save. It only refreshes when a save
+        // succeeds and the page revalidates — a refusal keeps the old list,
+        // so a repeat Save keeps refusing.
+        <input
+          type="hidden"
+          name="expected_question_ids"
+          value={JSON.stringify(quiz.questions.map((q) => q.question_id))}
+        />
+      ) : null}
       <input type="hidden" name="class_id" value={classId} />
       <input type="hidden" name="subject_id" value={subjectId} />
       <div className="grid gap-3 sm:grid-cols-2">
@@ -212,7 +223,7 @@ export function QuizForm({
  * after an attempt answers plainly).
  */
 export function QuizTransitions({ quiz }: { quiz: Quiz }) {
-  const t = getT();
+  const t = useT();
   if (quiz.status === "closed") {
     return <p className="text-sm text-muted-foreground">{t("oe.closedNote")}</p>;
   }
