@@ -161,7 +161,9 @@ test("flag off: nothing about alerts anywhere", async ({ page, context }) => {
     await expect(page.getByTestId("today-card")).toBeVisible();
     await expect(card(page)).toHaveCount(0);
     await page.goto("/parent/more");
-    await expect(page.getByRole("button", { name: "Sign out" }).last()).toBeVisible();
+    // Sign out lives in the top-right profile dropdown, not on the page.
+    await page.getByRole("button", { name: /signed in as/i }).click();
+    await expect(page.getByRole("menu").getByRole("button", { name: "Sign out" })).toBeVisible();
     await expect(card(page)).toHaveCount(0);
     expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
     await context.clearCookies();
@@ -244,7 +246,11 @@ test("the real service worker shows a pushed alert with the school's name and ke
 
 test("signing out stops the phone, also with an expired session and with the API down", async ({ page, context }) => {
   await fakePush(context);
-  const signOut = () => page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
+  // Sign out lives in the top-right profile dropdown.
+  const signOut = async () => {
+    await page.getByRole("button", { name: /signed in as/i }).click();
+    await page.getByRole("menu").getByRole("button", { name: "Sign out" }).click();
+  };
   await signIn(page, parents.a);
   await turnOn(page);
   const before = (await settingsOf(parents.a)).phones as number;

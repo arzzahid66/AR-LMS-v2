@@ -4069,6 +4069,7 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "al.staff.intro": "School reminders app band honay par bhi is phone par aap tak pohnchte hain.",
   "al.staff.introLive": "Apni live class shuru honay se 15 minute pehle is phone par reminder payen, taake app band ho tab bhi aap tak pohnche.",
   "al.staff.fallback": "Apni class dekhne ke liye app kholen.",
+  "al.staff.introAppOff": "Yeh phone abhi bhi phone alerts ke liye registered hai. Aap alerts yahan se band kar sakte hain.",
   "al.staff.introOff": "Phone alerts abhi nahi bheje ja rahe. Yeh phone abhi bhi registered hai; aap isay yahan se band kar sakte hain.",
   "al.office.title": "Walid alerts",
   "al.office.scope": "Number aur naam sirf un classes ko dhakte hain jo aap dekh sakte hain.",

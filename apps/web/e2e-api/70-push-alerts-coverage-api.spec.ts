@@ -314,3 +314,70 @@ test("app-off parent: turn-off card on the off screen (students off, then portal
     setPortal(true);
   }
 });
+
+/** The switch that closes the whole teacher area (layout guard). */
+function setAttendanceModule(on: boolean) {
+  sql(
+    `INSERT INTO tenant_modules (tenant_id, module_key, enabled) SELECT current_setting('app.tenant_id')::uuid, 'attendance', ${on} ON CONFLICT (tenant_id, module_key) DO UPDATE SET enabled = ${on};`,
+  );
+}
+
+test("app-off staff: turn-off card on the home the teacher guard redirects to (attendance module off)", async ({ page, context }) => {
+  // Chat pair on: alerts stay enabled (and sending) even with the
+  // attendance module off, so turn-off-only here is a real assertion.
+  setPairs(["chat"]);
+  setAttendanceModule(true);
+  expect(await status("/staff/alerts", "teacher")).toMatchObject({ enabled: true, phones: 0 });
+
+  await fakePush(context);
+  await signIn(page, "teacher");
+  await page.goto("/teacher/my-profile");
+  const card = page.getByTestId("staff-alerts-card");
+  await card.getByRole("button", { name: "Turn on alerts" }).click();
+  await expect(card).toContainText("Alerts are on for this phone.");
+  expect(await status("/staff/alerts", "teacher")).toMatchObject({ phones: 1 });
+
+  // Teacher area open: /home carries no duplicate card.
+  await page.goto("/home");
+  await expect(card).toHaveCount(0);
+
+  try {
+    // Attendance module off strips attendance.view: the teacher layout
+    // guard closes the whole area (chat + My profile) and redirects to
+    // /home. Status still says enabled (chat pair on), yet /home must
+    // offer turn-off only — no Turn on.
+    setAttendanceModule(false);
+    expect(await status("/staff/alerts", "teacher")).toMatchObject({ enabled: true, phones: 1 });
+    await page.goto("/teacher/chat");
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(card).toContainText("This phone is still registered for phone alerts.");
+    await expect(card.getByRole("button", { name: "Turn on alerts" })).toHaveCount(0);
+    await expect(card.getByRole("button", { name: "Turn off on this phone" })).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, "01-staff-app-off-360");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/home");
+    await expect(card.getByRole("button", { name: "Turn off on this phone" })).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, "02-staff-app-off-desktop");
+    await page.setViewportSize({ width: 360, height: 800 });
+    await context.addCookies([{ name: "fss_locale", value: "ur", url: page.url() }]);
+    await page.goto("/home");
+    await expect(card).toContainText("یہ فون ابھی بھی فون الرٹس کے لیے رجسٹرڈ ہے۔");
+    await noSideScroll(page);
+    await shot(page, "03-staff-app-off-360-urdu-rtl");
+    await context.addCookies([{ name: "fss_locale", value: "en", url: page.url() }]);
+
+    // Turn off from /home: row gone, card gone, still on /home.
+    await page.goto("/home");
+    await card.getByRole("button", { name: "Turn off on this phone" }).click();
+    await expect(card).toHaveCount(0);
+    expect(await status("/staff/alerts", "teacher")).toMatchObject({ phones: 0 });
+    // No phone registered: nothing on /home even with the module still off.
+    await page.goto("/home");
+    await expect(page.getByTestId("staff-alerts-card")).toHaveCount(0);
+    await shot(page, "04-staff-app-off-no-phone-360");
+  } finally {
+    setAttendanceModule(true);
+  }
+});

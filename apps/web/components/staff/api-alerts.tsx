@@ -9,7 +9,7 @@ import { removeStaffPhone, saveStaffPhone } from "@/lib/parent/alert-actions";
 import type { Worker } from "@/lib/parent/push";
 import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
 import { scall, signal } from "@/lib/school/api";
-import { staffAlertsEnabled } from "@/lib/staff/alerts";
+import { staffAlertsCard, staffAlertsEnabled } from "@/lib/staff/alerts";
 import { getCurrentTenant, type ShellTenant } from "@/lib/tenant";
 
 // Teacher/staff phone alerts: the parent card and push logic against the staff
@@ -61,8 +61,15 @@ export async function StaffAlertsSync({ from = "/teacher" }: { from?: string } =
  * alerts were switched off (feature off / staff inactive) but a phone is
  * still registered, the card stays in turn-off-only form: the backend keeps
  * unsubscribe reachable for exactly this, so the phone is never stranded.
+ *
+ * `appOff`: the signed-in home a staff login lands on when the teacher area
+ * is closed (attendance module off strips `attendance.view`, the teacher
+ * layout guard redirects to /home, and My profile / Live classes never
+ * render). Turn-off only — even while a chat/live pair keeps alerts enabled
+ * and sending — and nothing (not even an error card) when no phone is
+ * registered. Mirrors `ParentAlerts appOff`.
  */
-export async function StaffAlerts({ from, userId, intro = "al.staff.intro" }: { from: string; userId?: string; intro?: "al.staff.intro" | "al.staff.introLive" }) {
+export async function StaffAlerts({ from, userId, intro = "al.staff.intro", appOff = false }: { from: string; userId?: string; intro?: "al.staff.intro" | "al.staff.introLive"; appOff?: boolean }) {
   const school = await getCurrentTenant();
   const pairOn = staffAlertsEnabled(school);
   const me = userId ? { id: userId } : await requireUser(from);
@@ -71,7 +78,8 @@ export async function StaffAlerts({ from, userId, intro = "al.staff.intro" }: { 
   if (settings.kind !== "ok") {
     // No pair on and the status could not be read: stay invisible rather than
     // adding an error card to every profile at schools without the feature.
-    if (!pairOn) return null;
+    // Same on the app-off home: its one job is the way back into the app.
+    if (appOff || !pairOn) return null;
     return (
       <Card id="phone-alerts" className="flex scroll-mt-24 flex-col gap-3" data-testid="staff-alerts-card">
         <CardTitle>{getT()("al.title")}</CardTitle>
@@ -80,21 +88,20 @@ export async function StaffAlerts({ from, userId, intro = "al.staff.intro" }: { 
     );
   }
   const { enabled, phones, public_key, sending_configured } = settings.data;
-  if (!enabled && phones === 0) return null;
-  // Turn-off only when subscribing would be refused (alerts off / inactive),
-  // or when the server cannot send yet but a phone is registered to remove.
-  const turnOffOnly = !enabled || (!sending_configured && phones > 0);
+  const card = staffAlertsCard({ enabled, phones, sendingConfigured: sending_configured, appOff });
+  if (card === "hidden") return null;
+  const turnOffOnly = card === "turn-off-only";
   return (
     <AlertsCard
       worker={await workerFor(me.id, school)}
-      publicKey={sending_configured ? public_key : null}
-      intro={turnOffOnly ? "al.staff.introOff" : intro}
+      publicKey={!appOff && sending_configured ? public_key : null}
+      intro={appOff ? "al.staff.introAppOff" : turnOffOnly ? "al.staff.introOff" : intro}
       testId="staff-alerts-card"
       save={saveStaffPhone}
       remove={removeStaffPhone}
       turnOffOnly={turnOffOnly}
-      compactWhenOn={intro === "al.staff.introLive"}
-      manageHref="/teacher/my-profile#phone-alerts"
+      compactWhenOn={!appOff && intro === "al.staff.introLive"}
+      manageHref={appOff ? undefined : "/teacher/my-profile#phone-alerts"}
     />
   );
 }

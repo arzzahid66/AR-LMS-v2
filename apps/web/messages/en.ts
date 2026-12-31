@@ -2381,6 +2381,7 @@ export const en = {
   "al.staff.intro": "School reminders reach this phone even when the app is closed.",
   "al.staff.introLive": "Get a reminder on this phone 15 minutes before your live class starts, so it reaches you even when the app is closed.",
   "al.staff.fallback": "Open the app to see your class.",
+  "al.staff.introAppOff": "This phone is still registered for phone alerts. You can turn alerts off here.",
   "al.staff.introOff": "Phone alerts are not being sent right now. This phone is still registered; you can turn it off here.",
   "pp.pwa.installTitle": "Install the {school} app",
   "pp.pwa.installBody": "Add it to your home screen for quick access to attendance, fees and announcements.",

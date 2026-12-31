@@ -11,7 +11,8 @@ import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { logout } from "@/lib/auth/actions";
 import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
-import { attendanceHref, canManageBranding, settingsItems } from "@/lib/school/permissions";
+import { attendanceHref, can, canManageBranding, settingsItems } from "@/lib/school/permissions";
+import { StaffAlerts } from "@/components/staff/api-alerts";
 import { announcementsEnabled } from "@/lib/announcements/flags";
 import { SchoolLogo } from "@/components/branding/school-logo";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
@@ -126,6 +127,18 @@ export default async function HomePage() {
             {t("auth.home.changePassword")}
           </a>
         </Card>
+        {/* Teacher area closed (no attendance.view — the attendance module
+            off strips it, and the teacher layout guard redirects here):
+            My profile / Live classes, the phone-alerts card's usual homes,
+            never render, so a phone registered before the switch would be
+            stranded. The API keeps status/unsubscribe reachable; mount the
+            turn-off-only card here. It renders nothing when no phone is
+            registered or this login has no staff record. */}
+        {!can(me.permissions, "attendance.view") ? (
+          <Suspense fallback={null}>
+            <StaffAlerts from="/home" userId={me.id} appOff />
+          </Suspense>
+        ) : null}
       </main>
       {branding.show_powered_by ? <PoweredBy /> : null}
     </div>

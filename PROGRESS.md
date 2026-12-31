@@ -6,6 +6,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2026-12-31: Staff turn-off alerts when teacher area closed (QA residual, `fix/staff-alerts-app-off`, local only)
+- Root cause differs from parent: no staff off screen — attendance module off strips `attendance.view`, teacher layout guard redirects whole area (chat/My profile/Live classes) to `/home`, API status/unsubscribe stay reachable, registered staff phone stranded in UI
+- Fix at root: `/home` (where every closed-area guard lands; admin-closed implies no `attendance.view` too) mounts `StaffAlerts appOff` when no `attendance.view` — turn-off-only whenever a phone is registered (even chat/live still enabled), no Turn on/error card, nothing with no phone; pure `staffAlertsCard()` unit-tested; `al.staff.introAppOff` EN/Roman/Urdu, i18n 4179/4179
+- Verified isolated own PG cluster (migrate 0062 + seed + VAPID, fake push): e2e-api 70 4 passed (new staff journey module-off → redirect /home → turn off → gone), screenshots 01–04 360/desktop/Urdu RTL in `docs/handoffs/screenshots/staff-alerts-app-off/` visually checked, no side scroll; web unit 90 files/684, tsc/eslint clean; spec 39 Sign-out assertions updated to profile dropdown (test-only), 7/8 passed — SW pushed-notification display test fails in headless Chromium (untouched code, residual)
+- Residual: `staff_profile` flag / `students` module off 404s both My profile routes even with attendance on (chat-only staff still no card home) — separate root, owner call; next: coordinator push/merge/deploy; handoff `docs/handoffs/staff-alerts-app-off.md`
+
 ### 2026-12-30: Parent turn-off alerts on the app-off screen (QA residual, `fix/parent-alerts-app-off`)
 - Root cause: parent layout renders only the app-off card when children 403 (portal or `students` module off) and never renders children, so More/Home (the turn-off card's homes) were unreachable while API status/unsubscribe stayed reachable — a registered phone was stranded in the UI
 - Fix: off branch mounts `ParentAlerts appOff` under the off card — turn-off-only whenever a phone is registered (even students-off, where status `enabled` stays true; no Turn on, no mute, no error card), nothing when no phone; pure `parentAlertsCard()` decision unit-tested; `al.introAppOff` EN/Roman/Urdu, i18n 4178/4178
