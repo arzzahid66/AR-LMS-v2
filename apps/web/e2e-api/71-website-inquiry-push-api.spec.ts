@@ -114,7 +114,7 @@ async function signIn(page: Page, username: string) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/(home|teacher|admin|parent)$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/admin\/attendance$/, { timeout: 30_000 });
 }
 
 const noSideScroll = async (page: Page) =>

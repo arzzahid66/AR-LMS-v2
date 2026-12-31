@@ -8,7 +8,7 @@ test("parents and the office are told sending is not set up", async ({ page }) =
   await page.getByLabel("Username").fill("admin");
   await page.getByLabel("Password", { exact: true }).fill("fss-dev-pass-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/(home|admin)/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   await page.goto("/admin/attendance");
   await expect(page.getByTestId("alerts-panel")).toContainText("sending is not set up on the server");
 

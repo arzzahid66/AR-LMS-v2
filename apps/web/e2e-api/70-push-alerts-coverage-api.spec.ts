@@ -116,7 +116,7 @@ async function signIn(page: Page, username: string) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/(home|teacher|admin|parent)$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/(home|parent|teacher|admin\/attendance)$/, { timeout: 30_000 });
 }
 
 const noSideScroll = async (page: Page) =>
@@ -341,8 +341,8 @@ test("app-off staff: turn-off card on the home the teacher guard redirects to (a
   await expect(card).toContainText("Alerts are on for this phone.");
   expect(await status("/staff/alerts", "teacher")).toMatchObject({ phones: 1 });
 
-  // Teacher area open: /home carries no duplicate card.
-  await page.goto("/home");
+  // Teacher area open: /home carries no duplicate card (explicit alerts arrival stays there).
+  await page.goto("/home?alerts=1");
   await expect(card).toHaveCount(0);
 
   try {
@@ -353,6 +353,8 @@ test("app-off staff: turn-off card on the home the teacher guard redirects to (a
     setAttendanceModule(false);
     expect(await status("/staff/alerts", "teacher")).toMatchObject({ enabled: true, phones: 1 });
     await page.goto("/teacher/chat");
+    // Landing keeps a classroom teacher on /home while the teacher area
+    // is closed, so this turn-off card is reachable (not /admin/students).
     await expect(page).toHaveURL(/\/home$/);
     await expect(card).toContainText("This phone is still registered for phone alerts.");
     await expect(card.getByRole("button", { name: "Turn on alerts" })).toHaveCount(0);
@@ -415,7 +417,7 @@ test("profile-off staff: chat hint leads to the full /home card, turn on, featur
     await page.keyboard.press("Escape").catch(() => {});
     await page.mouse.click(5, 5);
     const hint = page.getByTestId("chat-alerts-hint");
-    await expect(hint.getByRole("link", { name: "Turn on alerts" })).toHaveAttribute("href", "/home#phone-alerts");
+    await expect(hint.getByRole("link", { name: "Turn on alerts" })).toHaveAttribute("href", "/home?alerts=1#phone-alerts");
     await noSideScroll(page);
     await shot(page, "01-staff-profile-off-hint-360");
     await hint.getByRole("link", { name: "Turn on alerts" }).click();
@@ -433,13 +435,13 @@ test("profile-off staff: chat hint leads to the full /home card, turn on, featur
     await page.goto("/teacher/chat");
     await expect(page.getByTestId("chat-alerts-hint")).toHaveCount(0);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/home");
+    await page.goto("/home?alerts=1"); // explicit arrival: plain /home redirects to the landing
     await expect(card.getByRole("button", { name: "Turn off on this phone" })).toBeVisible();
     await noSideScroll(page);
     await shot(page, "03-staff-profile-off-home-desktop");
     await page.setViewportSize({ width: 360, height: 800 });
     await context.addCookies([{ name: "fss_locale", value: "ur", url: page.url() }]);
-    await page.goto("/home");
+    await page.goto("/home?alerts=1"); // explicit arrival: plain /home redirects to the landing
     await expect(card).toContainText("اس فون پر الرٹس");
     await noSideScroll(page);
     await shot(page, "05-staff-profile-off-home-360-urdu-rtl");
@@ -448,7 +450,7 @@ test("profile-off staff: chat hint leads to the full /home card, turn on, featur
     // Every feature off: turn-off-only on /home, never stranded.
     setPairs([]);
     expect(await status("/staff/alerts", "teacher")).toMatchObject({ enabled: false, phones: 1 });
-    await page.goto("/home");
+    await page.goto("/home?alerts=1"); // explicit arrival: plain /home redirects to the landing
     await expect(card).toContainText("Phone alerts are not being sent right now.");
     await expect(card.getByRole("button", { name: "Turn on alerts" })).toHaveCount(0);
     await noSideScroll(page);
@@ -457,7 +459,7 @@ test("profile-off staff: chat hint leads to the full /home card, turn on, featur
     await expect(card).toHaveCount(0);
     expect(await status("/staff/alerts", "teacher")).toMatchObject({ phones: 0 });
     // No phone + feature off: nothing on /home.
-    await page.goto("/home");
+    await page.goto("/home?alerts=1"); // explicit arrival: plain /home redirects to the landing
     await expect(page.getByTestId("staff-alerts-card")).toHaveCount(0);
   } finally {
     setStaffProfile(true);

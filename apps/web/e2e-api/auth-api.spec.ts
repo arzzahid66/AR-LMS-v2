@@ -61,8 +61,8 @@ test("login form: browser checks, generic error, no tokens for browser JS", asyn
   await expect(formAlert(page)).toHaveText(WRONG); // same message
 
   await submitLogin(page, "ADMIN", SEED_PASSWORD); // usernames are case-insensitive
-  await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByText("Signed in as admin")).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/attendance$/); // office landing, not /home
+  await expect(page.getByRole("button", { name: "admin", exact: true })).toBeVisible();
 
   const cookies = await context.cookies();
   for (const name of ["fss_at", "fss_rt"]) {
@@ -79,22 +79,23 @@ test("login form: browser checks, generic error, no tokens for browser JS", asyn
 test("expired access cookie: one refresh for parallel requests, session survives", async ({ page, context }) => {
   await openLogin(page, "al-noor");
   await submitLogin(page, "admin", SEED_PASSWORD);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   const before = (await context.cookies()).find((c) => c.name === "fss_rt")!.value;
 
   await context.clearCookies({ name: "fss_at" }); // as if the 15-minute token ran out
   // Three page loads at once with the same refresh token: without single-flight the API would see a
   // replayed token and revoke every session of this user.
-  const responses = await Promise.all([0, 1, 2].map(() => page.request.get("/home", { maxRedirects: 0 })));
+  const responses = await Promise.all([0, 1, 2].map(() => page.request.get("/admin/attendance", { maxRedirects: 0 })));
   for (const r of responses) expect(r.status()).toBe(200);
 
   await page.reload();
-  await expect(page.getByText("Signed in as admin")).toBeVisible();
+  await expect(page.getByRole("button", { name: "admin", exact: true })).toBeVisible();
   const after = (await context.cookies()).find((c) => c.name === "fss_rt")!.value;
   expect(after).not.toBe(before); // rotated
 
-  await page.goto("/home");
-  await expect(page.getByText("Signed in as admin")).toBeVisible();
+  await page.goto("/home"); // redirects to the office landing
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
+  await expect(page.getByRole("button", { name: "admin", exact: true })).toBeVisible();
 });
 
 test("first login: change password blocks the app, then logout and sign in again", async ({ page, request }) => {
@@ -132,10 +133,11 @@ test("first login: change password blocks the app, then logout and sign in again
   await page.getByLabel("New password", { exact: true }).fill("Garden-path-2027");
   await page.getByLabel("Repeat new password").fill("Garden-path-2027");
   await form.getByRole("button", { name: "Save new password" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/home$/); // no role/work area yet: /home is the fallback landing
   await expect(page.getByText(`Signed in as ${user}`)).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: user, exact: true }).click(); // profile dropdown
+  await page.getByRole("menu").getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/home");
   await expect(page).toHaveURL(/\/login$/);
@@ -143,7 +145,7 @@ test("first login: change password blocks the app, then logout and sign in again
   await submitLogin(page, user, TEMP_PASSWORD);
   await expect(formAlert(page)).toHaveText(WRONG);
   await submitLogin(page, user, "Garden-path-2027");
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/home$/); // no role/work area yet: /home is the fallback landing
 });
 
 function latestResetPath(since: string): string | null {
@@ -193,7 +195,7 @@ test("forgot password: same message for any username; reset link sets a new pass
   await submitLogin(page, user, SEED_PASSWORD);
   await expect(formAlert(page)).toHaveText(WRONG);
   await submitLogin(page, user, "River-stone-2027");
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/home$/); // no role/work area yet: /home is the fallback landing
   await expect(page.getByText(`Signed in as ${user}`)).toBeVisible();
 });
 

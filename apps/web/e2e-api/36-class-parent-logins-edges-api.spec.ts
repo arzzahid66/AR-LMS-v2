@@ -118,7 +118,7 @@ async function signIn(page: Page, user: string, password: string, school = A) {
 async function office(browser: Browser, section: string, label: string, user = "admin", school = A, width = 360) {
   const page = await (await browser.newContext({ viewport: { width, height: 800 } })).newPage();
   await signIn(page, user, PW, school);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   await page.goto("/admin/students/parent-logins");
   await page.getByLabel("Class and section").selectOption({ label });
   await page.getByRole("button", { name: "Show parents" }).click();
@@ -458,7 +458,7 @@ test("Back: asks with slips, not after they are gone, and history stays whole", 
   const page = await (await browser.newContext({ viewport: { width: 360, height: 800 } })).newPage();
   const q = questions(page);
   await signIn(page, "admin", PW);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   // The students list: nothing is guarded, Back is one press.
   await page.goto("/admin/students");
   await page.goto(`/admin/students/${student.k0}`);

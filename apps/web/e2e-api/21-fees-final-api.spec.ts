@@ -233,7 +233,7 @@ async function signIn(page: Page, username: string, school = S, password = PW) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/(teacher|admin\/(attendance|fees))$/);
 }
 const main = (page: Page) => page.locator("main");
 const card = (page: Page, who: Who) => main(page).getByRole("article", { name: new RegExp(`^${NAMES[who]}:`) });
@@ -524,7 +524,7 @@ test("view-only user and teacher: what they see, typed URLs and the API", async 
   await signIn(page, `e2e-teach21-${RUN}`, S, USER_PW);
   for (const url of ["/admin/fees/discounts", `/admin/fees/discounts?student=${students.E}`, "/admin/fees/reports", "/admin/fees/reports/month", `/admin/fees/reports/fee-list?class_id=${classId}`]) {
     await page.goto(url);
-    await expect.poll(async () => /\/home$/.test(page.url()) || (await page.getByText("No access", { exact: true }).isVisible()), { message: url }).toBe(true);
+    await expect.poll(async () => /\/teacher$/.test(page.url()) || (await page.getByText("No access", { exact: true }).isVisible()), { message: url }).toBe(true);
     const text = await page.locator("body").innerText();
     for (const secret of [NAMES.E, "Rs "]) expect(text, url).not.toContain(secret);
   }
@@ -591,7 +591,7 @@ test("module off: discount pages and API closed; on again: the same money", asyn
     expect(await status(request, users.principal, "POST", `/fees/discounts/${pending}/approve`, { reason: "off" })).toBe(403);
     for (const url of ["/admin/fees/discounts", `/admin/fees/students/${students.A}`]) {
       await page.goto(url);
-      await expect.poll(async () => /\/home$/.test(page.url()) || (await page.getByText("No access", { exact: true }).isVisible()), { message: url }).toBe(true);
+      await expect.poll(async () => /\/admin\/attendance$/.test(page.url()) || (await page.getByText("No access", { exact: true }).isVisible()), { message: url }).toBe(true);
       await expect(page.locator("body")).not.toContainText("Rs ");
     }
   } finally {

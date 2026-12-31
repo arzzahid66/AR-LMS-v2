@@ -121,7 +121,7 @@ async function signIn(page: Page, username: string) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/(home|teacher|admin|parent)$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/(parent|teacher)$/, { timeout: 30_000 });
 }
 
 const noSideScroll = async (page: Page) =>
@@ -219,7 +219,7 @@ test("announcements-only teacher, profile off: inbox hint leads to the full /hom
     const hint = page.getByTestId("announcement-alerts-hint");
     await expect(hint).toContainText("New announcements reach this phone only when phone alerts are on.");
     // Profile routes are off: never a 404 profile link.
-    await expect(hint.getByRole("link", { name: "Turn on alerts" })).toHaveAttribute("href", "/home#phone-alerts");
+    await expect(hint.getByRole("link", { name: "Turn on alerts" })).toHaveAttribute("href", "/home?alerts=1#phone-alerts");
     await noSideScroll(page);
     await shot(page, "06-teacher-announcements-hint-360");
     await hint.getByRole("link", { name: "Turn on alerts" }).click();
@@ -239,7 +239,7 @@ test("announcements-only teacher, profile off: inbox hint leads to the full /hom
     await expect(page.getByTestId("announcement-alerts-hint")).toHaveCount(0);
     await noSideScroll(page);
     await shot(page, "08-teacher-announcements-desktop-hint-gone");
-    await page.goto("/home");
+    await page.goto("/home?alerts=1"); // explicit arrival: plain /home redirects to /teacher
     await expect(card.getByRole("button", { name: "Turn off on this phone" })).toBeVisible();
     await noSideScroll(page);
     await shot(page, "09-teacher-home-desktop");

@@ -122,7 +122,7 @@ async function signIn(page: Page, username: string, school = S, password = PW) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/(home|parent)$/);
+  await expect(page).toHaveURL(/\/(parent|teacher|admin\/(attendance|fees))$/);
 }
 const main = (page: Page) => page.locator("main");
 const layout = async (page: Page) =>

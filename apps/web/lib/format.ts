@@ -1,16 +1,92 @@
+import type { Locale } from "./i18n";
+
 // Shared display formatters (money is in lib/money.ts). Fixed time zone so server and browser render
 // the same text (no hydration mismatch). Planned: the school's own `tenants.timezone`.
+//
+// Dates speak the reader's language: every caller passes the request locale
+// (the user's chosen language, else the school's default_locale — resolved
+// once by getServerLocale()/useLocale(), the same source as useT()). The
+// locale is a required argument so a new screen cannot silently show
+// "31 Dec 2026" inside an Urdu/Roman page; lib/format.test.ts guards it.
+// Digits stay Latin in every language (the messages/ur.ts rule: amounts,
+// dates and challan numbers read the same in both languages), and the clock
+// stays 24-hour like English — only the month/weekday words change.
 
 const count = new Intl.NumberFormat("en-PK");
-const dateTime = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" });
-const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Karachi" });
-
 export const formatCount = (n: number) => count.format(n);
-export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
-export const formatDate = (isoDate: string) => date.format(new Date(`${isoDate}T00:00:00+05:00`));
-const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" });
-/** "2026-12-27" -> "Sunday, 27 December 2026" */
-export const formatLongDate = (isoDate: string) => longDate.format(new Date(`${isoDate}T00:00:00+05:00`));
-const month = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "Asia/Karachi" });
-/** "2026-12" -> "December 2026" */
-export const formatMonth = (period: string) => month.format(new Date(`${period}-15T12:00:00+05:00`));
+
+// English: exactly the shapes shown before locales existed — do not change.
+const enDateTime = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" });
+const enDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Karachi" });
+const enLongDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" });
+const enMonth = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "Asia/Karachi" });
+
+// Urdu: Nastaleeq month/weekday names from the platform, Latin digits pinned
+// (nu-latn) so no browser swaps in Arabic-Indic digits.
+const urDateTime = new Intl.DateTimeFormat("ur-PK-u-nu-latn", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23", timeZone: "Asia/Karachi" });
+const urDate = new Intl.DateTimeFormat("ur-PK-u-nu-latn", { dateStyle: "medium", timeZone: "Asia/Karachi" });
+const urLongDate = new Intl.DateTimeFormat("ur-PK-u-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" });
+const urMonth = new Intl.DateTimeFormat("ur-PK-u-nu-latn", { month: "long", year: "numeric", timeZone: "Asia/Karachi" });
+
+// Roman: Intl has no Roman-Urdu month names (ur-Latn falls back to Urdu
+// script), so the words are spelled out. Month names are the plain ones
+// Roman-Urdu readers already use; weekday spellings match messages/roman.ts
+// (tt.day.* / chat.day.*).
+const ROMAN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ROMAN_MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ROMAN_WEEKDAYS = ["Itwar", "Peer", "Mangal", "Budh", "Jumeraat", "Jumma", "Hafta"]; // Sunday first
+
+/** Karachi wall-clock parts of an instant, for the Roman shapes. */
+const karachiParts = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Karachi", weekday: "short", day: "numeric", month: "numeric", year: "numeric",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+function romanParts(instant: Date) {
+  const parts = Object.fromEntries(karachiParts.formatToParts(instant).map((p) => [p.type, p.value]));
+  const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday!);
+  return { day: Number(parts.day), month: Number(parts.month), year: Number(parts.year), hour: parts.hour!, minute: parts.minute!, weekday };
+}
+
+const dateInstant = (isoDate: string) => new Date(`${isoDate}T00:00:00+05:00`);
+
+/** "2026-12-31T10:30:00+05:00" -> "31 Dec 2026, 10:30" / "31 دسمبر، 2026، 10:30" */
+export function formatDateTime(iso: string, locale: Locale): string {
+  const instant = new Date(iso);
+  if (locale === "ur") return urDateTime.format(instant);
+  if (locale === "roman") {
+    const p = romanParts(instant);
+    return `${p.day} ${ROMAN_MONTHS_SHORT[p.month - 1]} ${p.year}, ${p.hour}:${p.minute}`;
+  }
+  return enDateTime.format(instant);
+}
+
+/** "2026-12-31" -> "31 Dec 2026" / "31 دسمبر، 2026" */
+export function formatDate(isoDate: string, locale: Locale): string {
+  if (locale === "ur") return urDate.format(dateInstant(isoDate));
+  if (locale === "roman") {
+    const p = romanParts(dateInstant(isoDate));
+    return `${p.day} ${ROMAN_MONTHS_SHORT[p.month - 1]} ${p.year}`;
+  }
+  return enDate.format(dateInstant(isoDate));
+}
+
+/** "2026-12-31" -> "Thursday, 31 December 2026" / "Jumeraat, 31 December 2026" */
+export function formatLongDate(isoDate: string, locale: Locale): string {
+  if (locale === "ur") return urLongDate.format(dateInstant(isoDate));
+  if (locale === "roman") {
+    const p = romanParts(dateInstant(isoDate));
+    return `${ROMAN_WEEKDAYS[p.weekday]}, ${p.day} ${ROMAN_MONTHS[p.month - 1]} ${p.year}`;
+  }
+  return enLongDate.format(dateInstant(isoDate));
+}
+
+/** "2026-12" -> "December 2026" / "دسمبر 2026" */
+export function formatMonth(period: string, locale: Locale): string {
+  const instant = new Date(`${period}-15T12:00:00+05:00`);
+  if (locale === "ur") return urMonth.format(instant);
+  if (locale === "roman") {
+    const p = romanParts(instant);
+    return `${ROMAN_MONTHS[p.month - 1]} ${p.year}`;
+  }
+  return enMonth.format(instant);
+}

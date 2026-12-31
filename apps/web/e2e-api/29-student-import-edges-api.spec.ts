@@ -70,7 +70,7 @@ async function signIn(page: Page, username: string) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(OFFICE_PW);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
 }
 
 const found = async (q: string) => (await (await api.get(`${API}/api/v1/students?q=${encodeURIComponent(q)}&page_size=1`, { headers })).json()).total as number;

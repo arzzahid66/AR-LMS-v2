@@ -63,7 +63,8 @@ test("same username in two schools: separate sessions, tokens refused across sch
 
   // Browser: signing in on A, then switching to B shows the login again (tokens cleared), not A's session.
   await signIn(page, "al-noor", "admin");
-  await expect(page.getByText("Signed in as admin")).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
+  await expect(page.getByRole("button", { name: "admin", exact: true })).toBeVisible();
   await page.goto("/login?school=city-grammar");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.goto("/home");
@@ -99,8 +100,8 @@ test("double-click on sign in does not break the session", async ({ page }) => {
   await page.getByLabel("Username").fill("accountant");
   await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).dblclick();
-  await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByText("Signed in as accountant")).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/fees$/); // accountant landing
+  await expect(page.getByRole("button", { name: "accountant", exact: true })).toBeVisible();
 });
 
 test("Urdu / long username is a clean generic error", async ({ page }) => {

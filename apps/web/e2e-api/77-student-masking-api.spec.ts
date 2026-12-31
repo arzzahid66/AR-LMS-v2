@@ -8,7 +8,7 @@ async function login(page: Page, username: string) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill("fss-dev-pass-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/(home|change-password)/);
+  await expect(page).toHaveURL(/\/(teacher|admin\/attendance|change-password)$/);
 }
 
 test("teacher sees masked sensitive fields, principal sees them whole", async ({ page }) => {

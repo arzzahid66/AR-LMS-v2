@@ -89,7 +89,7 @@ async function signIn(page: Page) {
   await page.getByLabel("Username").fill("admin");
   await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
 }
 
 const BUSY = "A student import is running. Nothing was saved. Please try again in a moment.";

@@ -9,7 +9,7 @@ test("admin user detail shows contact details whole, no masked note", async ({ p
   await page.getByLabel("Username").fill("admin");
   await page.getByLabel("Password", { exact: true }).fill("fss-dev-pass-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   await page.goto("/admin/settings/users", { waitUntil: "networkidle" });
   const href = await page.locator('main a[href*="/admin/settings/users/"]').evaluateAll(
     (as) => as.map((a) => a.getAttribute("href") ?? "").find((x) => /users\/[0-9a-f-]{36}/.test(x)),

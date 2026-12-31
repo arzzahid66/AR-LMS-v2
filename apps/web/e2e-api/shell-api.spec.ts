@@ -2,11 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 
 // API mode smoke checks (see playwright.api.config.ts). One check needs the API stopped and only runs
 // when asked: API_DOWN=1. The module menu per school is checked in mock mode (e2e/shell.spec.ts) until
-// role areas open in API mode (M1 slice 2); here the signed-in home shows the school's own branding.
+// role areas open in API mode (M1 slice 2); here the signed-in landing shows the school's own branding.
 
 const SCHOOLS = {
-  "al-noor": { name: "Al-Noor Public School", color: "rgb(21, 128, 61)" },
-  "city-grammar": { name: "City Grammar School", color: "rgb(29, 78, 216)" },
+  "al-noor": { name: "Al-Noor Public School", color: "#15803d" },
+  "city-grammar": { name: "City Grammar School", color: "#1d4ed8" },
 } as const;
 
 async function signIn(page: Page, slug: keyof typeof SCHOOLS) {
@@ -15,7 +15,7 @@ async function signIn(page: Page, slug: keyof typeof SCHOOLS) {
   await page.getByLabel("Username").fill("admin");
   await page.getByLabel("Password", { exact: true }).fill("fss-dev-pass-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/); // office landing
   await expect(page.locator("header")).toContainText(SCHOOLS[slug].name);
 }
 
@@ -24,10 +24,10 @@ test.describe("stack up", () => {
 
   test("each school shows its own name and colour from the API", async ({ page }) => {
     await signIn(page, "al-noor");
-    await expect(page.locator("header")).toHaveCSS("background-color", SCHOOLS["al-noor"].color);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", SCHOOLS["al-noor"].color);
 
     await signIn(page, "city-grammar"); // switching school signs out (per-school logins)
-    await expect(page.locator("header")).toHaveCSS("background-color", SCHOOLS["city-grammar"].color);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", SCHOOLS["city-grammar"].color);
     await expect(page.locator("header")).not.toContainText("Al-Noor");
   });
 

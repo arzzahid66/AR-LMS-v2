@@ -87,7 +87,7 @@ async function signIn(page: Page, user: string, password: string) {
 
 async function openSection(page: Page, user = "admin") {
   await signIn(page, user, PW);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   await page.goto("/admin/students/parent-logins");
   await page.getByLabel("Class and section").selectOption({ label: sectionName });
   await page.getByRole("button", { name: "Show parents" }).click();
@@ -117,7 +117,7 @@ const pdfPages = async (page: Page) => (await page.pdf({ format: "A4", preferCSS
 
 test("view only and flag off get nothing", async ({ page }) => {
   await signIn(page, "accountant", PW);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/fees$/);
   await page.goto("/admin/students");
   await expect(page.getByRole("heading", { name: "Students" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Parent logins" })).toHaveCount(0);
@@ -127,7 +127,7 @@ test("view only and flag off get nothing", async ({ page }) => {
 
   await page.context().clearCookies();
   await signIn(page, "admin", PW);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   flag(false);
   await page.goto("/admin/students");
   await expect(page.getByRole("heading", { name: "Students" })).toBeVisible();

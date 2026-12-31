@@ -95,7 +95,7 @@ async function signIn(page: Page, school: string, username = "admin", password =
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/admin\/attendance$/, { timeout: 30_000 });
 }
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 const notice = (page: Page) => page.getByTestId("plan-notice");

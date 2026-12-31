@@ -45,7 +45,7 @@ async function open(page: Page, date?: string) {
   await page.getByLabel("Username").fill("admin");
   await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   await page.goto(`/admin/attendance/staff?branch_id=${state.branch}${date ? `&date=${date}` : ""}`);
 }
 

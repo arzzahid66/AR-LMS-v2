@@ -167,7 +167,7 @@ async function firstSignIn(page: Page, school: string, key: string) {
 async function makeSlips(browser: Browser, school: string, label: string, names: string[]) {
   const page = await (await browser.newContext({ viewport: { width: 360, height: 800 } })).newPage();
   await signIn(page, school, "admin", PW);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   await page.goto("/admin/students/parent-logins");
   await page.getByLabel("Class and section").selectOption({ label });
   await page.getByRole("button", { name: "Show parents" }).click();
@@ -243,7 +243,7 @@ test("fees by hand: discount, voided month, part payment, reversal; same as the 
 
   const desk = await (await browser.newContext()).newPage();
   await signIn(desk, A, "admin", PW);
-  await expect(desk).toHaveURL(/\/home$/);
+  await expect(desk).toHaveURL(/\/admin\/attendance$/);
   await desk.goto(`/admin/fees/students/${ahmed}`);
   await expect(desk.locator("main")).toContainText(money(due));
   await desk.context().close();
@@ -409,7 +409,7 @@ test("an expired temporary password is refused, a new slip works, the dead sessi
 test("office parent logins with no current session says why", async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 360, height: 800 } })).newPage();
   await signIn(page, A, "admin", PW);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   const current = sql(`SELECT id FROM academic_sessions WHERE is_current AND ${MINE};`).trim().split("\n").at(-1)!;
   try {
     sql(`UPDATE academic_sessions SET is_current = false WHERE ${MINE};`);

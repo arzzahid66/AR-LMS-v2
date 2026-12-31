@@ -57,7 +57,7 @@ async function login(page: Page) {
   await page.getByLabel("Username").fill("principal");
   await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
 }
 const next = (page: Page) => page.getByRole("button", { name: "Next", exact: true }).click();
 const step = async (page: Page, n: number) => {

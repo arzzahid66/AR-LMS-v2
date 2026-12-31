@@ -497,7 +497,7 @@ test.describe("sending", () => {
     await page.getByLabel("Username").fill(`teacher-${RUN}`);
     await page.getByLabel("Password", { exact: true }).fill(OWN);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/(home|teacher)/);
+    await expect(page).toHaveURL(/\/teacher$/);
     await page.goto("/admin/attendance");
     const panel = page.getByTestId("alerts-panel");
     await panel.getByText(/^Show students/).click();

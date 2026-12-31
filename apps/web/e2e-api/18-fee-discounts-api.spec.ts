@@ -117,7 +117,7 @@ async function signIn(page: Page, username: string) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/(attendance|fees)$/);
 }
 const main = (page: Page) => page.locator("main");
 const noHScroll = async (page: Page) =>

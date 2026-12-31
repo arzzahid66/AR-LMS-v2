@@ -148,10 +148,10 @@ test("a teacher: no parent pages, and cannot create or touch a parent login", as
   }
   expect((await req("GET", A, "/parent/children", undefined, token)).status()).toBe(403);
   await signIn(page, A, teacher, PW);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/teacher$/);
   for (const path of ["/parent", "/parent/more"]) {
     await page.goto(path);
-    await expect(page, path).toHaveURL(/\/home$/);
+    await expect(page, path).toHaveURL(/\/teacher$/);
   }
 });
 
@@ -190,7 +190,7 @@ test("double click and two tabs: one login, one password that works; a reset end
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const one = await context.newPage();
   await signIn(one, A, "admin", PW);
-  await expect(one).toHaveURL(/\/home$/);
+  await expect(one).toHaveURL(/\/admin\/attendance$/);
   await one.goto(`/admin/students/${student.id}`);
   const two = await context.newPage();
   await two.goto(`/admin/students/${student.id}`);
@@ -281,7 +281,7 @@ test("an open parent session: inactive child is marked, an unlinked child goes, 
 test('a full sign-in queue says "busy" on sign-in, change password and reset link, then works', async ({ browser }) => {
   const signedIn = await fresh(browser);
   await signIn(signedIn, A, "admin", PW);
-  await expect(signedIn).toHaveURL(/\/home$/);
+  await expect(signedIn).toHaveURL(/\/admin\/attendance$/);
   await signedIn.goto("/change-password");
   const reset = await fresh(browser);
   await reset.goto(`/reset-password?school=${A}&token=${"x".repeat(43)}`);
@@ -327,7 +327,7 @@ test('a full sign-in queue says "busy" on sign-in, change password and reset lin
   expect(statuses.filter((s) => s >= 500 && s !== 503)).toEqual([]);
   await login.getByLabel("Password", { exact: true }).fill(PW);
   await login.getByRole("button", { name: "Sign in" }).click();
-  await expect(login).toHaveURL(/\/home$/, { timeout: 30_000 }); // and the admin password was not changed
+  await expect(login).toHaveURL(/\/admin\/attendance$/, { timeout: 30_000 }); // and the admin password was not changed
   for (const p of [signedIn, reset, login]) await p.context().close();
 });
 
@@ -337,26 +337,31 @@ test("signing out without a network keeps you signed in and says so; with a netw
     [fam[A]!.username, fam[A]!.password, "/parent", /\/parent$/],
     [fam[A]!.username, fam[A]!.password, "/parent/more", /\/parent$/],
     [fam[A]!.username, fam[A]!.password, "/change-password", /\/parent$/],
-    ["admin", PW, "/home", /\/home$/],
+    ["admin", PW, "/admin/attendance", /\/admin\/attendance$/],
   ] as const) {
     const page = await fresh(browser);
     await signIn(page, A, user, password);
     await expect(page).toHaveURL(home);
     await page.goto(path);
-    const buttons = page.getByRole("button", { name: "Sign out" });
-    await expect(buttons.first()).toBeVisible();
-    const count = await buttons.count();
+    // One sign-out per screen now: inside the top-right profile dropdown
+    // (bare only on /change-password, where it is the escape hatch).
+    const openSignOut = async () => {
+      if (path !== "/change-password") {
+        const profile = user === "admin" ? "admin" : /signed in as parent/i;
+        await page.getByRole("button", { name: profile }).click();
+      }
+      return page.getByRole("button", { name: "Sign out" });
+    };
+    await expect(await openSignOut()).toBeVisible();
     await page.context().setOffline(true);
-    for (let i = 0; i < count; i++) {
-      const message = new Promise<string>((done) => page.once("dialog", (d) => (done(d.message()), void d.accept())));
-      await buttons.nth(i).click();
-      expect(await message, `${path} button ${i}`).toBe(said);
-      await expect(page).toHaveURL(new RegExp(`${path}$`));
-    }
+    const message = new Promise<string>((done) => page.once("dialog", (d) => (done(d.message()), void d.accept())));
+    await page.getByRole("button", { name: "Sign out" }).click();
+    expect(await message, path).toBe(said);
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
     await page.context().setOffline(false);
     await page.reload();
     await expect(page, `${path}: still signed in`).toHaveURL(new RegExp(`${path}$`));
-    await buttons.last().click();
+    await (await openSignOut()).click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto(path);
     await expect(page, `${path}: signed out`).toHaveURL(/\/login/);

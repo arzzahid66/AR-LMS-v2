@@ -65,7 +65,7 @@ async function signIn(page: Page, username: string, password = PW) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/(teacher|admin\/(attendance|staff))$/);
 }
 
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -76,8 +76,8 @@ const status = (page: Page) => page.getByRole("status");
 const sheetUrl = (date?: string) => `/admin/attendance/staff?branch_id=${state.branch}${date ? `&date=${date}` : ""}`;
 
 test("office marks today: all present, one exception, times and the late suggestion", async ({ page }) => {
-  await signIn(page, "admin");
-  await main(page).getByRole("link", { name: "Attendance" }).click();
+  await signIn(page, "admin"); // lands on /admin/attendance itself
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   await main(page).getByRole("link", { name: "Staff", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/attendance\/staff$/);
   await page.getByLabel("Branch").selectOption({ label: BRANCH });

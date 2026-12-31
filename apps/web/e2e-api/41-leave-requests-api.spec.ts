@@ -93,7 +93,7 @@ test.afterAll(async () => {
   await api.dispose();
 });
 
-async function signIn(page: Page, username: string, password = OWN, home: RegExp = /\/(home|parent|admin)$/) {
+async function signIn(page: Page, username: string, password = OWN, home: RegExp = /\/(parent|teacher|admin\/attendance)$/) {
   await page.context().clearCookies();
   await page.goto(`/login?school=${S}`);
   await page.getByLabel("Username").fill(username);

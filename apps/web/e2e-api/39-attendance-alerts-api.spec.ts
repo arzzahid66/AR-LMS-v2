@@ -167,7 +167,7 @@ test("flag off: nothing about alerts anywhere", async ({ page, context }) => {
     await expect(card(page)).toHaveCount(0);
     expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
     await context.clearCookies();
-    await signIn(page, "admin", PW, /\/(home|admin)/);
+    await signIn(page, "admin", PW, /\/admin\/attendance$/);
     await page.goto("/admin/attendance");
     await expect(page.getByRole("heading", { name: "Attendance", level: 1 })).toBeVisible();
     await expect(page.getByTestId("alerts-panel")).toHaveCount(0);
@@ -297,7 +297,7 @@ test("the next login on the same phone never gets the former parent's alerts", a
 
   // The session ends without a sign-out; the office signs in on this phone: the server releases it.
   await context.clearCookies({ name: /^fss_(at|rt)$/ });
-  await signIn(page, "admin", PW, /\/(home|admin)/);
+  await signIn(page, "admin", PW, /\/admin\/attendance$/);
   expect((await settingsOf(parents.a)).phones).toBe(mine - 1);
 
   // Another parent: the browser drops the former subscription and does not take it over.
@@ -337,7 +337,7 @@ test("office: the day's alerts, who was not reached, and the waiting time", asyn
   const today = (await call("GET", "/attendance/sections")).today as string;
   await call("PUT", `/attendance/sections/${section}`, { date: today, records: sheet.map((s) => ({ enrollment_id: s.enrollment_id, status: "A" })), expected_records: sheet.map((s) => ({ enrollment_id: s.enrollment_id, status: s.status })) });
 
-  await signIn(page, "admin", PW, /\/(home|admin)/);
+  await signIn(page, "admin", PW, /\/admin\/attendance$/);
   await page.goto("/admin/attendance");
   const panel = page.getByTestId("alerts-panel");
   await expect(panel).toContainText("Messages for this day");

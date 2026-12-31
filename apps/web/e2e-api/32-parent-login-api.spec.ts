@@ -70,7 +70,7 @@ async function office(browser: Browser, user = "admin") {
   const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
   await signIn(page, user, PW);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/);
   await page.goto(`/admin/students/${first.id}`);
   return page;
 }
@@ -143,7 +143,7 @@ test("the office creates a login, shown once", async ({ browser }) => {
   await expect(slip).toHaveCount(0);
   // Nothing extra in the history: one Back is where the office came from.
   await page.goBack();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/attendance$/); // the office landing it came from
   await page.goto(`/admin/students/${first.id}`);
   await expect(panel(page).getByText("Has not chosen a password yet", { exact: false })).toBeVisible();
   expect(await page.content()).not.toContain(temporary);
@@ -193,7 +193,8 @@ test("the parent signs in, chooses a password and sees only their children", asy
   await page.getByRole("link", { name: "More" }).first().click();
   await expect(page.getByRole("link", { name: "Change password" })).toBeVisible();
   await noSideScroll(page);
-  await page.locator("main").getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: /signed in as parent/i }).click(); // profile dropdown
+  await page.getByRole("menu").getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.goBack();
   await page.reload();
@@ -301,7 +302,7 @@ test("disable, enable, new password, view only and flag off", async ({ browser, 
 
   await post(`/users/${user.id}/roles`, { role_id: teacher, branch_id: null });
   await page.goto("/parent");
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/teacher$/); // parent+teacher: no parent app, teacher landing
   await staff.reload();
   await expect(panel(staff).getByText("This account has other roles", { exact: false })).toBeVisible();
   await expect(panel(staff).getByRole("button", { name: "New password" })).toHaveCount(0);

@@ -494,7 +494,7 @@ async function signIn(page: Page, username: string, password = OWN, school = A) 
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/(home|parent|admin|teacher)$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/(parent|teacher)$/, { timeout: 30_000 });
 }
 
 test("web: ask, approve, sheet, save, and the parent sees Leave in the month", async ({ page }) => {

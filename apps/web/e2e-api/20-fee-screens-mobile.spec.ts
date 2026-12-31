@@ -185,7 +185,7 @@ async function signIn(page: Page, username: string, school = S) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/admin\/(attendance|fees)$/);
 }
 /** Sideways scroll of the page and targets under 44px (a checkbox counts by its label). */
 const audit = (page: Page) =>
