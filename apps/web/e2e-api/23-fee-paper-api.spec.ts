@@ -166,7 +166,7 @@ test.beforeAll(async ({ playwright }) => {
   }
   const tuition = (await api("POST", "/fees/heads", { name: `Paper Tuition ${RUN}`, frequency: "monthly" })).id;
   const transport = (await api("POST", "/fees/heads", { name: `Paper Transport ${RUN}`, frequency: "monthly" })).id;
-  for (const id of Object.values(classes)) await api("PUT", `/fees/structures/${id}`, { items: [{ fee_head_id: tuition, amount_minor: T }, { fee_head_id: transport, amount_minor: R }] });
+  for (const id of Object.values(classes)) await api("PUT", `/fees/structures/${id}`, { items: [{ fee_head_id: tuition, amount_minor: T }, { fee_head_id: transport, amount_minor: R }] , expected_items: [] });
   const guardians = [{ first_name: "Guardian", relation: "father", phone: "03001234567" }];
   let family: string | undefined;
   const places: Record<Who, [keyof typeof classes, number]> = { Z: ["X", 1], M: ["X", 2], U: ["X", 3], L: ["X", 4], Y: ["Y", 1], J: ["J", 1], G: ["Y", 2] };

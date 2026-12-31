@@ -23,6 +23,7 @@ const KNOWN: Record<string, MessageKey> = {
   "a discount that is rejected cannot be ended": "fd.err.discountChanged",
   "a discount that is ended cannot be ended": "fd.err.discountChanged",
   "an extra head must be active, not monthly and have a fee for this class": "fd.err.extraHead",
+  "someone else changed this class's fees; reload the page": "fd.err.classFeesChanged",
 };
 
 export function feeErrorKey(detail: string): MessageKey | null {

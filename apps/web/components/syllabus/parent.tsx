@@ -1,9 +1,10 @@
 import { CoveredLine, ProgressBar } from "@/components/syllabus/bits";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
-import { LoadProblem, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getChildSyllabus } from "@/lib/parent/data";
 import { groupByChapter } from "@/lib/syllabus/rules";
 
@@ -12,7 +13,7 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 /** Parent syllabus: per-subject topics of the selected child's class, with
  *  covered status for the child's own section and a progress bar. */
 export async function ParentSyllabusPage({ childId }: { childId: string | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/syllabus", childId);
   if (!child) return stop;
   const result = await getChildSyllabus(child.id);

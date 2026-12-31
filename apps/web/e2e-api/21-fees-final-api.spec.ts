@@ -210,7 +210,7 @@ test.beforeAll(async ({ playwright }) => {
   tuitionId = (await call(r, users.admin, "POST", "/fees/heads", { name: TUITION, frequency: "monthly" })).id;
   transportId = (await call(r, users.admin, "POST", "/fees/heads", { name: TRANSPORT, frequency: "monthly" })).id;
   const items = [{ fee_head_id: tuitionId, amount_minor: T }, { fee_head_id: transportId, amount_minor: R }];
-  for (const id of [classId, movedClassId]) await call(r, users.admin, "PUT", `/fees/structures/${id}`, { items });
+  for (const id of [classId, movedClassId]) await call(r, users.admin, "PUT", `/fees/structures/${id}`, { items , expected_items: [] });
   baseline = await call(r, users.admin, "GET", "/fees/collections/today");
   today = baseline.date;
   thisMonth = today.slice(0, 7);
@@ -540,7 +540,7 @@ test("second branch and other school: discounts and reports stay apart", async (
   const section = (await call(request, users.admin, "POST", "/students/sections", { name: "A", class_id: klass })).id as string;
   const child = `Junior ${NAMES.A}`;
   const student = await addStudent(request, section, child, 1);
-  await call(request, users.admin, "PUT", `/fees/structures/${klass}`, { items: [{ fee_head_id: tuitionId, amount_minor: T }] });
+  await call(request, users.admin, "PUT", `/fees/structures/${klass}`, { items: [{ fee_head_id: tuitionId, amount_minor: T }] , expected_items: [] });
   const discount = (await call(request, users.admin, "POST", "/fees/discounts", { student_id: student, fee_head_id: tuitionId, type: "percent", value: 30, first_period: thisMonth, last_period: thisMonth, reason: "Junior only" })).id as string;
   await call(request, users.admin, "POST", "/fees/challans/generate", { class_id: klass, period: thisMonth, due_date: today });
   const receipt = (await (await pay(request, student, 1111)).json()).receipt_no as string;

@@ -128,7 +128,8 @@ test.beforeAll(async ({ playwright }) => {
   const headOf = async (name: string) => heads.find((h) => h.name === name)?.id ?? (await api("POST", "/fees/heads", { name, frequency: "monthly" })).id;
   const tuition = await headOf(HEAD);
   extraHead = await headOf(EXTRA);
-  await api("PUT", `/fees/structures/${classId}`, { items: [{ fee_head_id: tuition, amount_minor: FEE }, { fee_head_id: extraHead, amount_minor: 200000 }] });
+  const loaded20 = ((await api("GET", "/fees/structures")) as { class_id: string; items: unknown[] }[]).find((c) => c.class_id === classId)?.items ?? [];
+  await api("PUT", `/fees/structures/${classId}`, { items: [{ fee_head_id: tuition, amount_minor: FEE }, { fee_head_id: extraHead, amount_minor: 200000 }], expected_items: loaded20 });
   const today = (await api("GET", "/fees/collections/today")).date as string;
   months = (await api("GET", `/fees/reports/fee-list?class_id=${classId}`)).months;
   expect(months).toHaveLength(12);

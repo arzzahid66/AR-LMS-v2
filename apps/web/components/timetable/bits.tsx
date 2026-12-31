@@ -9,8 +9,9 @@ import {
   type GridEntry,
   type Weekday,
 } from "@/lib/timetable/rules";
-import { getT } from "@/lib/i18n";
+import { type Translate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getServerT } from "@/lib/i18n-server";
 
 /**
  * One period as every reader sees it. Callers normalise their payload:
@@ -23,12 +24,12 @@ export type DisplayEntry = GridEntry & {
   place?: string | null;
 };
 
-const dayName = (weekday: Weekday) => getT()(`tt.day.${weekday}`);
-const dayShort = (weekday: Weekday) => getT()(`tt.dayShort.${weekday}`);
+const dayName = (t: Translate, weekday: Weekday) => t(`tt.day.${weekday}`);
+const dayShort = (t: Translate, weekday: Weekday) => t(`tt.dayShort.${weekday}`);
 
 /** Subject/break title + who/where + time/room, shared by grid cells and day rows. */
-export function PeriodText({ entry, compact = false }: { entry: DisplayEntry; compact?: boolean }) {
-  const t = getT();
+export async function PeriodText({ entry, compact = false }: { entry: DisplayEntry; compact?: boolean }) {
+  const t = await getServerT();
   const title = entry.is_break ? (entry.label ?? t("tt.break")) : (entry.subject_name ?? "");
   const sub = [entry.person, entry.place].filter(Boolean).join(" · ");
   return (
@@ -57,7 +58,7 @@ export function PeriodText({ entry, compact = false }: { entry: DisplayEntry; co
  * Desktop + print shape; phones get `DayGroups` instead (no side scroll).
  * `cellExtra` lets the office put add/edit controls inside a cell.
  */
-export function WeekGrid({
+export async function WeekGrid({
   entries,
   todayWeekday,
   minRows = 0,
@@ -70,7 +71,7 @@ export function WeekGrid({
   cellExtra?: (entry: DisplayEntry | undefined, weekday: Weekday, period: number) => ReactNode;
   caption: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const days = visibleDays(entries);
   const rows = periodRows(entries, minRows);
   return (
@@ -96,7 +97,7 @@ export function WeekGrid({
                   day === todayWeekday && "shadow-[inset_0_-3px_0_var(--warning-color)]",
                 )}
               >
-                {dayName(day)}
+                {dayName(t, day)}
                 {day === todayWeekday ? (
                   <span className="ms-2 rounded-full bg-warning px-2 py-0.5 align-middle text-[11px] font-semibold text-warning-foreground">
                     {t("tt.today")}
@@ -141,7 +142,7 @@ export function WeekGrid({
 }
 
 /** The phone shape: one section per day, periods as rows. `rowExtra` is the office edit/delete. */
-export function DayGroups({
+export async function DayGroups({
   entries,
   todayWeekday,
   rowExtra,
@@ -153,14 +154,14 @@ export function DayGroups({
   /** Show empty days too (office building a week); readers skip them. */
   emptyDay?: boolean;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const groups = groupByDay(entries).filter((g) => emptyDay || g.entries.length > 0);
   return (
     <div className="flex flex-col gap-4">
       {groups.map((group) => (
-        <section key={group.weekday} aria-label={dayName(group.weekday)} className="flex flex-col gap-2">
+        <section key={group.weekday} aria-label={dayName(t, group.weekday)} className="flex flex-col gap-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
-            {dayName(group.weekday)}
+            {dayName(t, group.weekday)}
             {group.weekday === todayWeekday ? (
               <span className="rounded-full bg-warning px-2 py-0.5 text-[11px] font-semibold text-warning-foreground">
                 {t("tt.today")}
@@ -198,7 +199,7 @@ export function DayGroups({
 }
 
 /** Day chips for the phone office view (links, 44px, today marked). */
-export function DayChips({
+export async function DayChips({
   days,
   current,
   todayWeekday,
@@ -211,7 +212,7 @@ export function DayChips({
   href: (day: Weekday) => string;
   label: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   return (
     // Seven 44px chips cannot share one 360px row (7×44 + gaps > 328px content):
     // a 4+3 grid keeps every chip ≥44px instead of one lone wrapped chip.
@@ -221,7 +222,7 @@ export function DayChips({
           key={day}
           href={href(day)}
           aria-current={day === current ? "true" : undefined}
-          aria-label={`${dayName(day)}${day === todayWeekday ? ` (${t("tt.today")})` : ""}`}
+          aria-label={`${dayName(t, day)}${day === todayWeekday ? ` (${t("tt.today")})` : ""}`}
           className={cn(
             "flex min-h-11 min-w-11 items-center justify-center rounded-full border px-2 text-sm font-medium",
             day === current
@@ -229,7 +230,7 @@ export function DayChips({
               : "bg-card hover:bg-muted",
           )}
         >
-          {dayShort(day)}
+          {dayShort(t, day)}
           {day === todayWeekday && day !== current ? <span className="ms-1 size-1.5 rounded-full bg-[var(--warning-color)]" aria-hidden="true" /> : null}
         </a>
       ))}
@@ -237,8 +238,8 @@ export function DayChips({
   );
 }
 
-export function TimetableEmpty({ hint }: { hint?: string }) {
-  const t = getT();
+export async function TimetableEmpty({ hint }: { hint?: string }) {
+  const t = await getServerT();
   return (
     <Card className="flex flex-col items-start gap-1">
       <CardTitle className="text-base">{t("tt.none")}</CardTitle>
@@ -248,8 +249,8 @@ export function TimetableEmpty({ hint }: { hint?: string }) {
 }
 
 /** Loading placeholder shaped like the grid, so the page does not jump. */
-export function TimetableSkeleton() {
-  const t = getT();
+export async function TimetableSkeleton() {
+  const t = await getServerT();
   return (
     <div className="flex w-full flex-col gap-3" role="status" aria-label={t("app.loading")}>
       <div className="h-7 w-48 animate-pulse rounded-md bg-muted" />

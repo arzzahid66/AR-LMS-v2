@@ -2,7 +2,7 @@ import "server-only";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { enabledModules, getCurrentTenant } from "@/lib/tenant";
 
 export type BranchChoice = { id: string; name: string };
@@ -24,7 +24,7 @@ export async function staffBranches(me: { permissions: string[]; allowed_branch_
       .sort((a, b) => Number(b.is_main) - Number(a.is_main))
       .map((b) => ({ id: b.id, name: b.name }));
   }
-  const t = getT();
+  const t = await getServerT();
   return (allowed ?? []).map((id, i) => ({ id, name: t("sta.branchN", { n: String(i + 1) }) }));
 }
 

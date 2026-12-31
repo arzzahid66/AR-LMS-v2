@@ -95,7 +95,7 @@ test.beforeAll(async ({ playwright }) => {
     students[name] = (await call(r, tokens.admin, "POST", "/students", { first_name, last_name, section_id: section, roll_no: i + 1, guardians })).id;
   }
   headId = (await call(r, tokens.admin, "POST", "/fees/heads", { name: TUITION, frequency: "monthly" })).id;
-  await call(r, tokens.admin, "PUT", `/fees/structures/${classId}`, { items: [{ fee_head_id: headId, amount_minor: 100050 }] });
+  await call(r, tokens.admin, "PUT", `/fees/structures/${classId}`, { items: [{ fee_head_id: headId, amount_minor: 100050 }] , expected_items: [] });
   today = (await call(r, tokens.admin, "GET", "/fees/collections/today")).date;
   thisMonth = today.slice(0, 7);
   const before = new Date(`${thisMonth}-15T00:00:00Z`);

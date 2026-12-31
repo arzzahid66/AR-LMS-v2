@@ -3301,6 +3301,7 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "fd.err.discountOverlap": "Is fee head ka dusra discount in mahinon mein se kuch ko pehle dhakta hai.",
   "fd.err.ownRequest": "Aap apni darkhwast manzoor ya radd nahi kar sakte.",
   "fd.err.discountChanged": "Yeh discount kisi aur ne pehle badal diya tha. Page dobara load karen.",
+  "fd.err.classFeesChanged": "Is class ki fees kisi aur ne badal di theen jab yeh page khula tha. Kuch save nahi hua. Page dobara load karke phir koshish karen.",
   "imp.open": "File se import karen",
   "imp.title": "Talba import karen",
   "imp.desc": "Ek file se bohat se talba shamil karen. Import dabane tak kuch mehfooz nahi hota.",

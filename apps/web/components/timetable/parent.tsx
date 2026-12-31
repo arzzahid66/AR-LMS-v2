@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { DayGroups, PeriodText, WeekGrid, type DisplayEntry } from "@/components/timetable/bits";
 import { ChildSwitch, PartFailed, childName, loadChild } from "@/components/parent/api-shared";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { schoolToday } from "@/lib/diary/rules";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getChildTimetable } from "@/lib/parent/data";
 import { weekdayOf, type ParentTimetableEntry } from "@/lib/timetable/rules";
 import { cn } from "@/lib/utils";
@@ -15,7 +16,7 @@ const display = (entries: readonly ParentTimetableEntry[]): DisplayEntry[] =>
 
 /** Parent timetable for the selected child: their section's whole week, today marked. */
 export async function ParentTimetablePage({ childId }: { childId: string | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/timetable", childId);
   if (!child) return stop;
   const result = await getChildTimetable(child.id);
@@ -70,7 +71,7 @@ export async function ParentTimetablePage({ childId }: { childId: string | undef
 
 /** Parent home: the selected child's periods today and the way to the whole week. */
 export async function ParentTimetableCard({ childId }: { childId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const result = await getChildTimetable(childId);
   if (result.kind === "forbidden") return null; // switched off between the flag check and here
   const todayWeekday = weekdayOf(schoolToday());

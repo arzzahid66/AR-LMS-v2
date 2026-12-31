@@ -2242,7 +2242,8 @@ export interface paths {
         get?: never;
         /**
          * Save Class Fees
-         * @description Replace the class's fees: a head left out is no longer charged.
+         * @description Replace the class's fees: a head left out is no longer charged. The loaded list
+         *     (`expected_items`) must still be the stored one, else 409 and nothing is written.
          */
         put: operations["saveClassFees"];
         post?: never;
@@ -7730,6 +7731,8 @@ export interface components {
         };
         /** ClassFeesSave */
         ClassFeesSave: {
+            /** Expected Items */
+            expected_items: components["schemas"]["ClassFeeItem"][];
             /** Items */
             items: components["schemas"]["ClassFeeItem"][];
         };

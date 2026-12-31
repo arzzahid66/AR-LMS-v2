@@ -2,13 +2,14 @@ import Link from "next/link";
 import { DayChips, PeriodText, TimetableEmpty, WeekGrid, type DisplayEntry } from "@/components/timetable/bits";
 import { TimetableEntryForm } from "@/components/timetable/form";
 import { ActionButton } from "@/components/school/action-button";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { schoolToday } from "@/lib/diary/rules";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import { deleteTimetableEntry } from "@/lib/timetable/actions";
@@ -45,7 +46,7 @@ export async function OfficeTimetablePage({
   edit?: string;
   add?: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(PATH);
   if (!can(me.permissions, "timetable.view") && !can(me.permissions, "timetable.manage")) return <NoAccess />;
   const manage = can(me.permissions, "timetable.manage");

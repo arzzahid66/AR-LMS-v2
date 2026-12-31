@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { WeekGrid } from "@/components/timetable/bits";
 import { PrintButton } from "@/components/fee-desk/print-button";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/api";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import { officeTimetableHref, uuidParam } from "@/lib/timetable/rules";
@@ -18,7 +19,7 @@ import { SchoolLogo } from "@/components/branding/school-logo";
  * globals.css). On screen it is the same sheet, scrollable at 360px.
  */
 export async function TimetablePrintPage({ section: sectionParam }: { section?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/timetable");
   if (!can(me.permissions, "timetable.view")) return <NoAccess />;
   const sectionId = uuidParam(sectionParam);

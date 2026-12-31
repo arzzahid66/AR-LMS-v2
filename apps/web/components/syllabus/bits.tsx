@@ -1,11 +1,11 @@
 import { Pill } from "@/components/school/bits";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { progressPercent } from "@/lib/syllabus/rules";
 import { cn } from "@/lib/utils";
 
 /** Coverage bar with the percent and covered/total beside it (never colour alone). */
-export function ProgressBar({
+export async function ProgressBar({
   percent,
   covered,
   total,
@@ -21,7 +21,7 @@ export function ProgressBar({
   /** False when the card title already names it (parent subject cards). */
   showLabel?: boolean;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const value = progressPercent(percent);
   return (
     <div className={cn("flex flex-col gap-1.5", highlight && "rounded-xl border border-s-4 border-s-primary bg-background p-3")}>
@@ -47,7 +47,7 @@ export function ProgressBar({
 }
 
 /** Covered tick line for one topic (office with a section, and parents). */
-export function CoveredLine({
+export async function CoveredLine({
   coveredOn,
   coveredByName,
   note,
@@ -56,7 +56,7 @@ export function CoveredLine({
   coveredByName: string | null;
   note: string | null;
 }) {
-  const t = getT();
+  const t = await getServerT();
   if (!coveredOn) return <Pill tone="warn">{t("syl.notCovered")}</Pill>;
   return (
     <span className="flex flex-wrap items-center gap-2">

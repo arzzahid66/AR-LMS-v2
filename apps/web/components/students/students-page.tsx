@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { LoadProblem, NoAccess, PageHeader, RowLink } from "@/components/school/bits";
+import { PageHeader, RowLink } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Avatar, Joined, StatusPill, fullName } from "@/components/students/bits";
 import { PlanNotice } from "@/components/students/plan-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -18,7 +19,8 @@ const PAGE_SIZE = 20;
 
 /** API mode: the real students list (search, class / section / status filters, paging). */
 export async function ApiStudentsPage({ params }: { params: Params }) {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser("/admin/students");
   if (!can(me.permissions, "students.view")) return <NoAccess />;
   const q = (params.q ?? "").trim().slice(0, 100);
@@ -73,7 +75,7 @@ export async function ApiStudentsPage({ params }: { params: Params }) {
         ) : null}
       </div>
 
-      <PlanNotice usage={usage} />
+      <PlanNotice usage={usage} locale={locale} />
 
       <form role="search" className="grid grid-cols-2 items-end gap-3 md:grid-cols-[2fr_1fr_1fr_1fr_auto]">
         <label className="col-span-2 flex flex-col gap-1 text-sm font-medium md:col-span-1">
@@ -146,7 +148,7 @@ export async function ApiStudentsPage({ params }: { params: Params }) {
                       </span>
                       {s.guardian_name ? <span className="block truncate text-xs text-muted-foreground"><Joined parts={[s.guardian_name, s.guardian_phone]} /></span> : null}
                     </span>
-                    <StatusPill status={s.status} />
+                    <StatusPill status={s.status} locale={locale} />
                   </span>
                 </RowLink>
               </li>
@@ -178,7 +180,7 @@ export async function ApiStudentsPage({ params }: { params: Params }) {
                       <Joined parts={[s.guardian_name, s.guardian_phone]} />
                     </td>
                     <td className="px-3 py-1">
-                      <StatusPill status={s.status} />
+                      <StatusPill status={s.status} locale={locale} />
                     </td>
                   </tr>
                 ))}

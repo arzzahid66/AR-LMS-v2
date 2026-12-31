@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { StaffWebsiteAlertsHint } from "@/components/staff/api-alerts";
 import { InquiryUpdateForm, WebsiteSettingsForm } from "@/components/website/forms";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { isMaskedContact } from "@/lib/masked-contact";
 import { admissionInbox, websiteSettings } from "@/lib/website/data";
 import {
@@ -28,7 +29,7 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
  * Students. Status filter is a plain link row (works at 360px).
  */
 export async function WebsiteOfficePage({ status }: { status: InquiryStatus | "all" }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/website");
   const header = (
     <PageHeader

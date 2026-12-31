@@ -112,7 +112,7 @@ test.beforeAll(async ({ playwright }) => {
 
   // Fees: 10% discount, three past months, the last of them voided, then this month.
   const head = (await ok("POST", A, "/fees/heads", { name: `Tuition ${RUN}`, frequency: "monthly" })).id;
-  await ok("PUT", A, `/fees/structures/${section.cls}`, { items: [{ fee_head_id: head, amount_minor: TUITION }] });
+  await ok("PUT", A, `/fees/structures/${section.cls}`, { items: [{ fee_head_id: head, amount_minor: TUITION }] , expected_items: [] });
   const asked = await ok("POST", A, "/fees/discounts", { student_id: ahmed, fee_head_id: head, type: "percent", value: 10, first_period: addMonths(month, -3), last_period: month, reason: "office-secret-discount" });
   if (asked.status !== "approved") await ok("POST", A, `/fees/discounts/${asked.id}/approve`, { reason: "office-secret-approval" }, await tokenOf(A, "principal", PW));
   for (const back of [3, 2, 1]) {

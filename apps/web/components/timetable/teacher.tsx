@@ -1,9 +1,10 @@
 import { DayGroups, PeriodText, TimetableEmpty, WeekGrid, type DisplayEntry } from "@/components/timetable/bits";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { formatLongDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import type { TimetableEntry, Weekday } from "@/lib/timetable/rules";
@@ -18,7 +19,7 @@ const display = (entries: readonly TimetableEntry[]): DisplayEntry[] =>
  * grid on desktop, day groups on phones. Read-only; the office builds it.
  */
 export async function TeacherTimetablePage({ base }: { base: "/teacher/timetable" | "/admin/my-timetable" }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!can(me.permissions, "timetable.view")) return <NoAccess />;
   const get = { cache: "no-store" as const, signal: signal() };

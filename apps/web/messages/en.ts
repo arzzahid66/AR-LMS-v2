@@ -1956,6 +1956,7 @@ export const en = {
   "fd.err.discountOverlap": "Another discount of this fee head already covers some of these months.",
   "fd.err.ownRequest": "You cannot approve or reject your own request.",
   "fd.err.discountChanged": "This discount was already changed by someone else. Reload the page.",
+  "fd.err.classFeesChanged": "Someone else changed this class's fees while this page was open. Nothing was saved. Reload the page and try again.",
   "platform.col.feeCheck": "Fee check",
   "platform.feeCheck.off": "Fees off",
   "platform.feeCheck.never": "Not checked yet",

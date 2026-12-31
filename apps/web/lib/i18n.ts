@@ -35,9 +35,11 @@ export function getDir(locale: Locale): "ltr" | "rtl" {
 /**
  * The locale for a bare getT() call. In the browser it reads the switcher's
  * cookie, so every existing client component follows the chosen language.
- * On the server it cannot read cookies synchronously, so server surfaces
- * that must render Urdu in the first HTML pass an explicit locale from
- * getServerLocale() instead (root layout, shell, login, school-code entry).
+ * On the server it cannot read cookies synchronously and would always
+ * render English, so server components must use getServerT() (or pass an
+ * explicit locale from getServerLocale() to a shared component's optional
+ * `locale` prop). lib/i18n.test.ts guards this: no bare getT() outside
+ * client components.
  */
 export function getLocale(): Locale {
   if (typeof document === "undefined") return DEFAULT_LOCALE;

@@ -4007,6 +4007,14 @@
       },
       "ClassFeesSave": {
         "properties": {
+          "expected_items": {
+            "items": {
+              "$ref": "#/components/schemas/ClassFeeItem"
+            },
+            "maxItems": 100,
+            "title": "Expected Items",
+            "type": "array"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/ClassFeeItem"
@@ -4017,7 +4025,8 @@
           }
         },
         "required": [
-          "items"
+          "items",
+          "expected_items"
         ],
         "title": "ClassFeesSave",
         "type": "object"
@@ -36127,7 +36136,7 @@
     },
     "/api/v1/fees/structures/{class_id}": {
       "put": {
-        "description": "Replace the class's fees: a head left out is no longer charged.",
+        "description": "Replace the class's fees: a head left out is no longer charged. The loaded list\n(`expected_items`) must still be the stored one, else 409 and nothing is written.",
         "operationId": "saveClassFees",
         "parameters": [
           {

@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { en } from "@/messages/en";
 import { ur } from "@/messages/ur";
@@ -80,5 +82,39 @@ describe("ur.ts and roman.ts parity with en.ts", () => {
       for (const key of Object.keys(en)) expect(dict).toHaveProperty(key);
       for (const value of Object.values(dict)) expect(value.trim().length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("server-rendered headings follow the chosen language", () => {
+  it("student-detail headings are translated in Urdu and Roman, not English", () => {
+    for (const key of ["acd.detail.guardians", "acd.detail.siblings", "acd.detail.statusTitle", "acd.detail.enrollment"] as const) {
+      expect(getT("ur")(key), key).not.toBe(en[key]);
+      expect(getT("roman")(key), key).not.toBe(en[key]);
+    }
+  });
+
+  it("no bare getT() outside client components (it renders English on the server)", () => {
+    // A bare getT() reads document.cookie, which does not exist during
+    // server rendering, so a server component using it always shows
+    // English headings/labels in Urdu/Roman mode. Server components use
+    // getServerT(); shared components take an optional locale prop.
+    const offenders: string[] = [];
+    let scanned = 0;
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(entry.name) && !entry.name.includes(".test.")) {
+          scanned += 1;
+          const source = readFileSync(path, "utf8");
+          if (/^\s*["']use client["']/.test(source)) continue;
+          if (/\bgetT\(\)/.test(source)) offenders.push(path);
+        }
+      }
+    };
+    walk(join(process.cwd(), "app"));
+    walk(join(process.cwd(), "components"));
+    expect(scanned).toBeGreaterThan(400); // the scan itself must not silently find nothing
+    expect(offenders).toEqual([]);
   });
 });

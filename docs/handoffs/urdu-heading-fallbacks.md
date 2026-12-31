@@ -1,0 +1,41 @@
+# Handoff: Urdu/Roman heading fallbacks (server-rendered UI follows the chosen language)
+
+- **Branch:** local `develop` in clone `~/workspace/AR-LMS-v2-alerts-home` (ahead of origin, push pending — coordinator pushes; not pushed/deployed here).
+- **Goal:** no user-facing heading/label renders English in Urdu/Roman mode. Known case: student detail "Guardians / Brothers and sisters / Student status / Class this session".
+- **Root cause (audit):** translations already existed (i18n 4196/4196 in EN/Roman/Urdu, no new keys needed). The bug was rendering: a bare `getT()` reads `document.cookie`, which does not exist during server rendering, so every server component always rendered English inside an RTL shell. Audit (import-graph context + AST): 270 bare `getT()` calls in 146 server-context UI files, 14 in 9 shared (client+server) files, 3 in 2 client-context shared files, 1 unreached. Hardcoded JSX headings/labels: none user-facing (only the hidden honeypot "Website" label, language names, grade letters, neutral manifest name).
+- **Status:** backend ☑ (N/A, below) · frontend ☑ · pwa-mobile ☑ · security ☑ · qa ☑ · owner ☐
+
+## Backend (2026-12-31)
+
+- **Verdict N/A — no backend change, by design.** No endpoint, table, migration, permission, flag or API shape is involved: the strings and all three translations already existed in `apps/web/messages/{en,roman,ur}.ts`; only the web server rendering ignored the locale cookie. Nothing in `apps/api` touched; Fatima pilot/flags and the online-fees proof decision untouched (the two flag/online-fees files in the diff change locale wiring only).
+- One lib helper outside components: `lib/staff-attendance/access.ts` `staffBranches` branch label ("Branch {n}") now `await getServerT()` (already async, server-only).
+- Residual, deliberately out of this slice's headings/labels scope: server-action error messages (`lib/**/actions.ts`, `lib/fee-desk/message.ts`) still use bare `getT()` and answer in English in Urdu/Roman mode — same root cause, separate slice (return-type churn in ~30 action files). Client components still render English in first HTML and switch on hydration (existing Phase-3 design); tenant `default_locale` still only drives `<html lang/dir>` + code-entry, not shell/pages.
+
+## Frontend (2026-12-31)
+
+- **Verdict PASS.** Every server-context UI file now reads the device language on the server: `const t = await getServerT()` (sync server components became `async`, JSX call sites unchanged); inline calls became `(await getServerT())(...)`; platform/root metadata titles likewise (`generateMetadata`).
+- Shared client+server components take an optional `locale` prop (`getT(locale)`; server callers pass `await getServerLocale()`, client callers omit it and keep the cookie behaviour): `PrototypeNote`, `StatusBadge`, question-bank pills/body/meta, `StatusChips`, `ImportSummary`, `PlanNotice`, student `StatusPill`, plus client-context `FeeStatusBadge`/`StudentStatusBadge`/`AttendanceBadge`/`LeaveHint` for a clean invariant.
+- Server-only pieces moved out of shared files so no `server-only` import reaches a client bundle: `NoAccess`/`LoadProblem` → `components/school/server-bits.tsx` (95 importers repointed), `AttendanceProblem` → `components/roll-call/server-bits.tsx` (7 importers). String helpers take `t` (precedent `leaveDays`): `officeHoursText`, `rowSubtitle`, `discountValueText`, timetable `dayName`/`dayShort`; fee-check banner/last-checked/finding card take `t` so the unit render stays synchronous.
+- Nastaleeq leading: sized text utilities (`text-xs`–`text-xl`, `.truncate`) set Latin line-heights that clipped/overlapped Urdu descenders once headings actually rendered Urdu; `app/globals.css` restores 1.85 leading under `html[lang="ur"]`, screen only (print sheets keep fitted leading).
+- Guard: `lib/i18n.test.ts` +2 tests — known student-detail headings differ from English in Urdu and Roman, and a source scan fails if any non-client file under `app/`+`components/` contains a bare `getT()` again. `check-render.test.ts` mocks `@/lib/i18n-server` (English, no request).
+- Tests: web unit **93 files / 711 passed** (was 709), `tsc --noEmit` clean, eslint on all 166 touched files clean (exit 0; jsx-ast-utils noise on inline await props, pre-existing pattern), prod build clean, i18n-diff **4196/4196 both, 0 missing/extra/placeholder-mismatch**.
+
+## PWA / Mobile (2026-12-31)
+
+- **Verdict PASS.** Isolated throwaway stack (own Postgres 16 :55482, migrate head 0071 + seed, API :8039, platform :8040, web prod :3239, dummy/seed data only, Neon/`.env` untouched, torn down after). Screenshots `docs/handoffs/screenshots/urdu-heading-fallbacks/` 01–05, all viewed native: student detail Urdu desktop (01) + 360 (02), Roman 360 (03), settings Urdu desktop (04), fees Urdu 360 (05).
+- Known headings now Urdu (سرپرست / بھائی اور بہنیں / طالب علم کی حالت / اس سیشن کی جماعت) and Roman (Sarparast / Bhai aur behnen / Taalib ilm ki haalat / Is session ki jamaat); English forms asserted absent in-page in both modes. Settings/fees server headings likewise Urdu (previously English).
+- 360px: `scrollWidth == innerWidth` (360) on every 360 shot, desktop 1280 == 1280, zero interactive targets under 44px on all five (asserted in-page), `dir=rtl lang=ur` / Roman `dir=ltr lang=ur-Latn`. Nastaleeq unclipped after the leading fix (labels, card text, sidebar/bottom-nav labels full). Fixed bottom nav overlaps content in full-page 360 captures only (scroll-capture artifact, pre-existing note from 0068–0070 slices; correct on scroll).
+- Async `PageLoading`/skeletons (loading boundaries) render via the same cookie read; prod build + journeys above exercised them with no hang or blank fallback observed. Real-device/installed-PWA rendering unverified (headless only).
+
+## Security (2026-12-31)
+
+- **Verdict PASS — no new exposure.** Locale comes only from the existing `fss_locale` cookie through `resolveLocale` allowlist (`ur`/`roman`, anything else English; tampered value verified in QA to render English LTR and only ever changes the viewer's own language). `getServerT`/`getServerLocale` stay in the `server-only` module; the prod build proves no server-only import leaked into a client bundle (shared components take a plain `locale` string prop).
+- No auth/permission/tenancy/money/flag logic changed: diff is locale wiring + two component moves (`NoAccess`/`LoadProblem`/`AttendanceProblem` bodies unchanged apart from `await getServerT()` before the same `notFound()`/forbidden branches — no new oracle), one CSS leading rule, tests/docs/screenshots. Secret scan of the diff clean; screenshots dummy seed data only (555-style phones, no CNIC). Fatima pilot/flags and online-fees proof decision untouched.
+- Residuals: server-action error strings still English (backend section); tenant `default_locale` inconsistency unchanged; real-device unverified.
+
+## QA (2026-12-31)
+
+- **Verdict READY FOR OWNER.** Independent re-check on the throwaway stack above (dummy data): Urdu desktop+360 and Roman 360 student detail headings translated, English headings absent (asserted in-page), settings + fees Urdu headings translated, English mode regression (headings English, LTR), tampered locale cookie → English LTR, overflow 0 and 44px targets on all shots (pwa-mobile section).
+- Counts: web unit **93/711**, i18n test 11 passed (incl. the 2 new guards), fee-check render 9 passed, `tsc` clean, eslint touched clean, prod build clean, i18n-diff 4196/4196 ×2. Mock e2e shell+responsive+60-ui-shell **43 passed / 3 skipped** (`FSS_ENV=local`).
+- AI-fix review (owner rule): root cause fixed at the rendering layer for the whole class (288 bare calls), not the four named headings; a guard test stops regression. Teammate-approve: same `getServerT()` pattern as not-found/alerts/stale-role slices; shared components keep client behaviour via optional prop. Blast radius: many files but mechanical, compile/build/unit/e2e-verified; what else could break — async skeletons/loading (exercised), print leading (excluded, screen-only rule), client bundles (build proves no server-only leak).
+- Residuals/unverified: server-action errors English (next slice candidate), client first-HTML English until hydration, tenant default-locale, real-device/PWA. Next: coordinator push; no migration, no flag change.

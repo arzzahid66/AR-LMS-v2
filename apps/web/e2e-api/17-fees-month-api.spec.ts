@@ -143,7 +143,7 @@ test.beforeAll(async ({ playwright }) => {
     const head = await call(r, users.admin, "POST", "/fees/heads", { name, frequency });
     heads.push({ fee_head_id: head.id, amount_minor: amount });
   }
-  await call(r, users.admin, "PUT", `/fees/structures/${classId}`, { items: heads });
+  await call(r, users.admin, "PUT", `/fees/structures/${classId}`, { items: heads, expected_items: [] });
   baseline = await todayOf(r);
   today = baseline.date;
   thisMonth = today.slice(0, 7);
@@ -420,6 +420,11 @@ test("changing the class fees after issue leaves issued challans alone", async (
   await call(request, users.admin, "PATCH", `/fees/heads/${id(TUITION)}`, { name: `${TUITION} new` });
   await call(request, users.admin, "PUT", `/fees/structures/${classId}`, {
     items: [{ fee_head_id: id(TUITION), amount_minor: 500000 }, { fee_head_id: id(TRANSPORT), amount_minor: 66668 }],
+    expected_items: [
+      { fee_head_id: id(TUITION), amount_minor: 333333 },
+      { fee_head_id: id(TRANSPORT), amount_minor: 66668 },
+      { fee_head_id: id(EXAM), amount_minor: 50050 },
+    ],
   });
   expect(await issued()).toEqual(before);
 
@@ -772,7 +777,7 @@ test("second branch: the main campus accountant cannot see or touch the junior s
   const child = `Junior Child ${RUN}`;
   const student = await addStudent(request, section, child, 1);
   const head = ((await call(request, users.admin, "GET", "/fees/heads")) as { id: string; name: string }[]).find((h) => h.name === TRANSPORT)!.id;
-  await call(request, users.admin, "PUT", `/fees/structures/${klass}`, { items: [{ fee_head_id: head, amount_minor: 66668 }] });
+  await call(request, users.admin, "PUT", `/fees/structures/${klass}`, { items: [{ fee_head_id: head, amount_minor: 66668 }], expected_items: [] });
   const body = { class_id: klass, period: thisMonth, due_date: today };
   const challan = (await call(request, users.admin, "POST", "/fees/challans/generate", body)).challan_ids[0] as string;
   const [wholeBefore, mainBefore] = [await todayOf(request), await todayOf(request, users.main)];
@@ -790,7 +795,7 @@ test("second branch: the main campus accountant cannot see or touch the junior s
   expect((await pay(request, users.main, student, 100)).status()).toBe(404);
   expect(await status(request, users.main, "POST", "/fees/challans/preview", body)).toBe(404);
   expect(await status(request, users.main, "POST", "/fees/challans/generate", body)).toBe(404);
-  expect(await status(request, users.main, "PUT", `/fees/structures/${klass}`, { items: [] })).toBe(404);
+  expect(await status(request, users.main, "PUT", `/fees/structures/${klass}`, { items: [], expected_items: [] })).toBe(404);
   expect(await status(request, users.main, "POST", "/fees/heads", { name: `Branch head ${RUN}` }), "heads are school-wide").toBe(403);
   // The main campus is still theirs.
   expect(await status(request, users.main, "GET", `/fees/students/${students.voided.id}`)).toBe(200);

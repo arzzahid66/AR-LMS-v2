@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { ActionButton } from "@/components/school/action-button";
 import { AssignedClasses } from "@/components/students/assigned-classes";
 import { StaffProfileEditor } from "@/components/students/staff-profile-form";
 import { StaffProfileView } from "@/components/students/staff-profile-view";
 import { StaffAlerts } from "@/components/staff/api-alerts";
 import { Card, CardDescription } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { branchChoices, can } from "@/lib/school/permissions";
@@ -19,7 +20,7 @@ import { enabledModules, getCurrentTenant } from "@/lib/tenant";
  *  staff.manage — and never on a masked profile (manage in another branch only), so masked
  *  values can never be saved back over the real record. The API re-checks everything. */
 export async function StaffProfilePage({ staffId }: { staffId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser(`/admin/staff/${staffId}`);
   if (!can(me.permissions, "staff.view")) return <NoAccess />;
   const r = await scall((c) =>
@@ -105,7 +106,7 @@ export async function StaffProfilePage({ staffId }: { staffId: string }) {
 /** One's own staff profile, read-only (`base` = the area this login came from). An unlinked
  *  login gets a friendly message, not an error page. */
 export async function MyStaffProfilePage({ base }: { base: "/admin/my-profile" | "/teacher/my-profile" }) {
-  const t = getT();
+  const t = await getServerT();
   const r = await scall((c) => c.GET("/api/v1/students/staff/me", { cache: "no-store", signal: signal() }));
   const header = (
     <PageHeader
@@ -150,7 +151,7 @@ export async function MyStaffProfilePage({ base }: { base: "/admin/my-profile" |
 /** The way to one's own profile, beside the my-leave link. Hidden when this login has no
  *  linked staff record (the API says so), so nobody is led to a dead end. */
 export async function MyProfileLink({ href, className }: { href: string; className?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const r = await scall((c) => c.GET("/api/v1/students/staff/me", { cache: "no-store", signal: signal() }));
   if (r.kind === "forbidden") return null;
   if (className) {

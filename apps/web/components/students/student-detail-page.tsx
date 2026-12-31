@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { ActionButton } from "@/components/school/action-button";
 import { Avatar, EnrollmentLine, Fact, StatusPill, fullName } from "@/components/students/bits";
 import { EditStudentForm, EnrollForm } from "@/components/students/forms";
@@ -7,7 +8,7 @@ import { ParentLogin } from "@/components/students/parent-login";
 import { UnlinkGuardian } from "@/components/students/unlink-guardian";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -15,7 +16,8 @@ import { setStudentStatus } from "@/lib/students/actions";
 import { getCurrentTenant } from "@/lib/tenant";
 
 export async function ApiStudentDetailPage({ id }: { id: string }) {
-  const t = getT();
+  const t = await getServerT();
+  const locale = await getServerLocale();
   const me = await settingsUser(`/admin/students/${id}`);
   if (!can(me.permissions, "students.view")) return <NoAccess />;
   if (!UUID_RE.test(id)) return <LoadProblem result={{ kind: "not_found" }} />;
@@ -45,7 +47,7 @@ export async function ApiStudentDetailPage({ id }: { id: string }) {
             <p className="truncate text-lg font-semibold">{name}</p>
             <p className="text-sm text-muted-foreground">{s.admission_no}</p>
           </div>
-          <StatusPill status={s.status} />
+          <StatusPill status={s.status} locale={locale} />
         </div>
         <dl className="grid grid-cols-2 gap-3">
           <Fact label={t("acd.detail.admissionNo")} value={s.admission_no} />

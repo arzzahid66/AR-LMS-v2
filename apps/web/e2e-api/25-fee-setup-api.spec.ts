@@ -165,3 +165,32 @@ test("wrong amount, no connection, then a double click: one save, nothing else c
   await expect(amount(page)).toHaveValue(/^1,?500\.50$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("a stale class fees page cannot restore a removed head", async ({ page, request }) => {
+  await open(page);
+  await classBox(page).locator("summary").click();
+  await expect(amount(page)).toHaveValue(/^1,?500\.50$/);
+  // Another admin removes the head while this page stays open.
+  await api(request, "PUT", `/fees/structures/${classId}`, {
+    items: [],
+    expected_items: [{ fee_head_id: headId, amount_minor: 150050 }],
+  });
+  await save(page).click();
+  await expect(classBox(page)).toContainText("Someone else changed this class's fees");
+  expect(await saved(request)).toEqual([]); // nothing written, head stays removed
+  // A save with no expected list at all is refused, not saved blind.
+  const blind = await request.fetch(`${API}/api/v1/fees/structures/${classId}`, {
+    method: "PUT",
+    headers: { "X-Tenant": S, Authorization: `Bearer ${token}` },
+    data: { items: [{ fee_head_id: headId, amount_minor: 150050 }] },
+  });
+  expect(blind.status()).toBe(422);
+  expect(await saved(request)).toEqual([]);
+  // Reloaded page loads the empty list and saves fine.
+  await page.reload();
+  await classBox(page).locator("summary").click();
+  await amount(page).fill("1500.50");
+  await save(page).click();
+  await expect(classBox(page).getByRole("status")).toContainText("Saved.");
+  expect(await saved(request)).toEqual([`${headId}:150050`]);
+});

@@ -101,7 +101,8 @@ test.beforeAll(async ({ playwright }) => {
   }
   type Head = { id: string; name: string };
   const head: Head = ((await api("GET", "/fees/heads")) as Head[]).find((h) => h.name === HEAD) ?? (await api("POST", "/fees/heads", { name: HEAD, frequency: "monthly", kind: "primary" }));
-  await api("PUT", `/fees/structures/${klass.id}`, { items: [{ fee_head_id: head.id, amount_minor: 123456750 }] });
+  const loaded16 = ((await api("GET", "/fees/structures")) as { class_id: string; items: unknown[] }[]).find((c) => c.class_id === klass.id)?.items ?? [];
+  await api("PUT", `/fees/structures/${klass.id}`, { items: [{ fee_head_id: head.id, amount_minor: 123456750 }], expected_items: loaded16 });
   const today = (await api("GET", "/fees/collections/today")).date as string;
   await api("POST", "/fees/challans/generate", { class_id: klass.id, section_id: null, period: today.slice(0, 7), due_date: today, extra_head_ids: [] });
   student = ((await api("GET", `/fees/students?q=${encodeURIComponent(LAST)}`)) as { student_id: string; class_name: string | null }[]).find((s) => s.class_name === CLASS)!.student_id;

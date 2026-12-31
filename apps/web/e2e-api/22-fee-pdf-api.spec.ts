@@ -94,7 +94,7 @@ test.beforeAll(async ({ playwright }) => {
     if (who === "A") family = (await api("GET", `/students/${students.A}`)).family.id;
   }
   const head = (await api("POST", "/fees/heads", { name: HEAD, frequency: "monthly" })).id;
-  await api("PUT", `/fees/structures/${classId}`, { items: [{ fee_head_id: head, amount_minor: 123456750 }] });
+  await api("PUT", `/fees/structures/${classId}`, { items: [{ fee_head_id: head, amount_minor: 123456750 }] , expected_items: [] });
   const role = ((await api("GET", "/roles")) as { id: string; key: string }[]).find((x) => x.key === "teacher")!.id;
   const user = await api("POST", "/users", { username: TEACHER, temporary_password: "Temp-pdf-pass-12345" });
   await api("POST", `/users/${user.id}/roles`, { role_id: role, branch_id: null });

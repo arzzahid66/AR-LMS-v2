@@ -273,7 +273,7 @@ test("generating challans for an existing class", async ({ page }) => {
   try {
     const head = await post("/fees/heads", { name: `Tuition ${RUN}`, frequency: "monthly" });
     const classId = sql(`select class_id from sections where id = '${smallSection}'`);
-    const set = await api.put(`${API}/api/v1/fees/structures/${classId}`, { headers, data: { items: [{ fee_head_id: head.id, amount_minor: 250050 }] } });
+    const set = await api.put(`${API}/api/v1/fees/structures/${classId}`, { headers, data: { items: [{ fee_head_id: head.id, amount_minor: 250050 }] , expected_items: [] } });
     expect(set.ok(), await set.text()).toBe(true);
     console.log("  fee set");
     const start = await bigImport();

@@ -6,14 +6,15 @@ import {
   TopicForm,
   UnmarkCoveredForm,
 } from "@/components/syllabus/forms";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { teacherSlots } from "@/lib/diary/rules";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { loadSyllabusPickers } from "@/lib/syllabus/pickers";
 import {
@@ -45,7 +46,7 @@ export type SyllabusQuery = { classId?: string; subjectId?: string; sectionId?: 
  * not yours, shown plainly instead of a dead page).
  */
 export async function SyllabusPage({ base, query }: { base: "/admin/syllabus" | "/teacher/syllabus"; query: SyllabusQuery }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!canViewSyllabus(me.permissions) && !canManageSyllabus(me.permissions)) return <NoAccess />;
   const write = canWriteSyllabus(me.permissions);
@@ -313,7 +314,7 @@ export async function SyllabusPage({ base, query }: { base: "/admin/syllabus" | 
   );
 }
 
-function TopicRow({
+async function TopicRow({
   topic,
   topics,
   classId,
@@ -332,7 +333,7 @@ function TopicRow({
   write: boolean;
   today: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   return (
     <li className="rounded-xl border bg-background p-4" data-testid="syllabus-topic">
       <div className="flex items-start gap-3">

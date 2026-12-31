@@ -85,7 +85,7 @@ test.beforeAll(async ({ playwright }) => {
     students.push((await api("POST", "/students", { first_name, last_name: rest.join(" "), section_id: sectionId, roll_no: i + 1, guardians })).id);
   }
   const head = await api("POST", "/fees/heads", { name: HEAD, frequency: "monthly" });
-  await api("PUT", `/fees/structures/${classId}`, { items: [{ fee_head_id: head.id, amount_minor: FEE }] });
+  await api("PUT", `/fees/structures/${classId}`, { items: [{ fee_head_id: head.id, amount_minor: FEE }] , expected_items: [] });
   today = (await api("GET", "/fees/collections/today")).date;
   month = today.slice(0, 7);
   await api("POST", "/fees/challans/generate", { class_id: classId, section_id: null, period: month, due_date: today, extra_head_ids: [] });

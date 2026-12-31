@@ -10,6 +10,7 @@ import { readAmount } from "@/lib/fee-desk/amount";
 import { feeErrorKey } from "@/lib/fee-desk/errors";
 import { feeMessage, writeMessage } from "@/lib/fee-desk/message";
 import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { writeSignal } from "@/lib/school/write";
@@ -90,8 +91,37 @@ export async function saveClassFees(_prev: AuthFormState, fd: FormData): Promise
     else if (amount.minor > 0) items.push({ fee_head_id: head, amount_minor: amount.minor });
   }
   if (Object.keys(fields).length > 0) return { fields, values };
-  const r = await scall((c) => c.PUT("/api/v1/fees/structures/{class_id}", { params: { path: { class_id: classId } }, body: { items }, signal: signal() }));
-  if (r.kind !== "ok") return { error: writeMessage(r), values };
+  // The charged list the page loaded ("headId:amountMinor" pairs). Missing or unreadable
+  // means a page cached from before this guard existed: refuse with the reload message
+  // instead of saving blind over a newer edit. getServerT, not getT: a server action
+  // has no document cookie, so bare getT() is always English.
+  const loaded = fd.get("expected_items");
+  const expected_items: S["ClassFeeItem"][] = [];
+  let readable = typeof loaded === "string";
+  if (readable && loaded !== "") {
+    for (const pair of (loaded as string).split(",")) {
+      const [head, amount] = pair.split(":");
+      if (!head || !UUID_RE.test(head) || !/^\d+$/.test(amount ?? "")) {
+        readable = false;
+        break;
+      }
+      expected_items.push({ fee_head_id: head, amount_minor: Number(amount) });
+    }
+  }
+  if (!readable) return { error: (await getServerT())("fd.err.classFeesChanged"), values };
+  const r = await scall((c) =>
+    c.PUT("/api/v1/fees/structures/{class_id}", {
+      params: { path: { class_id: classId } },
+      body: { items, expected_items },
+      signal: signal(),
+    }),
+  );
+  if (r.kind !== "ok") {
+    if (r.kind === "invalid" && feeErrorKey(r.detail) === "fd.err.classFeesChanged") {
+      return { error: (await getServerT())("fd.err.classFeesChanged"), values };
+    }
+    return { error: writeMessage(r), values };
+  }
   refresh();
   return { done: true, values };
 }
