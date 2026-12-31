@@ -1,7 +1,8 @@
 """Web Push (RFC 8030, 8291, 8292): the VAPID key, the allow-list of push services, sending one
 message, the phones (`push_subscriptions`) of a login, and which (module, flag) features may
-open a subscribe surface. Attendance alerts, live-class reminders and chat use it; anything
-that notifies later adds its pair to `PUSH_FEATURES`.
+open a subscribe surface. Attendance alerts, live-class reminders, chat, admission
+inquiries and announcements use it; anything that notifies later adds its pair to
+`PUSH_FEATURES`.
 
 Payload encryption is `http-ece` (web-push-libs); the VAPID token is PyJWT; the request is ours,
 so redirects are never followed and only allow-listed hosts are ever called. Endpoints and keys
@@ -53,11 +54,18 @@ Sent = Literal["ok", "gone", "retry", "rejected"]
 # pair is fully on (parents also need `parent_portal`), and every sender
 # rechecks its own eligibility at send time, so a phone subscribed under one
 # feature never receives another feature's pushes. A new push feature adds
-# its pair here; nothing else changes.
+# its pair here; nothing else changes. The website pair is staff-facing
+# (office inquiry pushes): it also opens the parent API gate by this shared
+# design, but the inquiry sender only rings school-wide website.view
+# logins, and the parent web gate is deliberately not widened for it. The
+# announcements pair rings both audiences (parents by guardian link,
+# staff by linked staff record), so both web gates widen for it.
 PUSH_FEATURES = (
     ("attendance", "attendance_alerts"),
     ("lms", "lms_live_classes"),
     ("chat", "teacher_parent_chat"),
+    ("website", "school_website"),
+    ("announcements", "announcements"),
 )
 
 

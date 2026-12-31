@@ -126,7 +126,7 @@ const shot = async (page: Page, name: string) => {
 
 test.beforeAll(async ({ playwright }) => {
   api = await playwright.request.newContext();
-  sql("UPDATE users SET must_change_password = false WHERE username = 'teacher';");
+  sql("UPDATE users SET must_change_password = false WHERE username = 'teacher' AND tenant_id = current_setting('app.tenant_id')::uuid;");
   // My profile (the card's home) exists only with the staff_profile flag.
   sql(
     "UPDATE feature_flags SET stage = 'pilot' WHERE key = 'staff_profile' AND stage = 'off';" +
@@ -379,5 +379,76 @@ test("app-off staff: turn-off card on the home the teacher guard redirects to (a
     await shot(page, "04-staff-app-off-no-phone-360");
   } finally {
     setAttendanceModule(true);
+  }
+});
+
+/** My profile exists only with this flag (+ students module). */
+function setStaffProfile(on: boolean) {
+  sql(
+    on
+      ? "INSERT INTO feature_flag_tenants (tenant_id, flag_key) SELECT current_setting('app.tenant_id')::uuid, 'staff_profile' ON CONFLICT DO NOTHING;"
+      : "DELETE FROM feature_flag_tenants WHERE flag_key = 'staff_profile' AND tenant_id = current_setting('app.tenant_id')::uuid;",
+  );
+}
+
+test("profile-off staff: chat hint leads to the full /home card, turn on, feature-off turn-off-only", async ({ page, context }) => {
+  // Chat pair + attendance module on: teacher area open, alerts enabled,
+  // but staff_profile off 404s My profile — /home must be the card home.
+  setPairs(["chat"]);
+  setAttendanceModule(true);
+  setStaffProfile(false);
+  try {
+    expect(await status("/staff/alerts", "teacher")).toMatchObject({ enabled: true, phones: 0 });
+    await fakePush(context);
+    await signIn(page, "teacher");
+
+    await page.goto("/teacher/chat");
+    const hint = page.getByTestId("chat-alerts-hint");
+    await expect(hint.getByRole("link", { name: "Turn on alerts" })).toHaveAttribute("href", "/home#phone-alerts");
+    await noSideScroll(page);
+    await shot(page, "01-staff-profile-off-hint-360");
+    await hint.getByRole("link", { name: "Turn on alerts" }).click();
+    await expect(page).toHaveURL(/\/home/);
+
+    const card = page.getByTestId("staff-alerts-card");
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText("Alerts on this phone");
+    await noSideScroll(page);
+    await shot(page, "02-staff-profile-off-home-360");
+    await card.getByRole("button", { name: "Turn on alerts" }).click();
+    await expect(card).toContainText("Alerts are on for this phone.");
+    expect(await status("/staff/alerts", "teacher")).toMatchObject({ phones: 1 });
+
+    await page.goto("/teacher/chat");
+    await expect(page.getByTestId("chat-alerts-hint")).toHaveCount(0);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/home");
+    await expect(card.getByRole("button", { name: "Turn off on this phone" })).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, "03-staff-profile-off-home-desktop");
+    await page.setViewportSize({ width: 360, height: 800 });
+    await context.addCookies([{ name: "fss_locale", value: "ur", url: page.url() }]);
+    await page.goto("/home");
+    await expect(card).toContainText("اس فون پر الرٹس");
+    await noSideScroll(page);
+    await shot(page, "05-staff-profile-off-home-360-urdu-rtl");
+    await context.addCookies([{ name: "fss_locale", value: "en", url: page.url() }]);
+
+    // Every feature off: turn-off-only on /home, never stranded.
+    setPairs([]);
+    expect(await status("/staff/alerts", "teacher")).toMatchObject({ enabled: false, phones: 1 });
+    await page.goto("/home");
+    await expect(card).toContainText("Phone alerts are not being sent right now.");
+    await expect(card.getByRole("button", { name: "Turn on alerts" })).toHaveCount(0);
+    await noSideScroll(page);
+    await shot(page, "04-staff-profile-off-feature-off-360");
+    await card.getByRole("button", { name: "Turn off on this phone" }).click();
+    await expect(card).toHaveCount(0);
+    expect(await status("/staff/alerts", "teacher")).toMatchObject({ phones: 0 });
+    // No phone + feature off: nothing on /home.
+    await page.goto("/home");
+    await expect(page.getByTestId("staff-alerts-card")).toHaveCount(0);
+  } finally {
+    setStaffProfile(true);
   }
 });

@@ -4,6 +4,7 @@ import { PartFailed } from "@/components/parent/api-shared";
 import { Card, CardTitle } from "@/components/ui/card";
 import { sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { alertsEnabled, parentAlertsCard } from "@/lib/parent/alerts";
 import { getAlerts, parentUser } from "@/lib/parent/data";
 import type { Worker } from "@/lib/parent/push";
@@ -87,22 +88,24 @@ export async function ParentAlerts({ home = false, appOff = false }: { home?: bo
 }
 
 /**
- * Chat screen: one quiet line pointing at the More card, only while no
- * phone is registered yet — a parent who came for messages learns here
- * that new ones can reach their phone, without a second full card
- * crowding the conversations. Gone once any phone is on.
+ * One quiet line pointing at the More card, only while no phone is
+ * registered yet — a parent who came for messages/announcements learns
+ * here that new ones can reach their phone, without a second full card
+ * crowding the screen. Gone once any phone is on.
  */
-export async function ParentChatAlertsHint() {
+async function parentAlertsHint(hint: "al.chatHint" | "al.announcementHint", testId: string) {
   const school = await getCurrentTenant();
   if (!alertsEnabled(school)) return null;
   const settings = await getAlerts();
   if (settings.kind !== "ok") return null;
   const { enabled, phones, sending_configured } = settings.data;
   if (!enabled || !sending_configured || phones > 0) return null;
-  const t = getT();
+  // Server-rendered: bare getT() cannot read the locale cookie here and
+  // would always render English in the first HTML.
+  const t = await getServerT();
   return (
-    <p className="text-sm leading-6 text-muted-foreground" data-testid="chat-alerts-hint">
-      {t("al.chatHint")}{" "}
+    <p className="text-sm leading-6 text-muted-foreground" data-testid={testId}>
+      {t(hint)}{" "}
       <Link
         href="/parent/more#phone-alerts"
         className="-my-2.5 inline-flex min-h-11 items-center align-middle font-semibold text-primary underline underline-offset-2"
@@ -111,4 +114,13 @@ export async function ParentChatAlertsHint() {
       </Link>
     </p>
   );
+}
+
+export async function ParentChatAlertsHint() {
+  return parentAlertsHint("al.chatHint", "chat-alerts-hint");
+}
+
+/** Announcements screen: the same quiet line (new notices can ring). */
+export async function ParentAnnouncementAlertsHint() {
+  return parentAlertsHint("al.announcementHint", "announcement-alerts-hint");
 }

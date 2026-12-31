@@ -13,6 +13,7 @@ import { getT } from "@/lib/i18n";
 import { isParentOnly } from "@/lib/parent/rules";
 import { attendanceHref, can, canManageBranding, settingsItems } from "@/lib/school/permissions";
 import { StaffAlerts } from "@/components/staff/api-alerts";
+import { staffAlertsHome } from "@/lib/staff/alerts";
 import { announcementsEnabled } from "@/lib/announcements/flags";
 import { SchoolLogo } from "@/components/branding/school-logo";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
@@ -34,6 +35,10 @@ export default async function HomePage() {
   const me = await requireUser("/home");
   if (isParentOnly(me.roles)) redirect("/parent");
   const attendance = attendanceHref(me.permissions);
+  const alertsHome = staffAlertsHome({
+    profileEnabled: staffProfileEnabled(school),
+    attendanceView: can(me.permissions, "attendance.view"),
+  });
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -127,16 +132,20 @@ export default async function HomePage() {
             {t("auth.home.changePassword")}
           </a>
         </Card>
-        {/* Teacher area closed (no attendance.view — the attendance module
-            off strips it, and the teacher layout guard redirects here):
-            My profile / Live classes, the phone-alerts card's usual homes,
-            never render, so a phone registered before the switch would be
-            stranded. The API keeps status/unsubscribe reachable; mount the
-            turn-off-only card here. It renders nothing when no phone is
-            registered or this login has no staff record. */}
-        {!can(me.permissions, "attendance.view") ? (
+        {/* The phone-alerts card must always have a reachable home. My
+            profile exists only with staff_profile + students; without it
+            both profile routes 404, so the full card lives here (turn-on
+            while enabled, turn-off-only when off with a phone) whatever
+            attendance.view says. With the profile reachable, this screen
+            only carries the app-off turn-off card when the teacher area
+            is closed (no attendance.view — the attendance module off
+            strips it and the teacher layout guard redirects here), so no
+            duplicate card. The API keeps status/unsubscribe reachable
+            independent of staff_profile/students; the card renders
+            nothing for a login that may not subscribe. */}
+        {alertsHome !== "none" ? (
           <Suspense fallback={null}>
-            <StaffAlerts from="/home" userId={me.id} appOff />
+            <StaffAlerts from="/home" userId={me.id} appOff={alertsHome === "app-off"} />
           </Suspense>
         ) : null}
       </main>

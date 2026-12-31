@@ -32,6 +32,7 @@ from app.modules.website.common import (
     Phone,
     load_settings,
 )
+from app.modules.website.notifications import enqueue_inquiry_push
 
 router = APIRouter(
     tags=["website: public"],
@@ -150,17 +151,24 @@ async def submit_inquiry(
         raise HTTPException(status_code=409, detail="admissions are closed")
     PHONE_LIMITER.record(phone_limit_key)
     await act_as(db.session, ANONYMOUS_ACTOR)
-    await db.session.execute(
-        text(
-            "INSERT INTO admission_inquiries"
-            " (parent_name, phone, child_class, message, consent_at)"
-            " VALUES (:parent_name, :phone, :child_class, :message, now())"
-        ),
-        {
-            "parent_name": body.parent_name,
-            "phone": body.phone,
-            "child_class": body.child_class,
-            "message": body.message,
-        },
-    )
+    inquiry_id = (
+        await db.session.execute(
+            text(
+                "INSERT INTO admission_inquiries"
+                " (parent_name, phone, child_class, message, consent_at)"
+                " VALUES (:parent_name, :phone, :child_class, :message, now())"
+                " RETURNING id"
+            ),
+            {
+                "parent_name": body.parent_name,
+                "phone": body.phone,
+                "child_class": body.child_class,
+                "message": body.message,
+            },
+        )
+    ).scalar_one()
+    # Ring the office (generic push, no parent data) in the same
+    # transaction: an accepted inquiry is never silently inbox-only.
+    # The honeypot return above never reaches here.
+    await enqueue_inquiry_push(db.session, inquiry_id)
     return InquiryReceivedOut(received=True)

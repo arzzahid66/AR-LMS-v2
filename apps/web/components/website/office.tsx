@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StaffWebsiteAlertsHint } from "@/components/staff/api-alerts";
 import { InquiryUpdateForm, WebsiteSettingsForm } from "@/components/website/forms";
 import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
@@ -87,6 +88,9 @@ export async function WebsiteOfficePage({ status }: { status: InquiryStatus | "a
       <Card data-testid="website-inbox">
         <CardTitle>{t("website.inbox.title")}</CardTitle>
         <CardDescription>{t("website.inbox.body")}</CardDescription>
+        <div className="mt-2">
+          <StaffWebsiteAlertsHint />
+        </div>
         <nav aria-label={t("website.inbox.title")} className="mt-3 flex flex-wrap gap-1">
           {filters.map((f) => (
             <Link

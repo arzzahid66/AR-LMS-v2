@@ -1,8 +1,8 @@
 """A parent's own phone alerts (Web Push subscribe / unsubscribe / status).
 
 Why this lives in core, not in a module: `push_subscriptions` is one generic
-table per login (app.core.push) and three features push to parents —
-attendance alerts, live-class reminders and chat — but the only subscribe
+table per login (app.core.push) and features push to parents —
+attendance alerts, live-class reminders, chat and announcements — but the only subscribe
 surface used to be inside the attendance module (module `attendance` + flag
 `attendance_alerts` + `parent_portal`). A school piloting live classes or
 chat without attendance alerts queued parent pushes with no way for the

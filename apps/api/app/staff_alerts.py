@@ -16,16 +16,27 @@ own-id filters scope it to this login. No new table, permission or flag.
 
 Gating: subscribing needs a push-producing feature on for the school — any
 whole (module, flag) pair in `push.PUSH_FEATURES` (attendance alerts, live
-classes, chat), the same shared gate as the parent surface
+classes, chat, school website, announcements), the same shared gate as the parent surface
 (app.parent_alerts), checked as pairs so a flag left on while its module
 is off does not open the surface. Status and unsubscribe stay reachable for
 any staff login even with every feature off, so turning a feature off never
 strands a phone a teacher cannot remove; the senders recheck eligibility at
 send time either way. An inactive staff record may read status and
 unsubscribe, but not subscribe. Status `enabled` means "this login may turn
-alerts on now" (a pair is on AND the staff record is active), so the UI
+alerts on now" (a pair is on AND the login may subscribe), so the UI
 never offers a Turn on the API would refuse; with `enabled` false but
 `phones` above zero it shows the turn-off card instead.
+
+Who may use this surface: a login linked to a staff record (the teacher
+case), or an office login holding school-wide `website.view` with no staff
+record — an admin/principal login often has none, and admission-inquiry
+pushes ring exactly those logins, so requiring a staff record would mute
+the office the feature exists for. A login that already has a phone
+registered may always read status and unsubscribe (own device only), so
+losing the permission or the staff link never strands a phone. Everyone
+else (parent/student/accountant/branch-scoped logins without a staff
+record) still gets 403; announcement recipients are all staff-linked,
+so the announcements pair needs no extra clause here.
 """
 
 from typing import Annotated
@@ -36,7 +47,7 @@ from pydantic import BaseModel
 
 from app.core import push
 from app.core.csvfile import NO_STORE
-from app.core.rbac import DENIED, OwnStaff, require_staff
+from app.core.rbac import DENIED, load_access, load_own_staff
 from app.core.schemas import TENANT_ERRORS, UNAUTHORIZED, ApiError
 from app.core.tenancy import CurrentTenantDB
 
@@ -57,11 +68,40 @@ router = APIRouter(
     },
 )
 
-Mine = Annotated[OwnStaff, Depends(require_staff)]
+
+class Caller:
+    """This login's standing on the staff alerts surface."""
+
+    def __init__(self, *, may_subscribe: bool) -> None:
+        self.may_subscribe = may_subscribe
+
+
+async def require_staff_or_office(request: Request, db: CurrentTenantDB) -> Caller:
+    """403 unless this login is staff-linked, holds school-wide
+    `website.view` (the office inbox authZ, office.py), or already has a
+    phone registered here (status/unsubscribe only, never stranded)."""
+    if db.user_id is None:  # unreachable: CurrentTenantDB always authenticates
+        raise HTTPException(status_code=403, detail=DENIED)
+    own = await load_own_staff(db.session, db.user_id)
+    office = (await load_access(db.session, db.user_id)).has_global("website.view")
+    if own is None and not office:
+        phones = await push.count_phones(db.session, db.user_id, request.state.token_version)
+        if phones == 0:
+            raise HTTPException(status_code=403, detail=DENIED)
+        return Caller(may_subscribe=False)
+    # An inactive staff record never subscribes, office permission or
+    # not: the inquiry sender drops it too, so the phone would not ring.
+    may = own.active if own is not None else office
+    return Caller(may_subscribe=may)
+
+
+require_staff_or_office.staff_only = True  # type: ignore[attr-defined]  # route-coverage test
+
+Mine = Annotated[Caller, Depends(require_staff_or_office)]
 
 
 class StaffAlertSettings(BaseModel):
-    enabled: bool  # this login may subscribe now: a (module, flag) pair is on and staff is active
+    enabled: bool  # this login may subscribe now: a (module, flag) pair is on and it may subscribe
     sending_configured: bool
     public_key: str | None  # the browser's applicationServerKey (base64url)
     phones: int  # this login's phones that are turned on
@@ -83,7 +123,7 @@ class StaffPhones(BaseModel):
 
 
 def _me(db: CurrentTenantDB) -> UUID:
-    if db.user_id is None:  # unreachable: require_staff already authenticated the caller
+    if db.user_id is None:  # unreachable: the caller guard already authenticated
         raise HTTPException(status_code=403, detail=DENIED)
     return db.user_id
 
@@ -94,7 +134,7 @@ async def get_my_staff_alert_settings(
 ) -> StaffAlertSettings:
     key = push.public_key()
     return StaffAlertSettings(
-        enabled=own.active and (await push.push_gate(db.session)).any_on,
+        enabled=own.may_subscribe and (await push.push_gate(db.session)).any_on,
         sending_configured=key is not None,
         public_key=key,
         phones=await push.count_phones(db.session, _me(db), request.state.token_version),
@@ -111,7 +151,7 @@ async def turn_on_my_staff_alerts(
 ) -> StaffPhones:
     """Safe to repeat (call it on app start while the browser has a subscription). The phone
     leaves whatever other login in this school had it, as on the parent flow."""
-    if not own.active or not (await push.push_gate(db.session)).any_on:
+    if not own.may_subscribe or not (await push.push_gate(db.session)).any_on:
         raise HTTPException(status_code=403, detail="phone alerts are not enabled")
     if push.public_key() is None:
         raise HTTPException(status_code=409, detail="alerts are not set up yet")

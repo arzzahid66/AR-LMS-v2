@@ -5,11 +5,13 @@ import { PartFailed } from "@/components/parent/api-shared";
 import { Card, CardTitle } from "@/components/ui/card";
 import { requireUser, sessionOwner } from "@/lib/auth/api";
 import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { removeStaffPhone, saveStaffPhone } from "@/lib/parent/alert-actions";
 import type { Worker } from "@/lib/parent/push";
 import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
 import { scall, signal } from "@/lib/school/api";
-import { staffAlertsCard, staffAlertsEnabled } from "@/lib/staff/alerts";
+import { staffAlertsCard, staffAlertsEnabled, staffAlertsHref } from "@/lib/staff/alerts";
+import { staffProfileEnabled } from "@/lib/students/flags";
 import { getCurrentTenant, type ShellTenant } from "@/lib/tenant";
 
 // Teacher/staff phone alerts: the parent card and push logic against the staff
@@ -101,36 +103,64 @@ export async function StaffAlerts({ from, userId, intro = "al.staff.intro", appO
       remove={removeStaffPhone}
       turnOffOnly={turnOffOnly}
       compactWhenOn={!appOff && intro === "al.staff.introLive"}
-      manageHref={appOff ? undefined : "/teacher/my-profile#phone-alerts"}
+      manageHref={appOff ? undefined : staffAlertsHref(from, staffProfileEnabled(school))}
     />
   );
 }
 
 /**
- * Chat inbox: one quiet line pointing at the My profile card, only while
+ * Chat inbox: one quiet line pointing at the full card (My profile, or
+ * `/home` when the profile routes are off), only while
  * no phone is registered yet — a teacher whose school runs chat (maybe
  * without live classes) learns here that new parent messages can reach
  * their phone, without a second full card crowding the inbox. Gone once
  * any phone is on.
  */
-export async function StaffChatAlertsHint({ base }: { base: string }) {
+async function staffAlertsHint(base: string, hint: "al.chatHint" | "al.websiteHint" | "al.announcementHint", testId: string) {
   const school = await getCurrentTenant();
   if (!staffAlertsEnabled(school)) return null;
   const settings = await getStaffAlerts();
   if (settings.kind !== "ok") return null;
   const { enabled, phones, sending_configured } = settings.data;
   if (!enabled || !sending_configured || phones > 0) return null;
-  const t = getT();
-  const profile = base.startsWith("/teacher") ? "/teacher/my-profile" : "/admin/my-profile";
+  // Server-rendered: bare getT() cannot read the locale cookie here and
+  // would always render English in the first HTML.
+  const t = await getServerT();
   return (
-    <p className="text-sm leading-6 text-muted-foreground" data-testid="chat-alerts-hint">
-      {t("al.chatHint")}{" "}
+    <p className="text-sm leading-6 text-muted-foreground" data-testid={testId}>
+      {t(hint)}{" "}
       <Link
-        href={`${profile}#phone-alerts`}
+        href={staffAlertsHref(base, staffProfileEnabled(school))}
         className="-my-2.5 inline-flex min-h-11 items-center align-middle font-semibold text-primary underline underline-offset-2"
       >
         {t("al.turnOn")}
       </Link>
     </p>
   );
+}
+
+export async function StaffChatAlertsHint({ base }: { base: string }) {
+  return staffAlertsHint(base, "al.chatHint", "chat-alerts-hint");
+}
+
+/**
+ * Admission inbox: the same quiet line, so an office login learns here
+ * that a new inquiry can ring their phone — only while no phone is
+ * registered yet, gone once any phone is on. The card itself lives on
+ * My profile — or `/home` when the profile routes are off — reachable
+ * for office logins without a staff record too.
+ */
+export async function StaffWebsiteAlertsHint() {
+  return staffAlertsHint("/admin", "al.websiteHint", "website-alerts-hint");
+}
+
+/**
+ * Announcement inbox (`/admin/my-announcements`, `/teacher/announcements`):
+ * the same quiet line, so staff learn here that a new notice can ring
+ * their phone — only while no phone is registered yet, gone once any
+ * phone is on. The card itself lives on My profile — or `/home` when the
+ * profile routes are off (announcements-only schools may have them closed).
+ */
+export async function StaffAnnouncementAlertsHint({ base }: { base: string }) {
+  return staffAlertsHint(base, "al.announcementHint", "announcement-alerts-hint");
 }

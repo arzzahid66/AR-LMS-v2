@@ -10,6 +10,10 @@ is scheduled: the office sees it, parents and the staff inbox do not, until the 
 Gated by module `announcements` (router mount) and feature flag `announcements` (here):
 both must be on for the school. Permissions are the existing announcements.view / .manage;
 the staff inbox needs only a linked staff record, like my-leave.
+
+Create/replace/delete also queue/reconcile/cancel the generic phone push
+(notifications.py) in the same transaction: exactly the logins that may read the
+notice are rung at publish_at, never the author/editor.
 """
 
 from datetime import datetime
@@ -34,8 +38,12 @@ from app.core.rbac import (
 )
 from app.core.schemas import ApiError
 from app.core.tenancy import CurrentTenantDB
+from app.modules.announcements.common import FLAG
+from app.modules.announcements.notifications import (
+    cancel_announcement_push,
+    queue_announcement_push,
+)
 
-FLAG = "announcements"
 VIEW = "announcements.view"
 MANAGE = "announcements.manage"
 
@@ -387,6 +395,7 @@ async def create_announcement(
             },
         )
     ).scalar_one()
+    await queue_announcement_push(db.session, new_id, access.user_id)
     return await _one(db, new_id)
 
 
@@ -461,6 +470,9 @@ async def replace_announcement(
             **target,
         },
     )
+    # Reconcile unsent push rows with the new target/time; a recipient
+    # already rung is never re-rung by an edit (notifications.py).
+    await queue_announcement_push(db.session, announcement_id, access.user_id)
     return await _one(db, announcement_id)
 
 
@@ -474,6 +486,7 @@ async def delete_announcement(
     announcement_id: UUID, db: CurrentTenantDB, access: Annotated[Access, guard(MANAGE)]
 ) -> Response:
     await _lock_visible(db, access, announcement_id)
+    await cancel_announcement_push(db.session, announcement_id)
     await db.session.execute(
         text("DELETE FROM announcements WHERE id = :id"), {"id": announcement_id}
     )

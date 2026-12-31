@@ -114,12 +114,17 @@ export async function MyStaffProfilePage({ base }: { base: "/admin/my-profile" |
     />
   );
   if (r.kind === "forbidden") {
+    // No staff record (a typical admin/principal login): the profile
+    // itself is a dead end, but the phone-alerts card must still live
+    // here — office inquiry pushes ring exactly these logins. The card
+    // hides itself when this login may not subscribe.
     return (
       <div className="flex w-full flex-col gap-4">
         {header}
         <Card role="alert">
           <CardDescription>{t("acd.staff.notLinked")}</CardDescription>
         </Card>
+        <StaffAlerts from={base} />
       </div>
     );
   }

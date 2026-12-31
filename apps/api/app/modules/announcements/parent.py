@@ -17,8 +17,8 @@ from app.core.flags import require_flag
 from app.core.parents import MyChild, no_store
 from app.core.rbac import Access, require_parent
 from app.core.tenancy import CurrentTenantDB
+from app.modules.announcements.common import FLAG
 from app.modules.announcements.office import (
-    FLAG,
     AnnouncementPage,
     InboxPageSize,
     Page,

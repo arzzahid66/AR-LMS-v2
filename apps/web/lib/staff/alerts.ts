@@ -1,7 +1,8 @@
 import type { ShellTenant } from "@/lib/tenant-map";
 
 /** Staff phone alerts exist for a school only with a whole (module, flag) pair on:
- *  live classes, attendance alerts or teacher chat. Mirrors the API gate
+ *  live classes, attendance alerts, teacher chat, the school website
+ *  (office admission-inquiry pushes) or announcements. Mirrors the API gate
  *  (`push.PUSH_FEATURES`); the status endpoint's `enabled` stays the source of
  *  truth before the card is shown. */
 export function staffAlertsEnabled(school: ShellTenant): boolean {
@@ -11,7 +12,9 @@ export function staffAlertsEnabled(school: ShellTenant): boolean {
   return (
     (modules.includes("lms") && flags.includes("lms_live_classes")) ||
     (modules.includes("attendance") && flags.includes("attendance_alerts")) ||
-    (modules.includes("chat") && flags.includes("teacher_parent_chat"))
+    (modules.includes("chat") && flags.includes("teacher_parent_chat")) ||
+    (modules.includes("website") && flags.includes("school_website")) ||
+    (modules.includes("announcements") && flags.includes("announcements"))
   );
 }
 
@@ -41,4 +44,33 @@ export function staffAlertsCard({
   if (appOff) return phones > 0 ? "turn-off-only" : "hidden";
   if (!enabled && phones === 0) return "hidden";
   return !enabled || (!sendingConfigured && phones > 0) ? "turn-off-only" : "turn-on";
+}
+
+export type StaffAlertsHome = "none" | "full" | "app-off";
+
+/**
+ * Which alerts card `/home` carries. My profile (the card's usual home)
+ * exists only with `staff_profile` + the students module; without it both
+ * profile routes 404, so `/home` is the card's full home (turn-on while
+ * enabled, turn-off-only when off with a phone) whatever `attendance.view`
+ * says — a chat/website-only login must still reach it. With the profile
+ * reachable, `/home` only carries the app-off turn-off card when the
+ * teacher area is closed (no `attendance.view`); otherwise no duplicate.
+ */
+export function staffAlertsHome({
+  profileEnabled,
+  attendanceView,
+}: {
+  profileEnabled: boolean;
+  attendanceView: boolean;
+}): StaffAlertsHome {
+  if (!profileEnabled) return "full";
+  return attendanceView ? "none" : "app-off";
+}
+
+/** Where hints / the compact Manage link send a login to the full card:
+ *  My profile when that route exists, else the `/home` card — never a 404. */
+export function staffAlertsHref(base: string, profileEnabled: boolean): string {
+  if (!profileEnabled) return "/home#phone-alerts";
+  return `${base.startsWith("/admin") ? "/admin/my-profile" : "/teacher/my-profile"}#phone-alerts`;
 }

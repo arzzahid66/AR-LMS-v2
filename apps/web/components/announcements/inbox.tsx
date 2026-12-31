@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AnnouncementCard, AnnouncementsEmpty, AnnouncementsPager } from "@/components/announcements/bits";
 import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { StaffAnnouncementAlertsHint } from "@/components/staff/api-alerts";
 import { Card, CardDescription } from "@/components/ui/card";
 import { groupByDay } from "@/lib/announcements/rules";
 import { formatLongDate } from "@/lib/format";
@@ -49,6 +50,7 @@ export async function AnnouncementsInboxPage({ base, page }: { base: "/teacher/a
   return (
     <div className={shell}>
       {header}
+      <StaffAnnouncementAlertsHint base={base} />
       {data.items.length === 0 ? (
         <AnnouncementsEmpty />
       ) : (

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AnnouncementCard, AnnouncementsEmpty, AnnouncementsPager } from "@/components/announcements/bits";
+import { ParentAnnouncementAlertsHint } from "@/components/parent/api-alerts";
 import { ChildSwitch, PartFailed, childName, loadChild } from "@/components/parent/api-shared";
 import { LoadProblem, PageHeader } from "@/components/school/bits";
 import { buttonVariants } from "@/components/ui/button";
@@ -34,6 +35,7 @@ export async function ParentAnnouncementsPage({ childId, page }: { childId: stri
     <div className={shell}>
       {header}
       <ChildSwitch items={items} current={child.id} path="/parent/announcements" />
+      <ParentAnnouncementAlertsHint />
       {data.items.length === 0 ? (
         <AnnouncementsEmpty />
       ) : (

@@ -158,15 +158,21 @@ async def test_only_active_staff_logins_may_subscribe(
     school, _ = two_schools
     w = await _world(owner_engine, school)
     async with _flags_on(owner_engine, school, "lms_live_classes"):
-        # No staff record: parent, student, office roles without a staff
-        # link, and the school admin all get 403 on every verb.
-        for headers in (w.parent, w.student, w.accountant, w.principal, w.viewer, school.headers()):
+        # No staff record and no school-wide website.view: parent,
+        # student, accountant and viewer get 403 on every verb. The
+        # principal and school admin hold website.view school-wide
+        # (admission-inquiry pushes ring them), so the surface opens
+        # for them even without a staff record.
+        for headers in (w.parent, w.student, w.accountant, w.viewer):
             assert (await client.get(S, headers=headers)).status_code == 403
             r = await client.put(f"{S}/phone", headers=headers, json=Phone.new().body())
             assert r.status_code == 403
             r = await client.post(f"{S}/phone/off", headers=headers, json={"endpoint": "x"})
             assert r.status_code == 403
         assert (await client.get(S, headers={"Host": school.host})).status_code == 401
+        for headers in (w.principal, school.headers()):
+            r = await client.get(S, headers=headers)
+            assert r.status_code == 200 and r.json()["enabled"] is True, r.text
 
         phone = Phone.new()
         r = await client.put(f"{S}/phone", headers=w.sara, json=phone.body())
