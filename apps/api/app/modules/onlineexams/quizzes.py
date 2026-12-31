@@ -88,6 +88,23 @@ class QuizIn(QuizFields):
     subject_id: UUID
 
 
+class QuizUpdateIn(QuizFields):
+    """Full-replace draft edit. ``expected_question_ids`` is the ordered
+    question list the page loaded: if the stored snapshot no longer
+    matches it, the save is refused instead of silently putting back
+    questions another save removed (or dropping ones it added).
+    Required, so a page cached from before this guard cannot
+    blind-save (422)."""
+
+    expected_question_ids: list[UUID] = Field(max_length=100)
+
+    @model_validator(mode="after")
+    def _expected_unique(self) -> "QuizUpdateIn":
+        if len(set(self.expected_question_ids)) != len(self.expected_question_ids):
+            raise ValueError("expected_question_ids must not repeat")
+        return self
+
+
 class OptionOut(BaseModel):
     key: str
     text_en: str | None = None
@@ -456,15 +473,40 @@ async def get_quiz(
 @router.patch("/quizzes/{quiz_id}", operation_id="updateOnlineQuiz")
 async def update_quiz(
     quiz_id: UUID,
-    body: QuizFields,
+    body: QuizUpdateIn,
     db: CurrentTenantDB,
     access: Annotated[Access, Depends(require_writer)],
 ) -> QuizOut:
     """Full replace, draft only (a published quiz is frozen for fairness)."""
     check_write_limit(db, 1 + len(body.question_ids) // 10)
+    await _checked(db, access, quiz_id, write=True)  # 404 semantics first, no lock for strangers
+    # Lock the quiz row for the rest of this transaction, then re-check
+    # scope/state and compare the loaded question list under the lock:
+    # a concurrent edit/publish waits and then sees the true state, and
+    # a stale page can never replace a snapshot it never saw.
+    await db.session.execute(
+        text("SELECT id FROM online_quizzes WHERE id = :id FOR UPDATE"), {"id": quiz_id}
+    )
     row = await _checked(db, access, quiz_id, write=True)
     if row.status != "draft":
         raise HTTPException(status_code=409, detail="only a draft quiz can be edited")
+    stored_ids = [
+        r.question_id
+        for r in (
+            await db.session.execute(
+                text(
+                    "SELECT question_id FROM online_quiz_questions"
+                    " WHERE quiz_id = :q ORDER BY sort_order, id"
+                ),
+                {"q": quiz_id},
+            )
+        ).all()
+    ]
+    if stored_ids != body.expected_question_ids:
+        raise HTTPException(
+            status_code=409,
+            detail="someone else changed this quiz's questions; reload the page",
+        )
     updated = (
         await db.session.execute(
             text(

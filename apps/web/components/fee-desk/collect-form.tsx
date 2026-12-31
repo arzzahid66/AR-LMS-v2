@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
@@ -13,7 +14,6 @@ import { fieldAria, FormField } from "@/components/ui/form-field";
 import { collectPayment } from "@/lib/fee-desk/actions";
 import { amountInput, readAmount } from "@/lib/fee-desk/amount";
 import { clearAttempt, keepAttempt, newKey, parseAttempt, readAttempt, subscribeAttempts, type Attempt } from "@/lib/fee-desk/attempt";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 
 type Method = "cash" | "bank";
@@ -28,7 +28,7 @@ export type TodayPayment = { id: string; receipt_no: string; amount_minor: numbe
  * only checking it is offered: a second amount could record the same money twice.
  */
 export function CollectForm({ owner, studentId, balanceMinor, today }: { owner: string; studentId: string; balanceMinor: number; today: TodayPayment[] }) {
-  const t = getT();
+  const t = useT();
   const router = useRouter();
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<Method>("cash");

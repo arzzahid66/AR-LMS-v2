@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -12,7 +13,6 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { fullName, guardiansOf, sectionLabel } from "@/lib/school";
 import {
   classStep,
@@ -31,7 +31,7 @@ const STEP_KEYS = ["reg.step1", "reg.step2", "reg.step3", "reg.step4"] as const;
 
 /** 4-step registration. Each step is its own small form; values are kept here until "Save". */
 export function RegisterStudent() {
-  const t = getT();
+  const t = useT();
   const { data, addStudent, newId } = useSchoolStore();
   const [step, setStep] = useState(0);
   const [student, setStudent] = useState<StudentStep>();
@@ -185,7 +185,7 @@ function nextAdmissionNo(data: SchoolData): string {
 }
 
 function StepButtons({ onBack, next }: { onBack?: () => void; next: string }) {
-  const t = getT();
+  const t = useT();
   return (
     <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
       {onBack ? (
@@ -201,7 +201,7 @@ function StepButtons({ onBack, next }: { onBack?: () => void; next: string }) {
 }
 
 function StudentForm({ defaults, today, onNext }: { defaults?: StudentStep; today: string; onNext: (v: StudentStep) => void }) {
-  const t = getT();
+  const t = useT();
   const schema = studentStep(t, today);
   const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
@@ -269,7 +269,7 @@ function FamilyForm({
   onBack: () => void;
   onNext: (v: FamilyChoice) => void;
 }) {
-  const t = getT();
+  const t = useT();
   const [mode, setMode] = useState<FamilyChoice["mode"]>(defaults?.mode ?? "existing");
   return (
     <div className="flex flex-col gap-4">
@@ -290,7 +290,7 @@ function FamilyForm({
 }
 
 function ExistingFamilyForm({ data, defaults, onBack, onNext }: { data: SchoolData; defaults?: ExistingFamilyStep; onBack: () => void; onNext: (v: ExistingFamilyStep) => void }) {
-  const t = getT();
+  const t = useT();
   const schema = existingFamilyStep(t);
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(schema), defaultValues: defaults ?? { family_id: "" } });
   return (
@@ -315,7 +315,7 @@ function ExistingFamilyForm({ data, defaults, onBack, onNext }: { data: SchoolDa
 }
 
 function NewFamilyForm({ defaults, onBack, onNext }: { defaults?: NewFamilyStep; onBack: () => void; onNext: (v: NewFamilyStep) => void }) {
-  const t = getT();
+  const t = useT();
   const schema = newFamilyStep(t);
   const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
@@ -353,7 +353,7 @@ function NewFamilyForm({ defaults, onBack, onNext }: { defaults?: NewFamilyStep;
 }
 
 function ClassForm({ data, defaults, onBack, onNext }: { data: SchoolData; defaults?: ClassStep; onBack: () => void; onNext: (v: ClassStep) => void }) {
-  const t = getT();
+  const t = useT();
   // Duplicate check is within this school only (unique(tenant_id, admission_no)).
   const schema = classStep(t, new Set(data.students.map((s) => s.admission_no.toLowerCase())));
   const { register, handleSubmit, formState: { errors } } = useForm({
@@ -397,7 +397,7 @@ function Review({
   onBack: () => void;
   onSave: () => void;
 }) {
-  const t = getT();
+  const t = useT();
   const existing = family.mode === "existing" ? data.families.find((f) => f.id === family.family_id) : undefined;
   const guardian = existing ? guardiansOf(data, existing.id)[0] : undefined;
   const rows: [string, string][] = [

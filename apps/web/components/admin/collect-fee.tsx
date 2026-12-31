@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -15,7 +16,7 @@ import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { allocate, challanBalance, challanStatus, challanStudentId, payableMinor, recordPayment } from "@/lib/fees";
 import { formatDateTime, formatMonth } from "@/lib/format";
-import { getT, type Translate } from "@/lib/i18n";
+import { type Translate } from "@/lib/i18n";
 import { formatRupees, parseRupees } from "@/lib/money";
 import { fullName, nextReceiptNo, nowOn, sectionLabel } from "@/lib/school";
 import type { FeeChallan, Payment, PaymentAllocation, PaymentMethod, SchoolData } from "@/mocks/school-types";
@@ -24,7 +25,7 @@ type Draft = { amount_minor: number; method: PaymentMethod; reference: string };
 
 /** Counter collection: find a challan, take full or part payment, preview, confirm, show receipt. */
 export function CollectFee({ initialChallanId }: { initialChallanId?: string }) {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const [query, setQuery] = useState("");
   const [challanId, setChallanId] = useState(
@@ -78,7 +79,7 @@ function findChallans(data: SchoolData, query: string): FeeChallan[] {
 }
 
 function Search({ query, setQuery, onPick }: { query: string; setQuery: (q: string) => void; onPick: (id: string) => void }) {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const results = findChallans(data, query);
   return (
@@ -127,7 +128,7 @@ function amountSchema(t: Translate, payable: number) {
 }
 
 function ChallanSummary({ challan }: { challan: FeeChallan }) {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const student = data.students.find((s) => s.id === challanStudentId(data, challan.id));
   return (
@@ -146,7 +147,7 @@ function ChallanSummary({ challan }: { challan: FeeChallan }) {
 }
 
 function AmountForm({ challan, onChange, onNext }: { challan: FeeChallan; onChange: () => void; onNext: (d: Draft) => void }) {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const payable = payableMinor(data, challan.id);
   const full = formatRupees(payable).replace(/^Rs /, "");
@@ -246,7 +247,7 @@ function Preview({
   onBack: () => void;
   onDone: (r: { payment: Payment; allocations: PaymentAllocation[] }) => void;
 }) {
-  const t = getT();
+  const t = useT();
   const { data, role, addPayment, newId } = useSchoolStore();
   const parts = allocate(data, challan.id, draft.amount_minor);
   const after = payableMinor(data, challan.id) - draft.amount_minor;
@@ -297,7 +298,7 @@ function Receipt({
   receipt: { payment: Payment; allocations: PaymentAllocation[] };
   onAnother: () => void;
 }) {
-  const t = getT();
+  const t = useT();
   const { payment } = receipt;
   return (
     <Card role="status" className="flex flex-col gap-3">

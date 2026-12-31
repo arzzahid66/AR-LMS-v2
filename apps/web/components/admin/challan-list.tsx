@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import Link from "next/link";
 import { FeeStatusBadge } from "@/components/admin/badges";
@@ -9,14 +10,13 @@ import { Card } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { challanPaid, challanStatus, challanStudentId, challanTotal, type FeeStatus } from "@/lib/fees";
 import { formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { classIdOf, fullName, sectionLabel } from "@/lib/school";
 
 const STATUSES: FeeStatus[] = ["issued", "partial", "paid", "overdue"];
 
 export function ChallanList() {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const periods = [...new Set(data.challans.map((c) => c.period))].sort().reverse();
   const [period, setPeriod] = useState(periods[0] ?? "");

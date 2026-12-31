@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { getT } from "@/lib/i18n";
 import { captureError } from "@/lib/monitoring/capture";
 
 export default function Error({ error, reset }: { error: Error; reset: () => void }) {
-  const t = getT();
+  const t = useT();
   useEffect(() => {
     // Browser Sentry, only if the owner set NEXT_PUBLIC_SENTRY_DSN (M6). The
     // event is scrubbed the same way as the server's: message + stack

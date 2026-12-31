@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { z } from "zod";
 import Link from "next/link";
@@ -12,14 +13,13 @@ import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { buildChallans } from "@/lib/fees";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { classIdOf, fullName, nextChallanNo } from "@/lib/school";
 import type { FeeChallan, FeeChallanItem } from "@/mocks/school-types";
 
 /** Pick class + month + due date, preview the new challans, then issue them. */
 export function GenerateChallans() {
-  const t = getT();
+  const t = useT();
   const { data, addChallans, newId } = useSchoolStore();
   const [classId, setClassId] = useState("");
   const [period, setPeriod] = useState(data.today.slice(0, 7));

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { initialAuthState } from "@/lib/auth/form-state";
@@ -16,7 +17,6 @@ import {
   type ChatParticipant,
   type PickedPerson,
 } from "@/lib/chat/rules";
-import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 // Office "New conversation": search parents (by parent / child / class),
@@ -38,7 +38,7 @@ function SearchBox({
   tab: Tab;
   onResults: (items: Item[]) => void;
 }) {
-  const t = getT();
+  const t = useT();
   const [q, setQ] = useState("");
   const seq = useRef(0);
   useEffect(() => {
@@ -79,7 +79,7 @@ function SearchBox({
 }
 
 export function NewConversationForm() {
-  const t = getT();
+  const t = useT();
   const [tab, setTab] = useState<Tab>("parents");
   const [items, setItems] = useState<Item[]>([]);
   const [picked, setPicked] = useState<PickedPerson[]>([]);
@@ -317,7 +317,7 @@ export function ParticipantsManager({
   conversationId: string;
   participants: ChatParticipant[];
 }) {
-  const t = getT();
+  const t = useT();
   const [tab, setTab] = useState<"parents" | "teachers">("parents");
   const [items, setItems] = useState<Item[]>([]);
   const [addState, addAction, addPending] = useActionState(orLost(addChatParticipants), initialAuthState);

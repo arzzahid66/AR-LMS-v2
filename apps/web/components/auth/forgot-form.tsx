@@ -1,14 +1,14 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { forgotPassword } from "@/lib/auth/actions";
 import { forgotSchema } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 
 export function ForgotForm() {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => forgotSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(forgotPassword, schema);
 

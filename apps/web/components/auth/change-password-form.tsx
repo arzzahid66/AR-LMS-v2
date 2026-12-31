@@ -1,14 +1,14 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { changePassword } from "@/lib/auth/actions";
 import { PASSWORD_MIN, changePasswordSchema } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 
 export function ChangePasswordForm({ username }: { username: string }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => changePasswordSchema(t, username), [t, username]);
   const { formAction, pending, onSubmit, errors, formError } = useAuthForm(changePassword, schema);
 

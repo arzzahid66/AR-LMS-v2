@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "react-qr-code";
@@ -7,7 +8,6 @@ import { SchoolLogo } from "@/components/branding/school-logo";
 import { Button } from "@/components/ui/button";
 import { verifyUrl, type IssuedCertificate } from "@/lib/certificates/rules";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type CertSchool = { name: string; shortName: string; logoUrl: string | null; slug: string };
@@ -15,7 +15,7 @@ export type CertSchool = { name: string; shortName: string; logoUrl: string | nu
 /** One certificate face: school branding, heading, rendered wording, serial,
  *  date, signature line and the QR verification code. */
 export function CertificateFace({ school, cert }: { school: CertSchool; cert: IssuedCertificate }) {
-  const t = getT();
+  const t = useT();
   const origin = useSyncExternalStore(
     () => () => {},
     () => window.location.origin,
@@ -87,7 +87,7 @@ export function CertificatePrint({
   cert: IssuedCertificate;
   onClose: () => void;
 }) {
-  const t = getT();
+  const t = useT();
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,

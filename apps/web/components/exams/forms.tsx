@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useMemo, useState } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,6 @@ import {
   type Paper,
 } from "@/lib/exams/rules";
 import type { TimetableSectionChoice, TimetableSubjectChoice } from "@/lib/timetable/pickers";
-import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type BandRow = { min: string; label: string };
@@ -47,7 +47,7 @@ export function ExamForm({
   sessions: ExamSessionChoice[];
   initial?: Exam;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => examSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(saveExam, schema);
   const [name, setName] = useState(initial?.name ?? "");
@@ -231,7 +231,7 @@ export function PaperForm({
   initial?: Paper;
   defaultSectionId?: string;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => paperSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(savePaper, schema);
   const [sectionId, setSectionId] = useState(initial?.section_id ?? defaultSectionId ?? sections[0]?.id ?? "");
@@ -402,7 +402,7 @@ export function MarksForm({
   entries: MarkEntry[];
   locked: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const [rows, setRows] = useState<MarkRow[]>(() =>
     entries.map((e) => ({
       enrollment_id: e.enrollment_id,

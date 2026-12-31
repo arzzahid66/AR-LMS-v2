@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useMemo, useState } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,6 @@ import {
   type FormAudience,
 } from "@/lib/announcements/rules";
 import { initialAuthState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
  * here, and the API still has the final say.
  */
 export function AnnouncementForm({ pickers, initial }: { pickers: Pickers; initial?: Announcement }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => announcementSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     initial ? updateAnnouncement : createAnnouncement,
@@ -295,7 +295,7 @@ export function AnnouncementForm({ pickers, initial }: { pickers: Pickers; initi
 
 /** Delete with a second, explicit tap (no browser dialog). Success leaves to the list. */
 export function DeleteAnnouncement({ id }: { id: string }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(deleteAnnouncement, initialAuthState);
   const [asking, setAsking] = useState(false);
   return (

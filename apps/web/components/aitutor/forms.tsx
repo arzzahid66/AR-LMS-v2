@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import { askTutor, saveTutorSettings } from "@/lib/aitutor/actions";
 import { CITATION_KIND_KEYS, parseCitations, type TutorStatus } from "@/lib/aitutor/rules";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ function StateNote({ state }: { state: AuthFormState }) {
 
 /** Parent ask box: subject (optional), language, question, cited answer. */
 export function AskTutorForm({ studentId, status }: { studentId: string; status: TutorStatus }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(
     keepOnFailure(askTutor, "tutor.err.lost"),
     initialAuthState,
@@ -139,7 +139,7 @@ export function AskTutorForm({ studentId, status }: { studentId: string; status:
 
 /** School off/on switch (aitutor.manage). Two-tap confirm when switching off. */
 export function TutorSwitch({ enabled }: { enabled: boolean }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(
     keepOnFailure(saveTutorSettings, "tutor.err.lost"),
     initialAuthState,

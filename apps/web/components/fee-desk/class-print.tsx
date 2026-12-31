@@ -1,15 +1,15 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { PdfButton } from "@/components/fee-desk/pdf-button";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
 
 export type PrintClass = { id: string; name: string; sections: { id: string; name: string }[] };
 
 /** Print all challans of a class or section for a month, as one PDF. */
 export function ClassPrint({ classes, classId, sectionId, period }: { classes: PrintClass[]; classId?: string; sectionId?: string; period: string }) {
-  const t = getT();
+  const t = useT();
   const [picked, setClass] = useState(classId ?? "");
   const [section, setSection] = useState(sectionId ?? "");
   const [month, setMonth] = useState(period);

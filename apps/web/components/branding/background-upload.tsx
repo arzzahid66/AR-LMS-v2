@@ -1,10 +1,10 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { FormAlert } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 
 type Action = (prev: AuthFormState, formData: FormData) => Promise<AuthFormState>;
 
@@ -31,7 +31,7 @@ export function BackgroundUpload({
   saveAction: Action;
   removeAction: Action;
 }) {
-  const t = getT();
+  const t = useT();
   const [saveState, saveFormAction, saving] = useActionState(saveAction, initialAuthState);
   const [removeState, removeFormAction, removing] = useActionState(removeAction, initialAuthState);
   const [preview, setPreview] = useState<string | null>(null);

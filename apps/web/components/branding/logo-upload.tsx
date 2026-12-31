@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { SchoolLogo } from "@/components/branding/school-logo";
 import { FormAlert } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import { LOGO_ACCEPT, logoFileProblem } from "@/lib/branding/monogram";
-import { getT } from "@/lib/i18n";
 
 type Action = (prev: AuthFormState, formData: FormData) => Promise<AuthFormState>;
 
@@ -36,7 +36,7 @@ export function LogoUpload({
   removeAction: Action;
   schoolId?: string;
 }) {
-  const t = getT();
+  const t = useT();
   const [uploadState, uploadFormAction, uploading] = useActionState(uploadAction, initialAuthState);
   const [removeState, removeFormAction, removing] = useActionState(removeAction, initialAuthState);
   const [preview, setPreview] = useState<string | null>(null);

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
+import { LocaleProvider } from "@/components/locale-provider";
 import { TenantStatusPage } from "@/components/tenant-status";
 import { getDir, getHtmlLang, getT, resolveLocale } from "@/lib/i18n";
 import { getServerLocale, getServerT } from "@/lib/i18n-server";
@@ -57,7 +58,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   if (await isPlatformRequest()) {
     return (
       <html lang={getHtmlLang(locale)} dir={getDir(locale)}>
-        <body className="min-h-dvh antialiased">{children}</body>
+        <body className="min-h-dvh antialiased">
+          <LocaleProvider locale={locale}>{children}</LocaleProvider>
+        </body>
       </html>
     );
   }
@@ -70,6 +73,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={getHtmlLang(locale)} dir={getDir(locale)} style={theme}>
       <body className="min-h-dvh antialiased">
+        <LocaleProvider locale={locale}>
         {/* No school chosen / unknown code: the code-entry screen. Suspended or
             API down: a neutral page, never another school's portal. */}
         {result.kind === "ok" ? (
@@ -82,6 +86,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             attemptedCode={selection?.kind === "slug" && selection.slug ? selection.slug : undefined}
           />
         )}
+        </LocaleProvider>
       </body>
     </html>
   );

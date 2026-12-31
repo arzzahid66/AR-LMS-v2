@@ -170,6 +170,7 @@ async def test_build_publish_attempt_automark(
         assert r.status_code == 200 and r.json()["status"] == "published"
         # Published quiz is frozen.
         body = {k: v for k, v in _quiz(w, ids).items() if k not in ("class_id", "subject_id")}
+        body["expected_question_ids"] = [ids["mcq"], ids["tf"]]
         assert (await client.patch(f"{Q}/{qid}", headers=w.sara, json=body)).status_code == 409
         # Parent sees it open, not started; stranger parent 404.
         rows = (await client.get(_parent(w), headers=w.parent)).json()
@@ -303,3 +304,78 @@ async def test_cross_tenant_isolation(
         assert (await client.get(f"{Q}/{qid}", headers=wb.principal)).status_code == 404
         assert (await client.get(_parent(wb, qid), headers=wb.parent)).status_code == 404
         assert (await client.get(_parent(wb), headers=wb.parent)).json() == []
+
+
+async def test_stale_quiz_page_cannot_put_back_old_questions(
+    client: httpx.AsyncClient,
+    owner_engine: AsyncEngine,
+    two_schools: tuple[School, School],
+) -> None:
+    """A quiz edit page loaded before another save changed the draft's
+    questions must not silently restore the old snapshot on Save."""
+    school, other = two_schools
+    w = await _world(owner_engine, school)
+    await _world(owner_engine, other)
+    ids = await _setup(owner_engine, school, w)
+    async with _flags_on(owner_engine, school, *FLAGS), _flags_on(owner_engine, other, *FLAGS):
+        created = await client.post(Q, headers=w.sara, json=_quiz(w, ids))
+        assert created.status_code == 201, created.text
+        qid = created.json()["id"]
+        url = f"{Q}/{qid}"
+        fields = {k: v for k, v in _quiz(w, ids).items() if k not in ("class_id", "subject_id")}
+        # Another save drops the true/false question.
+        resp = await client.patch(
+            url,
+            headers=w.sara,
+            json={
+                **fields,
+                "question_ids": [ids["mcq"]],
+                "expected_question_ids": [ids["mcq"], ids["tf"]],
+            },
+        )
+        assert resp.status_code == 200, resp.text
+        # The stale page (loaded both questions) saves: refused, and
+        # the typed title change is not written either.
+        stale = {
+            **fields,
+            "title_en": "Stale title",
+            "expected_question_ids": [ids["mcq"], ids["tf"]],
+        }
+        resp = await client.patch(url, headers=w.sara, json=stale)
+        assert resp.status_code == 409 and "reload" in resp.json()["detail"]
+        detail = (await client.get(url, headers=w.sara)).json()
+        assert [q["question_id"] for q in detail["questions"]] == [ids["mcq"]]
+        assert detail["title_en"] == "Fractions quiz"
+        # Repeat stale Save keeps refusing; missing expected 422;
+        # reordered/tampered expected 409 — snapshot untouched.
+        assert (await client.patch(url, headers=w.sara, json=stale)).status_code == 409
+        assert (await client.patch(url, headers=w.sara, json=fields)).status_code == 422
+        resp = await client.patch(
+            url,
+            headers=w.sara,
+            json={**fields, "expected_question_ids": [ids["tf"], ids["mcq"]]},
+        )
+        assert resp.status_code == 409
+        detail = (await client.get(url, headers=w.sara)).json()
+        assert [q["question_id"] for q in detail["questions"]] == [ids["mcq"]]
+        # Scope order unchanged: Bilal teaches nothing (404, no 409
+        # oracle); cross-school staff hold no quiz permission in this
+        # school (403 before any compare); accountant 403.
+        resp = await client.patch(url, headers=w.bilal, json=stale)
+        assert resp.status_code == 404
+        resp = await client.patch(url, headers=other.headers(), json=stale)
+        assert resp.status_code == 403
+        resp = await client.patch(url, headers=w.accountant, json=stale)
+        assert resp.status_code == 403
+        # Reloaded save works, then publish freezes with its own 409.
+        resp = await client.patch(
+            url, headers=w.sara, json={**fields, "expected_question_ids": [ids["mcq"]]}
+        )
+        assert resp.status_code == 200, resp.text
+        assert (await client.post(f"{url}/publish", headers=w.sara)).status_code == 200
+        resp = await client.patch(
+            url,
+            headers=w.sara,
+            json={**fields, "expected_question_ids": [ids["tf"]]},
+        )
+        assert resp.status_code == 409 and "draft" in resp.json()["detail"]

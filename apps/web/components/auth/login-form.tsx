@@ -1,15 +1,15 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useMemo, useState } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
 import { login } from "@/lib/auth/actions";
 import { loginSchema } from "@/lib/auth/schemas";
-import { getT } from "@/lib/i18n";
 import { currentEndpoint } from "@/lib/parent/push";
 
 export function LoginForm() {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => loginSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(login, schema);
   // Alerts another login turned on for this phone stop when someone else signs in (M3).

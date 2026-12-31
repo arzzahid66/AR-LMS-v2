@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { z } from "zod";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
@@ -25,12 +26,11 @@ import {
   type StudentPick,
 } from "@/lib/certificates/rules";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Add a template, or edit the one passed in. */
 export function TemplateForm({ template }: { template?: CertificateTemplate }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => templateSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(saveTemplate, "cert.err.lost"),
@@ -100,7 +100,7 @@ export function TemplateForm({ template }: { template?: CertificateTemplate }) {
 
 /** Switch one template on/off. */
 export function TemplateActiveForm({ template }: { template: CertificateTemplate }) {
-  const t = getT();
+  const t = useT();
   const { formAction, pending, formError } = useAuthForm(keepOnFailure(setTemplateActive, "cert.err.lost"), z.object({}).passthrough());
   return (
     <form action={formAction} className="print:hidden">
@@ -116,7 +116,7 @@ export function TemplateActiveForm({ template }: { template: CertificateTemplate
 
 /** Issue one certificate: template + student search; print sheet opens from the answer. */
 export function IssueForm({ school, templates }: { school: CertSchool; templates: CertificateTemplate[] }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => issueSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(issueCertificate, "cert.err.lost"),
@@ -263,7 +263,7 @@ export function CertificateActions({
   cert: IssuedCertificate;
   canManage: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const [printing, setPrinting] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const schema = useMemo(() => revokeSchema(t), [t]);

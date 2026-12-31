@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FeeStatusBadge, StudentStatusBadge } from "@/components/admin/badges";
@@ -7,12 +8,11 @@ import { useSchoolStore } from "@/components/admin/school-store";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { challanBalance, challanStatus, challanStudentId, challanTotal } from "@/lib/fees";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { fullName, guardiansOf, sectionLabel } from "@/lib/school";
 
 export function StudentDetail({ id }: { id: string }) {
-  const t = getT();
+  const t = useT();
   const { data, modules } = useSchoolStore();
   const student = data.students.find((s) => s.id === id);
   if (!student) notFound();

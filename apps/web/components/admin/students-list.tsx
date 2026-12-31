@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import Link from "next/link";
 import { StudentStatusBadge } from "@/components/admin/badges";
@@ -7,14 +8,13 @@ import { useSchoolStore } from "@/components/admin/school-store";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
 import { fullName, guardiansOf, matchesStudent, sectionLabel } from "@/lib/school";
 import type { StudentStatus } from "@/mocks/school-types";
 
 const STATUSES: StudentStatus[] = ["active", "inactive", "alumni"];
 
 export function StudentsList() {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const [query, setQuery] = useState("");
   const [sectionId, setSectionId] = useState("");

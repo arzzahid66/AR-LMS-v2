@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo, useState } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,6 @@ import { charCount } from "@/lib/announcements/rules";
 import { saveDiaryEntry } from "@/lib/diary/actions";
 import type { DiarySectionChoice, DiarySubjectChoice } from "@/lib/diary/pickers";
 import { HOMEWORK_MAX, NOTE_MAX, diarySchema, type DiaryEntry } from "@/lib/diary/rules";
-import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -31,7 +31,7 @@ type Props = {
  * the same entry (API upsert); there is no delete in v1.
  */
 export function DiaryEntryForm({ idPrefix, today, sectionId, subjectId, entryDate, initial, pickers }: Props) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => diarySchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(saveDiaryEntry, schema);
   const [homework, setHomework] = useState(initial?.homework ?? "");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,6 @@ import {
 import { orLost } from "@/lib/chat/offline";
 import { DAY_KEYS, MESSAGE_MAX, shortTime, type ChatSettings } from "@/lib/chat/rules";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 // Chat forms (client): every write is a server action; the API is the real check.
@@ -33,7 +33,7 @@ const hiddenInputs = (hidden: Hidden) =>
   Object.entries(hidden).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />);
 
 function StateNote({ state, doneText }: { state: AuthFormState; doneText?: string }) {
-  const t = getT();
+  const t = useT();
   if (state.error)
     return (
       <p role="alert" className="rounded-md bg-danger px-3 py-2 text-sm text-danger-foreground">
@@ -114,6 +114,7 @@ export function LiveRefresh({
 
 /** Parent contact with no thread yet: get-or-create on tap, then the action redirects. */
 export function StartChatButton({ studentId, staffId, office, label }: { studentId: string; staffId: string | null; office: boolean; label: string }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState(
     orLost(async (_prev, form) => {
       await startParentChat(form); // redirects into the thread on success
@@ -125,7 +126,7 @@ export function StartChatButton({ studentId, staffId, office, label }: { student
     <form action={formAction} className="flex max-w-44 shrink-0 flex-col items-end gap-1">
       {hiddenInputs({ student_id: studentId, staff_id: staffId ?? "", counterparty_type: office ? "office" : "teacher" })}
       <Button type="submit" variant="outline" disabled={pending} className="min-h-11 shrink-0" aria-label={label}>
-        {getT()("chat.start")}
+        {t("chat.start")}
       </Button>
       <StateNote state={state} />
     </form>
@@ -133,7 +134,7 @@ export function StartChatButton({ studentId, staffId, office, label }: { student
 }
 
 export function SendForm({ hidden, parent, group = false }: { hidden: Hidden; parent: boolean; group?: boolean }) {
-  const t = getT();
+  const t = useT();
   const [body, setBody] = useState("");
   const [state, formAction, pending] = useActionState(
     orLost(async (prev: AuthFormState, form: FormData) => {
@@ -180,7 +181,7 @@ export function SendForm({ hidden, parent, group = false }: { hidden: Hidden; pa
 
 /** Report the thread (or one message): collapsed until tapped, 44px targets. */
 export function ReportForm({ hidden, parent, messageId, group = false }: { hidden: Hidden; parent: boolean; messageId?: string; group?: boolean }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(orLost(group ? reportParentGroupChat : parent ? reportParentChat : reportStaffChat), initialAuthState);
   if (state.done) return <StateNote state={state} doneText={t("chat.reportDone")} />;
   return (
@@ -212,7 +213,7 @@ export function ReportForm({ hidden, parent, messageId, group = false }: { hidde
 }
 
 export function BlockForm({ hidden, blocked }: { hidden: Hidden; blocked: boolean }) {
-  const t = getT();
+  const t = useT();
   // Remember which action was taken: after the refresh `blocked` flips, and a
   // note keyed on the prop would say "unblocked" right after blocking (QA).
   const [acted, setActed] = useState<"block" | "unblock" | null>(null);
@@ -251,7 +252,7 @@ export function BlockForm({ hidden, blocked }: { hidden: Hidden; blocked: boolea
 }
 
 export function ResolveForm({ reportId }: { reportId: string }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(orLost(resolveReport), initialAuthState);
   if (state.done) return <StateNote state={state} doneText={t("chat.reports.resolvedDone")} />;
   return (
@@ -276,7 +277,7 @@ export function ResolveForm({ reportId }: { reportId: string }) {
 }
 
 export function SettingsForm({ settings }: { settings: ChatSettings }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(orLost(saveChatSettings), initialAuthState);
   const input = "min-h-11 rounded-xl border bg-background px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring";
   return (

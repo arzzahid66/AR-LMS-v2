@@ -387,7 +387,10 @@ async def test_paper_compose_print_and_answer_key(
             resp = await client.put(
                 f"{Q}/papers/{pid}/composition",
                 headers=w.sara,
-                json={"sections": [{"title_en": "A", "questions": [{"question_id": bad_id}]}]},
+                json={
+                    "sections": [{"title_en": "A", "questions": [{"question_id": bad_id}]}],
+                    "expected_sections": [],
+                },
             )
             assert resp.status_code == 422
         resp = await client.put(
@@ -401,7 +404,8 @@ async def test_paper_compose_print_and_answer_key(
                         "title_ur": "حصہ ب",
                         "questions": [{"question_id": short["id"], "marks_override": 10}],
                     },
-                ]
+                ],
+                "expected_sections": [],
             },
         )
         assert resp.status_code == 200, resp.text
@@ -429,7 +433,9 @@ async def test_paper_compose_print_and_answer_key(
         # Finalize locks the composition; final papers are branch-visible.
         assert (await client.post(f"{Q}/papers/{pid}/finalize", headers=w.sara)).status_code == 200
         resp = await client.put(
-            f"{Q}/papers/{pid}/composition", headers=w.sara, json={"sections": []}
+            f"{Q}/papers/{pid}/composition",
+            headers=w.sara,
+            json={"sections": [], "expected_sections": []},
         )
         assert resp.status_code == 409
         assert (await client.get(f"{Q}/papers/{pid}", headers=w.nadia)).status_code == 200
@@ -491,7 +497,10 @@ async def _paper_with(
     resp = await client.put(
         f"{Q}/papers/{pid}/composition",
         headers=w.sara,
-        json={"sections": [{"title_en": "A", "questions": [{"question_id": question_id}]}]},
+        json={
+            "sections": [{"title_en": "A", "questions": [{"question_id": question_id}]}],
+            "expected_sections": [],
+        },
     )
     assert resp.status_code == 200, resp.text
     return pid
@@ -554,7 +563,12 @@ async def test_paper_and_question_lock_races_s2(
                 client.put(
                     f"{Q}/papers/{pid}/composition",
                     headers=w.sara,
-                    json={"sections": []},
+                    json={
+                        "sections": [],
+                        "expected_sections": [
+                            {"title_en": "A", "questions": [{"question_id": mcq["id"]}]}
+                        ],
+                    },
                 )
             )
             await asyncio.sleep(0.5)
@@ -635,16 +649,16 @@ async def test_composition_write_limit_is_weighted_s3(
         )
         assert paper.status_code == 201, paper.text
         pid = paper.json()["id"]  # principal: 2 writes so far
-        body = {
-            "sections": [
-                {"title_en": "A", "questions": [{"question_id": mcq["id"]}]},
-                *[{"title_en": f"S{i}", "questions": []} for i in range(19)],
-            ]
-        }
+        sections = [
+            {"title_en": "A", "questions": [{"question_id": mcq["id"]}]},
+            *[{"title_en": f"S{i}", "questions": []} for i in range(19)],
+        ]
+        body = {"sections": sections, "expected_sections": []}
         statuses = []
         refused = None
         for _ in range(25):  # each PUT costs 3 of 60: 19 fit, the 20th refuses
             resp = await client.put(f"{Q}/papers/{pid}/composition", headers=w.principal, json=body)
+            body = {"sections": sections, "expected_sections": sections}
             statuses.append(resp.status_code)
             if resp.status_code == 429:
                 refused = resp
@@ -657,3 +671,95 @@ async def test_duplicate_normalisation() -> None:
     assert normalize_text("  What IS half of 10?! ") == "what is half of 10"
     assert dup_hash("What is half of 10?", None) == dup_hash("what is half of 10", None)
     assert dup_hash("Half of 10?", "نصف؟") != dup_hash("Half of 10?", None)
+
+
+async def test_stale_composition_page_cannot_put_back_old_sections(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """A composer page loaded before another save changed the paper
+    must not silently restore the old sections/questions on Save."""
+    a, b = two_schools
+    w = await _world(owner_engine, a)
+    await _world(owner_engine, b)
+    async with _flags_on(owner_engine, a, *FLAGS), _flags_on(owner_engine, b, *FLAGS):
+        mcq = await _approved(client, w, _mcq(w))
+        short = await _approved(client, w, _short(w))
+        pid = await _paper_with(client, w, mcq["id"])  # stored: A[mcq]
+        loaded = [{"title_en": "A", "questions": [{"question_id": mcq["id"]}]}]
+        url = f"{Q}/papers/{pid}/composition"
+        # Another save (author's second tab) renames the section and
+        # adds the short question with an override.
+        newer = [
+            {
+                "title_en": "A renamed",
+                "questions": [
+                    {"question_id": mcq["id"]},
+                    {"question_id": short["id"], "marks_override": 10},
+                ],
+            }
+        ]
+        resp = await client.put(
+            url, headers=w.sara, json={"sections": newer, "expected_sections": loaded}
+        )
+        assert resp.status_code == 200, resp.text
+        # The stale page saves its old composition: refused, nothing written.
+        resp = await client.put(
+            url, headers=w.sara, json={"sections": loaded, "expected_sections": loaded}
+        )
+        assert resp.status_code == 409 and "reload" in resp.json()["detail"]
+        detail = (await client.get(f"{Q}/papers/{pid}", headers=w.sara)).json()
+        assert detail["question_count"] == 2 and detail["total_marks"] == 11
+        assert detail["sections"][0]["title_en"] == "A renamed"
+        # Repeat stale Save keeps refusing; missing expected is 422;
+        # tampered expected is 409 — stored composition untouched.
+        assert (
+            await client.put(
+                url, headers=w.sara, json={"sections": loaded, "expected_sections": loaded}
+            )
+        ).status_code == 409
+        assert (await client.put(url, headers=w.sara, json={"sections": loaded})).status_code == 422
+        assert (
+            await client.put(
+                url, headers=w.sara, json={"sections": loaded, "expected_sections": []}
+            )
+        ).status_code == 409
+        detail = (await client.get(f"{Q}/papers/{pid}", headers=w.sara)).json()
+        assert detail["question_count"] == 2
+        # Scope/author order unchanged: a non-author teacher who cannot
+        # see the draft gets 404 (no 409 oracle), cross-school 404.
+        for headers in (w.bilal, b.headers()):
+            resp = await client.put(
+                url, headers=headers, json={"sections": [], "expected_sections": []}
+            )
+            assert resp.status_code == 404, resp.text
+        # Reloaded save works; an override equal to the question's own
+        # marks (mcq = 1) is the same loaded state as no override.
+        resp = await client.put(
+            url,
+            headers=w.sara,
+            json={
+                "sections": [
+                    {
+                        "title_en": "A renamed",
+                        "questions": [{"question_id": mcq["id"], "marks_override": 1}],
+                    }
+                ],
+                "expected_sections": newer,
+            },
+        )
+        assert resp.status_code == 200, resp.text
+        resp = await client.put(
+            url,
+            headers=w.sara,
+            json={
+                "sections": loaded,
+                "expected_sections": [
+                    {"title_en": "A renamed", "questions": [{"question_id": mcq["id"]}]}
+                ],
+            },
+        )
+        assert resp.status_code == 200, resp.text
+        # Final paper: the final 409 (its own wording) precedes the compare.
+        assert (await client.post(f"{Q}/papers/{pid}/finalize", headers=w.sara)).status_code == 200
+        resp = await client.put(url, headers=w.sara, json={"sections": [], "expected_sections": []})
+        assert resp.status_code == 409 and "final" in resp.json()["detail"]

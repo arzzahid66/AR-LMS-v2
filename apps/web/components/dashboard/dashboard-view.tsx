@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
@@ -17,7 +18,7 @@ import {
   type SetupStep,
 } from "@/lib/dashboard/summary";
 import { formatCount, formatDate, formatLongDate, formatMonth } from "@/lib/format";
-import { getT, type Translate } from "@/lib/i18n";
+import { type Translate } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +26,7 @@ import { cn } from "@/lib/utils";
  *  render — a hidden block leaves no placeholder. Colours are branding/status tokens
  *  only, so every school's dashboard wears its own colours. */
 export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: { summary: DashboardSummary; canCollect: boolean; setupSteps?: SetupStep[] }) {
-  const t = getT();
+  const t = useT();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -157,7 +158,7 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: {
 
 /** Error-state retry: re-asks the server for this page instead of reusing the failed render. */
 export function DashboardRetryButton() {
-  const t = getT();
+  const t = useT();
   const router = useRouter();
   return (
     <button type="button" onClick={() => router.refresh()} className={buttonVariants()}>

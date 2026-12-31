@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,14 +26,13 @@ import {
   reversePayment,
 } from "@/lib/fees";
 import { formatDate, formatDateTime, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { fullName, nextReceiptNo, nowOn, sectionLabel } from "@/lib/school";
 import type { Payment } from "@/mocks/school-types";
 
 /** One challan: lines, previous balance, payments. No edit, delete or "mark as paid" (RULES R4). */
 export function ChallanDetail({ id }: { id: string }) {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const challan = data.challans.find((c) => c.id === id);
   if (!challan) notFound();
@@ -135,7 +135,7 @@ export function ChallanDetail({ id }: { id: string }) {
 }
 
 function PaymentRow({ payment, amountHere }: { payment: Payment; amountHere: number }) {
-  const t = getT();
+  const t = useT();
   const { data, role, addPayment, newId } = useSchoolStore();
   const [reversing, setReversing] = useState(false);
   const reversal = reversalOf(data, payment.id);
@@ -186,7 +186,7 @@ function PaymentRow({ payment, amountHere }: { payment: Payment; amountHere: num
 }
 
 function ReverseForm({ payment, onCancel, onConfirm }: { payment: Payment; onCancel: () => void; onConfirm: (reason: string) => void }) {
-  const t = getT();
+  const t = useT();
   const schema = z.object({ reason: z.string().trim().min(5, t("fees.err.reason")).max(200, t("fees.err.reasonLong")) });
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(schema), defaultValues: { reason: "" } });
   const id = `reason-${payment.id}`;

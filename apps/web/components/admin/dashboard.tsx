@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useSchoolStore } from "@/components/admin/school-store";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { defaulters, monthSummary } from "@/lib/fees";
 import { formatCount } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { fullName, sectionLabel } from "@/lib/school";
 import { cn } from "@/lib/utils";
@@ -84,7 +84,7 @@ function IconChip({ name, tone = "primary" }: { name: string; tone?: "primary" |
 
 /** Admin / accountant home. Each block shows only when its module is on; the accountant sees the fee parts. */
 export function AdminDashboard() {
-  const t = getT();
+  const t = useT();
   const { data, role, modules } = useSchoolStore();
   const isAdmin = role === "admin";
   const showStudents = isAdmin && modules.includes("students");

@@ -1,10 +1,10 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import type { components } from "@fss/api-client";
 import { ClassFeesForm } from "@/components/fee-desk/setup-forms";
 import { CardDescription } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 
 /**
@@ -20,7 +20,7 @@ export function ClassFees({
   heads: components["schemas"]["FeeHead"][]; // the same list for every class, so it is sent once
   manage: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const [opened, setOpened] = useState(false);
   const set = new Map(cls.items.map((i) => [i.fee_head_id, i.amount_minor]));
   // Saving replaces the whole list, so a switched-off head that still has an amount stays in the form.

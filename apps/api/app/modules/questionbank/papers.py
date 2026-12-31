@@ -84,17 +84,25 @@ class QbPaperSectionIn(BaseModel):
 
 
 class CompositionIn(BaseModel):
-    """The whole composition, replaced atomically while drafting."""
+    """The whole composition, replaced atomically while drafting.
+
+    ``expected_sections`` is the composition the page loaded (empty for
+    a paper with no sections yet): if the stored composition no longer
+    matches it, the save is refused instead of silently putting back
+    sections/questions another save removed or changed. Required, so a
+    page cached from before this guard cannot blind-save (422)."""
 
     sections: list[QbPaperSectionIn] = Field(default_factory=list, max_length=20)
+    expected_sections: list[QbPaperSectionIn] = Field(max_length=20)
 
     @model_validator(mode="after")
     def _unique_questions(self) -> "CompositionIn":
-        ids = [q.question_id for s in self.sections for q in s.questions]
-        if len(set(ids)) != len(ids):
-            raise ValueError("a question may appear only once in a paper")
-        if len(ids) > 500:
-            raise ValueError("a paper may hold at most 500 questions")
+        for sections in (self.sections, self.expected_sections):
+            ids = [q.question_id for s in sections for q in s.questions]
+            if len(set(ids)) != len(ids):
+                raise ValueError("a question may appear only once in a paper")
+            if len(ids) > 500:
+                raise ValueError("a paper may hold at most 500 questions")
         return self
 
 
@@ -413,6 +421,81 @@ async def update_paper(
     return await _detail(db, await _row(db, paper_id))
 
 
+async def _require_composition_unchanged(
+    db: CurrentTenantDB, paper_id: UUID, expected: list[QbPaperSectionIn]
+) -> None:
+    """Refuse (409, nothing written) when the stored composition is no
+    longer the one the page loaded. Runs under the paper-row lock
+    ``_own_draft`` already took, so no other composition/finalize
+    write can interleave between compare and replace. Marks compare
+    as effective marks: the loaded page only sees effective marks, so
+    an override equal to the question's own marks and no override are
+    the same loaded state."""
+    sections = (
+        await db.session.execute(
+            text(
+                "SELECT id, title_en, title_ur, instructions_en, instructions_ur"
+                " FROM qb_paper_sections WHERE paper_id = :p ORDER BY sort_order, id"
+            ),
+            {"p": paper_id},
+        )
+    ).all()
+    items = (
+        await db.session.execute(
+            text(
+                "SELECT pq.section_id, pq.question_id,"
+                " coalesce(pq.marks_override, q.marks) AS marks"
+                " FROM qb_paper_questions pq JOIN qb_questions q ON q.id = pq.question_id"
+                " JOIN qb_paper_sections sec ON sec.id = pq.section_id"
+                " WHERE pq.paper_id = :p ORDER BY sec.sort_order, pq.sort_order, pq.id"
+            ),
+            {"p": paper_id},
+        )
+    ).all()
+    by_section: dict[UUID, list[tuple[UUID, int]]] = {s.id: [] for s in sections}
+    for item in items:
+        by_section[item.section_id].append((item.question_id, int(item.marks)))
+    stored = [
+        (s.title_en, s.title_ur, s.instructions_en, s.instructions_ur, by_section[s.id])
+        for s in sections
+    ]
+    expected_ids = [q.question_id for s in expected for q in s.questions]
+    own_marks: dict[UUID, int] = {}
+    if expected_ids:
+        own_marks = {
+            r.id: int(r.marks)
+            for r in (
+                await db.session.execute(
+                    text("SELECT id, marks FROM qb_questions WHERE id = ANY(CAST(:ids AS uuid[]))"),
+                    {"ids": expected_ids},
+                )
+            ).all()
+        }
+    loaded = [
+        (
+            s.title_en,
+            s.title_ur,
+            s.instructions_en,
+            s.instructions_ur,
+            [
+                (
+                    q.question_id,
+                    q.marks_override
+                    if q.marks_override is not None
+                    else own_marks.get(q.question_id),
+                )
+                for q in s.questions
+            ],
+        )
+        for s in expected
+    ]
+    if loaded != stored:
+        raise HTTPException(
+            status_code=409,
+            detail="someone else changed this paper's composition; reload the page",
+        )
+
+
 @router.put("/papers/{paper_id}/composition", operation_id="questionbankSetComposition")
 async def set_composition(
     paper_id: UUID,
@@ -457,6 +540,7 @@ async def set_composition(
                     f"not usable: {', '.join(bad)}"
                 ),
             )
+    await _require_composition_unchanged(db, paper_id, body.expected_sections)
     await db.session.execute(
         text("DELETE FROM qb_paper_questions WHERE paper_id = :p"), {"p": paper_id}
     )

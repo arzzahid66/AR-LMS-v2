@@ -1,11 +1,11 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { COLOR_FIELDS, DEFAULT_COLORS, NEUTRAL_PAGE_BACKGROUND, isHexColor, lowPrimaryContrast, pickColors, type BrandColors, type ColorField } from "@/lib/branding/colors";
-import { getT } from "@/lib/i18n";
 import type { MessageKey } from "@/messages/en";
 
 const LABEL: Record<ColorField, MessageKey> = {
@@ -22,7 +22,7 @@ const LABEL: Record<ColorField, MessageKey> = {
  * the owner defaults. Submits plain form fields named after the API fields.
  */
 export function ColorFields({ initial, errors = {} }: { initial: Partial<BrandColors>; errors?: Record<string, string> }) {
-  const t = getT();
+  const t = useT();
   const [colors, setColors] = useState<BrandColors>(() => pickColors(initial));
   const set = (field: ColorField, value: string) => setColors((c) => ({ ...c, [field]: value }));
   const preview = pickColors(colors); // invalid hex previews as the default, never breaks the preview
