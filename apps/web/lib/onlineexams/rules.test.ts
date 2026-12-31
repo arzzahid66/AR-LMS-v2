@@ -9,7 +9,9 @@ import {
   canWriteQuizzes,
   countdownLabel,
   isTeacherScoped,
+  parseExpectedQuestionIds,
   quizCreateBody,
+  quizUpdateBody,
   quizErrorKey,
   quizSchema,
   quizzesHref,
@@ -113,6 +115,19 @@ describe("online quiz rules", () => {
     expect(body.closes_at).toBeNull();
     expect(body.title_ur).toBeNull();
     expect(body.question_ids).toEqual([Q1, Q2]);
+  });
+
+  it("update body carries the loaded question list; parser refuses junk", () => {
+    const parsed = quizSchema(t).parse(base);
+    expect(quizUpdateBody(parsed, [Q1]).expected_question_ids).toEqual([Q1]);
+    expect(parseExpectedQuestionIds(JSON.stringify([Q1, Q2]))).toEqual([Q1, Q2]);
+    expect(parseExpectedQuestionIds("")).toBeNull();
+    expect(parseExpectedQuestionIds("[]")).toBeNull();
+    expect(parseExpectedQuestionIds(JSON.stringify([Q1, Q1]))).toBeNull();
+    expect(parseExpectedQuestionIds(JSON.stringify(["nope"]))).toBeNull();
+    expect(quizErrorKey(409, "someone else changed this quiz's questions; reload the page")).toBe(
+      "oe.err.quizChanged",
+    );
   });
 
   it("answers are shaped: uuid questions, plain option keys, capped", () => {

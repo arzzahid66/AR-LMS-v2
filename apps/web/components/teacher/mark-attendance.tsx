@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSchoolStore } from "@/components/admin/school-store";
@@ -19,13 +20,12 @@ import {
   type Draft,
 } from "@/lib/attendance";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { fullName, sectionLabel } from "@/lib/school";
 import { cn } from "@/lib/utils";
 
 /** Today's attendance for one section: everyone starts Present, tap A or L, confirm, Save, Undo for 5 minutes. */
 export function MarkAttendance({ sectionId }: { sectionId?: string }) {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const assigned = data.session.teacher_section_ids;
   const current = sectionId && assigned.includes(sectionId) ? sectionId : assigned[0];
@@ -68,7 +68,7 @@ export function MarkAttendance({ sectionId }: { sectionId?: string }) {
 }
 
 function SectionSheet({ sectionId }: { sectionId: string }) {
-  const t = getT();
+  const t = useT();
   const { data, role, newId, updateAttendance } = useSchoolStore();
   const students = data.students
     .filter((s) => s.section_id === sectionId && s.status === "active")
@@ -205,7 +205,7 @@ function SectionSheet({ sectionId }: { sectionId: string }) {
 }
 
 function SavedPanel({ saveId, onUndo }: { saveId: string; onUndo: () => void }) {
-  const t = getT();
+  const t = useT();
   const { data } = useSchoolStore();
   const save = data.attendance_saves.find((s) => s.id === saveId)!;
   const [now, setNow] = useState(() => new Date());

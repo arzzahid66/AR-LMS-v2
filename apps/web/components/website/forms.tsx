@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import { saveWebsiteSettings, submitInquiry, updateInquiry } from "@/lib/website/actions";
 import { INQUIRY_STATUSES, STATUS_KEYS, formatPhone, type Inquiry, type WebsiteSettings } from "@/lib/website/rules";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 // shows after the server replies. Tap targets are at least 44px.
 
 function StateNote({ state, savedKey }: { state: AuthFormState; savedKey: "website.saved" | "website.updated" }) {
-  const t = getT();
+  const t = useT();
   if (state.error)
     return (
       <p role="alert" className="rounded-md bg-danger px-3 py-2 text-sm text-danger-foreground">
@@ -35,7 +35,7 @@ function StateNote({ state, savedKey }: { state: AuthFormState; savedKey: "websi
 
 /** Office: public page text + admissions window, one save. */
 export function WebsiteSettingsForm({ settings, canManage }: { settings: WebsiteSettings; canManage: boolean }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(
     keepOnFailure(saveWebsiteSettings, "website.err.lost"),
     initialAuthState,
@@ -153,7 +153,7 @@ export function WebsiteSettingsForm({ settings, canManage }: { settings: Website
 
 /** Office: one inquiry's status + note. Converted records the outcome only. */
 export function InquiryUpdateForm({ inquiry, canManage }: { inquiry: Inquiry; canManage: boolean }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(
     keepOnFailure(updateInquiry, "website.err.lost"),
     initialAuthState,
@@ -210,7 +210,7 @@ export function InquiryUpdateForm({ inquiry, canManage }: { inquiry: Inquiry; ca
  * and get a fake success with no row written. Consent is a required tick.
  */
 export function InquiryForm({ school }: { school?: string }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(
     keepOnFailure(submitInquiry, "website.err.lost"),
     initialAuthState,

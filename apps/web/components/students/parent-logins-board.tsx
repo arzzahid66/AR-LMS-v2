@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FormAlert } from "@/components/auth/form-bits";
@@ -10,7 +11,6 @@ import { Confirm, LoginSlip, useLeaveWarning, type School, type Slip } from "@/c
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SecretValue } from "@/components/ui/password-input";
-import { getT } from "@/lib/i18n";
 import { runBatches, type BatchResult } from "@/lib/parent/batch";
 import { loadParentLogins, makeParentLogins, type ParentLoginList } from "@/lib/students/batch-actions";
 
@@ -25,7 +25,7 @@ const childList = (r: Row) => r.children.map(fullName).join(", ");
 
 /** One section's parents: tick, make logins in small requests, print the slips. */
 export function ParentLoginsBoard({ sectionId, initial, school }: { sectionId: string; initial: ParentLoginList; school: School }) {
-  const t = getT();
+  const t = useT();
   const [list, setList] = useState(initial);
   const [ticked, setTicked] = useState(() => newOnes(initial.rows));
   const [done, setDone] = useState<Record<string, Done>>({});

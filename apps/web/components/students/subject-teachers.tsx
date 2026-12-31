@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { FormAlert } from "@/components/auth/form-bits";
@@ -8,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { initialAuthState } from "@/lib/auth/form-state";
-import { getT } from "@/lib/i18n";
 import { assignSubjectTeacher, removeSubjectTeacher, replaceSubjectTeacher } from "@/lib/students/actions";
 import { unassignedCount, type SubjectRow } from "@/lib/students/teaching";
 import { cn } from "@/lib/utils";
@@ -35,7 +35,7 @@ export function SubjectTeachers({
   manage: boolean;
   pickerUnavailable?: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const missing = unassignedCount(rows);
   return (
     <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
@@ -85,7 +85,7 @@ function SubjectTeacherRow({
   manage: boolean;
   pickerUnavailable: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const assignment = row.assignment;
   const canEdit = manage && !pickerUnavailable && teachers.length > 0;
@@ -134,7 +134,7 @@ function SubjectTeacherRow({
 /** Pick a teacher, then (for a replace) confirm before anything is sent. The picked
  *  value survives a refusal: it lives in state and in the action's returned values. */
 function TeacherPickerForm({ sectionId, row, teachers, onClose }: { sectionId: string; row: SubjectRow; teachers: TeacherOption[]; onClose: () => void }) {
-  const t = getT();
+  const t = useT();
   const assignment = row.assignment;
   const action = assignment ? replaceSubjectTeacher : assignSubjectTeacher;
   const [state, formAction, pending] = useActionState(action, initialAuthState);
@@ -200,7 +200,7 @@ function TeacherPickerForm({ sectionId, row, teachers, onClose }: { sectionId: s
 
 /** Remove asks first, naming the teacher and subject; the refusal (if any) stays visible. */
 function RemoveTeacher({ assignmentId, subjectName, teacherName }: { assignmentId: string; subjectName: string; teacherName: string }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(removeSubjectTeacher, initialAuthState);
   const [confirming, setConfirming] = useState(false);
   return (

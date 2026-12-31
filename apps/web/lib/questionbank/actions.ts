@@ -215,7 +215,17 @@ export async function saveComposition(_prev: AuthFormState, form: FormData): Pro
   } catch {
     sections = [];
   }
-  const body = compositionBody(sections);
+  // The loaded composition must travel with the save; missing/unreadable
+  // (a page cached from before the guard) refuses instead of saving blind.
+  let expected: ComposeSection[] | null = null;
+  try {
+    const parsed: unknown = JSON.parse(field(form, "expected_composition_json"));
+    if (Array.isArray(parsed)) expected = parsed as ComposeSection[];
+  } catch {
+    expected = null;
+  }
+  if (!expected) return { error: t("qb.err.compositionChanged") };
+  const body = compositionBody(sections, expected);
   if (!paperId || !body) return { error: t(body ? "qb.err.generic" : "qb.err.sectionTitle") };
   const call: Call = { kind: "", status: 0, detail: "" };
   const result = await scall(async (client) => {
@@ -228,7 +238,10 @@ export async function saveComposition(_prev: AuthFormState, form: FormData): Pro
     call.detail = errorDetail(res.error);
     return res;
   });
-  revalidate(paperId);
+  // Revalidate only on success: refreshing after a stale refusal would
+  // re-render the hidden loaded list from the other save, and a second
+  // Save would silently overwrite it.
+  if (result.kind === "ok") revalidate(paperId);
   return await finish(result.kind, call.status, call.detail);
 }
 

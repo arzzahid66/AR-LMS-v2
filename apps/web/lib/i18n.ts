@@ -5,7 +5,9 @@ import { roman } from "@/messages/roman";
 // Urdu UI foundation (Phase 3): English stays the default everywhere; Urdu is
 // opt-in per device via the language switcher, which saves this cookie (and a
 // localStorage mirror). Server components read it with getServerLocale()
-// (lib/i18n-server.ts); client components get it from document.cookie here.
+// (lib/i18n-server.ts); client components read the server-chosen locale
+// through useT() (components/locale-provider.tsx), so their first
+// server-rendered HTML is already in the chosen language.
 // Keys missing from ur.ts fall back to English, so a half-translated screen
 // still works instead of showing raw keys.
 export type Locale = "en" | "ur" | "roman";
@@ -34,12 +36,12 @@ export function getDir(locale: Locale): "ltr" | "rtl" {
 
 /**
  * The locale for a bare getT() call. In the browser it reads the switcher's
- * cookie, so every existing client component follows the chosen language.
- * On the server it cannot read cookies synchronously and would always
- * render English, so server components must use getServerT() (or pass an
- * explicit locale from getServerLocale() to a shared component's optional
- * `locale` prop). lib/i18n.test.ts guards this: no bare getT() outside
- * client components.
+ * cookie. On the server it cannot read cookies synchronously and would
+ * always render English, so render-path code must not use it: server
+ * components use getServerT(), client components use useT() (the root
+ * layout's LocaleProvider carries the server locale into their first
+ * HTML). Bare getT() remains only in browser event handlers/offline
+ * wrappers. lib/i18n.test.ts guards both rules.
  */
 export function getLocale(): Locale {
   if (typeof document === "undefined") return DEFAULT_LOCALE;

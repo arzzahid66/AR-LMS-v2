@@ -1,12 +1,13 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AuthInput, FormAlert } from "@/components/auth/form-bits";
 import { GuardianFields, Select, type Option } from "@/components/students/forms";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { initialAuthState, type AuthFormState } from "@/lib/auth/form-state";
-import { getT, type Translate } from "@/lib/i18n";
+import { type Translate } from "@/lib/i18n";
 import { createStudent } from "@/lib/students/actions";
 import { RELATIONS } from "@/lib/students/schemas";
 import { WIZARD_FIELDS, WIZARD_STEP_COUNT, initialWizardValues, wizardBackStep, wizardFirstInvalidStep, wizardNextStep, wizardStepErrors, type WizardValues } from "@/lib/students/wizard";
@@ -27,7 +28,7 @@ const FIELD_IDS: Record<string, string> = {
  * Each step renders the long form's own fields; Back/Next keep everything typed.
  */
 export function RegistrationWizard({ sections, family, familyNote, familyNo }: { sections: Option[]; family?: { id: string }; familyNote?: ReactNode; familyNo?: string }) {
-  const t = getT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(createStudent, initialAuthState);
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<WizardValues>(() => initialWizardValues(family?.id ?? ""));

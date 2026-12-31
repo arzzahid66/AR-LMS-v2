@@ -120,6 +120,35 @@ describe("server-rendered headings follow the chosen language", () => {
 });
 
 describe("server-action error messages follow the chosen language", () => {
+  it("client render reads the server locale via useT(), not bare getT()", () => {
+    // A client component's first HTML is server-rendered, where bare
+    // getT() cannot read the locale cookie and renders English until
+    // hydration swaps it (the Urdu/Roman flash). Render-path calls use
+    // useT() (LocaleProvider in the root layout carries the server
+    // locale); getT() remains only in browser event handlers/offline
+    // wrappers, which run after hydration.
+    const offenders: string[] = [];
+    let scanned = 0;
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx$/.test(entry.name) && !entry.name.includes(".test.")) {
+          const source = readFileSync(path, "utf8");
+          if (!/^\s*["']use client["']/.test(source)) continue;
+          scanned += 1;
+          if (/const t = getT\(\);/.test(source) || /\{getT\(\)\(/.test(source)) offenders.push(path);
+        }
+      }
+    };
+    walk(join(process.cwd(), "app"));
+    walk(join(process.cwd(), "components"));
+    expect(scanned).toBeGreaterThan(100);
+    expect(offenders).toEqual([]);
+    const layout = readFileSync(join(process.cwd(), "app", "layout.tsx"), "utf8");
+    expect(layout).toContain("<LocaleProvider locale={locale}>");
+  });
+
   it("no bare getT() in server actions or server-only lib files", () => {
     // Server actions run on the server, where a bare getT() cannot read the
     // locale cookie and always answers in English — including every mapped
@@ -215,7 +244,20 @@ describe("server-action error messages follow the chosen language", () => {
     expect(read("components/exams/forms.tsx")).toContain('name="expected_marks"');
     expect(read("lib/exams/actions.ts")).toContain("expected_marks");
     expect(read("lib/exams/rules.ts")).toContain("expected_entries");
-    for (const key of ["acd.err.classSubjectsChanged", "ex.err.gradeBandsChanged", "ex.err.marksChanged"] as const) {
+    // Paper composition + online-quiz snapshot replace: same guard.
+    expect(read("components/questionbank/compose.tsx")).toContain('name="expected_composition_json"');
+    expect(read("lib/questionbank/actions.ts")).toContain("expected_composition_json");
+    expect(read("lib/questionbank/rules.ts")).toContain("expected_sections");
+    expect(read("components/onlineexams/forms.tsx")).toContain('name="expected_question_ids"');
+    expect(read("lib/onlineexams/actions.ts")).toContain("expected_question_ids");
+    expect(read("lib/onlineexams/rules.ts")).toContain("expected_question_ids");
+    for (const key of [
+      "acd.err.classSubjectsChanged",
+      "ex.err.gradeBandsChanged",
+      "ex.err.marksChanged",
+      "qb.err.compositionChanged",
+      "oe.err.quizChanged",
+    ] as const) {
       expect(getT("ur")(key), key).not.toBe(en[key]);
       expect(getT("roman")(key), key).not.toBe(en[key]);
     }

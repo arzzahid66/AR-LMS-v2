@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo, useState } from "react";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,6 @@ import {
   type TimetableEntry,
   type Weekday,
 } from "@/lib/timetable/rules";
-import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -51,7 +51,7 @@ export function TimetableEntryForm({
   defaultStart,
   defaultEnd,
 }: Props) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => timetableSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(saveTimetableEntry, schema);
   const hhmm = (value: string | undefined, fallback: string) => (value ? value.slice(0, 5) : fallback);

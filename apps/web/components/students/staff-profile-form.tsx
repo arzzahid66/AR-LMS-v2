@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useMemo, useState } from "react";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { SavedNote } from "@/components/school/action-button";
@@ -9,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
-import { getT } from "@/lib/i18n";
 import { hhmm } from "@/lib/staff-attendance/sheet";
 import { updateStaffProfile } from "@/lib/students/actions";
 import { staffEditSchema } from "@/lib/students/schemas";
@@ -32,7 +32,7 @@ export function StaffProfileEditor({
   showShift: boolean;
   showTeaching?: boolean;
 }) {
-  const t = getT();
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   const schema = useMemo(() => staffEditSchema(t), [t]);

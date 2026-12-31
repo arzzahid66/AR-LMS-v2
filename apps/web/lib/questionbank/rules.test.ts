@@ -212,7 +212,8 @@ describe("composition", () => {
   });
 
   it("body blanks become null and invalid overrides become null", () => {
-    expect(compositionBody(sections)).toEqual({
+    expect(compositionBody(sections, [])).toEqual({
+      expected_sections: [],
       sections: [
         {
           title_en: "Section A",
@@ -233,7 +234,12 @@ describe("composition", () => {
         },
       ],
     });
-    expect(compositionBody([{ ...sections[0], title_en: " ", title_ur: "" }])).toBeNull();
+    expect(compositionBody([{ ...sections[0], title_en: " ", title_ur: "" }], [])).toBeNull();
+    // The loaded composition travels as expected_sections for the stale guard.
+    expect(compositionBody([], sections)?.expected_sections).toHaveLength(2);
+    expect(qbErrorKey(409, "someone else changed this paper's composition; reload the page")).toBe(
+      "qb.err.compositionChanged",
+    );
   });
 
   it("picker offers only approved questions not already in the paper", () => {

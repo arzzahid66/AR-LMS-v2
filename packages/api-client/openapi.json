@@ -4452,8 +4452,16 @@
         "type": "object"
       },
       "CompositionIn": {
-        "description": "The whole composition, replaced atomically while drafting.",
+        "description": "The whole composition, replaced atomically while drafting.\n\n``expected_sections`` is the composition the page loaded (empty for\na paper with no sections yet): if the stored composition no longer\nmatches it, the save is refused instead of silently putting back\nsections/questions another save removed or changed. Required, so a\npage cached from before this guard cannot blind-save (422).",
         "properties": {
+          "expected_sections": {
+            "items": {
+              "$ref": "#/components/schemas/QbPaperSectionIn"
+            },
+            "maxItems": 20,
+            "title": "Expected Sections",
+            "type": "array"
+          },
           "sections": {
             "items": {
               "$ref": "#/components/schemas/QbPaperSectionIn"
@@ -4463,6 +4471,9 @@
             "type": "array"
           }
         },
+        "required": [
+          "expected_sections"
+        ],
         "title": "CompositionIn",
         "type": "object"
       },
@@ -15976,108 +15987,6 @@
         "title": "QuestionOut",
         "type": "object"
       },
-      "QuizFields": {
-        "properties": {
-          "closes_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "duration_minutes": {
-            "maximum": 180.0,
-            "minimum": 1.0,
-            "title": "Duration Minutes",
-            "type": "integer"
-          },
-          "instructions_en": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Instructions En"
-          },
-          "instructions_ur": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Instructions Ur"
-          },
-          "opens_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Opens At"
-          },
-          "question_ids": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 100,
-            "minItems": 1,
-            "title": "Question Ids",
-            "type": "array"
-          },
-          "title_en": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title En"
-          },
-          "title_ur": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title Ur"
-          }
-        },
-        "required": [
-          "duration_minutes",
-          "question_ids"
-        ],
-        "title": "QuizFields",
-        "type": "object"
-      },
       "QuizIn": {
         "properties": {
           "class_id": {
@@ -16471,6 +16380,119 @@
           "marks"
         ],
         "title": "QuizQuestionOut",
+        "type": "object"
+      },
+      "QuizUpdateIn": {
+        "description": "Full-replace draft edit. ``expected_question_ids`` is the ordered\nquestion list the page loaded: if the stored snapshot no longer\nmatches it, the save is refused instead of silently putting back\nquestions another save removed (or dropping ones it added).\nRequired, so a page cached from before this guard cannot\nblind-save (422).",
+        "properties": {
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "duration_minutes": {
+            "maximum": 180.0,
+            "minimum": 1.0,
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "expected_question_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Expected Question Ids",
+            "type": "array"
+          },
+          "instructions_en": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions En"
+          },
+          "instructions_ur": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions Ur"
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens At"
+          },
+          "question_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Question Ids",
+            "type": "array"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "title_ur": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Ur"
+          }
+        },
+        "required": [
+          "duration_minutes",
+          "question_ids",
+          "expected_question_ids"
+        ],
+        "title": "QuizUpdateIn",
         "type": "object"
       },
       "Receipt": {
@@ -39917,7 +39939,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/QuizFields"
+                "$ref": "#/components/schemas/QuizUpdateIn"
               }
             }
           },

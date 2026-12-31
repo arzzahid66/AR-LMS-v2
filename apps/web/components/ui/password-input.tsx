@@ -1,8 +1,8 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useState, type InputHTMLAttributes } from "react";
 import { fieldClass } from "@/components/ui/field";
-import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function EyeIcon({ open, className }: { open: boolean; className?: string }) {
@@ -30,7 +30,7 @@ export function EyeIcon({ open, className }: { open: boolean; className?: string
  * name/autoComplete pass through untouched for password managers.
  */
 export function PasswordInput({ className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
-  const t = getT();
+  const t = useT();
   const [visible, setVisible] = useState(false);
   return (
     <span className="relative block">
@@ -63,7 +63,7 @@ export function SecretValue({
   testId?: string;
   className?: string;
 }) {
-  const t = getT();
+  const t = useT();
   const [visible, setVisible] = useState(true);
   return (
     <span className="inline-flex max-w-full items-center gap-1">

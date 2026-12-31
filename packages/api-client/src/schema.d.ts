@@ -7933,8 +7933,16 @@ export interface components {
         /**
          * CompositionIn
          * @description The whole composition, replaced atomically while drafting.
+         *
+         *     ``expected_sections`` is the composition the page loaded (empty for
+         *     a paper with no sections yet): if the stored composition no longer
+         *     matches it, the save is refused instead of silently putting back
+         *     sections/questions another save removed or changed. Required, so a
+         *     page cached from before this guard cannot blind-save (422).
          */
         CompositionIn: {
+            /** Expected Sections */
+            expected_sections: components["schemas"]["QbPaperSectionIn"][];
             /** Sections */
             sections?: components["schemas"]["QbPaperSectionIn"][];
         };
@@ -12432,25 +12440,6 @@ export interface components {
              */
             updated_at: string;
         };
-        /** QuizFields */
-        QuizFields: {
-            /** Closes At */
-            closes_at?: string | null;
-            /** Duration Minutes */
-            duration_minutes: number;
-            /** Instructions En */
-            instructions_en?: string | null;
-            /** Instructions Ur */
-            instructions_ur?: string | null;
-            /** Opens At */
-            opens_at?: string | null;
-            /** Question Ids */
-            question_ids: string[];
-            /** Title En */
-            title_en?: string | null;
-            /** Title Ur */
-            title_ur?: string | null;
-        };
         /** QuizIn */
         QuizIn: {
             /**
@@ -12585,6 +12574,35 @@ export interface components {
             text_en: string | null;
             /** Text Ur */
             text_ur: string | null;
+        };
+        /**
+         * QuizUpdateIn
+         * @description Full-replace draft edit. ``expected_question_ids`` is the ordered
+         *     question list the page loaded: if the stored snapshot no longer
+         *     matches it, the save is refused instead of silently putting back
+         *     questions another save removed (or dropping ones it added).
+         *     Required, so a page cached from before this guard cannot
+         *     blind-save (422).
+         */
+        QuizUpdateIn: {
+            /** Closes At */
+            closes_at?: string | null;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Expected Question Ids */
+            expected_question_ids: string[];
+            /** Instructions En */
+            instructions_en?: string | null;
+            /** Instructions Ur */
+            instructions_ur?: string | null;
+            /** Opens At */
+            opens_at?: string | null;
+            /** Question Ids */
+            question_ids: string[];
+            /** Title En */
+            title_en?: string | null;
+            /** Title Ur */
+            title_ur?: string | null;
         };
         /** Receipt */
         Receipt: {
@@ -27305,7 +27323,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["QuizFields"];
+                "application/json": components["schemas"]["QuizUpdateIn"];
             };
         };
         responses: {

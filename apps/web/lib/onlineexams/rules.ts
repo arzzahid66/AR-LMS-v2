@@ -172,9 +172,25 @@ export function quizCreateBody(form: QuizForm): S["QuizIn"] {
   return { class_id: form.class_id, subject_id: form.subject_id, ...quizFields(form) };
 }
 
-/** Form values -> the full-replace draft edit body. */
-export function quizUpdateBody(form: QuizForm): S["QuizFields"] {
-  return quizFields(form);
+/** Form values -> the full-replace draft edit body. ``expectedQuestionIds``
+ *  is the ordered question list the page loaded: the API compares it under
+ *  the quiz lock and refuses (409) a stale save. */
+export function quizUpdateBody(form: QuizForm, expectedQuestionIds: string[]): S["QuizUpdateIn"] {
+  return { ...quizFields(form), expected_question_ids: expectedQuestionIds };
+}
+
+/** The hidden loaded-question list from the edit form; null when missing or
+ *  unreadable (a page cached from before the guard must not save blind). */
+export function parseExpectedQuestionIds(value: string): string[] | null {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 100) return null;
+    const ids = parsed.map((v) => String(v));
+    if (ids.some((id) => uuidParam(id) !== id) || new Set(ids).size !== ids.length) return null;
+    return ids;
+  } catch {
+    return null;
+  }
 }
 
 const OPTION = /^([A-H]|true|false)$/;
@@ -221,6 +237,7 @@ export function quizErrorKey(status: number, detail: string): MessageKey {
   if (status === 409 && detail.includes("not open")) return "oe.err.notOpen";
   if (status === 409 && detail.includes("already finished")) return "oe.err.finished";
   if (status === 409 && detail.includes("already has attempts")) return "oe.err.hasAttempts";
+  if (status === 409 && detail.includes("changed this quiz")) return "oe.err.quizChanged";
   if (detail.includes("only a draft quiz")) return "oe.err.draftOnly";
   if (detail.includes("quiz has no questions")) return "oe.err.noQuestions";
   if (status === 409) return "oe.err.state";

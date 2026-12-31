@@ -6,6 +6,7 @@ import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
 import {
   answersBody,
+  parseExpectedQuestionIds,
   quizCreateBody,
   quizErrorKey,
   quizSchema,
@@ -62,13 +63,19 @@ export async function saveQuiz(_prev: AuthFormState, form: FormData): Promise<Au
   };
   const parsed = quizSchema(t).safeParse({ ...values, question_ids: questionIds });
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  // Editing needs the loaded question list; missing/unreadable refuses
+  // instead of saving blind over another save.
+  const expectedQuestionIds = values.quiz_id
+    ? parseExpectedQuestionIds(field(form, "expected_question_ids"))
+    : null;
+  if (values.quiz_id && !expectedQuestionIds) return { error: t("oe.err.quizChanged"), values };
   let status = 0;
   let detail = "";
   const result = await scall(async (client) => {
     const res = values.quiz_id
       ? await client.PATCH("/api/v1/onlineexams/quizzes/{quiz_id}", {
           params: { path: { quiz_id: values.quiz_id } },
-          body: quizUpdateBody(parsed.data),
+          body: quizUpdateBody(parsed.data, expectedQuestionIds ?? []),
           signal: writeSignal(),
         })
       : await client.POST("/api/v1/onlineexams/quizzes", {
@@ -79,10 +86,15 @@ export async function saveQuiz(_prev: AuthFormState, form: FormData): Promise<Au
     detail = errorDetail(res.error);
     return res;
   });
-  revalidate();
-  if (values.quiz_id) {
-    revalidatePath(`/admin/quizzes/${values.quiz_id}`);
-    revalidatePath(`/teacher/quizzes/${values.quiz_id}`);
+  // Revalidate only on success: refreshing after a stale refusal would
+  // re-render the hidden loaded list from the other save, and a second
+  // Save would silently overwrite it.
+  if (result.kind === "ok") {
+    revalidate();
+    if (values.quiz_id) {
+      revalidatePath(`/admin/quizzes/${values.quiz_id}`);
+      revalidatePath(`/teacher/quizzes/${values.quiz_id}`);
+    }
   }
   return await finish(result.kind, status, detail, values);
 }

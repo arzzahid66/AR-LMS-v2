@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useMemo } from "react";
 import { z } from "zod";
 import { FormAlert, useAuthForm } from "@/components/auth/form-bits";
@@ -7,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { keepOnFailure } from "@/lib/fee-desk/offline";
-import { getT } from "@/lib/i18n";
 import { markCovered, reorderTopics, saveTopic, setTopicActive, unmarkCovered } from "@/lib/syllabus/actions";
 import { markCoveredSchema, topicSchema, type SyllabusTopic } from "@/lib/syllabus/rules";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,7 @@ export function TopicForm({
   subjectId: string;
   topic?: SyllabusTopic;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => topicSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(saveTopic, "syl.err.lost"),
@@ -100,7 +100,7 @@ export function TopicForm({
 
 /** Switch one topic on/off (off = kept in the plan, hidden from parents). */
 export function TopicActiveForm({ topic }: { topic: SyllabusTopic }) {
-  const t = getT();
+  const t = useT();
   const { formAction, pending, formError } = useAuthForm(keepOnFailure(setTopicActive, "syl.err.lost"), emptySchema);
   return (
     <form action={formAction}>
@@ -128,7 +128,7 @@ export function MoveTopicForm({
   direction: "up" | "down";
   topicIds: string[] | null;
 }) {
-  const t = getT();
+  const t = useT();
   const { formAction, pending, formError } = useAuthForm(keepOnFailure(reorderTopics, "syl.err.lost"), emptySchema);
   const label = t(direction === "up" ? "syl.moveUp" : "syl.moveDown", { title: topic.title });
   return (
@@ -161,7 +161,7 @@ export function MarkCoveredForm({
   sectionId: string;
   today: string;
 }) {
-  const t = getT();
+  const t = useT();
   const schema = useMemo(() => markCoveredSchema(t), [t]);
   const { state, formAction, pending, onSubmit, errors, formError } = useAuthForm(
     keepOnFailure(markCovered, "syl.err.lost"),
@@ -208,7 +208,7 @@ export function MarkCoveredForm({
 
 /** Undo the covered mark for the chosen section. */
 export function UnmarkCoveredForm({ topic, sectionId }: { topic: SyllabusTopic; sectionId: string }) {
-  const t = getT();
+  const t = useT();
   const { formAction, pending, formError } = useAuthForm(keepOnFailure(unmarkCovered, "syl.err.lost"), emptySchema);
   return (
     <form action={formAction}>

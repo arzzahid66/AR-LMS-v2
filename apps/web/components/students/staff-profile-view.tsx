@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { components } from "@fss/api-client";
 import { Pill } from "@/components/school/bits";
 import { Joined } from "@/components/students/bits";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { hhmm } from "@/lib/staff-attendance/sheet";
 import { classTeacherLabel, isMaskedProfile } from "@/lib/students/staff-profile";
 import { teachesLabel } from "@/lib/students/teaching";
@@ -25,7 +25,7 @@ function initials(name: string): string {
 
 /** One label/value row; empty values say so plainly instead of leaving a blank. */
 function Row({ label, value }: { label: string; value?: string | null }) {
-  const t = getT();
+  const t = useT();
   return (
     <div className="flex min-w-0 flex-col gap-0.5 border-b border-border/60 py-2.5 last:border-b-0 last:pb-0 first:pt-0">
       <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
@@ -51,7 +51,7 @@ function Group({ title, children, className }: { title: string; children: ReactN
  * and a masked (view-only) profile never gets edit controls. School branding tokens only.
  */
 export function StaffProfileView({ profile, showShift, showTeaching = false, self = false }: { profile: StaffProfile; showShift: boolean; showTeaching?: boolean; self?: boolean }) {
-  const t = getT();
+  const t = useT();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });

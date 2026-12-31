@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -10,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 import { SecretValue } from "@/components/ui/password-input";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { USERNAME_RE } from "@/lib/parent/rules";
 import { createParentLogin, linkSibling, reloadParentLogin, resetParentPassword, setParentLoginEnabled, type GuardianLogin, type LoginResult } from "@/lib/students/parent-actions";
 
@@ -21,7 +21,7 @@ const SLIP_EVENT = "fss:slip";
 
 /** One guardian's parent-app login, on the student's page. */
 export function ParentLogin({ initial, guardian, school, canManage }: { initial: GuardianLogin; guardian: string; school: School; canManage: boolean }) {
-  const t = getT();
+  const t = useT();
   const gid = initial.guardian_id;
   const [login, setLogin] = useState(initial);
   const [username, setUsername] = useState(initial.suggested_username ?? "");

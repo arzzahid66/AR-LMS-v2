@@ -286,11 +286,17 @@ export function addableQuestions<T extends { id: string }>(
 }
 
 /** Editor state -> the atomic composition body. Null when a section has no
- *  title in either language (the API would 422). */
-export function compositionBody(sections: readonly ComposeSection[]): S["CompositionIn"] | null {
-  if (sections.some((s) => !s.title_en.trim() && !s.title_ur.trim())) return null;
-  return {
-    sections: sections.map((section) => ({
+ *  title in either language (the API would 422). ``expectedSections`` is the
+ *  composition the page loaded: the API refuses (409) when the stored paper
+ *  no longer matches it, so a stale page cannot put back removed questions. */
+export function compositionBody(
+  sections: readonly ComposeSection[],
+  expectedSections: readonly ComposeSection[],
+): S["CompositionIn"] | null {
+  const shaped = (list: readonly ComposeSection[]) =>
+    list.some((s) => !s.title_en.trim() && !s.title_ur.trim())
+      ? null
+      : list.map((section) => ({
       title_en: blankToNull(section.title_en.trim()),
       title_ur: blankToNull(section.title_ur.trim()),
       instructions_en: blankToNull(section.instructions_en.trim()),
@@ -302,8 +308,11 @@ export function compositionBody(sections: readonly ComposeSection[]): S["Composi
           marks_override: Number.isFinite(override) && override >= 1 && override <= 100 ? override : null,
         };
       }),
-    })),
-  };
+    }));
+  const next = shaped(sections);
+  const expected = shaped(expectedSections);
+  if (!next || !expected) return null;
+  return { sections: next, expected_sections: expected };
 }
 
 export type QbFilters = {
@@ -347,6 +356,7 @@ export function qbErrorKey(status: number, detail: string): MessageKey {
   if (status === 429) return "qb.err.tooMany";
   if (status === 409 && (d.includes("duplicate") || d.includes("already exists") || d.includes("same question")))
     return "qb.err.duplicate";
+  if (status === 409 && d.includes("composition")) return "qb.err.compositionChanged";
   if (status === 409 && d.includes("already final")) return "qb.err.paperFinal";
   if (status === 409 && d.includes("draft cannot be edited")) return "qb.err.draftOnly";
   if (status === 409 && (d.includes("empty") || d.includes("section needs"))) return "qb.err.emptyPaper";

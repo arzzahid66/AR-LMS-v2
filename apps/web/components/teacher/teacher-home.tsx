@@ -1,17 +1,17 @@
 "use client";
 
+import { useT } from "@/components/locale-provider";
 import Link from "next/link";
 import { useSchoolStore } from "@/components/admin/school-store";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { recordFor } from "@/lib/attendance";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { sectionLabel } from "@/lib/school";
 
 /** Today's classes for the signed-in teacher, marked or not. */
 export function TeacherHome() {
-  const t = getT();
+  const t = useT();
   const { data, modules } = useSchoolStore();
   const sections = data.session.teacher_section_ids;
 
