@@ -4,13 +4,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { audienceLabel, type Announcement } from "@/lib/announcements/rules";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { pageCount } from "@/lib/parent/views";
 import { cn } from "@/lib/utils";
 
 /** Who a notice is for, plus "Scheduled" while it has not gone out yet. */
-export function AudiencePills({ item, roleNames }: { item: Announcement; roleNames?: ReadonlyMap<string, string> }) {
-  const t = getT();
+export async function AudiencePills({ item, roleNames }: { item: Announcement; roleNames?: ReadonlyMap<string, string> }) {
+  const t = await getServerT();
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <Pill>
@@ -22,8 +22,8 @@ export function AudiencePills({ item, roleNames }: { item: Announcement; roleNam
 }
 
 /** One notice, read-only (staff inbox, parent list, home card). */
-export function AnnouncementCard({ item, roleNames }: { item: Announcement; roleNames?: ReadonlyMap<string, string> }) {
-  const t = getT();
+export async function AnnouncementCard({ item, roleNames }: { item: Announcement; roleNames?: ReadonlyMap<string, string> }) {
+  const t = await getServerT();
   return (
     <Card className="flex flex-col gap-2 border-s-4 border-s-primary" data-testid="announcement">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -45,8 +45,8 @@ export function AnnouncementCard({ item, roleNames }: { item: Announcement; role
 }
 
 /** One office list row: the whole card opens the announcement. */
-export function AnnouncementRow({ item, roleNames }: { item: Announcement; roleNames?: ReadonlyMap<string, string> }) {
-  const t = getT();
+export async function AnnouncementRow({ item, roleNames }: { item: Announcement; roleNames?: ReadonlyMap<string, string> }) {
+  const t = await getServerT();
   return (
     <Link
       href={`/admin/announcements/${item.id}`}
@@ -71,8 +71,8 @@ export function AnnouncementRow({ item, roleNames }: { item: Announcement; roleN
   );
 }
 
-export function AnnouncementsEmpty() {
-  const t = getT();
+export async function AnnouncementsEmpty() {
+  const t = await getServerT();
   return (
     <Card className="flex flex-col items-start gap-1">
       <CardTitle className="text-base">{t("ann.none")}</CardTitle>
@@ -82,8 +82,8 @@ export function AnnouncementsEmpty() {
 }
 
 /** Newer/Older pager; `href` builds the page link keeping the current filters/child. */
-export function AnnouncementsPager({ page, total, pageSize, href }: { page: number; total: number; pageSize: number; href: (page: number) => string }) {
-  const t = getT();
+export async function AnnouncementsPager({ page, total, pageSize, href }: { page: number; total: number; pageSize: number; href: (page: number) => string }) {
+  const t = await getServerT();
   const pages = pageCount(total, pageSize);
   if (pages <= 1 && page <= 1) return null;
   return (
@@ -108,8 +108,8 @@ export function AnnouncementsPager({ page, total, pageSize, href }: { page: numb
 }
 
 /** Loading placeholder shaped like the list, so the page does not jump. */
-export function AnnouncementsSkeleton() {
-  const t = getT();
+export async function AnnouncementsSkeleton() {
+  const t = await getServerT();
   return (
     <div className="flex w-full flex-col gap-3" role="status" aria-label={t("app.loading")}>
       <div className="h-7 w-48 animate-pulse rounded-md bg-muted" />

@@ -2,10 +2,11 @@ import Link from "next/link";
 import { FeeProblem } from "@/components/fee-desk/bits";
 import { DiscountCard } from "@/components/fee-desk/discount-card";
 import { DiscountLimitForm } from "@/components/fee-desk/discount-limit-form";
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -16,7 +17,7 @@ const TABS = ["pending", "active", "all"] as const;
 const DONE = ["approve", "reject", "end"] as const;
 
 export async function ApiDiscountsPage({ params }: { params: DiscountParams }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees/discounts");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   const student = UUID_RE.test(params.student ?? "") ? params.student : undefined;

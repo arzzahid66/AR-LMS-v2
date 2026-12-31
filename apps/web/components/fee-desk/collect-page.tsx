@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { CollectForm } from "@/components/fee-desk/collect-form";
 import { FeeProblem, Line, rupees } from "@/components/fee-desk/bits";
-import { NoAccess, PageHeader, Pill, RowLink } from "@/components/school/bits";
+import { PageHeader, Pill, RowLink } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { sessionOwner } from "@/lib/auth/api";
 import { formatDateTime, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -15,7 +16,7 @@ import { can } from "@/lib/school/permissions";
 
 /** Counter collection: find a student, see the open challans, take money. */
 export async function ApiCollectPage({ q, studentId }: { q?: string; studentId?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees/collect");
   if (!can(me.permissions, "fees.manage")) return <NoAccess />;
   const header = <PageHeader title={t("fees.collect")} back={{ href: "/admin/fees", label: t("fd.backFees") }} />;

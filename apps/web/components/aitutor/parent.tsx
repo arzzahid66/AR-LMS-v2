@@ -1,8 +1,9 @@
 import { AskTutorForm } from "@/components/aitutor/forms";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { childTutorStatus } from "@/lib/aitutor/data";
 
 const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
@@ -12,7 +13,7 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
  *  question-bank topics, with the source shown; anything else gets a
  *  plain "not in school material" or a safety redirect. */
 export async function ParentTutorPage({ childId }: { childId: string | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/tutor", childId);
   if (!child) return stop;
   const result = await childTutorStatus(child.id);

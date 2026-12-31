@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { ExamsEmpty, ResultPill, ResultSummary } from "@/components/exams/bits";
 import { ParentExamsAlertsHint } from "@/components/parent/api-alerts";
 import { ChildSwitch, PartFailed, childName, loadChild } from "@/components/parent/api-shared";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatMarks, ordinal, uuidParam, type ParentExamSummary } from "@/lib/exams/rules";
 import { getChildExams, getChildResultCard } from "@/lib/parent/data";
 
@@ -40,7 +41,7 @@ function ParentExamCard({ exam, childId }: { exam: ParentExamSummary; childId: s
 
 /** Parent exams: published results only for the selected child. */
 export async function ParentExamsPage({ childId }: { childId: string | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/exams", childId);
   if (!child) return stop;
   const result = await getChildExams(child.id);
@@ -76,7 +77,7 @@ export async function ParentExamsPage({ childId }: { childId: string | undefined
 
 /** One published exam for a parent: subject marks + print links. */
 export async function ParentExamPage({ childId, examId: examIdParam }: { childId: string | undefined; examId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const examId = uuidParam(examIdParam);
   if (!examId) notFound();
   const { stop, child, items } = await loadChild(`/parent/exams/${examId}`, childId);
@@ -160,7 +161,7 @@ export async function ParentExamPage({ childId, examId: examIdParam }: { childId
 
 /** Parent home: the latest published result and the way to all of them. */
 export async function ParentExamsCard({ childId }: { childId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const result = await getChildExams(childId);
   if (result.kind === "forbidden") return null; // switched off between the flag check and here
   const latest = result.kind === "ok" ? result.data[0] : undefined;

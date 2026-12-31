@@ -15,20 +15,21 @@ import {
   type SenderKind,
 } from "@/lib/chat/rules";
 import { formatDateTime, formatLongDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { type Translate } from "@/lib/i18n";
 import type { SResult } from "@/lib/school/api";
 import { cn } from "@/lib/utils";
+import { getServerT } from "@/lib/i18n-server";
 
 // Shared chat pieces (server-rendered): unread pill, quiet/blocked notices, the
 // conversation row and the message thread. School colours come from the shell theme.
 
-export function UnreadBadge({ count }: { count: number }) {
+export async function UnreadBadge({ count }: { count: number }) {
   const text = badgeText(count);
   if (!text) return null;
   return (
     <span
       data-testid="chat-unread-badge"
-      aria-label={getT()("chat.unread", { count: String(count) })}
+      aria-label={(await getServerT())("chat.unread", { count: String(count) })}
       className="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground"
     >
       {text}
@@ -46,15 +47,14 @@ const SHORT_DAY_KEYS = [
   "chat.day.short.sun",
 ] as const;
 
-export function officeHoursText(settings: ChatSettings): string {
-  const t = getT();
+export function officeHoursText(t: Translate, settings: ChatSettings): string {
   const days = settings.office_days.map((d) => t(SHORT_DAY_KEYS[d - 1])).join(", ");
   return t("chat.officeHours", { days, start: shortTime(settings.office_start), end: shortTime(settings.office_end) });
 }
 
 /** Outside office hours: sending still works, alerts wait for the next opening. */
-export function QuietNotice({ settings }: { settings: ChatSettings }) {
-  const t = getT();
+export async function QuietNotice({ settings }: { settings: ChatSettings }) {
+  const t = await getServerT();
   if (!settings.quiet_now) return null;
   return (
     <p role="status" data-testid="chat-quiet-notice" className="rounded-xl bg-warning px-3 py-2.5 text-sm text-warning-foreground">
@@ -67,16 +67,16 @@ export function QuietNotice({ settings }: { settings: ChatSettings }) {
 
 /** Plain disclosure on every party screen: moderation can read threads
  *  for safety, so nobody is surprised by it (security S7). */
-export function ModerationNotice() {
+export async function ModerationNotice() {
   return (
     <p role="note" data-testid="chat-moderation-notice" className="text-sm text-muted-foreground">
-      {getT()("chat.moderationNotice")}
+      {(await getServerT())("chat.moderationNotice")}
     </p>
   );
 }
 
-export function BlockedNotice({ conversation }: { conversation: ChatConversation }) {
-  const t = getT();
+export async function BlockedNotice({ conversation }: { conversation: ChatConversation }) {
+  const t = await getServerT();
   if (!conversation.is_blocked) return null;
   return (
     <div role="alert" data-testid="chat-blocked-notice" className="rounded-xl bg-danger px-3 py-2.5 text-sm text-danger-foreground">
@@ -106,7 +106,7 @@ export function ChatSkeleton() {
 }
 
 /** One conversation in a list. `title`/`subtitle` differ per side (parent vs staff). */
-export function ConversationRow({
+export async function ConversationRow({
   href,
   title,
   subtitle,
@@ -120,7 +120,7 @@ export function ConversationRow({
   /** The open thread in the desktop two-pane view. */
   active?: boolean;
 }) {
-  const t = getT();
+  const t = await getServerT();
   return (
     <Link
       href={href}
@@ -169,7 +169,7 @@ export function ConversationRow({
 
 /** The thread: day groups, own messages on the school-colour side, read receipts,
  *  and a per-message report for the other side's messages. */
-export function MessageList({
+export async function MessageList({
   messages,
   viewer,
   reportHidden,
@@ -185,7 +185,7 @@ export function MessageList({
   canReport: boolean;
   group?: boolean;
 }) {
-  const t = getT();
+  const t = await getServerT();
   if (messages.length === 0) return <ChatEmpty title={t("chat.noMessages")} />;
   return (
     <div className="flex flex-col gap-4" data-testid="chat-thread">
@@ -234,9 +234,9 @@ export function MessageList({
 }
 
 /** Filter pills (All / Unread only, Open / Resolved): links, 44px targets. */
-export function FilterPills({ items }: { items: { href: string; label: string; active: boolean }[] }) {
+export async function FilterPills({ items }: { items: { href: string; label: string; active: boolean }[] }) {
   return (
-    <nav aria-label={getT()("chat.unreadOnly")} className="flex flex-wrap gap-2">
+    <nav aria-label={(await getServerT())("chat.unreadOnly")} className="flex flex-wrap gap-2">
       {items.map((item) => (
         <Link
           key={item.href}
@@ -274,7 +274,7 @@ export function firstFailure(...results: SResult<unknown>[]): Exclude<SResult<un
  * the page scroll so the sticky composer/bottom-nav offsets stay untouched.
  * No caching changes: rows keep prefetch={false}, pages stay no-store.
  */
-export function ChatTwoPane({
+export async function ChatTwoPane({
   list,
   hideListOnMobile = false,
   children,
@@ -289,7 +289,7 @@ export function ChatTwoPane({
       className="grid items-start gap-4 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] lg:gap-5 xl:grid-cols-[400px_minmax(0,1fr)]"
     >
       <section
-        aria-label={getT()("chat.listLabel")}
+        aria-label={(await getServerT())("chat.listLabel")}
         data-testid="chat-list-pane"
         className={cn(
           "min-w-0 flex-col gap-3 lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:pe-1 lg:pb-1",
@@ -306,8 +306,8 @@ export function ChatTwoPane({
 }
 
 /** Desktop inbox right pane before a conversation is picked (hidden on phones). */
-export function ChatSelectPrompt() {
-  const t = getT();
+export async function ChatSelectPrompt() {
+  const t = await getServerT();
   return (
     <div
       data-testid="chat-select-prompt"

@@ -1,7 +1,7 @@
 import type { components } from "@fss/api-client";
 import { CHALLAN_COPIES, challanPrintModel } from "@/lib/fee-desk/challan-print";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import type { ShellTenant } from "@/lib/tenant-map";
 import { SchoolLogo } from "@/components/branding/school-logo";
@@ -16,8 +16,8 @@ type Challan = components["schemas"]["ChallanDetail"];
  * arrive as CSS variables from the shell theme (primary/gradient header,
  * background tint, success payable box, warning due/void accents).
  */
-export function ChallanPrintSheet({ challan: c, school }: { challan: Challan; school: ShellTenant }) {
-  const t = getT();
+export async function ChallanPrintSheet({ challan: c, school }: { challan: Challan; school: ShellTenant }) {
+  const t = await getServerT();
   const model = challanPrintModel(c);
   const dense = c.items.length > 8;
   return (

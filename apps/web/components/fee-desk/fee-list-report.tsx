@@ -2,12 +2,12 @@ import Link from "next/link";
 import type { components } from "@fss/api-client";
 import { FeeProblem, Line, rupees } from "@/components/fee-desk/bits";
 import { Empty, PrintHeading, ReportActions, ReportHeader, reportSignal } from "@/components/fee-desk/report-bits";
-import { NoAccess } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -20,7 +20,7 @@ type Cell = components["schemas"]["FeeCell"];
 type Amounts = components["schemas"]["Amounts"];
 
 export async function FeeListReportPage({ params }: { params: FeeListParams }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees/reports/fee-list");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   const class_id = UUID_RE.test(params.class_id ?? "") ? params.class_id : undefined;
@@ -81,8 +81,8 @@ export async function FeeListReportPage({ params }: { params: FeeListParams }) {
   );
 }
 
-function Totals({ sum }: { sum: Amounts }) {
-  const t = getT();
+async function Totals({ sum }: { sum: Amounts }) {
+  const t = await getServerT();
   return (
     <dl className="flex flex-col gap-1">
       <Line label={t("rep.billed")} value={formatRupees(sum.billed_minor)} />
@@ -93,8 +93,8 @@ function Totals({ sum }: { sum: Amounts }) {
 }
 
 /** The same three amounts inside the table: small enough for paper, the amount drops under its label when narrow. */
-function CellTotals({ sum }: { sum: Amounts }) {
-  const t = getT();
+async function CellTotals({ sum }: { sum: Amounts }) {
+  const t = await getServerT();
   const rows = [
     [t("rep.billed"), sum.billed_minor],
     [t("rep.collected"), sum.paid_minor],
@@ -113,8 +113,8 @@ function CellTotals({ sum }: { sum: Amounts }) {
 }
 
 /** The status in words (never colour alone) and the money of one month. */
-function CellText({ cell }: { cell: Cell }) {
-  const t = getT();
+async function CellText({ cell }: { cell: Cell }) {
+  const t = await getServerT();
   const nothing = cell.status === "paid" && cell.billed_minor === 0;
   return (
     <>
@@ -140,8 +140,8 @@ const sticky = "md:sticky md:start-0 md:z-10 md:bg-card md:border-e print:static
 const td = "md:table-cell md:border-t md:p-2 md:align-top print:table-cell print:border-t print:px-px print:py-0.5";
 const tr = "block rounded-xl border bg-card p-3 md:table-row md:p-0 print:table-row print:p-0";
 
-function Result({ data, filters, failed }: { data: FeeList; filters: { class_id?: string; session_id?: string }; failed: boolean }) {
-  const t = getT();
+async function Result({ data, filters, failed }: { data: FeeList; filters: { class_id?: string; session_id?: string }; failed: boolean }) {
+  const t = await getServerT();
   const title = `${data.class_name} · ${data.session_name} · ${data.branch_name}`;
   return (
     <>

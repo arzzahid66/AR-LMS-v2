@@ -1,8 +1,9 @@
 import { TutorSwitch } from "@/components/aitutor/forms";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { tutorUsage } from "@/lib/aitutor/data";
 import { canManageTutor, canViewTutor } from "@/lib/aitutor/rules";
 
@@ -15,7 +16,7 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
  * logins with aitutor.manage (teachers hold it by default).
  */
 export async function StaffTutorPage({ base }: { base: "/admin/tutor" | "/teacher/tutor" }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   const header = <PageHeader title={t("tutor.title")} description={t("tutor.staffDesc")} />;
   if (!canViewTutor(me.permissions) && !canManageTutor(me.permissions))

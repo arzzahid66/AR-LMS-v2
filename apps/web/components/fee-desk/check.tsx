@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { feeCheckView, type FeeCheckView } from "@/lib/fee-desk/check";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 
 export const getFeeCheck = (page = 1) =>
@@ -12,19 +13,19 @@ export const getFeeCheck = (page = 1) =>
  * Wrap in <Suspense>: it never throws for a failing API, and must not hold up the page around it.
  */
 export async function FeeCheckNotice({ line }: { line?: boolean }) {
+  const t = await getServerT();
   const view = feeCheckView(await getFeeCheck());
   if (view.kind === "hidden") return null;
   return (
     <>
-      <FeeCheckBanner view={view} />
+      <FeeCheckBanner t={t} view={view} />
       {/* The banner already says when; the line under it would repeat it. */}
-      {line && !(view.kind === "checked" && view.banner) ? <LastChecked view={view} link /> : null}
+      {line && !(view.kind === "checked" && view.banner) ? <LastChecked t={t} view={view} link /> : null}
     </>
   );
 }
 
-function FeeCheckBanner({ view }: { view: FeeCheckView }) {
-  const t = getT();
+function FeeCheckBanner({ t, view }: { t: Translate; view: FeeCheckView }) {
   if (view.kind !== "checked" || !view.banner) return null;
   const date = view.checkedAt ? formatDateTime(view.checkedAt) : "";
   return (
@@ -59,8 +60,7 @@ function FeeCheckBanner({ view }: { view: FeeCheckView }) {
   );
 }
 
-export function LastChecked({ view, link }: { view: Exclude<FeeCheckView, { kind: "hidden" }>; link?: boolean }) {
-  const t = getT();
+export function LastChecked({ t, view, link }: { t: Translate; view: Exclude<FeeCheckView, { kind: "hidden" }>; link?: boolean }) {
   let text = t("fchk.line.unreadable");
   if (view.kind === "checked") {
     const date = view.checkedAt ? formatDateTime(view.checkedAt) : "";

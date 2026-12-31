@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExamCard, ExamStatus, ExamsEmpty, SectionResultsTable, paperWhen } from "@/components/exams/bits";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatMarks, paperSections, sortPapers, uuidParam } from "@/lib/exams/rules";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -21,7 +22,7 @@ const get = () => ({ cache: "no-store" as const, signal: signal() });
  * every read; nothing here widens it).
  */
 export async function TeacherExamsPage({ base }: { base: "/teacher/exams" | "/admin/my-exams" }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!can(me.permissions, "exams.marks") && !can(me.permissions, "exams.view")) return <NoAccess />;
   const exams = await scall((c) => c.GET("/api/v1/exams", get()));
@@ -61,7 +62,7 @@ export async function TeacherExamPage({
   examId: string;
   section?: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const examId = uuidParam(examIdParam);
   if (!examId) notFound();
   const me = await requireUser(`${base}/${examId}`);

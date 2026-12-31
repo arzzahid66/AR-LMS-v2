@@ -2,14 +2,15 @@ import Link from "next/link";
 import { AnnouncementsPager } from "@/components/announcements/bits";
 import { DiaryCard, DiaryEmpty } from "@/components/diary/bits";
 import { DiaryEntryForm } from "@/components/diary/form";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
 import { loadDiaryPickers } from "@/lib/diary/pickers";
 import { isDiaryDate, officeDiaryHref, schoolToday, uuidParam } from "@/lib/diary/rules";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { pageParam } from "@/lib/parent/views";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -33,7 +34,7 @@ export async function OfficeDiaryPage({
   date?: string;
   page?: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(PATH);
   if (!can(me.permissions, "diary.view")) return <NoAccess />;
   const manage = can(me.permissions, "diary.manage");

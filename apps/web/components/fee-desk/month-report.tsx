@@ -2,13 +2,13 @@ import Link from "next/link";
 import type { components } from "@fss/api-client";
 import { FeeProblem } from "@/components/fee-desk/bits";
 import { Empty, PrintHeading, ReportActions, ReportHeader, reportSignal } from "@/components/fee-desk/report-bits";
-import { NoAccess } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { collectedPercent, query, readMonth } from "@/lib/fee-desk/report";
 import { formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
@@ -16,8 +16,8 @@ import { can } from "@/lib/school/permissions";
 
 export type MonthParams = { period?: string; download?: string };
 
-function Figures({ sum }: { sum: components["schemas"]["MonthSum"] }) {
-  const t = getT();
+async function Figures({ sum }: { sum: components["schemas"]["MonthSum"] }) {
+  const t = await getServerT();
   const percent = collectedPercent(sum.collected_minor, sum.billed_minor);
   const figures = [
     [t("rep.month.students"), String(sum.students)],
@@ -40,7 +40,7 @@ function Figures({ sum }: { sum: components["schemas"]["MonthSum"] }) {
 }
 
 export async function MonthReportPage({ params }: { params: MonthParams }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees/reports/month");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   const today = await scall((c) => c.GET("/api/v1/fees/collections/today", { cache: "no-store", signal: signal() }));

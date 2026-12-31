@@ -3,20 +3,20 @@ import type { ReactNode } from "react";
 import { Pill } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatMarks, ordinal, sortBands, type Exam, type GradeBand, type Paper, type StudentResult } from "@/lib/exams/rules";
 import { formatTime } from "@/lib/timetable/rules";
 import { cn } from "@/lib/utils";
 
 /** Published = green pill, draft = amber pill (plain words, never colour alone). */
-export function ExamStatus({ exam }: { exam: Pick<Exam, "is_published"> }) {
-  const t = getT();
+export async function ExamStatus({ exam }: { exam: Pick<Exam, "is_published"> }) {
+  const t = await getServerT();
   return <Pill tone={exam.is_published ? "good" : "warn"}>{t(exam.is_published ? "ex.published" : "ex.draft")}</Pill>;
 }
 
 /** One exam as a tappable card (office + teacher lists). */
-export function ExamCard({ exam, href }: { exam: Exam; href: string }) {
-  const t = getT();
+export async function ExamCard({ exam, href }: { exam: Exam; href: string }) {
+  const t = await getServerT();
   return (
     <Link
       href={href}
@@ -38,8 +38,8 @@ export function ExamCard({ exam, href }: { exam: Exam; href: string }) {
 }
 
 /** Grade bands as a quiet line of chips: `A+ ≥90% · A ≥80% …`. */
-export function BandsLine({ bands }: { bands: readonly GradeBand[] }) {
-  const t = getT();
+export async function BandsLine({ bands }: { bands: readonly GradeBand[] }) {
+  const t = await getServerT();
   return (
     <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
       <span className="font-medium text-foreground">{t("ex.bands")}:</span>
@@ -58,15 +58,15 @@ export function paperWhen(paper: Pick<Paper, "exam_date" | "start_time" | "end_t
 }
 
 /** Pass / fail / absent / incomplete pill for a subject or a whole result. */
-export function ResultPill({ passed, absent, complete }: { passed: boolean | null; absent?: boolean; complete?: boolean }) {
-  const t = getT();
+export async function ResultPill({ passed, absent, complete }: { passed: boolean | null; absent?: boolean; complete?: boolean }) {
+  const t = await getServerT();
   if (absent) return <Pill tone="warn">{t("ex.absent")}</Pill>;
   if (complete === false || passed === null) return <Pill tone="warn">{t("ex.incomplete")}</Pill>;
   return <Pill tone={passed ? "good" : "warn"}>{t(passed ? "ex.pass" : "ex.fail")}</Pill>;
 }
 
 /** A student's headline numbers: total, %, grade, position. */
-export function ResultSummary({
+export async function ResultSummary({
   obtained,
   total,
   percentage,
@@ -79,7 +79,7 @@ export function ResultSummary({
   grade: string | null;
   position: number | null;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const cells: { label: string; value: string }[] = [
     { label: t("ex.total"), value: t("ex.marksOf", { obtained: formatMarks(obtained), total: formatMarks(total) }) },
     { label: t("ex.percent"), value: `${formatMarks(percentage)}%` },
@@ -122,7 +122,7 @@ export function ExamsSkeleton() {
 }
 
 /** Section results table; scrolls inside its own box on phones, never the page. */
-export function SectionResultsTable({
+export async function SectionResultsTable({
   students,
   positionEnabled,
   printBase,
@@ -132,7 +132,7 @@ export function SectionResultsTable({
   /** e.g. `/admin/exams/{id}/print` — adds result-card / roll-slip links per student. */
   printBase?: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   // Headers/numbers never break mid-word at 360px ("POSITI ON", "83.5 %"): the
   // table scrolls sideways inside its box with whole words instead.
   const head = "whitespace-nowrap px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground";

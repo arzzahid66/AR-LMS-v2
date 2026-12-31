@@ -3,12 +3,13 @@ import { Suspense } from "react";
 import { FeeCheckNotice } from "@/components/fee-desk/check";
 import { ClassPrint } from "@/components/fee-desk/class-print";
 import { ChallanCard, FeeProblem, Line, rupees } from "@/components/fee-desk/bits";
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -19,7 +20,7 @@ const STATUSES = ["unpaid", "partial", "paid", "void"] as const;
 
 /** API mode: today's collection, the fee tasks and the challan list. */
 export async function ApiFeesPage({ params }: { params: OverviewParams }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   const period = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.period ?? "") ? params.period : undefined;

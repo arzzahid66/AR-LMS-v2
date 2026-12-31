@@ -2,13 +2,14 @@ import Link from "next/link";
 import { BlockedNotice, ChatEmpty, ChatShell, ConversationRow, firstFailure, FilterPills, MessageList } from "@/components/chat/bits";
 import { BlockForm, ResolveForm, SettingsForm } from "@/components/chat/forms";
 import { requireUser } from "@/lib/auth/api";
-import { LoadProblem, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { chatReports, chatSettings, moderationConversation, moderationConversations, moderationMessages, CHAT_PAGE } from "@/lib/chat/data";
 import { canManageChat, canModerate, conversationTitle, isGroup, olderBeforeSeq } from "@/lib/chat/rules";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { cn } from "@/lib/utils";
 
 // Office extras (chat.manage / chat.moderate): settings, read-only moderation with
@@ -16,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 /** Tabs across the office chat screens, only the ones this login may open. */
 export async function OfficeTabs({ active }: { active: "inbox" | "moderation" | "reports" | "settings" }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/chat");
   const items = [
     ...(canManageChat(me.permissions) ? [{ href: "/admin/chat", label: t("chat.title"), key: "inbox" as const }] : []),
@@ -33,7 +34,7 @@ export async function OfficeTabs({ active }: { active: "inbox" | "moderation" | 
 }
 
 export async function ChatSettingsPage() {
-  const t = getT();
+  const t = await getServerT();
   await requireUser("/admin/chat/settings");
   const result = await chatSettings();
   return (
@@ -52,7 +53,7 @@ export async function ChatSettingsPage() {
 }
 
 export async function ModerationPage() {
-  const t = getT();
+  const t = await getServerT();
   await requireUser("/admin/chat/moderation");
   const result = await moderationConversations();
   return (
@@ -86,7 +87,7 @@ export async function ModerationPage() {
 }
 
 export async function ModerationThreadPage({ conversationId, beforeSeq }: { conversationId: string; beforeSeq: number | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   await requireUser("/admin/chat/moderation");
   const [conversationResult, messagesResult] = await Promise.all([
     moderationConversation(conversationId),
@@ -149,7 +150,7 @@ export async function ModerationThreadPage({ conversationId, beforeSeq }: { conv
 }
 
 export async function ReportsPage({ status, resolvedNotice }: { status: "open" | "resolved"; resolvedNotice?: boolean }) {
-  const t = getT();
+  const t = await getServerT();
   await requireUser("/admin/chat/reports");
   const result = await chatReports(status);
   return (

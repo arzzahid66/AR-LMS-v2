@@ -4,12 +4,14 @@ import { LiveRefresh, MarkRead, ReportForm, SendForm } from "@/components/chat/f
 import { ParticipantsManager } from "@/components/chat/new-conversation";
 import { StaffChatAlertsHint } from "@/components/staff/api-alerts";
 import { requireUser } from "@/lib/auth/api";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { chatParticipants, chatSettings, staffConversation, staffConversations, staffMessages, CHAT_PAGE } from "@/lib/chat/data";
 import { canManageChat, conversationTitle, isGroup, olderBeforeSeq, type ChatConversation } from "@/lib/chat/rules";
-import { getT } from "@/lib/i18n";
+import { type Translate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { getServerT } from "@/lib/i18n-server";
 
 // Staff inbox + thread, shared by the teacher area (/teacher/chat), the admin area
 // (/admin/my-chat for chat.view, /admin/chat for the office). `kind` narrows the
@@ -19,8 +21,7 @@ import { cn } from "@/lib/utils";
 function rowTitle(c: ChatConversation): string {
   return conversationTitle(c, "staff");
 }
-function rowSubtitle(c: ChatConversation): string {
-  const t = getT();
+function rowSubtitle(t: Translate, c: ChatConversation): string {
   if (!isGroup(c)) return t("chat.about", { student: c.student_name });
   const where = c.class_name ? `${c.class_name}${c.section_name ? ` ${c.section_name}` : ""} · ` : "";
   return `${where}${t("chat.group.members", { count: String(c.participant_count) })}`;
@@ -37,7 +38,7 @@ export async function StaffInboxPage({
   unreadOnly: boolean;
   office?: boolean;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   const [result, settingsResult] = await Promise.all([staffConversations(kind, unreadOnly), chatSettings()]);
   const header = (
@@ -72,7 +73,7 @@ export async function StaffInboxPage({
             ) : null}
             <ModerationNotice />
             {settings ? <QuietNotice settings={settings} /> : null}
-            {settings ? <p className="text-sm text-muted-foreground">{officeHoursText(settings)}</p> : null}
+            {settings ? <p className="text-sm text-muted-foreground">{officeHoursText(t, settings)}</p> : null}
             <FilterPills
               items={[
                 { href: base, label: t("chat.all"), active: !unreadOnly },
@@ -88,7 +89,7 @@ export async function StaffInboxPage({
                     <ConversationRow
                       href={`${base}/${conversation.id}`}
                       title={rowTitle(conversation)}
-                      subtitle={rowSubtitle(conversation)}
+                      subtitle={rowSubtitle(t, conversation)}
                       conversation={conversation}
                     />
                   </li>
@@ -113,7 +114,7 @@ export async function StaffThreadPage({
   conversationId: string;
   beforeSeq: number | undefined;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   const [conversationResult, messagesResult, settingsResult, listResult] = await Promise.all([
     staffConversation(conversationId),
@@ -147,7 +148,7 @@ export async function StaffThreadPage({
             <ConversationRow
               href={`${base}/${item.id}`}
               title={rowTitle(item)}
-              subtitle={rowSubtitle(item)}
+              subtitle={rowSubtitle(t, item)}
               conversation={item}
               active={item.id === conversationId}
             />
@@ -163,7 +164,7 @@ export async function StaffThreadPage({
       <div className="[&>div>a]:lg:hidden">
         <PageHeader
           title={rowTitle(conversation)}
-          description={rowSubtitle(conversation)}
+          description={rowSubtitle(t, conversation)}
           back={{ href: base, label: t("chat.title") }}
         />
       </div>

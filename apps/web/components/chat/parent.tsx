@@ -3,16 +3,17 @@ import { BlockedNotice, ChatEmpty, ChatSelectPrompt, ChatShell, ChatTwoPane, Con
 import { LiveRefresh, MarkRead, ReportForm, SendForm, StartChatButton } from "@/components/chat/forms";
 import { ParentChatAlertsHint } from "@/components/parent/api-alerts";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
-import { LoadProblem, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { childContacts, childConversation, childConversations, childMessages, parentGroup, parentGroupMessages, parentGroups, CHAT_PAGE } from "@/lib/chat/data";
 import { conversationTitle, isGroup, olderBeforeSeq, sortContacts } from "@/lib/chat/rules";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { cn } from "@/lib/utils";
 
 /** Parent messages for the selected child: who they can message + their conversations. */
 export async function ParentChatPage({ childId, error }: { childId: string | undefined; error: boolean }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/chat", childId);
   if (!child) return stop;
   const [contactsResult, conversationsResult, groupsResult] = await Promise.all([childContacts(child.id), childConversations(child.id), parentGroups()]);
@@ -47,7 +48,7 @@ export async function ParentChatPage({ childId, error }: { childId: string | und
       <QuietNotice settings={settings} />
       <p className="text-sm text-muted-foreground">
         {class_name ? `${t("syl.classLine", { className: class_name, sectionName: section_name ?? "" })} · ` : ""}
-        {officeHoursText(settings)}
+        {officeHoursText(t, settings)}
       </p>
 
       <section className="flex flex-col gap-2">
@@ -169,7 +170,7 @@ export async function ParentThreadPage({
   conversationId: string;
   beforeSeq: number | undefined;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child } = await loadChild("/parent/chat", childId);
   if (!child) return stop;
   const [directResult, directMessages, groupResult, groupMessages, contactsResult, listResult, groupsResult] =

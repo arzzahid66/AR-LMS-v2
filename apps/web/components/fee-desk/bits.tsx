@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { components } from "@fss/api-client";
-import { LoadProblem, Pill } from "@/components/school/bits";
+import { Pill } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { feeErrorKey } from "@/lib/fee-desk/errors";
 import { formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { rupees } from "@/components/fee-desk/line";
 import type { SResult } from "@/lib/school/api";
 
@@ -14,8 +15,8 @@ export { Line, rupees } from "@/components/fee-desk/line";
 type ChallanRow = components["schemas"]["ChallanRow"];
 
 /** Status and overdue exactly as the API says. */
-export function ChallanPills({ status, overdue, total_minor }: Pick<ChallanRow, "status" | "overdue" | "total_minor">) {
-  const t = getT();
+export async function ChallanPills({ status, overdue, total_minor }: Pick<ChallanRow, "status" | "overdue" | "total_minor">) {
+  const t = await getServerT();
   return (
     <span className="flex shrink-0 flex-wrap gap-1">
       <Pill tone={status === "paid" ? "good" : status === "partial" ? "warn" : "muted"}>{status === "paid" && total_minor === 0 ? t("fd.status.nothing") : t(`fd.status.${status}`)}</Pill>
@@ -24,8 +25,8 @@ export function ChallanPills({ status, overdue, total_minor }: Pick<ChallanRow, 
   );
 }
 
-export function ChallanCard({ challan, showStudent }: { challan: ChallanRow; showStudent?: boolean }) {
-  const t = getT();
+export async function ChallanCard({ challan, showStudent }: { challan: ChallanRow; showStudent?: boolean }) {
+  const t = await getServerT();
   return (
     <Link href={`/admin/fees/challans/${challan.id}`} className="flex flex-col gap-1 rounded-xl border bg-card p-3 shadow-sm hover:bg-muted">
       <span className="flex flex-wrap items-center justify-between gap-2">
@@ -48,8 +49,8 @@ export function ChallanCard({ challan, showStudent }: { challan: ChallanRow; sho
 }
 
 /** A page whose data call was refused: the fees reason in plain words, else the shared load states. */
-export function FeeProblem({ result }: { result: Exclude<SResult<unknown>, { kind: "ok" }> }) {
-  const t = getT();
+export async function FeeProblem({ result }: { result: Exclude<SResult<unknown>, { kind: "ok" }> }) {
+  const t = await getServerT();
   const key = result.kind === "invalid" ? feeErrorKey(result.detail) : null;
   if (!key) return <LoadProblem result={result} />;
   return (

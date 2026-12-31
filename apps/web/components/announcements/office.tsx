@@ -2,14 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnnouncementCard, AnnouncementRow, AnnouncementsEmpty, AnnouncementsPager } from "@/components/announcements/bits";
 import { AnnouncementForm, DeleteAnnouncement } from "@/components/announcements/form";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
 import { loadPickers, roleNames } from "@/lib/announcements/pickers";
 import type { AudienceType } from "@/lib/announcements/rules";
 import { formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { pageParam } from "@/lib/parent/views";
 import { scall, signal } from "@/lib/school/api";
 import { branchChoices, can } from "@/lib/school/permissions";
@@ -21,7 +22,7 @@ const FILTERS: (AudienceType | undefined)[] = [undefined, "all", "class", "secti
 
 /** Office list: every announcement this login may see, scheduled ones marked. */
 export async function OfficeAnnouncementsPage({ audience, branch, page }: { audience?: string; branch?: string; page?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(PATH);
   if (!can(me.permissions, "announcements.view")) return <NoAccess />;
   const manage = can(me.permissions, "announcements.manage");
@@ -135,7 +136,7 @@ export async function OfficeAnnouncementsPage({ audience, branch, page }: { audi
 
 /** New announcement (manage only; the API refuses anyone else). */
 export async function NewAnnouncementPage() {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(`${PATH}/new`);
   if (!can(me.permissions, "announcements.manage")) return <NoAccess />;
   const pickers = await loadPickers(me);
@@ -149,7 +150,7 @@ export async function NewAnnouncementPage() {
 
 /** One announcement: read it, and with manage change or delete it. */
 export async function AnnouncementDetailPage({ id }: { id: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(`${PATH}/${id}`);
   if (!can(me.permissions, "announcements.view")) return <NoAccess />;
   const [result, pickers] = await Promise.all([

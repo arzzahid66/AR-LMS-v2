@@ -2,15 +2,15 @@ import { Pill } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import type { DiaryEntry } from "@/lib/diary/rules";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { cn } from "@/lib/utils";
 
 /**
  * One diary entry, read-only (parent list, office list, a locked teacher slot).
  * `showSection` adds the class-section (office/teacher); parents already know it.
  */
-export function DiaryCard({ entry, showSection = false, bare = false }: { entry: DiaryEntry; showSection?: boolean; bare?: boolean }) {
-  const t = getT();
+export async function DiaryCard({ entry, showSection = false, bare = false }: { entry: DiaryEntry; showSection?: boolean; bare?: boolean }) {
+  const t = await getServerT();
   return (
     <Card className={cn("flex flex-col gap-2", bare ? "border-0 p-0 shadow-none md:p-0" : "border-s-4 border-s-primary")} data-testid="diary-entry">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -46,8 +46,8 @@ export function DiaryCard({ entry, showSection = false, bare = false }: { entry:
   );
 }
 
-export function DiaryEmpty({ hint = true }: { hint?: boolean }) {
-  const t = getT();
+export async function DiaryEmpty({ hint = true }: { hint?: boolean }) {
+  const t = await getServerT();
   return (
     <Card className="flex flex-col items-start gap-1">
       <CardTitle className="text-base">{t("diary.none")}</CardTitle>
@@ -57,8 +57,8 @@ export function DiaryEmpty({ hint = true }: { hint?: boolean }) {
 }
 
 /** Loading placeholder shaped like the list, so the page does not jump. */
-export function DiarySkeleton() {
-  const t = getT();
+export async function DiarySkeleton() {
+  const t = await getServerT();
   return (
     <div className="flex w-full flex-col gap-3" role="status" aria-label={t("app.loading")}>
       <div className="h-7 w-48 animate-pulse rounded-md bg-muted" />

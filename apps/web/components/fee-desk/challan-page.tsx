@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { ChallanPills, FeeProblem, Line } from "@/components/fee-desk/bits";
 import { PdfButton } from "@/components/fee-desk/pdf-button";
 import { ReasonForm } from "@/components/fee-desk/reason-form";
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { formatDate, formatDateTime, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
@@ -17,7 +18,7 @@ import { SchoolLogo } from "@/components/branding/school-logo";
 
 /** One challan; the card prints as the school's challan slip. */
 export async function ApiChallanPage({ id }: { id: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   if (!UUID_RE.test(id)) notFound();

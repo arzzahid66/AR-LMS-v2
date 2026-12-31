@@ -1,11 +1,12 @@
 import { CertificateActions } from "@/components/certificates/forms";
 import type { CertSchool } from "@/components/certificates/print";
 import { ChildSwitch, childName, loadChild } from "@/components/parent/api-shared";
-import { LoadProblem, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { Card, CardDescription } from "@/components/ui/card";
 import { kindKey } from "@/lib/certificates/rules";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getChildCertificates } from "@/lib/parent/data";
 import { getCurrentTenant } from "@/lib/tenant";
 
@@ -13,7 +14,7 @@ const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
 
 /** Parent certificates: issued certificates of the selected child, with print. */
 export async function ParentCertificatesPage({ childId }: { childId: string | undefined }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/certificates", childId);
   if (!child) return stop;
   const [result, school] = await Promise.all([getChildCertificates(child.id), getCurrentTenant()]);

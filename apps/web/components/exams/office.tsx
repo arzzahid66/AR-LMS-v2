@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import { BandsLine, ExamCard, ExamStatus, ExamsEmpty, SectionResultsTable, paperWhen } from "@/components/exams/bits";
 import { ExamForm, PaperForm } from "@/components/exams/forms";
 import { ActionButton } from "@/components/school/action-button";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { requireUser } from "@/lib/auth/api";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { deleteExam, deletePaper, setExamPublished } from "@/lib/exams/actions";
 import { loadExamPickers, loadExamSessions } from "@/lib/exams/pickers";
 import {
@@ -31,7 +32,7 @@ const canRead = (permissions: readonly string[]) =>
 
 /** Office exams list; school-wide manage also gets the create form. */
 export async function OfficeExamsPage({ create }: { create?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/exams");
   if (!canRead(me.permissions)) return <NoAccess />;
   const setup = canSetupExams(me.permissions, me.allowed_branch_ids);
@@ -114,7 +115,7 @@ export async function OfficeExamPage({
   editPaper?: string;
   section?: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const examId = uuidParam(examIdParam);
   if (!examId) notFound();
   const me = await requireUser(`/admin/exams/${examId}`);

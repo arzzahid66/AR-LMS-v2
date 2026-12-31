@@ -10,6 +10,11 @@ import { ApiFeeCheckPage } from "@/components/fee-desk/check-page";
 const answer = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("@/lib/school/api", () => ({ scall: async () => answer.value, signal: () => undefined }));
 vi.mock("@/lib/school/access", () => ({ settingsUser: async () => ({}) }));
+// Server components read the locale cookie via getServerT; no request here, so English.
+vi.mock("@/lib/i18n-server", async () => {
+  const { getT } = await import("@/lib/i18n");
+  return { getServerT: async () => getT("en"), getServerLocale: async () => "en" as const };
+});
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect ${path}`);

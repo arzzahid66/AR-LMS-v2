@@ -1,7 +1,7 @@
 import { DashboardRetryButton, DashboardView } from "@/components/dashboard/dashboard-view";
-import { NoAccess } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { setupSteps } from "@/lib/dashboard/summary";
@@ -11,7 +11,7 @@ import { can } from "@/lib/school/permissions";
  *  The API scopes every block to the caller's permissions and branches; a login with
  *  none of the four view permissions gets the no-access card, never partial data. */
 export async function AdminDashboardPage() {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin"); // cached session; also sends parents to their app
   // Getting-started checklist: class/section/subject counts are not in the summary,
   // so read the existing academics lists when this login may view them.
@@ -47,8 +47,8 @@ export async function AdminDashboardPage() {
 }
 
 /** Loading shape of the dashboard, so the page does not jump when the numbers land. */
-export function DashboardSkeleton() {
-  const t = getT();
+export async function DashboardSkeleton() {
+  const t = await getServerT();
   return (
     <div role="status" aria-label={t("app.loading")} className="flex min-w-0 flex-col gap-4">
       <div aria-hidden="true" className="animate-pulse rounded-2xl border bg-card p-4 md:p-6">

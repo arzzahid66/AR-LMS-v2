@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CertificateActions, IssueForm, TemplateActiveForm, TemplateForm } from "@/components/certificates/forms";
 import type { CertSchool } from "@/components/certificates/print";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
@@ -14,7 +15,7 @@ import {
   type CertKind,
 } from "@/lib/certificates/rules";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
@@ -32,7 +33,7 @@ export type CertificatesQuery = { q?: string; kind?: string; status?: string; pa
  * plainly) and the API re-checks branch scope for every one.
  */
 export async function OfficeCertificatesPage({ query }: { query: CertificatesQuery }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser("/admin/certificates");
   if (!canViewCertificates(me.permissions) && !canManageCertificates(me.permissions)) return <NoAccess />;
   const manage = canManageCertificates(me.permissions);

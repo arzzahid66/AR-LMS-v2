@@ -2,17 +2,18 @@ import Link from "next/link";
 import { AnnouncementCard, AnnouncementsEmpty, AnnouncementsPager } from "@/components/announcements/bits";
 import { ParentAnnouncementAlertsHint } from "@/components/parent/api-alerts";
 import { ChildSwitch, PartFailed, childName, loadChild } from "@/components/parent/api-shared";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { groupByDay } from "@/lib/announcements/rules";
 import { formatDateTime, formatLongDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getChildAnnouncements } from "@/lib/parent/data";
 
 /** Parent announcements for the selected child, newest first, grouped by day. */
 export async function ParentAnnouncementsPage({ childId, page }: { childId: string | undefined; page: number }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/announcements", childId);
   if (!child) return stop;
   const result = await getChildAnnouncements(child.id, page);
@@ -59,7 +60,7 @@ export async function ParentAnnouncementsPage({ childId, page }: { childId: stri
 
 /** Parent home: the selected child's latest notices (three) and the way to all of them. */
 export async function ParentAnnouncementsCard({ childId }: { childId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const result = await getChildAnnouncements(childId, 1, 3);
   if (result.kind === "forbidden") return null; // switched off between the flag check and here
   return (

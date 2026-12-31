@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { AnnouncementCard, AnnouncementsEmpty, AnnouncementsPager } from "@/components/announcements/bits";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { StaffAnnouncementAlertsHint } from "@/components/staff/api-alerts";
 import { Card, CardDescription } from "@/components/ui/card";
 import { groupByDay } from "@/lib/announcements/rules";
 import { formatLongDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 
 const PAGE_SIZE = 20;
@@ -16,7 +17,7 @@ const PAGE_SIZE = 20;
  * an unlinked login gets a plain explanation instead of an error.
  */
 export async function AnnouncementsInboxPage({ base, page }: { base: "/teacher/announcements" | "/admin/my-announcements"; page: number }) {
-  const t = getT();
+  const t = await getServerT();
   const result = await scall((c) =>
     c.GET("/api/v1/announcements/mine", { params: { query: { page, page_size: PAGE_SIZE } }, cache: "no-store", signal: signal() }),
   );
@@ -77,7 +78,7 @@ export async function AnnouncementsInboxPage({ base, page }: { base: "/teacher/a
  * linked staff record (the API says so), like the my-leave link.
  */
 export async function MyAnnouncementsLink({ href, className }: { href: string; className?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const r = await scall((c) => c.GET("/api/v1/announcements/mine", { params: { query: { page_size: 1 } }, cache: "no-store", signal: signal() }));
   if (r.kind === "forbidden") return null;
   return (

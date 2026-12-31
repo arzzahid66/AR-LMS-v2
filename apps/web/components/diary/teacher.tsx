@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { DiaryCard } from "@/components/diary/bits";
 import { DiaryEntryForm } from "@/components/diary/form";
-import { LoadProblem, NoAccess, PageHeader, Pill } from "@/components/school/bits";
+import { PageHeader, Pill } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
@@ -17,7 +18,7 @@ import {
   teacherSlots,
 } from "@/lib/diary/rules";
 import { formatLongDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ import { cn } from "@/lib/utils";
  * enforces the same window, this only shapes the screen.
  */
 export async function TeacherDiaryPage({ base, date: dateParam }: { base: "/teacher/diary" | "/admin/my-diary"; date?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await requireUser(base);
   if (!can(me.permissions, "diary.view") && !canWriteDiary(me.permissions)) return <NoAccess />;
   const write = canWriteDiary(me.permissions);

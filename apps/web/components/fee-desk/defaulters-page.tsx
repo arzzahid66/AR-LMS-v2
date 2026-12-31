@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { FeeProblem, rupees } from "@/components/fee-desk/bits";
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { formatDate, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { UUID_RE, scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 
 export async function ApiDefaultersPage({ classId }: { classId?: string }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees/defaulters");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   const class_id = UUID_RE.test(classId ?? "") ? classId : undefined;

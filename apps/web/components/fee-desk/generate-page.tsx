@@ -1,14 +1,15 @@
 import { FeeProblem } from "@/components/fee-desk/bits";
 import { GenerateForm, type ClassChoice } from "@/components/fee-desk/generate-form";
-import { NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription } from "@/components/ui/card";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 
 export async function ApiGeneratePage() {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees/generate");
   if (!can(me.permissions, "fees.manage")) return <NoAccess />;
   const get = { cache: "no-store" as const, signal: signal() };

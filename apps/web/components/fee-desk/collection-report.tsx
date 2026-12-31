@@ -2,13 +2,13 @@ import Link from "next/link";
 import type { components } from "@fss/api-client";
 import { FeeProblem, Line } from "@/components/fee-desk/bits";
 import { Empty, PrintHeading, ReportActions, ReportHeader, reportSignal } from "@/components/fee-desk/report-bits";
-import { NoAccess } from "@/components/school/bits";
+import { NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { query, quickRanges, readPage, readRange } from "@/lib/fee-desk/report";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
@@ -22,8 +22,8 @@ type Sum = components["schemas"]["CollectionSum"];
 const given = (reversedMinor: number) => formatRupees(-reversedMinor);
 
 /** One day, method or cashier: what stayed, then how it was made up. */
-function Group({ label, sum }: { label: string; sum: Sum }) {
-  const t = getT();
+async function Group({ label, sum }: { label: string; sum: Sum }) {
+  const t = await getServerT();
   return (
     <li className="flex flex-col gap-1 border-t py-2 first:border-t-0">
       <p className="flex flex-wrap justify-between gap-x-3 font-medium">
@@ -53,7 +53,7 @@ function Groups({ title, items }: { title: string; items: { key: string; label: 
 }
 
 export async function CollectionReportPage({ params }: { params: CollectionParams }) {
-  const t = getT();
+  const t = await getServerT();
   const me = await settingsUser("/admin/fees/reports");
   if (!can(me.permissions, "fees.view")) return <NoAccess />;
   const today = await scall((c) => c.GET("/api/v1/fees/collections/today", { cache: "no-store", signal: signal() }));
@@ -148,8 +148,8 @@ export async function CollectionReportPage({ params }: { params: CollectionParam
   );
 }
 
-function Lines({ data, filters }: { data: components["schemas"]["CollectionReport"]; filters: { from: string; to: string } }) {
-  const t = getT();
+async function Lines({ data, filters }: { data: components["schemas"]["CollectionReport"]; filters: { from: string; to: string } }) {
+  const t = await getServerT();
   const pages = Math.max(Math.ceil(data.total_lines / data.page_size), 1);
   const first = (data.page - 1) * data.page_size;
   const href = (page: number) => `/admin/fees/reports?${query({ ...filters, page: String(page) })}`;

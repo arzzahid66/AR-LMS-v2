@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 import { ExamsEmpty, paperWhen } from "@/components/exams/bits";
 import { MarksForm } from "@/components/exams/forms";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { Card, CardDescription } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/api";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { formatMarks, uuidParam } from "@/lib/exams/rules";
 import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
@@ -23,7 +24,7 @@ export async function MarksPage({
   examId: string;
   paperId: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const examId = uuidParam(examIdParam);
   const paperId = uuidParam(paperIdParam);
   if (!examId || !paperId) notFound();

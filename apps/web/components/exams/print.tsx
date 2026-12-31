@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { BandsLine, ResultPill, ResultSummary } from "@/components/exams/bits";
 import { PrintButton } from "@/components/fee-desk/print-button";
-import { LoadProblem, NoAccess, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/api";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { SchoolLogo } from "@/components/branding/school-logo";
 import {
   formatMarks,
@@ -46,7 +47,7 @@ function SheetHeader({ school, title, subtitle }: { school: ShellTenant; title: 
   );
 }
 
-function StudentLine({
+async function StudentLine({
   name,
   admissionNo,
   rollNo,
@@ -59,7 +60,7 @@ function StudentLine({
   className: string;
   sectionName: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const cells: { label: string; value: string }[] = [
     { label: t("ex.student"), value: name },
     { label: t("ex.class"), value: `${className} - ${sectionName}` },
@@ -83,8 +84,8 @@ function StudentLine({
 const head = "whitespace-nowrap px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 const cell = "whitespace-nowrap px-3 py-2 align-top";
 
-export function ResultCardSheet({ school, card }: { school: ShellTenant; card: ResultCard }) {
-  const t = getT();
+export async function ResultCardSheet({ school, card }: { school: ShellTenant; card: ResultCard }) {
+  const t = await getServerT();
   return (
     <article aria-label={t("ex.resultCard")} className="exam-sheet flex flex-col gap-4 bg-card p-4 print:gap-3 print:p-0" data-testid="result-card-sheet">
       <SheetHeader school={school} title={t("ex.resultCard")} subtitle={`${card.exam_name} · ${card.session_name}`} />
@@ -163,8 +164,8 @@ export function ResultCardSheet({ school, card }: { school: ShellTenant; card: R
   );
 }
 
-export function RollSlipSheet({ school, slip }: { school: ShellTenant; slip: RollSlip }) {
-  const t = getT();
+export async function RollSlipSheet({ school, slip }: { school: ShellTenant; slip: RollSlip }) {
+  const t = await getServerT();
   const papers = sortPapers(slip.papers);
   return (
     <article aria-label={t("ex.rollSlip")} className="exam-sheet flex flex-col gap-4 bg-card p-4 print:gap-3 print:p-0" data-testid="roll-slip-sheet">
@@ -208,8 +209,8 @@ export function RollSlipSheet({ school, slip }: { school: ShellTenant; slip: Rol
   );
 }
 
-function PrintShell({ title, backHref, backLabel, children }: { title: string; backHref: string; backLabel: string; children: ReactNode }) {
-  const t = getT();
+async function PrintShell({ title, backHref, backLabel, children }: { title: string; backHref: string; backLabel: string; children: ReactNode }) {
+  const t = await getServerT();
   return (
     <div className="flex w-full flex-col gap-4 [overflow-wrap:anywhere]">
       <div className="flex flex-col gap-3 print:hidden">
@@ -236,7 +237,7 @@ export async function OfficePrintPage({
   examId: string;
   student?: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const examId = uuidParam(examIdParam);
   const studentId = uuidParam(studentParam);
   if (!examId || !studentId) notFound();
@@ -287,7 +288,7 @@ export async function ParentPrintPage({
   childId: string;
   examId: string;
 }) {
-  const t = getT();
+  const t = await getServerT();
   const examId = uuidParam(examIdParam);
   if (!examId) notFound();
   const [result, school] = await Promise.all([

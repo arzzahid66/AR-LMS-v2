@@ -3,17 +3,18 @@ import { AnnouncementsPager } from "@/components/announcements/bits";
 import { DiaryCard, DiaryEmpty } from "@/components/diary/bits";
 import { ParentDiaryAlertsHint } from "@/components/parent/api-alerts";
 import { ChildSwitch, PartFailed, childName, loadChild } from "@/components/parent/api-shared";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { groupEntriesByDay } from "@/lib/diary/rules";
 import { formatDate, formatLongDate } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { getChildDiary } from "@/lib/parent/data";
 
 /** Parent diary for the selected child: their section's homework, newest first, grouped by day. */
 export async function ParentDiaryPage({ childId, page }: { childId: string | undefined; page: number }) {
-  const t = getT();
+  const t = await getServerT();
   const { stop, child, items } = await loadChild("/parent/diary", childId);
   if (!child) return stop;
   const result = await getChildDiary(child.id, page);
@@ -58,7 +59,7 @@ export async function ParentDiaryPage({ childId, page }: { childId: string | und
 
 /** Parent home: the selected child's latest homework (three entries) and the way to all of it. */
 export async function ParentDiaryCard({ childId }: { childId: string }) {
-  const t = getT();
+  const t = await getServerT();
   const result = await getChildDiary(childId, 1, 3);
   if (result.kind === "forbidden") return null; // switched off between the flag check and here
   return (

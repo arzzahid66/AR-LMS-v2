@@ -4,12 +4,12 @@ import { DiscountDecision } from "@/components/fee-desk/discount-decision";
 import { rupees } from "@/components/fee-desk/line";
 import { Pill } from "@/components/school/bits";
 import { formatDateTime, formatMonth } from "@/lib/format";
-import { getT } from "@/lib/i18n";
+import { type Translate } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 
 export type DiscountItem = components["schemas"]["Discount"];
 
-export function discountValueText(d: Pick<DiscountItem, "type" | "value">): string {
-  const t = getT();
+export function discountValueText(t: Translate, d: Pick<DiscountItem, "type" | "value">): string {
   if (d.type === "percent") return t("fd.disc.percentOff", { value: String(d.value) });
   if (d.type === "fixed") return t("fd.disc.fixedOff", { amount: rupees(d.value ?? 0) });
   return t("fd.disc.type.waiver");
@@ -18,7 +18,7 @@ export function discountValueText(d: Pick<DiscountItem, "type" | "value">): stri
 const TONE = { pending: "warn", approved: "good", rejected: "muted", ended: "muted" } as const;
 
 /** One discount with its history and the actions the API allows this user. */
-export function DiscountCard({
+export async function DiscountCard({
   d,
   showStudent,
   canApprove,
@@ -31,15 +31,15 @@ export function DiscountCard({
   /** Set on the discounts list, so it reopens there after a decision. */
   list?: { tab: string; student?: string };
 }) {
-  const t = getT();
+  const t = await getServerT();
   const months = d.first_period === d.last_period ? formatMonth(d.first_period) : t("fd.disc.months", { first: formatMonth(d.first_period), last: formatMonth(d.last_period) });
   const by = (key: "asked" | "approved" | "rejected" | "ended", name: string, at: string | null) =>
     t(`fd.disc.by.${key}`, { name, time: at ? formatDateTime(at) : "" });
   return (
-    <article aria-label={`${d.student_name}: ${d.fee_head_name}, ${discountValueText(d)}`} className="flex flex-col gap-2 rounded-xl border bg-card p-3 text-sm shadow-sm">
+    <article aria-label={`${d.student_name}: ${d.fee_head_name}, ${discountValueText(t, d)}`} className="flex flex-col gap-2 rounded-xl border bg-card p-3 text-sm shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="min-w-0 break-words text-base font-semibold">
-          {d.fee_head_name}: {discountValueText(d)}
+          {d.fee_head_name}: {discountValueText(t, d)}
         </p>
         <Pill tone={TONE[d.status]}>{t(`fd.disc.status.${d.status}`)}</Pill>
       </div>

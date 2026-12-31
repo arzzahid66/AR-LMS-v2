@@ -3,18 +3,20 @@ import { redirect } from "next/navigation";
 import type { components } from "@fss/api-client";
 import { rupees } from "@/components/fee-desk/bits";
 import { getFeeCheck, LastChecked } from "@/components/fee-desk/check";
-import { LoadProblem, PageHeader } from "@/components/school/bits";
+import { PageHeader } from "@/components/school/bits";
+import { LoadProblem } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription } from "@/components/ui/card";
 import { COUNT_KINDS, feeCheckView, isKnownKind } from "@/lib/fee-desk/check";
-import { getT } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 
 type Finding = components["schemas"]["FeeCheckFinding"];
 
 /** What the last finished nightly check found. Only for people who see the whole school's fees. */
 export async function ApiFeeCheckPage({ page }: { page: number }) {
-  const t = getT();
+  const t = await getServerT();
   await settingsUser("/admin/fees/check");
   const result = await getFeeCheck(page);
   const view = feeCheckView(result);
@@ -29,7 +31,7 @@ export async function ApiFeeCheckPage({ page }: { page: number }) {
   return (
     <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("fchk.title")} description={t("fchk.intro")} back={{ href: "/admin/fees", label: t("fd.backFees") }} />
-      <LastChecked view={view} />
+      <LastChecked t={t} view={view} />
       {/* What to do about a failed or old check: a phone's banner leaves this to here. */}
       {view.kind === "checked" && done && (view.banner === "failed" || view.banner === "stale") ? <p className="text-sm">{t(`fchk.banner.${view.banner}Next`)}</p> : null}
       {view.kind === "checked" && view.state === "failed" && view.banner === "mismatch" ? <p className="text-sm">{t("fchk.banner.failedNext")}</p> : null}
@@ -44,7 +46,7 @@ export async function ApiFeeCheckPage({ page }: { page: number }) {
           <ul className="flex flex-col gap-2">
             {findings.map((f, i) => (
               <li key={`${f.kind}-${f.challan_id ?? f.payment_id}-${i}`}>
-                <FindingCard finding={f} />
+                <FindingCard t={t} finding={f} />
               </li>
             ))}
           </ul>
@@ -85,8 +87,7 @@ export async function ApiFeeCheckPage({ page }: { page: number }) {
   );
 }
 
-function FindingCard({ finding: f }: { finding: Finding }) {
-  const t = getT();
+function FindingCard({ t, finding: f }: { t: Translate; finding: Finding }) {
   // A discount and a reversal are stored as negative amounts; the sentences speak of their size.
   const signed = f.kind !== "discount_line" && f.kind !== "reversal_mirror";
   const money = (minor: number) => rupees(signed ? minor : Math.abs(minor));
