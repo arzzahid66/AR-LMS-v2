@@ -367,6 +367,13 @@ test("office marks: over-total refused in plain words, then bulk save with one a
       obtained_marks: e.enrollment_id === absent.enrollment_id ? null : e.student_id === childIn!.id ? 45 : 25,
       is_absent: e.enrollment_id === absent.enrollment_id,
     })),
+    expected_entries: sheet2.entries.map(
+      (e: { enrollment_id: string; obtained_marks: number | null; is_absent: boolean }) => ({
+        enrollment_id: e.enrollment_id,
+        obtained_marks: e.obtained_marks,
+        is_absent: e.is_absent,
+      }),
+    ),
   }, principal);
 });
 
@@ -378,6 +385,7 @@ test("teacher marks are scoped to the assigned paper", async ({ page }) => {
   const sheet = await call("GET", `/exams/${examId}/papers/${paperInId}/marks`, undefined, teacher);
   expect((await raw("PUT", `/exams/${examId}/papers/${paperOtherId}/marks`, {
     entries: [{ enrollment_id: sheet.entries[0].enrollment_id, obtained_marks: 10, is_absent: false }],
+    expected_entries: [{ enrollment_id: sheet.entries[0].enrollment_id, obtained_marks: null, is_absent: false }],
   }, teacher)).status()).toBe(404);
   // Creating exams/papers is office work.
   expect((await raw("POST", "/exams", {
@@ -453,6 +461,11 @@ test("publish locks edits and parents see only their own child's result", async 
   const sheet = await call("GET", `/exams/${examId}/papers/${paperInId}/marks`, undefined, principal);
   expect((await raw("PUT", `/exams/${examId}/papers/${paperInId}/marks`, {
     entries: [{ enrollment_id: sheet.entries[0].enrollment_id, obtained_marks: 1, is_absent: false }],
+    expected_entries: [{
+      enrollment_id: sheet.entries[0].enrollment_id,
+      obtained_marks: sheet.entries[0].obtained_marks,
+      is_absent: sheet.entries[0].is_absent,
+    }],
   }, principal)).status()).toBe(409);
   expect((await raw("POST", `/exams/${examId}/papers`, {
     section_id: sectionIn, subject_id: subjectIn.id, exam_date: examDate,

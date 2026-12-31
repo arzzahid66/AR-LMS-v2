@@ -27,6 +27,9 @@ export async function saveStaffSheet(input: unknown): Promise<StaffSaveResult> {
   if (r.kind === "not_found") return { ok: false, error: t("sch.err.notFound") };
   const key = staffErrorKey(r.detail);
   // Send the latest records again; what was typed stays on screen (same branch and day).
+  // Safe to refresh here (unlike a plain full-list form): typed rows keep their loaded
+  // version, the form flags them as conflicts against the fresh rows and blocks Save
+  // until the office explicitly chooses "Keep my entry" or "Use saved entry" per person.
   const stale = key === "sta.err.stale" || key === "sta.err.listChanged";
   if (stale) refresh();
   // needsReason: the day ended while the sheet was open. No refresh, or the page would move to the new day.

@@ -96,7 +96,9 @@ class StaffRecord(BaseModel):
     check_in: LocalTime | None = None
     check_out: LocalTime | None = None
     note: str | None = Field(default=None, max_length=500)
-    version: int | None = None  # as loaded; None = there was no record
+    # The version as loaded (expected); required, so no caller saves blind — a page cached
+    # from before the guard is refused 422 instead of overwriting. None = was unmarked.
+    version: int | None
 
     @model_validator(mode="after")
     def _times(self) -> Self:
@@ -427,8 +429,8 @@ async def save_staff_sheet(
     access: Annotated[Access, guard(MANAGE)],
 ) -> StaffSheet:
     """Save any of the sheet's staff. A record identical to the stored one is not rewritten;
-    a different one is accepted only if its `version` is the stored one, else 409 and nothing
-    of the request is saved."""
+    a different one is accepted only if its loaded `version` is the stored one, else 409 and
+    nothing of the request is saved. A record without `version` is refused 422."""
     await _branch(db, access, VIEW, body.branch_id)
     await _branch(db, access, MANAGE, body.branch_id)
     today = await _today(db)

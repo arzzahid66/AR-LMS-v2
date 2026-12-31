@@ -536,8 +536,8 @@ export interface paths {
         /**
          * Save Staff Sheet
          * @description Save any of the sheet's staff. A record identical to the stored one is not rewritten;
-         *     a different one is accepted only if its `version` is the stored one, else 409 and nothing
-         *     of the request is saved.
+         *     a different one is accepted only if its loaded `version` is the stored one, else 409 and
+         *     nothing of the request is saved. A record without `version` is refused 422.
          */
         put: operations["saveStaffAttendanceSheet"];
         post?: never;
@@ -1441,6 +1441,8 @@ export interface paths {
          * @description Bulk upsert, all-or-nothing: every enrollment must be enrolled in the
          *     paper's section for the exam's session (422), obtained must not exceed the
          *     paper total (422), absent clears obtained. Locked while published (409).
+         *     The loaded marks (`expected_entries`) must still be the stored ones for
+         *     the sent enrollments, else 409 and nothing is written.
          */
         put: operations["saveExamPaperMarks"];
         post?: never;
@@ -10157,6 +10159,8 @@ export interface components {
         MarksIn: {
             /** Entries */
             entries: components["schemas"]["MarkIn"][];
+            /** Expected Entries */
+            expected_entries: components["schemas"]["MarkIn"][];
         };
         /**
          * Match
@@ -13991,7 +13995,7 @@ export interface components {
              */
             status: "P" | "A" | "L" | "LV" | "HD";
             /** Version */
-            version?: number | null;
+            version: number | null;
         };
         /** StaffReport */
         StaffReport: {

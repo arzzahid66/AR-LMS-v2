@@ -33,6 +33,13 @@ band or an old minimum/label. The exam edit form sends its bands with the exam
 update itself, so a stale refusal there writes neither the exam fields nor
 the bands.
 
+A marks save is a bulk upsert of the whole sheet the page shows, so it must
+likewise name the marks the page loaded for the enrollments it sends
+(`expected_entries`): if another teacher or admin changed any of those marks
+since, the save answers 409 and writes nothing, so a stale sheet cannot put
+back old marks over newer ones. Entries for other enrollments are not
+compared, so two people editing different students do not false-conflict.
+
 Gated by module `exams` (router mount) and feature flag `exams_results`
 (here): both must be on for the school.
 """
@@ -231,11 +238,17 @@ class MarkIn(BaseModel):
 
 class MarksIn(BaseModel):
     entries: Annotated[list[MarkIn], Field(min_length=1, max_length=500)]
+    # The marks the page loaded for exactly the enrollments being saved.
+    # Required, so no caller can save blind over a newer edit (a page cached
+    # from before this guard answers 422). A list that is not what is stored
+    # now — tampered, out of date, or for different enrollments — answers 409.
+    expected_entries: Annotated[list[MarkIn], Field(min_length=1, max_length=500)]
 
     @model_validator(mode="after")
     def _unique(self) -> "MarksIn":
-        if len({e.enrollment_id for e in self.entries}) != len(self.entries):
-            raise ValueError("each enrollment may appear only once")
+        for rows in (self.entries, self.expected_entries):
+            if len({e.enrollment_id for e in rows}) != len(rows):
+                raise ValueError("each enrollment may appear only once")
         return self
 
 
@@ -478,6 +491,51 @@ async def _require_bands_unchanged(
             status_code=409,
             detail="someone else changed this exam's grade bands; reload the page",
         )
+
+
+def _mark_value(obtained: Decimal | None, is_absent: bool) -> tuple[Decimal | None, bool]:
+    """One mark as compared: absent (or never entered / cleared) has no value."""
+    return (None, True) if is_absent else (obtained, False)
+
+
+async def _require_marks_unchanged(db: CurrentTenantDB, paper_id: UUID, body: MarksIn) -> None:
+    """409 when the stored marks for the sent enrollments are not the ones the
+    page loaded. Callers hold the exam-row lock to commit, so the check and
+    the upsert cannot race another marks save on this exam: the second saver
+    waits, then sees the new marks and gets 409. Only the sent enrollments
+    are compared — a newer mark for a student this save does not touch is
+    not a conflict. No stored row means never entered (None, not absent),
+    the same value a cleared mark holds."""
+    stale = HTTPException(
+        status_code=409,
+        detail="someone else changed this paper's marks; reload the page",
+    )
+    if {e.enrollment_id for e in body.expected_entries} != {e.enrollment_id for e in body.entries}:
+        raise stale
+    rows = (
+        await db.session.execute(
+            text(
+                "SELECT enrollment_id, obtained_marks, is_absent FROM exam_marks"
+                " WHERE paper_id = :paper AND enrollment_id = ANY(:enrollments)"
+            ),
+            {
+                "paper": paper_id,
+                "enrollments": [e.enrollment_id for e in body.entries],
+            },
+        )
+    ).all()
+    current = {
+        r.enrollment_id: _mark_value(
+            Decimal(str(r.obtained_marks)) if r.obtained_marks is not None else None,
+            bool(r.is_absent),
+        )
+        for r in rows
+    }
+    for expected in body.expected_entries:
+        if current.get(expected.enrollment_id, (None, False)) != _mark_value(
+            expected.obtained_marks, expected.is_absent
+        ):
+            raise stale
 
 
 async def _replace_bands(db: CurrentTenantDB, exam_id: UUID, bands: list[GradeBandIn]) -> None:
@@ -1104,7 +1162,9 @@ async def save_paper_marks(
 ) -> PaperMarks:
     """Bulk upsert, all-or-nothing: every enrollment must be enrolled in the
     paper's section for the exam's session (422), obtained must not exceed the
-    paper total (422), absent clears obtained. Locked while published (409)."""
+    paper total (422), absent clears obtained. Locked while published (409).
+    The loaded marks (`expected_entries`) must still be the stored ones for
+    the sent enrollments, else 409 and nothing is written."""
     exam = await exam_row(db, exam_id, lock=True)
     paper = await _paper_row(db, exam_id, paper_id)
     own = await _marks_actor_staff(db, access, paper)
@@ -1133,6 +1193,9 @@ async def save_paper_marks(
             raise HTTPException(
                 status_code=422, detail="obtained_marks must not be more than total_marks"
             )
+    # Before any write, under the exam-row lock held to commit: a stale sheet
+    # refuses the whole save instead of putting old marks back.
+    await _require_marks_unchanged(db, paper_id, body)
     for entry in body.entries:
         await db.session.execute(
             text(

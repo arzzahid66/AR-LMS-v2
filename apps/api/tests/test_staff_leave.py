@@ -217,7 +217,7 @@ async def test_apply_approve_and_sheet_starts_on_leave(
             json={
                 "branch_id": s.main,
                 "date": str(s.today),
-                "records": [{"staff_id": s.accountant.staff_id, "status": "LV"}],
+                "records": [{"staff_id": s.accountant.staff_id, "status": "LV", "version": None}],
             },
         )
         assert saved.status_code == 200, saved.text
@@ -454,7 +454,14 @@ async def test_saved_mark_is_never_changed_by_a_decision(
             json={
                 "branch_id": s.main,
                 "date": str(s.today),
-                "records": [{"staff_id": s.teacher.staff_id, "status": "P", "check_in": "08:00"}],
+                "records": [
+                    {
+                        "staff_id": s.teacher.staff_id,
+                        "status": "P",
+                        "check_in": "08:00",
+                        "version": None,
+                    }
+                ],
             },
         )
         assert saved.status_code == 200, saved.text

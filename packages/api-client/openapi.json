@@ -10150,10 +10150,20 @@
             "minItems": 1,
             "title": "Entries",
             "type": "array"
+          },
+          "expected_entries": {
+            "items": {
+              "$ref": "#/components/schemas/MarkIn"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Expected Entries",
+            "type": "array"
           }
         },
         "required": [
-          "entries"
+          "entries",
+          "expected_entries"
         ],
         "title": "MarksIn",
         "type": "object"
@@ -20130,7 +20140,8 @@
         },
         "required": [
           "staff_id",
-          "status"
+          "status",
+          "version"
         ],
         "title": "StaffRecord",
         "type": "object"
@@ -26982,7 +26993,7 @@
         ]
       },
       "put": {
-        "description": "Save any of the sheet's staff. A record identical to the stored one is not rewritten;\na different one is accepted only if its `version` is the stored one, else 409 and nothing\nof the request is saved.",
+        "description": "Save any of the sheet's staff. A record identical to the stored one is not rewritten;\na different one is accepted only if its loaded `version` is the stored one, else 409 and\nnothing of the request is saved. A record without `version` is refused 422.",
         "operationId": "saveStaffAttendanceSheet",
         "requestBody": {
           "content": {
@@ -32005,7 +32016,7 @@
         ]
       },
       "put": {
-        "description": "Bulk upsert, all-or-nothing: every enrollment must be enrolled in the\npaper's section for the exam's session (422), obtained must not exceed the\npaper total (422), absent clears obtained. Locked while published (409).",
+        "description": "Bulk upsert, all-or-nothing: every enrollment must be enrolled in the\npaper's section for the exam's session (422), obtained must not exceed the\npaper total (422), absent clears obtained. Locked while published (409).\nThe loaded marks (`expected_entries`) must still be the stored ones for\nthe sent enrollments, else 409 and nothing is written.",
         "operationId": "saveExamPaperMarks",
         "parameters": [
           {

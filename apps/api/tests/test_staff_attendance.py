@@ -97,7 +97,8 @@ async def _office(owner: AsyncEngine, school: School) -> Office:
 
 
 def _rec(staff_id: str, status: str = "P", **extra: object) -> dict[str, object]:
-    return {"staff_id": staff_id, "status": status, **extra}
+    # version is required (the loaded version; None = was unmarked)
+    return {"staff_id": staff_id, "status": status, "version": None, **extra}
 
 
 def _body(
@@ -169,7 +170,7 @@ async def test_sheet_save_late_worked_and_resave(
     # no shift: late is unknown, never guessed; one time only: no worked minutes
     assert (bina["late_minutes"], bina["worked_minutes"]) == (None, None)
 
-    # sending the same again writes nothing, even without versions
+    # sending the same again writes nothing (identical records are not rewritten)
     await _put(client, o, body)
     assert len(await _audit(owner_engine, o.school)) == 2
 
@@ -285,6 +286,18 @@ async def test_two_saves_do_not_overwrite_each_other(
     await _put(client, o, _body(o, _rec(o.bina), _rec(o.amir, "HD", version=1)), 409)
     rows = _by_id(await _sheet(client, o))
     assert (rows[o.amir]["status"], rows[o.bina]["status"]) == ("LV", None)
+
+    # no loaded version at all: refused 422, nothing written (no blind save)
+    blind = _body(o, {"staff_id": o.bina, "status": "P"})
+    await _put(client, o, blind, 422)
+    # loaded as unmarked, but marked meanwhile: explicit null is stale too
+    await _put(client, o, _body(o, _rec(o.amir, "HD", version=None)), 409)
+    rows = _by_id(await _sheet(client, o))
+    assert (rows[o.amir]["status"], rows[o.bina]["status"]) == ("LV", None)
+
+    # a fresh save with the loaded versions still works
+    saved = _by_id(await _put(client, o, _body(o, _rec(o.bina), _rec(o.amir, "HD", version=2))))
+    assert (saved[o.amir]["status"], saved[o.bina]["status"]) == ("HD", "P")
 
 
 async def test_past_days_need_the_office_right_and_a_reason(

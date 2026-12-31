@@ -192,7 +192,7 @@ test("staff report: only absent or late, on a phone and on a desktop, kept in th
   await page.getByRole("link", { name: "Show everyone" }).click();
   await expect(page.getByTestId("staff-report-row")).toHaveCount(2);
 
-  await call(request, "PUT", "/attendance/staff/sheet", { branch_id: branch, date: today, records: [{ staff_id: ids[gone], status: "A" }, { staff_id: ids[here], status: "P" }] });
+  await call(request, "PUT", "/attendance/staff/sheet", { branch_id: branch, date: today, records: [{ staff_id: ids[gone], status: "A", version: null }, { staff_id: ids[here], status: "P", version: null }] });
   await page.goto(url);
   await page.getByLabel("Only absent or late").check();
   await page.getByRole("button", { name: "Show" }).click();

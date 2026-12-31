@@ -225,12 +225,71 @@ export function paperBody(v: PaperForm): S["PaperIn"] {
 /** One marks-sheet row as typed: empty obtained = not entered yet. */
 export type MarkRow = { enrollment_id: string; obtained: string; absent: boolean };
 
+/** One loaded mark as the save names it back to the API (stale guard). */
+export type ExpectedMark = S["MarkIn"];
+
+/** The marks the sheet loaded, in the shape the save sends as expected. */
+export function loadedMarkEntries(entries: readonly MarkEntry[]): ExpectedMark[] {
+  return entries.map((e) => ({
+    enrollment_id: e.enrollment_id,
+    obtained_marks: e.is_absent ? null : e.obtained_marks,
+    is_absent: e.is_absent,
+  }));
+}
+
+/**
+ * The loaded marks the sheet carries (one JSON field), or null when missing/
+ * unreadable — a page cached from before the stale guard existed, which must
+ * be refused with the reload message instead of saving blind.
+ */
+export function parseExpectedMarks(raw: string | null): ExpectedMark[] | null {
+  if (raw === null) return null;
+  try {
+    const rows = JSON.parse(raw) as unknown;
+    if (!Array.isArray(rows) || rows.length === 0 || rows.length > 500) return null;
+    const expected: ExpectedMark[] = [];
+    for (const row of rows) {
+      if (typeof row !== "object" || row === null) return null;
+      const { enrollment_id, obtained_marks, is_absent } = row as {
+        enrollment_id?: unknown;
+        obtained_marks?: unknown;
+        is_absent?: unknown;
+      };
+      if (typeof enrollment_id !== "string" || !UUID_RE.test(enrollment_id)) return null;
+      if (typeof is_absent !== "boolean") return null;
+      if (
+        obtained_marks !== null &&
+        (typeof obtained_marks !== "number" ||
+          !Number.isFinite(obtained_marks) ||
+          obtained_marks < 0 ||
+          obtained_marks > MAX_MARKS)
+      )
+        return null;
+      expected.push({
+        enrollment_id,
+        obtained_marks: is_absent ? null : obtained_marks,
+        is_absent,
+      });
+    }
+    if (new Set(expected.map((e) => e.enrollment_id)).size !== expected.length) return null;
+    return expected;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Marks rows -> the bulk API body, or null when a typed mark is not a number
  * between 0 and the paper's total (the sheet refuses the whole save, like
  * the API). Absent clears the mark; empty clears it back to not-entered.
+ * `expected` is the loaded sheet: the API refuses (409) when any of those
+ * marks changed since the page loaded, so a stale sheet saves nothing.
  */
-export function marksBody(rows: readonly MarkRow[], totalMarks: number): S["MarksIn"] | null {
+export function marksBody(
+  rows: readonly MarkRow[],
+  totalMarks: number,
+  expected: readonly ExpectedMark[],
+): S["MarksIn"] | null {
   const entries: S["MarkIn"][] = [];
   for (const row of rows) {
     if (!UUID_RE.test(row.enrollment_id)) return null;
@@ -247,7 +306,7 @@ export function marksBody(rows: readonly MarkRow[], totalMarks: number): S["Mark
     if (!Number.isFinite(obtained) || obtained < 0 || obtained > totalMarks) return null;
     entries.push({ enrollment_id: row.enrollment_id, obtained_marks: obtained, is_absent: false });
   }
-  return entries.length > 0 ? { entries } : null;
+  return entries.length > 0 ? { entries, expected_entries: [...expected] } : null;
 }
 
 /** How many roster rows have marks or an absent mark (sheet progress). */
@@ -258,6 +317,7 @@ export const enteredCount = (rows: readonly MarkRow[]): number =>
 export function examsErrorKey(status: number, detail: string): MessageKey {
   if (status === 409) {
     if (detail.includes("grade bands; reload")) return "ex.err.gradeBandsChanged";
+    if (detail.includes("marks; reload")) return "ex.err.marksChanged";
     if (detail.includes("published")) return "ex.err.locked";
     if (detail.includes("exam with that name")) return "ex.err.duplicateExam";
     if (detail.includes("already has a paper")) return "ex.err.duplicatePaper";

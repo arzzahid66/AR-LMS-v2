@@ -222,7 +222,16 @@ test("upload in settings: logo on login, header, manifest and result card", asyn
   await call(
     "PUT",
     `/exams/${examId}/papers/${paper.id}/marks`,
-    { entries: sheet.entries.map((e: { enrollment_id: string }) => ({ enrollment_id: e.enrollment_id, obtained_marks: 80, is_absent: false })) },
+    {
+      entries: sheet.entries.map((e: { enrollment_id: string }) => ({ enrollment_id: e.enrollment_id, obtained_marks: 80, is_absent: false })),
+      expected_entries: sheet.entries.map(
+        (e: { enrollment_id: string; obtained_marks: number | null; is_absent: boolean }) => ({
+          enrollment_id: e.enrollment_id,
+          obtained_marks: e.obtained_marks,
+          is_absent: e.is_absent,
+        }),
+      ),
+    },
     principal,
   );
   expect(subjects.length).toBeGreaterThan(0);

@@ -232,7 +232,7 @@ test("staff report: late counts; long and Urdu names fit at 360, 768 and 1280; C
   const ids: Record<string, string> = {};
   for (const [k, name] of Object.entries(names)) ids[k] = (await call(A, "POST", "/students/staff", { name, branch_id: branch })).id;
   const { today } = await call(A, "GET", `/attendance/staff/sheet?branch_id=${branch}`);
-  await call(A, "PUT", "/attendance/staff/sheet", { branch_id: branch, date: today, records: [{ staff_id: ids.late, status: "L" }, { staff_id: ids.absent, status: "A" }, { staff_id: ids.present, status: "P" }, { staff_id: ids.leave, status: "LV" }] });
+  await call(A, "PUT", "/attendance/staff/sheet", { branch_id: branch, date: today, records: [{ staff_id: ids.late, status: "L", version: null }, { staff_id: ids.absent, status: "A", version: null }, { staff_id: ids.present, status: "P", version: null }, { staff_id: ids.leave, status: "LV", version: null }] });
   const url = `/admin/attendance/staff/report?branch_id=${branch}&month=${today.slice(0, 7)}`;
   await signIn(page, A);
   for (const width of [360, 768, 1280]) {

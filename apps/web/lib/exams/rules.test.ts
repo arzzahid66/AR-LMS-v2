@@ -9,6 +9,7 @@ import {
   examsErrorKey,
   examsHref,
   formatMarks,
+  loadedMarkEntries,
   marksBody,
   ordinal,
   paperBody,
@@ -16,7 +17,9 @@ import {
   paperSections,
   parseBands,
   parseExpectedBands,
+  parseExpectedMarks,
   sortPapers,
+  type MarkEntry,
   type Paper,
 } from "./rules";
 
@@ -166,22 +169,56 @@ describe("marks sheet", () => {
     { enrollment_id: UUID3, obtained: "", absent: false },
   ];
 
-  it("bulk body: absent clears, empty is not-entered", () => {
-    expect(marksBody(rows, 100)).toEqual({
+  const loaded = [
+    { enrollment_id: UUID, obtained_marks: 80, is_absent: false },
+    { enrollment_id: UUID2, obtained_marks: null, is_absent: false },
+    { enrollment_id: UUID3, obtained_marks: null, is_absent: false },
+  ];
+
+  it("bulk body: absent clears, empty is not-entered, loaded sheet travels", () => {
+    expect(marksBody(rows, 100, loaded)).toEqual({
       entries: [
         { enrollment_id: UUID, obtained_marks: 85.5, is_absent: false },
         { enrollment_id: UUID2, obtained_marks: null, is_absent: true },
         { enrollment_id: UUID3, obtained_marks: null, is_absent: false },
       ],
+      expected_entries: loaded,
     });
     expect(enteredCount(rows)).toBe(2);
   });
 
   it("a mark above the total refuses the whole save", () => {
-    expect(marksBody([{ enrollment_id: UUID, obtained: "101", absent: false }], 100)).toBeNull();
-    expect(marksBody([{ enrollment_id: UUID, obtained: "-1", absent: false }], 100)).toBeNull();
-    expect(marksBody([{ enrollment_id: UUID, obtained: "abc", absent: false }], 100)).toBeNull();
-    expect(marksBody([], 100)).toBeNull();
+    expect(marksBody([{ enrollment_id: UUID, obtained: "101", absent: false }], 100, loaded)).toBeNull();
+    expect(marksBody([{ enrollment_id: UUID, obtained: "-1", absent: false }], 100, loaded)).toBeNull();
+    expect(marksBody([{ enrollment_id: UUID, obtained: "abc", absent: false }], 100, loaded)).toBeNull();
+    expect(marksBody([], 100, loaded)).toBeNull();
+  });
+
+  it("loaded entries keep absent/blank exactly as the sheet showed them", () => {
+    const entry = (patch: Partial<MarkEntry>): MarkEntry => ({
+      enrollment_id: UUID,
+      student_id: UUID2,
+      student_name: "Ali",
+      admission_no: "A-1",
+      roll_no: 1,
+      obtained_marks: null,
+      is_absent: false,
+      entered_by_staff_id: null,
+      entered_by_name: null,
+      updated_at: null,
+      ...patch,
+    });
+    expect(
+      loadedMarkEntries([
+        entry({ obtained_marks: 85.5 }),
+        entry({ enrollment_id: UUID2, is_absent: true }),
+        entry({ enrollment_id: UUID3 }),
+      ]),
+    ).toEqual([
+      { enrollment_id: UUID, obtained_marks: 85.5, is_absent: false },
+      { enrollment_id: UUID2, obtained_marks: null, is_absent: true },
+      { enrollment_id: UUID3, obtained_marks: null, is_absent: false },
+    ]);
   });
 });
 
@@ -197,8 +234,10 @@ describe("refusal wording and menu links", () => {
     expect(examsErrorKey(403, "permission denied")).toBe("ex.err.off");
     // stale full-list guard: specific translated key, never the plain fallback
     expect(examsErrorKey(409, "someone else changed this exam's grade bands; reload the page")).toBe("ex.err.gradeBandsChanged");
+    expect(examsErrorKey(409, "someone else changed this paper's marks; reload the page")).toBe("ex.err.marksChanged");
     for (const locale of ["ur", "roman"] as const) {
       expect(getT(locale)("ex.err.gradeBandsChanged")).not.toBe(getT("en")("ex.err.gradeBandsChanged"));
+      expect(getT(locale)("ex.err.marksChanged")).not.toBe(getT("en")("ex.err.marksChanged"));
     }
   });
 
@@ -229,5 +268,31 @@ describe("parseExpectedBands (stale grade-bands guard)", () => {
     expect(parseExpectedBands('[{"min_percent":"90","label":"A"}]')).toBeNull();
     expect(parseExpectedBands('[{"min_percent":101,"label":"A"}]')).toBeNull();
     expect(parseExpectedBands('[{"min_percent":90,"label":""}]')).toBeNull();
+  });
+});
+
+describe("parseExpectedMarks (stale marks guard)", () => {
+  const loaded = [
+    { enrollment_id: UUID, obtained_marks: 85.5, is_absent: false },
+    { enrollment_id: UUID2, obtained_marks: null, is_absent: true },
+    { enrollment_id: UUID3, obtained_marks: null, is_absent: false },
+  ];
+  it("reads the loaded sheet", () => {
+    expect(parseExpectedMarks(JSON.stringify(loaded))).toEqual(loaded);
+  });
+  it("missing or unreadable loaded sheet is refused, never a blind save", () => {
+    expect(parseExpectedMarks(null)).toBeNull();
+    expect(parseExpectedMarks("")).toBeNull();
+    expect(parseExpectedMarks("not json")).toBeNull();
+    expect(parseExpectedMarks("[]")).toBeNull();
+    expect(parseExpectedMarks('[{"enrollment_id":"nope","obtained_marks":1,"is_absent":false}]')).toBeNull();
+    expect(parseExpectedMarks(`[{"enrollment_id":"${UUID}","obtained_marks":"85","is_absent":false}]`)).toBeNull();
+    expect(parseExpectedMarks(`[{"enrollment_id":"${UUID}","obtained_marks":-1,"is_absent":false}]`)).toBeNull();
+    expect(parseExpectedMarks(`[{"enrollment_id":"${UUID}","obtained_marks":1}]`)).toBeNull();
+    expect(
+      parseExpectedMarks(
+        JSON.stringify([loaded[0], loaded[0]]),
+      ),
+    ).toBeNull();
   });
 });

@@ -14,6 +14,7 @@ import {
   enteredCount,
   examSchema,
   formatMarks,
+  loadedMarkEntries,
   marksBody,
   paperSchema,
   parseBands,
@@ -412,7 +413,11 @@ export function MarksForm({
   const [localError, setLocalError] = useState<string | undefined>(undefined);
   const [state, formAction, pending] = useActionState(saveMarks, initialAuthState);
   const done = enteredCount(rows);
-  const invalid = marksBody(rows, paper.total_marks) === null;
+  // The marks this page loaded (from the server entries, never the typed
+  // rows): the save names them back so a stale sheet is refused instead of
+  // putting old marks over someone else's newer ones.
+  const loaded = loadedMarkEntries(entries);
+  const invalid = marksBody(rows, paper.total_marks, loaded) === null;
 
   const setRow = (index: number, patch: Partial<MarkRow>) =>
     setRows((current) => current.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -435,6 +440,7 @@ export function MarksForm({
       <input type="hidden" name="paper_id" value={paper.id} />
       <input type="hidden" name="total_marks" value={String(paper.total_marks)} />
       <input type="hidden" name="marks" value={JSON.stringify(rows)} />
+      <input type="hidden" name="expected_marks" value={JSON.stringify(loaded)} />
 
       <p className="text-sm font-medium text-muted-foreground" role="status">
         {t("ex.enteredCount", { done: String(done), count: String(rows.length) })}

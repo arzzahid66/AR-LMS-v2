@@ -222,10 +222,30 @@ async def _marks(
     exam_id: str,
     paper_id: str,
     entries: list[dict[str, Any]],
+    expected: list[dict[str, Any]] | None = None,
 ) -> httpx.Response:
-    return await client.put(
-        f"{N}/{exam_id}/papers/{paper_id}/marks", headers=h, json={"entries": entries}
-    )
+    """Save marks naming the loaded sheet, as the page does. By default the
+    sheet is read fresh first (a just-loaded page); pass `expected` to save
+    from an older load. A caller who cannot read the sheet (unassigned
+    teacher, another school) sends never-entered expected values — the save
+    itself is still refused before any compare."""
+    url = f"{N}/{exam_id}/papers/{paper_id}/marks"
+    if expected is None:
+        sheet = await client.get(url, headers=h)
+        loaded = (
+            {e["enrollment_id"]: e for e in sheet.json()["entries"]}
+            if sheet.status_code == 200
+            else {}
+        )
+        expected = [
+            {
+                "enrollment_id": e["enrollment_id"],
+                "obtained_marks": loaded.get(e["enrollment_id"], {}).get("obtained_marks"),
+                "is_absent": loaded.get(e["enrollment_id"], {}).get("is_absent", False),
+            }
+            for e in entries
+        ]
+    return await client.put(url, headers=h, json={"entries": entries, "expected_entries": expected})
 
 
 def _entry(w: World, name: str, obtained: float | None, absent: bool = False) -> dict[str, Any]:
@@ -622,6 +642,130 @@ async def test_marks_entry_rules(
             ],
         )
         assert r.status_code == 422, r.text
+
+
+async def test_stale_marks_page_cannot_put_back_old_marks(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    a, b = two_schools
+    w = await _world(owner_engine, a)
+    async with _flags_on(owner_engine, a, "exams_results"):
+        exam_id = (await _exam(client, _h(a), w)).json()["id"]
+        paper_id = (await _paper(client, _h(a), w, exam_id)).json()["id"]
+        url = f"{N}/{exam_id}/papers/{paper_id}/marks"
+        # both pages load the same sheet: Ali 90, Bilal absent, rest blank
+        r = await _marks(
+            client,
+            w.sara,
+            exam_id,
+            paper_id,
+            [_entry(w, "Ali", 90), _entry(w, "Bilal", None, absent=True)],
+        )
+        assert r.status_code == 200, r.text
+        loaded = [
+            _entry(w, "Ali", 90),
+            _entry(w, "Bilal", None, absent=True),
+            _entry(w, "Chen", None),
+            _entry(w, "Dana", None),
+        ]
+        # the office corrects Ali and enters Chen while the teacher page is open
+        r = await _marks(
+            client, _h(a), exam_id, paper_id, [_entry(w, "Ali", 95), _entry(w, "Chen", 70)]
+        )
+        assert r.status_code == 200, r.text
+        # the stale page saves its whole loaded sheet (only Dana typed): refused
+        # whole, so Ali/Chen keep the newer marks and Dana is not written either
+        stale = await _marks(
+            client,
+            w.sara,
+            exam_id,
+            paper_id,
+            [
+                _entry(w, "Ali", 90),
+                _entry(w, "Bilal", None, absent=True),
+                _entry(w, "Chen", None),
+                _entry(w, "Dana", 60),
+            ],
+            expected=loaded,
+        )
+        assert stale.status_code == 409, stale.text
+        assert "reload the page" in stale.json()["detail"]
+        sheet = (await client.get(url, headers=w.sara)).json()["entries"]
+        assert [(e["obtained_marks"], e["is_absent"]) for e in sheet] == [
+            (95, False),
+            (None, True),
+            (70, False),
+            (None, False),
+        ]
+        # a save touching only a student nobody else changed still works from
+        # the same old load: expected covers only the sent enrollment
+        r = await _marks(
+            client,
+            w.sara,
+            exam_id,
+            paper_id,
+            [_entry(w, "Dana", 60)],
+            expected=[_entry(w, "Dana", None)],
+        )
+        assert r.status_code == 200, r.text
+        # a reloaded page saves normally
+        r = await _marks(client, w.sara, exam_id, paper_id, [_entry(w, "Ali", 96)])
+        assert r.status_code == 200 and r.json()["entries"][0]["obtained_marks"] == 96
+        # no loaded list = no blind save (a page cached from before the guard)
+        blind = await client.put(url, headers=w.sara, json={"entries": [_entry(w, "Ali", 10)]})
+        assert blind.status_code == 422, blind.text
+        # a tampered / mismatched loaded list is a 409, nothing written
+        for expected in (
+            [_entry(w, "Ali", 1)],
+            [_entry(w, "Bilal", 50)],  # different enrollment than the save
+            [_entry(w, "Ali", 96), _entry(w, "Bilal", None, absent=True)],
+        ):
+            r = await _marks(
+                client,
+                w.sara,
+                exam_id,
+                paper_id,
+                [_entry(w, "Ali", 10)],
+                expected=expected,
+            )
+            assert r.status_code == 409, r.text
+        sheet = (await client.get(url, headers=w.sara)).json()["entries"]
+        assert sheet[0]["obtained_marks"] == 96
+        # an unassigned teacher is still shut out before any compare (404)
+        r = await _marks(
+            client,
+            w.nadia,
+            exam_id,
+            paper_id,
+            [_entry(w, "Ali", 10)],
+            expected=[_entry(w, "Ali", 1)],
+        )
+        assert r.status_code == 404, r.text
+        # published still locks first, even for a stale sheet
+        assert (await client.post(f"{N}/{exam_id}/publish", headers=_h(a))).status_code == 200
+        r = await _marks(
+            client,
+            w.sara,
+            exam_id,
+            paper_id,
+            [_entry(w, "Ali", 10)],
+            expected=[_entry(w, "Ali", 1)],
+        )
+        assert r.status_code == 409 and "published" in r.json()["detail"]
+        # another school (exams on there too) cannot see or save this paper
+        await _world(owner_engine, b)
+        async with _flags_on(owner_engine, b, "exams_results"):
+            cross = await _marks(
+                client,
+                _h(b),
+                exam_id,
+                paper_id,
+                [_entry(w, "Ali", 10)],
+                expected=[_entry(w, "Ali", 96)],
+            )
+            assert cross.status_code == 404, cross.text
+        sheet = (await client.get(url, headers=_h(a))).json()["entries"]
+        assert sheet[0]["obtained_marks"] == 96
 
 
 async def test_results_calculation_positions_and_cards(

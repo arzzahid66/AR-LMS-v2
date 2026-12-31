@@ -81,7 +81,8 @@ describe("staff sheet", () => {
     const rows = [row(1)];
     const ok = { branch_id: id(9), date: "2026-12-23", reason: null, records: records(rows, change(rows[0], {}, { status: "P", check_in: "08:00" })) };
     expect(saveSchema.safeParse(ok).success).toBe(true);
-    for (const bad of [{ records: [] }, { date: "today" }, { records: [{ ...ok.records[0], status: "A" }] }, { records: [{ ...ok.records[0], check_in: "25:00" }] }]) {
+    const blind = Object.fromEntries(Object.entries(ok.records[0]).filter(([k]) => k !== "version"));
+    for (const bad of [{ records: [] }, { date: "today" }, { records: [{ ...ok.records[0], status: "A" }] }, { records: [{ ...ok.records[0], check_in: "25:00" }] }, { records: [blind] }]) {
       expect(saveSchema.safeParse({ ...ok, ...bad }).success).toBe(false);
     }
     expect(staffErrorKey("someone else changed these records; reload the sheet")).toBe("sta.err.stale");

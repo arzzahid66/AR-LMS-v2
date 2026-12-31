@@ -10,6 +10,7 @@ import {
   marksBody,
   paperBody,
   parseExpectedBands,
+  parseExpectedMarks,
   paperSchema,
   uuidParam,
   type MarkRow,
@@ -220,7 +221,9 @@ export async function deletePaper(_prev: AuthFormState, form: FormData): Promise
 /**
  * Bulk-save one paper's marks sheet. The rows travel as one JSON field; the
  * total travels too only so the plain-words message can name it — the API
- * checks every mark against the real total again.
+ * checks every mark against the real total again. The marks the page loaded
+ * travel too: if someone else changed them since, the API refuses the whole
+ * save (409) instead of putting old marks back.
  */
 export async function saveMarks(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
@@ -236,7 +239,12 @@ export async function saveMarks(_prev: AuthFormState, form: FormData): Promise<A
     return { error: t("ex.err.invalid") };
   }
   if (!Array.isArray(rows)) return { error: t("ex.err.invalid") };
-  const body = marksBody(rows, total);
+  // The marks the page loaded. Missing/unreadable means a page cached from
+  // before this guard existed: refuse instead of saving blind.
+  const loadedMarks = form.get("expected_marks");
+  const expected = parseExpectedMarks(typeof loadedMarks === "string" ? loadedMarks : null);
+  if (expected === null) return { error: t("ex.err.marksChanged") };
+  const body = marksBody(rows, total, expected);
   if (!body) return { error: t("ex.err.marks", { total: formatMarks(total) }) };
   let status = 0;
   let detail = "";
@@ -250,7 +258,11 @@ export async function saveMarks(_prev: AuthFormState, form: FormData): Promise<A
     detail = errorDetail(res.error);
     return res;
   });
-  revalidateExams(examId);
+  // Only on success: revalidating after a refusal would re-render the sheet
+  // with the other person's marks as the new "loaded" list, so a second Save
+  // click would silently overwrite them (the stale guard must keep refusing
+  // until the user reloads and sees the new marks).
+  if (result.kind === "ok") revalidateExams(examId);
   return await finish(result, status, detail);
 }
 

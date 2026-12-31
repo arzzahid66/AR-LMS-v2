@@ -616,7 +616,16 @@ def main() -> None:
                         "entries": [
                             {"enrollment_id": e["enrollment_id"], "obtained_marks": m}
                             for e, m in zip(demo, marks, strict=False)
-                        ]
+                        ],
+                        # the sheet just read above: a save must name its load
+                        "expected_entries": [
+                            {
+                                "enrollment_id": e["enrollment_id"],
+                                "obtained_marks": e.get("obtained_marks"),
+                                "is_absent": e.get("is_absent", False),
+                            }
+                            for e in demo[: len(marks)]
+                        ],
                     },
                 ),
                 "marks save",

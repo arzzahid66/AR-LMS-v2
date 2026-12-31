@@ -51,13 +51,14 @@ export async function StaffSheetPage({ params }: { params: SheetParams }) {
       {header}
       <StaffViewTabs active="sheet" branchId={branch.id} month={data.date.slice(0, 7)} />
       {staffLeaveEnabled(await getCurrentTenant()) ? <StaffLeaveCount /> : null}
-      {/* key: the inputs show this view's values after navigating */}
-      <form key={`${branch.id}-${data.date}`} action="/admin/attendance/staff" className="flex flex-col gap-2">
+      <form action="/admin/attendance/staff" className="flex flex-col gap-2">
         <BranchField branches={branches} value={branch.id} />
         <div className="flex items-end gap-2">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium md:max-w-56">
             {t("rc.date")}
-            <input type="date" name="date" defaultValue={data.date} max={data.today} required className={fieldClass} />
+            {/* key: the input shows this view's date after navigating (a key on the
+                form itself duplicated the whole filter after a save revalidate) */}
+            <input key={data.date} type="date" name="date" defaultValue={data.date} max={data.today} required className={fieldClass} />
           </label>
           <button type="submit" className={buttonVariants({ variant: "outline" })}>
             {t("rc.show")}
