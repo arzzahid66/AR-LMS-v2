@@ -3,7 +3,8 @@
 // API body, clash/refusal wording, and where the menu entry leads.
 import { z } from "zod";
 import type { components } from "@fss/api-client";
-import type { Translate } from "@/lib/i18n";
+import { formatTime } from "@/lib/format";
+import type { Locale, Translate } from "@/lib/i18n";
 import type { MessageKey } from "@/messages/en";
 
 type S = components["schemas"];
@@ -48,17 +49,8 @@ export function weekdayOf(date: string): Weekday {
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/;
 export const isTime = (value: string): boolean => TIME_RE.test(value);
 
-/** `08:05:00` (API wall clock) -> `8:05 AM`; anything odd passes through. */
-export function formatTime(value: string): string {
-  const match = TIME_RE.exec(value);
-  if (!match) return value;
-  const hour = Number(match[1]);
-  const suffix = hour < 12 ? "AM" : "PM";
-  return `${hour % 12 === 0 ? 12 : hour % 12}:${match[2]} ${suffix}`;
-}
-
-export const timeRange = (entry: Pick<GridEntry, "start_time" | "end_time">): string =>
-  `${formatTime(entry.start_time)} – ${formatTime(entry.end_time)}`;
+export const timeRange = (entry: Pick<GridEntry, "start_time" | "end_time">, locale: Locale): string =>
+  `${formatTime(entry.start_time, locale)} – ${formatTime(entry.end_time, locale)}`;
 
 /** Week order: weekday, then period number, then start time (the API's order). */
 export function sortEntries<T extends GridEntry>(entries: readonly T[]): T[] {

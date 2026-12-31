@@ -9,8 +9,10 @@ import type { Locale } from "./i18n";
 // locale is a required argument so a new screen cannot silently show
 // "31 Dec 2026" inside an Urdu/Roman page; lib/format.test.ts guards it.
 // Digits stay Latin in every language (the messages/ur.ts rule: amounts,
-// dates and challan numbers read the same in both languages), and the clock
-// stays 24-hour like English — only the month/weekday words change.
+// dates and challan numbers read the same in both languages), and the
+// date-time clock stays 24-hour like English — only the month/weekday
+// words change. A bare wall-clock time (timetable/exam paper) keeps its
+// 12-hour shape, but the AM/PM marker speaks the reader's language too.
 
 const count = new Intl.NumberFormat("en-PK");
 export const formatCount = (n: number) => count.format(n);
@@ -89,4 +91,26 @@ export function formatMonth(period: string, locale: Locale): string {
     return `${ROMAN_MONTHS[p.month - 1]} ${p.year}`;
   }
   return enMonth.format(instant);
+}
+
+const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/;
+
+// Urdu/Roman have no AM/PM letters; people name the part of the day.
+// Boundaries follow plain school-day speech: subah to noon, dopahar
+// through the afternoon, shaam in the evening, raat at night.
+const DAYPARTS = {
+  ur: ["رات", "صبح", "دوپہر", "شام", "رات"],
+  roman: ["raat", "subah", "dopahar", "shaam", "raat"],
+} as const;
+const daypart = (hour: number) => (hour < 4 ? 0 : hour < 12 ? 1 : hour < 17 ? 2 : hour < 20 ? 3 : 4);
+
+/** `08:05:00` (API wall clock) -> `8:05 AM` / `8:05 صبح` / `8:05 subah`; anything odd passes through. */
+export function formatTime(value: string, locale: Locale): string {
+  const match = TIME_RE.exec(value);
+  if (!match) return value;
+  const hour = Number(match[1]);
+  const clock = `${hour % 12 === 0 ? 12 : hour % 12}:${match[2]}`;
+  if (locale === "ur") return `${clock} ${DAYPARTS.ur[daypart(hour)]}`;
+  if (locale === "roman") return `${clock} ${DAYPARTS.roman[daypart(hour)]}`;
+  return `${clock} ${hour < 12 ? "AM" : "PM"}`;
 }

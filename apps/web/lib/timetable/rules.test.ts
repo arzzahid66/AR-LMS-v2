@@ -10,7 +10,6 @@ import {
   addParam,
   dayParam,
   entryAt,
-  formatTime,
   groupByDay,
   officeTimetableHref,
   periodRows,
@@ -86,16 +85,10 @@ describe("weekday helpers", () => {
 });
 
 describe("time display", () => {
-  it("formats wall-clock times for parents and teachers", () => {
-    expect(formatTime("08:05:00")).toBe("8:05 AM");
-    expect(formatTime("12:00:00")).toBe("12:00 PM");
-    expect(formatTime("13:30")).toBe("1:30 PM");
-    expect(formatTime("00:15:00")).toBe("12:15 AM");
-    expect(formatTime("junk")).toBe("junk");
-  });
-
-  it("timeRange joins start and end", () => {
-    expect(timeRange(entry(1, 1))).toBe("8:00 AM – 8:40 AM");
+  it("timeRange joins start and end in the reader language", () => {
+    expect(timeRange(entry(1, 1), "en")).toBe("8:00 AM – 8:40 AM");
+    expect(timeRange(entry(1, 1), "ur")).toBe("8:00 صبح – 8:40 صبح");
+    expect(timeRange(entry(1, 1), "roman")).toBe("8:00 subah – 8:40 subah");
   });
 });
 

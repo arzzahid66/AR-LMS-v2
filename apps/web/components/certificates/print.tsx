@@ -37,8 +37,11 @@ export function CertificateFace({ school, cert }: { school: CertSchool; cert: Is
         <SchoolLogo name={school.shortName || school.name} logoUrl={school.logoUrl} size={56} />
         <p className="mt-2 text-[clamp(15px,2.6vw,26px)] font-bold leading-tight text-primary">{school.name}</p>
         <div className="mt-2 h-1 w-28 rounded-full bg-[image:var(--primary-gradient)]" aria-hidden="true" />
-        <h3 className="mt-[3%] text-[clamp(16px,3vw,30px)] font-bold uppercase tracking-wide">{cert.title}</h3>
-        <p className="mt-[3%] max-w-[92%] whitespace-pre-wrap text-[clamp(12px,1.9vw,19px)] leading-relaxed">
+        <h3 dir="auto" className="mt-[3%] text-[clamp(16px,3vw,30px)] font-bold uppercase tracking-wide">{cert.title}</h3>
+        {/* dir=auto: the wording is the school's own template language, so an
+            English certificate on an Urdu screen (and the reverse) keeps
+            its reading order instead of the page direction. */}
+        <p dir="auto" className="mt-[3%] max-w-[92%] whitespace-pre-wrap text-[clamp(12px,1.9vw,19px)] leading-relaxed">
           {cert.body}
         </p>
         <div className="mt-auto flex w-full items-end justify-between gap-4 pt-4 text-start">

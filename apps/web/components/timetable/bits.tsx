@@ -11,7 +11,7 @@ import {
 } from "@/lib/timetable/rules";
 import { type Translate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { getServerT } from "@/lib/i18n-server";
+import { getServerLocale, getServerT } from "@/lib/i18n-server";
 
 /**
  * One period as every reader sees it. Callers normalise their payload:
@@ -30,6 +30,7 @@ const dayShort = (t: Translate, weekday: Weekday) => t(`tt.dayShort.${weekday}`)
 /** Subject/break title + who/where + time/room, shared by grid cells and day rows. */
 export async function PeriodText({ entry, compact = false }: { entry: DisplayEntry; compact?: boolean }) {
   const t = await getServerT();
+  const locale = await getServerLocale();
   const title = entry.is_break ? (entry.label ?? t("tt.break")) : (entry.subject_name ?? "");
   const sub = [entry.person, entry.place].filter(Boolean).join(" · ");
   return (
@@ -46,7 +47,7 @@ export async function PeriodText({ entry, compact = false }: { entry: DisplayEnt
         </span>
       ) : null}
       <span className={cn("tabular-nums text-muted-foreground", compact ? "text-[11px] print:text-[9px] print:leading-tight" : "text-xs")}>
-        {timeRange(entry)}
+        {timeRange(entry, locale)}
         {entry.room ? <> · {t("tt.roomLabel", { room: entry.room })}</> : null}
       </span>
     </span>

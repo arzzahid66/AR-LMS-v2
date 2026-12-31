@@ -2,11 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Pill } from "@/components/school/bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
 import type { Locale } from "@/lib/i18n";
 import { getServerT } from "@/lib/i18n-server";
 import { formatMarks, ordinal, sortBands, type Exam, type GradeBand, type Paper, type StudentResult } from "@/lib/exams/rules";
-import { formatTime } from "@/lib/timetable/rules";
 import { cn } from "@/lib/utils";
 
 /** Published = green pill, draft = amber pill (plain words, never colour alone). */
@@ -55,7 +54,7 @@ export async function BandsLine({ bands }: { bands: readonly GradeBand[] }) {
 
 /** `5 Jan 2027 · 9:00 AM – 11:00 AM` for one paper (date in the reader language + time range). */
 export function paperWhen(paper: Pick<Paper, "exam_date" | "start_time" | "end_time">, locale: Locale): string {
-  return `${formatDate(paper.exam_date, locale)} · ${formatTime(paper.start_time)} – ${formatTime(paper.end_time)}`;
+  return `${formatDate(paper.exam_date, locale)} · ${formatTime(paper.start_time, locale)} – ${formatTime(paper.end_time, locale)}`;
 }
 
 /** Pass / fail / absent / incomplete pill for a subject or a whole result. */

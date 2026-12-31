@@ -23,6 +23,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.push_text import resolve_push_locale
 from app.core.rbac import Access
 from app.core.schemas import ApiError
 
@@ -102,6 +103,25 @@ def unknown_placeholders(body: str) -> list[str]:
 
 def render_body(body: str, values: dict[str, str]) -> str:
     return _PLACEHOLDER_RE.sub(lambda m: values.get(m.group(1), m.group(0)), body)
+
+
+# The {date} placeholder is baked into the issued snapshot, so it speaks
+# the school's default language at issue time (fee-PDF/push precedent:
+# the backend has no reader cookie, and a reprint must match the paper).
+# English keeps the exact original shape; Roman month names are the same
+# plain spellings Roman-Urdu readers use (web lib/format.ts); Urdu month
+# names with Latin digits, like every other date in the app.
+_MONTHS = (
+    "January February March April May June July August September October November December"
+).split()
+_MONTHS_UR = "جنوری فروری مارچ اپریل مئی جون جولائی اگست ستمبر اکتوبر نومبر دسمبر".split()
+
+
+def certificate_date(issued_on: date, locale: str | None) -> str:
+    """`05 January 2027` (en/roman) / `5 جنوری 2027` (ur)."""
+    if resolve_push_locale(locale) == "ur":
+        return f"{issued_on.day} {_MONTHS_UR[issued_on.month - 1]} {issued_on.year}"
+    return f"{issued_on.day:02d} {_MONTHS[issued_on.month - 1]} {issued_on.year}"
 
 
 # ---- schemas ----

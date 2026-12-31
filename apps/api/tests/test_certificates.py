@@ -384,3 +384,25 @@ async def test_cross_tenant_verify_and_invisible(
         # other school's office sees nothing
         assert (await client.get(f"{N}/issued", headers=wb.admin)).json()["total"] == 0
         assert (await client.get(f"{N}/issued/{cert['id']}", headers=wb.admin)).status_code == 404
+
+
+async def test_issue_date_speaks_school_default_language(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """The {date} baked into the snapshot follows tenant_branding.default_locale
+    (fee-PDF precedent), not hard-coded English strftime."""
+    a, _ = two_schools
+    w = await _world(owner_engine, a)
+    async with _flags_on(owner_engine, a, FLAG):
+        template = await _template(client, w)
+        async with owner_engine.begin() as conn:
+            await set_context(conn, a.id, TEST_USER_ID)
+            await conn.execute(
+                text("UPDATE tenant_branding SET default_locale = 'ur' WHERE tenant_id = :t"),
+                {"t": a.id},
+            )
+        cert = await _issue(
+            client, w, template["id"], w.child_a, reason="x", issued_on="2026-01-05"
+        )
+        assert "dated 5 جنوری 2026." in cert["body"]
+        assert "January" not in cert["body"]

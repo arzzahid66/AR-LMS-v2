@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/school/bits";
 import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/api";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
 import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { SchoolLogo } from "@/components/branding/school-logo";
 import {
@@ -23,7 +23,6 @@ import { scall, signal } from "@/lib/school/api";
 import { can } from "@/lib/school/permissions";
 import type { ShellTenant } from "@/lib/tenant-map";
 import { getCurrentTenant } from "@/lib/tenant";
-import { formatTime } from "@/lib/timetable/rules";
 import { cn } from "@/lib/utils";
 
 /**
@@ -198,8 +197,8 @@ export async function RollSlipSheet({ school, slip }: { school: ShellTenant; sli
               <tr key={paper.id} className="border-b last:border-0">
                 <th scope="row" className={cn(cell, "text-left font-medium")}>{paper.subject_name}</th>
                 <td className={cell}>{formatDate(paper.exam_date, locale)}</td>
-                <td className={cell}>{formatTime(paper.start_time)}</td>
-                <td className={cell}>{formatTime(paper.end_time)}</td>
+                <td className={cell}>{formatTime(paper.start_time, locale)}</td>
+                <td className={cell}>{formatTime(paper.end_time, locale)}</td>
                 <td className={cn(cell, "tabular-nums")}>{formatMarks(paper.total_marks)}</td>
               </tr>
             ))}

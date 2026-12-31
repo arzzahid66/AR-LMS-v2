@@ -34,6 +34,7 @@ from app.modules.certificates.common import (
     CertificateTemplateIn,
     CertificateTemplateOut,
     certificate_by_id,
+    certificate_date,
     certificate_out,
     render_body,
     scope_ids,
@@ -214,6 +215,8 @@ async def issue_certificate(
                 " CASE WHEN cls.id IS NULL THEN NULL"
                 "      ELSE cls.name || ' - ' || sec.name END AS class_label,"
                 " (SELECT name FROM tenants WHERE id = :tenant) AS school_name,"
+                " (SELECT coalesce(b.default_locale, 'en') FROM tenant_branding b"
+                "   WHERE b.tenant_id = :tenant) AS default_locale,"
                 " (now() AT TIME ZONE (SELECT timezone FROM tenants WHERE id = :tenant))::date"
                 "   AS today"
                 " FROM students st"
@@ -243,7 +246,7 @@ async def issue_certificate(
             "admission_no": student.admission_no,
             "class": student.class_label or "",
             "school_name": student.school_name,
-            "date": issued_on.strftime("%d %B %Y"),
+            "date": certificate_date(issued_on, student.default_locale),
             "serial": serial,
             "reason": body.reason.strip(),
         },
