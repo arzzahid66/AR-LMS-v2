@@ -5,8 +5,9 @@ import { LoadProblem } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { getServerT } from "@/lib/i18n-server";
 import { childTutorStatus } from "@/lib/aitutor/data";
+import { PARENT_SHELL } from "@/lib/parent/shell";
 
-const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = PARENT_SHELL;
 
 /** Parent AI tutor: ask about the selected child's class. Answers come
  *  only from that class's published lessons, syllabus topics and approved

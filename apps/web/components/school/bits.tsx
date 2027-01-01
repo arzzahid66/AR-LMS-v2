@@ -2,9 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export function PageHeader({ title, description, back }: { title: string; description?: string; back?: { href: string; label: string; prefetch?: boolean } }) {
+export function PageHeader({ title, description, back, className }: { title: string; description?: string; back?: { href: string; label: string; prefetch?: boolean }; className?: string }) {
   return (
-    <div className="mb-4 flex flex-col gap-1">
+    <div className={cn("mb-4 flex flex-col gap-1", className)}>
       {back ? (
         <Link href={back.href} prefetch={back.prefetch} className="inline-flex min-h-11 items-center text-sm font-medium underline">
           {back.label}

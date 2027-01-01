@@ -9,8 +9,9 @@ import { formatDate } from "@/lib/format";
 import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { getChildCertificates } from "@/lib/parent/data";
 import { getCurrentTenant } from "@/lib/tenant";
+import { PARENT_SHELL } from "@/lib/parent/shell";
 
-const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = PARENT_SHELL;
 
 /** Parent certificates: issued certificates of the selected child, with print. */
 export async function ParentCertificatesPage({ childId }: { childId: string | undefined }) {

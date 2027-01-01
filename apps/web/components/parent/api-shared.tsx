@@ -31,10 +31,10 @@ export async function loadChild(path: string, id: string | undefined) {
 }
 
 /** Links, so the chosen child stays in the address: nothing is kept in the browser. */
-export async function ChildSwitch({ items, current, path }: { items: Child[]; current: string; path: string }) {
+export async function ChildSwitch({ items, current, path, className }: { items: Child[]; current: string; path: string; className?: string }) {
   if (items.length < 2) return null;
   return (
-    <nav aria-label={(await getServerT())("parent.chooseChild")} className="flex flex-wrap gap-2">
+    <nav aria-label={(await getServerT())("parent.chooseChild")} className={cn("flex flex-wrap gap-2", className)}>
       {items.map((c) => (
         <Link
           key={c.id}

@@ -8,6 +8,7 @@ import { parentMenu, parentMoreMenu } from "@/lib/parent/menu";
 import { navHref } from "@/lib/parent/pwa";
 import { parentPwaEnabled } from "@/lib/parent/pwa-flags";
 import { getCurrentTenant } from "@/lib/tenant";
+import { PARENT_SHELL } from "@/lib/parent/shell";
 
 /**
  * More: the sections the phone's five-tab bar does not carry, then install +
@@ -20,10 +21,10 @@ export async function ApiParentMorePage({ child }: { child?: string }) {
   const school = await getCurrentTenant();
   const sections = parentMoreMenu(parentMenu(school, t));
   return (
-    <div className="flex max-w-md flex-col gap-4">
+    <div className={PARENT_SHELL}>
       <PageHeader title={t("pp.more")} />
       {sections.length > 0 ? (
-        <nav aria-label={t("pp.more")} className="flex flex-col gap-2">
+        <nav aria-label={t("pp.more")} className="grid gap-2 lg:grid-cols-2">
           {sections.map((item) => (
             <RowLink key={item.href} href={navHref(item.href, "child", child ?? null)}>
               <span className="flex min-h-11 items-center justify-between gap-2 font-medium">
@@ -36,11 +37,13 @@ export async function ApiParentMorePage({ child }: { child?: string }) {
           ))}
         </nav>
       ) : null}
-      {parentPwaEnabled(school) ? <ParentInstallCard slug={school.tenant.slug} schoolName={school.tenant.name} /> : null}
-      <ParentAlerts />
-      <Card className="flex flex-col gap-3">
-        <p className="break-all text-sm">{t("auth.home.signedInAs", { username: me.username })}</p>
-      </Card>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {parentPwaEnabled(school) ? <ParentInstallCard slug={school.tenant.slug} schoolName={school.tenant.name} /> : null}
+        <ParentAlerts />
+        <Card className="flex flex-col gap-3">
+          <p className="break-all text-sm">{t("auth.home.signedInAs", { username: me.username })}</p>
+        </Card>
+      </div>
     </div>
   );
 }

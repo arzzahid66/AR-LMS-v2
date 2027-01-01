@@ -10,6 +10,8 @@ import { groupByDay } from "@/lib/announcements/rules";
 import { formatDateTime, formatLongDate } from "@/lib/format";
 import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { getChildAnnouncements } from "@/lib/parent/data";
+import { PARENT_SHELL } from "@/lib/parent/shell";
+import { cn } from "@/lib/utils";
 
 /** Parent announcements for the selected child, newest first, grouped by day. */
 export async function ParentAnnouncementsPage({ childId, page }: { childId: string | undefined; page: number }) {
@@ -21,7 +23,7 @@ export async function ParentAnnouncementsPage({ childId, page }: { childId: stri
   const header = (
     <PageHeader title={t("ann.title")} description={t("ann.parent.desc", { name: childName(child) })} />
   );
-  const shell = "flex max-w-md flex-col gap-4 [overflow-wrap:anywhere]";
+  const shell = PARENT_SHELL;
   if (result.kind !== "ok") {
     return (
       <div className={shell}>
@@ -44,7 +46,7 @@ export async function ParentAnnouncementsPage({ childId, page }: { childId: stri
         groupByDay(data.items).map((group) => (
           <section key={group.day} className="flex flex-col gap-3">
             <h2 className="text-sm font-semibold text-muted-foreground">{formatLongDate(group.day, locale)}</h2>
-            <ul className="flex flex-col gap-3">
+            <ul className="grid gap-3 lg:grid-cols-2">
               {group.items.map((item) => (
                 <li key={item.id}>
                   <AnnouncementCard item={item} />
@@ -87,7 +89,7 @@ export async function ParentAnnouncementsCard({ childId }: { childId: string }) 
           ))}
         </ul>
       )}
-      <Link href={`/parent/announcements?child=${childId}`} className={buttonVariants({ variant: "outline" })}>
+      <Link href={`/parent/announcements?child=${childId}`} className={cn(buttonVariants({ variant: "outline" }), "mt-auto")}>
         {t("ann.parent.seeAll")}
       </Link>
     </Card>

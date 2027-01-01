@@ -53,7 +53,7 @@ export async function ParentTimetablePage({ childId }: { childId: string | undef
         </Card>
       ) : (
         <>
-          <div className="max-w-md md:hidden">
+          <div className="md:hidden">
             <DayGroups entries={entries} todayWeekday={todayWeekday} />
           </div>
           <div className="hidden md:block">
@@ -106,7 +106,7 @@ export async function ParentTimetableCard({ childId }: { childId: string }) {
           </ul>
         </>
       )}
-      <Link href={`/parent/timetable?child=${childId}`} className={buttonVariants({ variant: "outline" })}>
+      <Link href={`/parent/timetable?child=${childId}`} className={cn(buttonVariants({ variant: "outline" }), "mt-auto")}>
         {t("tt.parent.seeAll")}
       </Link>
     </Card>

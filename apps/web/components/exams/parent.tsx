@@ -10,8 +10,10 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { getServerT } from "@/lib/i18n-server";
 import { formatMarks, ordinal, uuidParam, type ParentExamSummary } from "@/lib/exams/rules";
 import { getChildExams, getChildResultCard } from "@/lib/parent/data";
+import { cn } from "@/lib/utils";
+import { PARENT_SHELL } from "@/lib/parent/shell";
 
-const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = PARENT_SHELL;
 
 /** One published exam as a tappable card with the headline result. */
 function ParentExamCard({ exam, childId }: { exam: ParentExamSummary; childId: string }) {
@@ -186,7 +188,7 @@ export async function ParentExamsCard({ childId }: { childId: string }) {
           />
         </>
       )}
-      <Link href={`/parent/exams?child=${childId}`} className={buttonVariants({ variant: "outline" })}>
+      <Link href={`/parent/exams?child=${childId}`} className={cn(buttonVariants({ variant: "outline" }), "mt-auto")}>
         {t("ex.parent.seeAll")}
       </Link>
     </Card>

@@ -11,6 +11,7 @@ import { formatDateTime } from "@/lib/format";
 import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { getLeave } from "@/lib/parent/data";
 import { pageCount } from "@/lib/parent/views";
+import { PARENT_GRID, PARENT_SHELL } from "@/lib/parent/shell";
 import { cn } from "@/lib/utils";
 
 export async function ApiParentLeavePage({ childId, page }: { childId: string | undefined; page: number }) {
@@ -21,15 +22,15 @@ export async function ApiParentLeavePage({ childId, page }: { childId: string | 
   const result = await getLeave(child.id, page);
   const header = (
     <>
-      <PageHeader title={t("lv.title")} back={{ href: `/parent/attendance?child=${child.id}`, label: t("lv.back") }} />
-      <ChildSwitch items={items} current={child.id} path="/parent/attendance/leave" />
+      <PageHeader title={t("lv.title")} back={{ href: `/parent/attendance?child=${child.id}`, label: t("lv.back") }} className="lg:col-span-2" />
+      <ChildSwitch items={items} current={child.id} path="/parent/attendance/leave" className="lg:col-span-2" />
       <ParentLeaveAlertsHint />
-      <p className="text-base font-semibold">
+      <p className="text-base font-semibold lg:col-span-2">
         <bdi>{childName(child)}</bdi>
       </p>
     </>
   );
-  const shell = "flex max-w-md flex-col gap-4 [overflow-wrap:anywhere]";
+  const shell = PARENT_SHELL;
   if (result.kind !== "ok") {
     return (
       <div className={shell}>
@@ -43,7 +44,7 @@ export async function ApiParentLeavePage({ childId, page }: { childId: string | 
   const to = (next: number) => `/parent/attendance/leave?${new URLSearchParams({ child: child.id, page: String(next) })}`;
 
   return (
-    <div className={shell}>
+    <div className={PARENT_GRID}>
       {header}
       {data.can_request && data.earliest && data.latest ? (
         // key: a fresh form per child
@@ -54,7 +55,8 @@ export async function ApiParentLeavePage({ childId, page }: { childId: string | 
         </Card>
       )}
 
-      <h2 className="text-lg font-semibold">{t("lv.requests")}</h2>
+      <section className="flex flex-col gap-4">
+        <h2 className="text-lg font-semibold">{t("lv.requests")}</h2>
       {data.items.length === 0 ? (
         <Card>
           <CardDescription>{t("lv.none")}</CardDescription>
@@ -88,7 +90,7 @@ export async function ApiParentLeavePage({ childId, page }: { childId: string | 
           ))}
         </ul>
       )}
-      {pages > 1 ? (
+        {pages > 1 ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           {page > 1 ? (
             <Link href={to(page - 1)} className={buttonVariants({ variant: "outline" })}>
@@ -102,7 +104,8 @@ export async function ApiParentLeavePage({ childId, page }: { childId: string | 
             </Link>
           ) : null}
         </div>
-      ) : null}
+        ) : null}
+      </section>
     </div>
   );
 }

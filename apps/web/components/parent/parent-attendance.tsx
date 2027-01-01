@@ -36,7 +36,7 @@ export function ParentAttendance() {
   const percent = presentPercent(records);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full max-w-5xl flex-col gap-4">
       <ChildSwitcher />
       {child ? (
         <>

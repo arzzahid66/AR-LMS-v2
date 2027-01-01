@@ -8,6 +8,7 @@ import { onlineFeesEnabled } from "@/lib/online-fees/flags";
 import { getChallans, getFees, getOnlineFees } from "@/lib/parent/data";
 import { one } from "@/lib/parent/views";
 import { getCurrentTenant, isApiMode } from "@/lib/tenant";
+import { PARENT_SHELL } from "@/lib/parent/shell";
 
 export default async function Page({
   searchParams,
@@ -30,7 +31,7 @@ export default async function Page({
   );
   if (online.kind !== "ok") {
     return (
-      <div className="flex max-w-md flex-col gap-4 [overflow-wrap:anywhere]">
+      <div className={PARENT_SHELL}>
         {header}
         <ChildSwitch items={items} current={child.id} path="/parent/fees/online" />
         <LoadProblem result={online} />
@@ -38,7 +39,7 @@ export default async function Page({
     );
   }
   return (
-    <div className="flex max-w-md flex-col gap-4 [overflow-wrap:anywhere]">
+    <div className={PARENT_SHELL}>
       {header}
       <ChildSwitch items={items} current={child.id} path="/parent/fees/online" />
       <ParentOnlineFees

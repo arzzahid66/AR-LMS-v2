@@ -5,8 +5,9 @@ import { LoadProblem } from "@/components/school/server-bits";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { getServerT } from "@/lib/i18n-server";
 import { getChildLessons } from "@/lib/parent/data";
+import { PARENT_SHELL } from "@/lib/parent/shell";
 
-const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = PARENT_SHELL;
 
 /** Parent lessons: published video/PDF lessons of the selected child's
  *  class, grouped by subject. Drafts/archived never reach this screen. */

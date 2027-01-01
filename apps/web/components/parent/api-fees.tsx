@@ -14,6 +14,7 @@ import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { formatRupees } from "@/lib/money";
 import { getChallan, getChallans, getChildren, getFees, getPayments, parentUser, type Challan, type Payment } from "@/lib/parent/data";
 import { isUuid, pageCount } from "@/lib/parent/views";
+import { PARENT_GRID } from "@/lib/parent/shell";
 import { cn } from "@/lib/utils";
 
 export async function ApiParentFeesPage({ childId, page, paymentsPage }: { childId: string | undefined; page: number; paymentsPage: number }) {
@@ -23,14 +24,14 @@ export async function ApiParentFeesPage({ childId, page, paymentsPage }: { child
   const [fees, challans, payments] = await Promise.all([getFees(child.id), getChallans(child.id, page), getPayments(child.id, paymentsPage)]);
   const href = (p: number, pp: number, hash: string) => `/parent/fees?child=${child.id}&page=${p}&ppage=${pp}#${hash}`;
   return (
-    <div className="flex max-w-md flex-col gap-4 [overflow-wrap:anywhere]">
-      <PageHeader title={t("pp.fees.title")} />
-      <ChildSwitch items={items} current={child.id} path="/parent/fees" />
+    <div className={PARENT_GRID}>
+      <PageHeader title={t("pp.fees.title")} className="lg:col-span-2" />
+      <ChildSwitch items={items} current={child.id} path="/parent/fees" className="lg:col-span-2" />
       <ParentFeesAlertsHint />
-      <p className="text-base font-semibold">
+      <p className="text-base font-semibold lg:col-span-2">
         <bdi>{childName(child)}</bdi>
       </p>
-      <Card data-testid="fees-card">{fees.kind === "ok" ? <DueSummary fees={fees.data} /> : <PartFailed />}</Card>
+      <Card data-testid="fees-card" className="lg:self-start">{fees.kind === "ok" ? <DueSummary fees={fees.data} /> : <PartFailed />}</Card>
 
       <section id="challans" className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t("pp.challans")}</h2>
@@ -48,7 +49,7 @@ export async function ApiParentFeesPage({ childId, page, paymentsPage }: { child
         )}
       </section>
 
-      <section id="payments" className="flex flex-col gap-2">
+      <section id="payments" className="flex flex-col gap-2 lg:col-span-2">
         <h2 className="text-lg font-semibold">{t("pp.payments")}</h2>
         {payments.kind !== "ok" ? (
           <PartFailed />
@@ -115,9 +116,9 @@ async function PaymentList({ items }: { items: Payment[] }) {
   const t = await getServerT();
   const locale = await getServerLocale();
   return (
-    <ul className="flex flex-col divide-y rounded-xl border bg-card">
+    <ul className="flex flex-col divide-y rounded-xl border bg-card lg:grid lg:grid-cols-2 lg:gap-3 lg:divide-y-0 lg:border-0 lg:bg-transparent">
       {items.map((p) => (
-        <li key={p.receipt_no} className="flex flex-col gap-1 p-3" data-testid="payment" data-reversed={p.reversed}>
+        <li key={p.receipt_no} className="flex flex-col gap-1 p-3 lg:rounded-xl lg:border lg:bg-card" data-testid="payment" data-reversed={p.reversed}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-medium">{t("pp.receipt", { no: p.receipt_no })}</span>
             <span className={cn("font-semibold", p.reversed && "text-muted-foreground line-through")}>{formatRupees(p.amount_minor)}</span>
@@ -186,9 +187,9 @@ export async function ApiParentChallanPage({ challanId, childId }: { challanId: 
   if (result.kind !== "ok") return <LoadProblem result={result} />;
   const c = result.data;
   return (
-    <div className="flex max-w-md flex-col gap-4 [overflow-wrap:anywhere]">
-      <PageHeader title={formatMonth(c.period, locale)} description={t("pp.challanNo", { no: c.challan_no })} back={{ href: `/parent/fees?child=${child.id}`, label: t("pp.backFees") }} />
-      <Card className="flex flex-col gap-3">
+    <div className={PARENT_GRID}>
+      <PageHeader title={formatMonth(c.period, locale)} description={t("pp.challanNo", { no: c.challan_no })} back={{ href: `/parent/fees?child=${child.id}`, label: t("pp.backFees") }} className="lg:col-span-2" />
+      <Card className="flex flex-col gap-3 lg:self-start">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-base font-semibold">
             <bdi>{childName(child)}</bdi>
@@ -228,7 +229,7 @@ export async function ApiParentChallanPage({ challanId, childId }: { challanId: 
 
       <ParentPdfButton child={child.id} challan={c.id} />
 
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-2 lg:col-span-2">
         <h2 className="text-lg font-semibold">{t("pp.paidInto")}</h2>
         {c.payments.length === 0 ? <p className="text-sm text-muted-foreground">{t("pp.noPayments")}</p> : <PaymentList items={c.payments} />}
       </section>

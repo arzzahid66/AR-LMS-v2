@@ -11,6 +11,8 @@ import { groupEntriesByDay } from "@/lib/diary/rules";
 import { formatDate, formatLongDate } from "@/lib/format";
 import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { getChildDiary } from "@/lib/parent/data";
+import { PARENT_SHELL } from "@/lib/parent/shell";
+import { cn } from "@/lib/utils";
 
 /** Parent diary for the selected child: their section's homework, newest first, grouped by day. */
 export async function ParentDiaryPage({ childId, page }: { childId: string | undefined; page: number }) {
@@ -20,7 +22,7 @@ export async function ParentDiaryPage({ childId, page }: { childId: string | und
   if (!child) return stop;
   const result = await getChildDiary(child.id, page);
   const header = <PageHeader title={t("diary.title")} description={t("diary.parent.desc", { name: childName(child) })} />;
-  const shell = "flex max-w-md flex-col gap-4 [overflow-wrap:anywhere]";
+  const shell = PARENT_SHELL;
   if (result.kind !== "ok") {
     return (
       <div className={shell}>
@@ -43,7 +45,7 @@ export async function ParentDiaryPage({ childId, page }: { childId: string | und
         groupEntriesByDay(data.items).map((group) => (
           <section key={group.day} className="flex flex-col gap-3">
             <h2 className="text-sm font-semibold text-muted-foreground">{formatLongDate(group.day, locale)}</h2>
-            <ul className="flex flex-col gap-3">
+            <ul className="grid gap-3 lg:grid-cols-2">
               {group.items.map((entry) => (
                 <li key={entry.id}>
                   <DiaryCard entry={entry} />
@@ -89,7 +91,7 @@ export async function ParentDiaryCard({ childId }: { childId: string }) {
           ))}
         </ul>
       )}
-      <Link href={`/parent/diary?child=${childId}`} className={buttonVariants({ variant: "outline" })}>
+      <Link href={`/parent/diary?child=${childId}`} className={cn(buttonVariants({ variant: "outline" }), "mt-auto")}>
         {t("diary.parent.seeAll")}
       </Link>
     </Card>

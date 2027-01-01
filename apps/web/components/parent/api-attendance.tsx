@@ -11,6 +11,7 @@ import { formatDate, formatMonth } from "@/lib/format";
 import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { leaveEnabled } from "@/lib/leave/flags";
 import { getMonth, type Child } from "@/lib/parent/data";
+import { PARENT_SHELL } from "@/lib/parent/shell";
 import { monthGrid, shiftMonth } from "@/lib/parent/views";
 import { getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
@@ -23,14 +24,14 @@ export async function ApiParentAttendancePage({ childId, month }: { childId: str
   if (!child) return stop;
   const leave = leaveEnabled(await getCurrentTenant());
   return (
-    <div className="flex max-w-md flex-col gap-4 [overflow-wrap:anywhere]">
+    <div className={PARENT_SHELL}>
       <PageHeader title={t("pp.att.title")} />
       <ChildSwitch items={items} current={child.id} path="/parent/attendance" />
       <p className="text-base font-semibold">
         <bdi>{childName(child)}</bdi>
       </p>
       {leave ? (
-        <Link href={`/parent/attendance/leave?child=${child.id}`} className={buttonVariants({ variant: "outline" })}>
+        <Link href={`/parent/attendance/leave?child=${child.id}`} className={cn(buttonVariants({ variant: "outline" }), "sm:self-start")}>
           {t("lv.open")}
         </Link>
       ) : null}
@@ -73,7 +74,11 @@ async function Month({ child, month }: { child: Child; month: string | undefined
   };
 
   return (
-    <Card className="flex flex-col gap-3 p-3">
+    <Card className="p-3">
+      {/* Calendar beside the totals on desktop; the calendar column is capped
+          so square day cells cannot balloon (phone column unchanged). */}
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-6">
+        <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         {step(shiftMonth(data.month, -1), t("parent.prevMonth"), "‹")}
         <h2 className="font-semibold">{formatMonth(data.month, locale)}</h2>
@@ -119,7 +124,8 @@ async function Month({ child, month }: { child: Child; month: string | undefined
 
       {marked ? null : <p className="text-sm font-medium">{t("pp.att.noMarks")}</p>}
       {child.class_name === null ? <p className="text-sm text-muted-foreground">{t("pp.att.noClass", { name: childName(child) })}</p> : null}
-
+        </div>
+        <div className="flex flex-col gap-3 lg:pt-1">
       <h3 className="text-sm font-semibold">{t("pp.att.totals")}</h3>
       <ul className="flex flex-wrap gap-2 text-sm" data-testid="totals">
         {MARKS.map((s) => (
@@ -128,6 +134,8 @@ async function Month({ child, month }: { child: Child; month: string | undefined
           </li>
         ))}
       </ul>
+        </div>
+      </div>
     </Card>
   );
 }

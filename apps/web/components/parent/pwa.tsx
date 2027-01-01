@@ -52,7 +52,7 @@ export function ParentPwa({ slug, owner }: { slug: string; owner: string }) {
 
   if (!offline) return null;
   return (
-    <p role="status" data-testid="offline-banner" className="mb-4 max-w-md rounded-xl bg-warning px-4 py-3 text-sm font-medium text-warning-foreground">
+    <p role="status" data-testid="offline-banner" className="mb-4 w-full max-w-5xl rounded-xl bg-warning px-4 py-3 text-sm font-medium text-warning-foreground">
       {t("pp.pwa.offlineBanner")}
     </p>
   );

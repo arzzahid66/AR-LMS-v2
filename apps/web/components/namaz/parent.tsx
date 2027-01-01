@@ -25,8 +25,9 @@ import {
   type NamazPeriod,
 } from "@/lib/namaz/rules";
 import { cn } from "@/lib/utils";
+import { PARENT_SHELL } from "@/lib/parent/shell";
 
-const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = PARENT_SHELL;
 
 const href = (childId: string, period: NamazPeriod, date: string) =>
   `/parent/namaz?child=${childId}&period=${period}&date=${date}`;

@@ -7,8 +7,9 @@ import { formatDate } from "@/lib/format";
 import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { getChildSyllabus } from "@/lib/parent/data";
 import { groupByChapter } from "@/lib/syllabus/rules";
+import { PARENT_SHELL } from "@/lib/parent/shell";
 
-const shell = "flex w-full flex-col gap-4 [overflow-wrap:anywhere]";
+const shell = PARENT_SHELL;
 
 /** Parent syllabus: per-subject topics of the selected child's class, with
  *  covered status for the child's own section and a progress bar. */

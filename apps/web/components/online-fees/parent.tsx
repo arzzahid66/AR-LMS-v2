@@ -114,13 +114,14 @@ export function ParentOnlineFees({
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <section className="flex flex-col gap-3">
+    <div className="grid gap-5 lg:grid-cols-2">
+      <section className="flex flex-col gap-3 lg:col-span-2">
         <h2 className="text-lg font-semibold">{t("of.accounts")}</h2>
         {accounts.length === 0 ? (
           <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{t("of.noAccounts")}</p>
         ) : (
-          accounts.map((account) => (
+          <div className="grid gap-3 lg:grid-cols-2">
+            {accounts.map((account) => (
             <div key={account.method} className="rounded-xl border bg-card p-4 shadow-sm" data-testid="online-account">
               <p className="text-base font-semibold">{t(methodKey(account.method))}</p>
               <p className="mt-1 text-sm">
@@ -134,7 +135,8 @@ export function ParentOnlineFees({
                 <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{account.instructions}</p>
               ) : null}
             </div>
-          ))
+            ))}
+          </div>
         )}
         <p className="text-sm text-muted-foreground">{t("of.copyNote")}</p>
       </section>

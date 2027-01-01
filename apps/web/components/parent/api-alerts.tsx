@@ -104,7 +104,7 @@ async function parentAlertsHint(hint: "al.chatHint" | "al.announcementHint" | "a
   // would always render English in the first HTML.
   const t = await getServerT();
   return (
-    <p className="text-sm leading-6 text-muted-foreground" data-testid={testId}>
+    <p className="text-sm leading-6 text-muted-foreground lg:col-span-2" data-testid={testId}>
       {t(hint)}{" "}
       <Link
         href="/parent/more#phone-alerts"

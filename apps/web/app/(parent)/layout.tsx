@@ -21,6 +21,7 @@ import { flagRouteOpen } from "@/lib/flag-routes";
 import { enabledModules, getCurrentTenant, isApiMode } from "@/lib/tenant";
 import { parentView } from "@/lib/views";
 import { parentBottomMenu, parentMenu } from "@/lib/parent/menu";
+import { PARENT_SHELL } from "@/lib/parent/shell";
 import { getSchoolData } from "@/mocks/school-data";
 
 /** PWA only: fill the phone display so the bottom bar can pad for the home indicator.
@@ -88,8 +89,8 @@ async function ApiParentLayout({ children }: { children: ReactNode }) {
           (portal/module off): cleanup mounts on the off card too. */}
       {!pwa ? <ParentPwaCleanup slug={school.tenant.slug} owner={owner} /> : null}
       {off ? (
-        <div className="flex max-w-md flex-col gap-4">
-          <Card role="alert">
+        <div className={PARENT_SHELL}>
+          <Card role="alert" className="max-w-2xl">
             <CardTitle>{t(noList ? "pp.noList.title" : "pp.off.title")}</CardTitle>
             <CardDescription>{t(noList ? "pp.noList.body" : "pp.off.body")}</CardDescription>
           </Card>

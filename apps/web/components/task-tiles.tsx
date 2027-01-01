@@ -10,11 +10,11 @@ import { cn } from "@/lib/utils";
  * the neutral background; glass stays on floating chrome only). Renders
  * nothing when no door is open for this login.
  */
-export async function TaskTiles({ tasks }: { tasks: HomeTask[] }) {
+export async function TaskTiles({ tasks, className }: { tasks: HomeTask[]; className?: string }) {
   if (tasks.length === 0) return null;
   const t = await getServerT();
   return (
-    <section aria-label={t("dash.tasks.title")} data-testid="home-tasks" className="flex flex-col gap-2">
+    <section aria-label={t("dash.tasks.title")} data-testid="home-tasks" className={cn("flex flex-col gap-2", className)}>
       <h2 className="text-base font-bold tracking-tight">{t("dash.tasks.title")}</h2>
       <nav
         aria-label={t("dash.tasks.title")}

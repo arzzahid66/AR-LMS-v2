@@ -23,6 +23,7 @@ import { parentTasks } from "@/lib/home/tasks";
 import { leaveEnabled } from "@/lib/leave/flags";
 import { onlineFeesEnabled } from "@/lib/online-fees/flags";
 import { formatRupees } from "@/lib/money";
+import { PARENT_GRID } from "@/lib/parent/shell";
 import { getFees, getToday, type Child } from "@/lib/parent/data";
 import { enabledModules, getCurrentTenant } from "@/lib/tenant";
 import { cn } from "@/lib/utils";
@@ -34,9 +35,9 @@ export async function ApiParentHomePage({ childId }: { childId: string | undefin
   const school = await getCurrentTenant();
   const modules = enabledModules(school);
   return (
-    <div className="flex max-w-md flex-col gap-4 md:gap-6 [overflow-wrap:anywhere]">
+    <div className={cn(PARENT_GRID, "md:gap-6")}>
       <h1 className="sr-only">{t("pp.home")}</h1>
-      <ChildSwitch items={items} current={child.id} path="/parent" />
+      <ChildSwitch items={items} current={child.id} path="/parent" className="lg:col-span-2" />
       {/* Identity only (name/class/status): who this screen is about, so a
           multi-child parent never acts on the wrong child. The admission
           number/campus reference facts sit below the daily cards. */}
@@ -47,6 +48,7 @@ export async function ApiParentHomePage({ childId }: { childId: string | undefin
           flag/module checks its page enforces (lib/home/tasks.ts). Today's
           status and fees due above stay first — they are the daily answers. */}
       <TaskTiles
+        className="lg:col-span-2"
         tasks={parentTasks(
           {
             messageTeacher: parentChatEnabled(school),
@@ -73,7 +75,7 @@ async function ChildCard({ child }: { child: Child }) {
   const t = await getServerT();
   const klass = child.class_name ? t("pp.class", { class: child.class_name, section: child.section_name ?? "" }) : null;
   return (
-    <Card className="flex flex-col gap-3" data-testid="child-card">
+    <Card className="flex flex-col gap-3 lg:col-span-2" data-testid="child-card">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <CardTitle>
           <bdi>{childName(child)}</bdi>
@@ -89,7 +91,7 @@ async function ChildCard({ child }: { child: Child }) {
 async function ChildDetails({ child }: { child: Child }) {
   const t = await getServerT();
   return (
-    <section data-testid="child-details" className="px-1">
+    <section data-testid="child-details" className="px-1 lg:col-span-2">
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
         <div className="flex gap-2">
           <dt className="font-medium">{t("pp.admissionNo")}</dt>
@@ -126,7 +128,7 @@ async function TodayCard({ child }: { child: Child }) {
           )}
         </div>
       )}
-      <Link href={`/parent/attendance?child=${child.id}`} className={buttonVariants({ variant: "outline" })}>
+      <Link href={`/parent/attendance?child=${child.id}`} className={cn(buttonVariants({ variant: "outline" }), "mt-auto")}>
         {t("pp.history")}
       </Link>
     </Card>
@@ -140,7 +142,7 @@ async function FeesCard({ child }: { child: Child }) {
     <Card className="flex flex-col gap-3" data-testid="fees-card">
       <CardTitle>{t("pp.fees")}</CardTitle>
       {fees.kind !== "ok" ? <PartFailed /> : <DueSummary fees={fees.data} />}
-      <Link href={`/parent/fees?child=${child.id}`} className={buttonVariants({ variant: "outline" })}>
+      <Link href={`/parent/fees?child=${child.id}`} className={cn(buttonVariants({ variant: "outline" }), "mt-auto")}>
         {t("pp.seeFees")}
       </Link>
     </Card>

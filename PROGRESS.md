@@ -6,6 +6,15 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-01: Parent desktop width — easy UX (`fix/parent-desktop-width`, local)
+- Audit: every parent page capped `max-w-md` (448px) even on desktop 1440 (copied per page; other parent pages uncapped), huge empty right side, task-tile labels wrapping (residual from teacher-parent-easy / parent-home-easy)
+- Fix: one shared measure `lib/parent/shell.ts` (`PARENT_SHELL`/`PARENT_GRID`, `w-full max-w-5xl`) on all parent pages; desktop cards paired `lg:grid-cols-2` (home today|fees, fees summary|challans, leave form|requests, More rows, announcements/diary, pay-online), attendance calendar capped 28rem beside totals (cells ~61px); phone 360 single column/bottom bar unchanged, tablet fills content width; chat/timetable/live-classes keep deliberate wider widths. No API/permission/flag/string change; shell guard test added
+- Verified: web unit 104/826, tsc/eslint/build clean; throwaway PG16 :55501 (0072, seed, flags on in throwaway only, torn down) journey 17/17, screenshots desktop 1440/768/360/Urdu RTL overflow 0. Handoff: `docs/handoffs/parent-desktop-width.md`
+- QA (independent): READY FOR OWNER — diff class/wrapper only, no API/auth/flag/string change, DOM order unchanged; re-ran web unit 104/826, tsc/eslint/build clean; screenshots 01–10 viewed native (1440 paired, 768 single, 360 + Urdu RTL single + bottom bar, calendar cells capped, empty states clean); own mock-mode journey shell 1024/512/328px overflow 0, torn down; probe test pins mock pages' hard-coded measure (shell.test 4)
+- Security (independent): PASS, no access widening — web class/wrapper only, guard/fetch/href/`?child=`/i18n-key sets byte-identical before/after in all touched files, no display toggle added/removed, mock pages width-class only, shell test re-run 4/4
+- UI/UX (independent): PASS, docs-only — screenshots 01–10 native: desktop 1440 fills 1024px measure, paired cards balanced/buttons bottom-aligned, tile labels one line, calendar capped beside totals; mobile 360 single column + bottom bar unchanged, tablet 768 fills width, Urdu RTL 360 fully mirrored/readable; profile top-right only, no help box/title box. Residuals non-blocking: whitespace under fees summary/attendance chips, More odd row + stretched signed-in card, tablet tile wrap
+- Next: coordinator merge `develop`, snapshot-push, live verify; owner phone + desktop test still owed
+
 ### 2027-01-01: Parent home admission/campus below daily tasks — easy UX (`fix/parent-home-easy`, local)
 - Audit: parent home led with admission-number/campus reference grid inside the identity card, pushing today/fees/actions down the first phone screen (residual from teacher-parent-easy)
 - Fix: top card identity only (name/class/status, selected-child switch unchanged); admission number + campus now one muted `child-details` line after today/fees/tiles/announcements/diary/timetable/exams. Same child data/flags/permissions, no new strings (EN/Roman/Urdu keys reused), order-guard test added
