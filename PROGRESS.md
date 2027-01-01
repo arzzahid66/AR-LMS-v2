@@ -6,6 +6,13 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-01: Parent home admission/campus below daily tasks — easy UX (`fix/parent-home-easy`, local)
+- Audit: parent home led with admission-number/campus reference grid inside the identity card, pushing today/fees/actions down the first phone screen (residual from teacher-parent-easy)
+- Fix: top card identity only (name/class/status, selected-child switch unchanged); admission number + campus now one muted `child-details` line after today/fees/tiles/announcements/diary/timetable/exams. Same child data/flags/permissions, no new strings (EN/Roman/Urdu keys reused), order-guard test added
+- Verified: web unit 103/823, tsc/eslint/build clean; throwaway PG16 :55495 (0072, seed, flags on in throwaway only, torn down) journey 19/19, screenshots desktop 1440/360/Urdu RTL overflow 0. Handoff: `docs/handoffs/parent-home-easy.md`
+- 5-agent: backend PASS (no API change), frontend done, QA READY FOR OWNER (103/823), security PASS, UI/UX PASS
+- Next: coordinator merge `develop`, snapshot-push, live verify; owner phone test still owed
+
 ### 2027-01-01: Teacher + parent home task tiles — easy UX (`fix/teacher-parent-easy`, local)
 - Audit: teacher daily jobs after attendance (diary, parent messages, timetable) buried in grouped menu, now-and-then link rows stacked above today's sections; parent message/pay-online/ask-leave buried (menu, deeper page, small underlined link)
 - Fix: "What do you want to do?" plain-verb tiles on both homes (`lib/home/tasks.ts` + `components/task-tiles.tsx`, same tile as office dashboard), each gated by the exact flag+permission guard of its target page/menu; teacher rare links below sections; parent tiles after today/fees cards, underlined leave link replaced by tile; 3 new i18n keys EN/Roman/Urdu, rest reused so tile = page words

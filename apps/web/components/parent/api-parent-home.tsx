@@ -37,6 +37,9 @@ export async function ApiParentHomePage({ childId }: { childId: string | undefin
     <div className="flex max-w-md flex-col gap-4 md:gap-6 [overflow-wrap:anywhere]">
       <h1 className="sr-only">{t("pp.home")}</h1>
       <ChildSwitch items={items} current={child.id} path="/parent" />
+      {/* Identity only (name/class/status): who this screen is about, so a
+          multi-child parent never acts on the wrong child. The admission
+          number/campus reference facts sit below the daily cards. */}
       <ChildCard child={child} />
       {modules.includes("attendance") ? <TodayCard child={child} /> : null}
       {modules.includes("fees") ? <FeesCard child={child} /> : null}
@@ -57,6 +60,9 @@ export async function ApiParentHomePage({ childId }: { childId: string | undefin
       {diaryEnabled(school) ? <ParentDiaryCard childId={child.id} /> : null}
       {timetableEnabled(school) ? <ParentTimetableCard childId={child.id} /> : null}
       {examsEnabled(school) ? <ParentExamsCard childId={child.id} /> : null}
+      {/* Reference facts a parent rarely needs (admission number, campus):
+          after today/fees/actions/notices/diary, quieter than a card. */}
+      <ChildDetails child={child} />
       {parentPwaEnabled(school) ? <ParentInstallCard slug={school.tenant.slug} schoolName={school.tenant.name} /> : null}
       <ParentAlerts home />
     </div>
@@ -75,18 +81,28 @@ async function ChildCard({ child }: { child: Child }) {
         {child.status === "active" ? null : <Pill tone="warn">{t(`acd.status.${child.status}`)}</Pill>}
       </div>
       <p className="text-body font-medium text-muted-foreground">{klass ?? t("pp.noClass")}</p>
-      <dl className="grid grid-cols-2 gap-4 text-body">
-        <div>
-          <dt className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{t("pp.admissionNo")}</dt>
-          <dd className="font-medium">{child.admission_no}</dd>
-        </div>
-        <div>
-          <dt className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{t("pp.campus")}</dt>
-          <dd className="font-medium">{child.branch_name}</dd>
-        </div>
-      </dl>
       {child.status === "active" ? null : <p className="text-sm text-muted-foreground">{t(`pp.status.${child.status}`)}</p>}
     </Card>
+  );
+}
+
+async function ChildDetails({ child }: { child: Child }) {
+  const t = await getServerT();
+  return (
+    <section data-testid="child-details" className="px-1">
+      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+        <div className="flex gap-2">
+          <dt className="font-medium">{t("pp.admissionNo")}</dt>
+          <dd>{child.admission_no}</dd>
+        </div>
+        <div className="flex gap-2">
+          <dt className="font-medium">{t("pp.campus")}</dt>
+          <dd>
+            <bdi>{child.branch_name}</bdi>
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
