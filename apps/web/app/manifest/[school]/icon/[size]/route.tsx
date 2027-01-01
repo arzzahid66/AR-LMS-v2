@@ -20,11 +20,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ scho
   if (result.kind !== "ok") return new Response(result.kind, { status: result.kind === "unavailable" ? 503 : 404 });
 
   const { branding } = result.school;
+  const shape = new URL(request.url).searchParams.get("shape") === "circle" ? "circle" : "maskable";
   // Uploaded logo: the API renders the PNG icon (logo on the brand gradient;
   // monogram for SVG). No logo / mock mode: draw the monogram here.
   if (branding.logo_url?.startsWith("/branding/logo")) {
     // Path carries a slug on shared hosts, the exact hostname on a school domain.
-    return proxySchoolLogo(school.includes(".") ? { kind: "host", host: school } : school, `/api/v1/tenant/logo/icon/${size}`, request);
+    return proxySchoolLogo(school.includes(".") ? { kind: "host", host: school } : school, `/api/v1/tenant/logo/icon/${size}?shape=${shape}`, request);
   }
   return new ImageResponse(
     (
@@ -36,6 +37,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ scho
           alignItems: "center",
           justifyContent: "center",
           background: badge ? "transparent" : branding.primary_color,
+          borderRadius: shape === "circle" && !badge ? "50%" : undefined,
           color: badge ? "#ffffff" : branding.primary_foreground_color,
           fontSize: size * (badge ? 0.62 : 0.34),
           fontWeight: 700,

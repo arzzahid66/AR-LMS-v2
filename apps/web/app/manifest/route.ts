@@ -18,13 +18,13 @@ export function GET() {
     background_color: "#f7f8fa",
     theme_color: DEFAULT_PRIMARY,
     icons: [
-      { src: "/manifest/icon/192", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/manifest/icon/512", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/manifest/icon/192", sizes: "192x192", type: "image/png", purpose: "maskable" },
-      { src: "/manifest/icon/512", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/manifest/icon/192?v=3&shape=circle", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/manifest/icon/512?v=3&shape=circle", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/manifest/icon/192?v=3&shape=maskable", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/manifest/icon/512?v=3&shape=maskable", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
   return new Response(JSON.stringify(manifest), {
-    headers: { "Content-Type": "application/manifest+json" },
+    headers: { "Content-Type": "application/manifest+json", "Cache-Control": "no-store" },
   });
 }

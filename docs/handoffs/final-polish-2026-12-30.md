@@ -10,7 +10,7 @@ would approve; blast radius checked by the tests below.
    health/db 200, `GET /api/v1/attendance/staff/late-settings` unauthenticated
    **401** (deployed), web login 307, Super Admin 200. Both docs corrected.
 2. **Manifest short_name**: live `/manifest/test-school` had
-   `short_name: "Fatima School and College"` (25 chars; phones cut it
+   `short_name: "Fatima School & College"` (25 chars; phones cut it
    mid-word under the icon). Root cause: platform onboarding defaulted
    `short_name` to the full name (`name[:60]`) and a school admin cannot edit
    it. Fix, general for every school: whole-words-up-to-12 derivation in web

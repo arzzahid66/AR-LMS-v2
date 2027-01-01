@@ -121,7 +121,7 @@ self.addEventListener("pushsubscriptionchange", (event) => {
 // worker is exactly the M3 alerts worker: no fetch handler, no caches.
 const pwaSlug = params.get("pwa") === "1" ? params.get("s") || ownerSchool : "";
 if (SCHOOL_KEY.test(pwaSlug)) {
-  const SHELL_CACHE = `fss-shell-v1-${pwaSlug}`;
+  const SHELL_CACHE = `fss-shell-v2-${pwaSlug}`;
   const OFFLINE_URL = `/offline?school=${pwaSlug}`;
   const PRECACHE = [OFFLINE_URL, `/manifest/${pwaSlug}`, `/manifest/${pwaSlug}/icon/180`, `/manifest/${pwaSlug}/icon/192`, `/manifest/${pwaSlug}/icon/512`];
 
@@ -184,11 +184,31 @@ if (SCHOOL_KEY.test(pwaSlug)) {
       );
       return;
     }
-    // Allowlist, cache-first: hashed immutable static files, this school's manifest and
-    // icons. Everything else (RSC payloads, /api/*, parent data, PDFs) is network-only:
-    // no respondWith, so the browser fetches it exactly as it would without a worker.
-    const shellAsset =
-      url.pathname.startsWith("/_next/static/") || url.pathname === `/manifest/${pwaSlug}` || url.pathname.startsWith(`/manifest/${pwaSlug}/icon/`);
-    if (shellAsset) event.respondWith(cacheFirst(request));
+    // Allowlist only. Hashed static files are immutable: cache-first. The
+    // manifest and icons are network-first (cache is the offline fallback):
+    // cache-first there froze the old school name/icon on phones, so a
+    // reinstall kept showing them. Everything else (RSC payloads, /api/*,
+    // parent data, PDFs) is network-only: no respondWith, so the browser
+    // fetches it exactly as it would without a worker.
+    if (url.pathname.startsWith("/_next/static/")) {
+      event.respondWith(cacheFirst(request));
+    } else if (url.pathname === `/manifest/${pwaSlug}` || url.pathname.startsWith(`/manifest/${pwaSlug}/icon/`)) {
+      event.respondWith(
+        fetch(request)
+          .then(async (response) => {
+            const type = response.headers && response.headers.get ? response.headers.get("content-type") || "" : "";
+            if (response.ok && response.status === 200 && !response.redirected && !type.includes("text/html")) {
+              const cache = await caches.open(SHELL_CACHE);
+              await cache.put(request, response.clone());
+            }
+            return response;
+          })
+          .catch(async () => {
+            const hit = await caches.match(request, { cacheName: SHELL_CACHE });
+            if (hit) return hit;
+            throw new TypeError("offline and no shell cached");
+          }),
+      );
+    }
   });
 }

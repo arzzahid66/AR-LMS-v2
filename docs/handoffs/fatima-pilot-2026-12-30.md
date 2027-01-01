@@ -1,6 +1,6 @@
-# Fatima School and College pilot switches (2026-12-30)
+# Fatima School & College pilot switches (2026-12-30)
 
-- Tenant `test-school` (Fatima School and College) only: all 19 modules enabled
+- Tenant `test-school` (Fatima School & College) only: all 19 modules enabled
   (students, attendance, fees, announcements, diary, timetable, exams, payroll,
   idcards, certificates, syllabus, chat, namaz, questionbank, shop, lms,
   onlineexams, aitutor, website).

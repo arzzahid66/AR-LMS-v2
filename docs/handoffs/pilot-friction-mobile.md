@@ -15,7 +15,7 @@
 - Password hint now states the full rule up front (length, 4 different characters, no username/common password) in EN/Roman/Urdu; Roman "Sign out karen".
 - Backend: dev seed gives the demo teacher subject assignments (English/Urdu, Grade 5-A) so My classes/diary/live classes open with real work. Seed-only, idempotent `ON CONFLICT DO NOTHING`.
 - Tests so far: web unit 96 files / 774 passed, tsc clean, eslint touched clean. Prod build: see QA section.
-- Live check (fetch only, no sign-in): API `/health` + `/health/db` 200, Fatima login 200, manifest name "Fatima School and College", short_name "Fatima", standalone.
+- Live check (fetch only, no sign-in): API `/health` + `/health/db` 200, Fatima login 200, manifest name "Fatima School & College", short_name "Fatima", standalone.
 - Screenshots (before, persona journey 360px): `~/workspace/AR-LMS-v2-screenshots/persona-journey-2026-12-31/` (10 Roman fees half-English, 06 diary under More, 31/39 teacher `/home` dead-end). After-screenshots need a live-browser pass on the deployed build.
 
 ## PWA / Mobile

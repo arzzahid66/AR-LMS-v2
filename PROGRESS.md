@@ -6,6 +6,27 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-01: PWA icon same circle on every phone + name cache fix
+- Owner: his phone circle icon, friend's phone square box with small logo; both labels only "Fatima". Asked for proper testing, same on every mobile
+- Cause: only maskable icons were round-cropped; launchers/shortcuts using the "any" icon or favicon got the square gradient with logo at 62%. SW also cached manifest/icons cache-first (fss-shell-v1), freezing old name/icon on reinstall
+- Fix: icon API `?shape=circle` draws a disc with transparent corners, logo at 94% (monogram too); manifest any=disc, maskable=full-bleed safe zone, URLs versioned ?v=3; favicon/apple-touch-icon use the disc, never the raw square logo; SW cache v2, manifest/icons network-first with cache fallback; neutral manifest/icon same treatment + no-store
+- Name: live manifest name/short_name, page title, application-name and apple title all already "Fatima School & College" (verified live); remaining "Fatima" is phone cache/launcher truncation — clean reinstall steps given to owner
+- Verified: API logo tests incl. transparent corners, web manifest/sw/pwa tests 47 pass, frames preview screenshot (square + circle launcher) in docs/handoffs/screenshots/pwa-circle-icon/
+- Next: snapshot-push develop (with pending & name + manifest no-store), live manifest/icon/title verify; owner + friend clean reinstall
+
+### 2027-01-01: Manifest no-store — phone kept old "Fatima" label after reinstall
+- Owner reinstalled; icon circle OK but label still "Fatima". Fresh live manifest fetch (cache-busted + plain) already returns name/short_name "Fatima School & College", maskable icons; DB name is correct
+- Cause: phone/Chrome cached the old manifest (uninstalling the WebAPK does not clear Chrome site data), or reinstall happened before the DB rename landed
+- Fix: manifest route now sends Cache-Control: no-store so future name/icon changes reach phones immediately
+- Next: snapshot-push develop + live header verify; owner clears Chrome site data for the site, uninstalls, reinstalls
+- Note: if label still shows only "Fatima" after a clean reinstall, it is launcher truncation of the 23-char name; option then is short_name "Fatima School" (owner decision)
+
+### 2027-01-01: School name uses & not "and" (owner)
+- Owner: "And nahi likhna, & lagao har jaga" — Fatima School & College everywhere
+- Live Neon: tenants.name + tenant_branding.short_name for test-school updated (audit reason recorded); scan of other tenant-scoped text columns found no other copy of the old name
+- Code/docs: test fixture + handoff docs renamed; no seed creates this tenant (name lives in DB only)
+- Next: live manifest/login verify; owner reinstalls phone app for new label (installed apps do not auto-update name/icon)
+
 ### 2027-01-01: PWA circle icon + full school name (`fix/pwa-circle-icon-full-name`, local)
 - Owner: Fatima installed app showed square box icon + label "Fatima" only; wants circle + full name, live
 - Fix: manifest `short_name`/applicationName/iOS title = full tenant name (12-char cutter deleted); maskable icons 192+512 (school + neutral manifest), raw logo unlisted (no safe-zone padding), API logo icon inner 78%->62% for round crop; guard test added
@@ -672,7 +693,7 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 - Handoff `docs/handoffs/final-polish-2026-12-30.md`; snapshot push needs owner approval (not pushed by agent); source AR-LMS/`main` untouched
 
 ### 2026-12-30: Fatima pilot switches ON (test-school only)
-- All 19 modules enabled + 30 flags pilot-listed for Fatima School and College (`test-school`) only, incl. live classes/shop/website/staff late rules; verified in Neon under tenant context (19 modules, 30 flags, demo data 9 students/5 staff/4 classes/2 sections), Neon 0061, live health/db ok
+- All 19 modules enabled + 30 flags pilot-listed for Fatima School & College (`test-school`) only, incl. live classes/shop/website/staff late rules; verified in Neon under tenant context (19 modules, 30 flags, demo data 9 students/5 staff/4 classes/2 sections), Neon 0061, live health/db ok
 - Staff late rules now LIVE: snapshot-pushed GitHub `develop` 25843b2, live verified 2026-12-30 (API health/db 200, `GET /attendance/staff/late-settings` unauthenticated 401 = route deployed, web login 307, Super Admin 200); handoff `docs/handoffs/fatima-pilot-2026-12-30.md`
 
 ### 2026-12-30: Full phases end-to-end test (`fix/full-test-2026-12-30`)

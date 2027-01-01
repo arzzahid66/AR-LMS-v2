@@ -194,3 +194,20 @@ async def test_upload_needs_settings_manage_and_valid_file(
         b"<script>alert(1)</script></svg>",
     )
     assert r.status_code == 422
+
+
+def test_circle_icon_has_transparent_corners_and_filled_disc() -> None:
+    logo = process_logo(_png(200, 200))
+    circle = Image.open(
+        io.BytesIO(icon_png(logo, "Fatima", "#47BB3E", "#2563EB", "#ffffff", 192, "circle"))
+    ).convert("RGBA")
+    assert circle.getpixel((2, 2))[3] == 0  # corner clear: square frame shows a disc
+    assert circle.getpixel((96, 4))[3] > 200  # disc reaches the top edge
+    maskable = Image.open(
+        io.BytesIO(icon_png(logo, "Fatima", "#47BB3E", "#2563EB", "#ffffff", 192, "maskable"))
+    ).convert("RGBA")
+    assert maskable.getpixel((2, 2))[3] == 255  # full bleed for launcher crop
+    mono = Image.open(
+        io.BytesIO(monogram_png("Fatima", "#47BB3E", "#2563EB", "#ffffff", 192, "circle"))
+    ).convert("RGBA")
+    assert mono.getpixel((2, 2))[3] == 0

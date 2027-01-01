@@ -9,7 +9,7 @@ def test_default_short_name_keeps_fitting_names() -> None:
 
 
 def test_default_short_name_drops_whole_words() -> None:
-    assert default_short_name("Fatima School and College") == "Fatima"
+    assert default_short_name("Fatima School & College") == "Fatima"
     assert default_short_name("Al-Noor Public School") == "Al-Noor"
     assert default_short_name("City Grammar School") == "City Grammar"
 

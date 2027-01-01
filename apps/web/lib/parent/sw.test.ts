@@ -176,8 +176,8 @@ describe("service worker shell (pwa=1)", () => {
   it("precaches only the offline page, manifest and icons for its school", async () => {
     const w = worker([], PWA);
     await w.fire("install", {});
-    expect([...w.stores.keys()]).toEqual(["fss-shell-v1-al-noor"]);
-    expect([...w.stores.get("fss-shell-v1-al-noor")!.keys()].sort()).toEqual([
+    expect([...w.stores.keys()]).toEqual(["fss-shell-v2-al-noor"]);
+    expect([...w.stores.get("fss-shell-v2-al-noor")!.keys()].sort()).toEqual([
       "https://school.test/manifest/al-noor",
       "https://school.test/manifest/al-noor/icon/180",
       "https://school.test/manifest/al-noor/icon/192",
@@ -189,11 +189,11 @@ describe("service worker shell (pwa=1)", () => {
   it("activate purges other schools' shells, keeps its own and non-shell caches", async () => {
     const w = worker([], PWA);
     await w.fire("install", {});
-    w.stores.set("fss-shell-v1-city-grammar", new Map());
+    w.stores.set("fss-shell-v2-city-grammar", new Map());
     w.stores.set("fss-shell-v0-al-noor", new Map());
     w.stores.set("someone-elses", new Map());
     await w.fire("activate", {});
-    expect([...w.stores.keys()].sort()).toEqual(["fss-shell-v1-al-noor", "someone-elses"]);
+    expect([...w.stores.keys()].sort()).toEqual(["fss-shell-v2-al-noor", "someone-elses"]);
     expect(w.claim).toHaveBeenCalled();
   });
 
@@ -353,7 +353,7 @@ describe("service worker shell (pwa=1)", () => {
     for (const [url, init] of untouched) expect(w.fetchEvent(url, init), url).toBeUndefined();
   });
 
-  it("static files and this school's manifest/icons are cache-first, errors are not cached", async () => {
+  it("static files are cache-first; manifest/icons are network-first so name/icon changes reach phones", async () => {
     const w = worker([], PWA);
     await w.fire("install", {});
     const first = (await w.fetchEvent("/_next/static/chunks/app-abc.js")) as FakeResponse;
@@ -362,9 +362,14 @@ describe("service worker shell (pwa=1)", () => {
     const second = (await w.fetchEvent("/_next/static/chunks/app-abc.js")) as FakeResponse;
     expect(second.body).toBe(first.body);
     expect(w.fetchFake).not.toHaveBeenCalled();
+    // Manifest is network-first even though precached: a cached copy froze
+    // the old school name/icon on phones after a reinstall.
     const manifest = (await w.fetchEvent("/manifest/al-noor")) as FakeResponse;
     expect(manifest.body).toContain("/manifest/al-noor");
-    expect(w.fetchFake).not.toHaveBeenCalled(); // precached
+    expect(w.fetchFake).toHaveBeenCalledTimes(1);
+    w.fetchFake.mockRejectedValue(new TypeError("offline"));
+    const offlineManifest = (await w.fetchEvent("/manifest/al-noor")) as FakeResponse;
+    expect(offlineManifest.body).toContain("/manifest/al-noor"); // cache fallback
     w.fetchFake.mockResolvedValue(response("nope", 404));
     await w.fetchEvent("/_next/static/chunks/missing.js");
     w.fetchFake.mockResolvedValue(response("now here"));
@@ -376,7 +381,7 @@ describe("service worker shell (pwa=1)", () => {
     const w = worker([], PWA);
     w.fetchFake.mockResolvedValue(response("login", 200, { redirected: true }));
     await w.fire("install", {});
-    expect(w.stores.get("fss-shell-v1-al-noor")!.size).toBe(0);
+    expect(w.stores.get("fss-shell-v2-al-noor")!.size).toBe(0);
     const html = { headers: { get: () => "text/html; charset=utf-8" } };
     w.fetchFake.mockResolvedValue(response("login page", 200, html));
     await w.fetchEvent("/_next/static/chunks/app-abc.js");
@@ -394,8 +399,8 @@ describe("service worker shell (pwa=1)", () => {
     const w = worker([], `o=host%3A${host}%3Au1&n=Fatima&b=Open&s=${host}&pwa=1`);
     expect(Object.keys(w.listeners).sort()).toEqual(["activate", "fetch", "install", "notificationclick", "push", "pushsubscriptionchange"]);
     await w.fire("install", {});
-    expect([...w.stores.keys()]).toEqual([`fss-shell-v1-${host}`]);
-    expect([...w.stores.get(`fss-shell-v1-${host}`)!.keys()].sort()).toEqual([
+    expect([...w.stores.keys()]).toEqual([`fss-shell-v2-${host}`]);
+    expect([...w.stores.get(`fss-shell-v2-${host}`)!.keys()].sort()).toEqual([
       `https://school.test/manifest/${host}`,
       `https://school.test/manifest/${host}/icon/180`,
       `https://school.test/manifest/${host}/icon/192`,

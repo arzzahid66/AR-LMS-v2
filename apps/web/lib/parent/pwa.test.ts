@@ -75,7 +75,7 @@ describe("install card decisions", () => {
 function phone({ script, subscribed = false }: { script?: string; subscribed?: boolean }) {
   const log: string[] = [];
   let scriptURL = script ? `https://school.test${script}` : "";
-  const cacheNames = new Set(["fss-shell-v1-al-noor", "fss-shell-v1-city-grammar", "other-cache"]);
+  const cacheNames = new Set(["fss-shell-v2-al-noor", "fss-shell-v2-city-grammar", "other-cache"]);
   const store = new Map<string, string>([[dismissalKey("al-noor"), "123"]]);
   const registration = {
     get active() {
@@ -149,7 +149,7 @@ describe("shell lifecycle", () => {
   it("flag off with a live subscription: shell caches go, worker re-registers push-only", async () => {
     const p = phone({ script: workerUrl({ ...alerts, slug: "al-noor", pwa: true }), subscribed: true });
     await cleanupPwa("al-noor", "al-noor:a");
-    expect([...p.cacheNames].sort()).toEqual(["fss-shell-v1-city-grammar", "other-cache"]);
+    expect([...p.cacheNames].sort()).toEqual(["fss-shell-v2-city-grammar", "other-cache"]);
     expect(p.scriptURL()).not.toContain("pwa=1");
     expect(p.scriptURL()).toContain("o=al-noor%3Aa");
     expect(p.log).not.toContain("unregister");
@@ -158,7 +158,7 @@ describe("shell lifecycle", () => {
   it("flag off with no subscription: worker unregisters, shell caches go", async () => {
     const p = phone({ script: workerUrl({ slug: "al-noor", pwa: true }) });
     await cleanupPwa("al-noor", "al-noor:a");
-    expect([...p.cacheNames].sort()).toEqual(["fss-shell-v1-city-grammar", "other-cache"]);
+    expect([...p.cacheNames].sort()).toEqual(["fss-shell-v2-city-grammar", "other-cache"]);
     expect(p.log).toEqual(["unregister"]);
   });
 
@@ -177,7 +177,7 @@ describe("shell lifecycle", () => {
     await cleanupPwa("al-noor", "al-noor:a");
     expect(p.log).toEqual([]);
     expect(p.scriptURL()).toContain("pwa=1");
-    expect([...p.cacheNames].sort()).toEqual(["fss-shell-v1-city-grammar", "other-cache"]); // only al-noor's shell went
+    expect([...p.cacheNames].sort()).toEqual(["fss-shell-v2-city-grammar", "other-cache"]); // only al-noor's shell went
   });
 
   it("flag off drops a foreign login's subscription instead of preserving it push-only", async () => {
@@ -199,15 +199,15 @@ describe("shell lifecycle", () => {
 
   it("sign-out on a school domain keeps that hostname's shell, clears the rest", async () => {
     const p = phone({ script: workerUrl({ ...alerts, slug: "portal.fatimaschool.com", pwa: true }), subscribed: true });
-    p.cacheNames.add("fss-shell-v1-portal.fatimaschool.com");
+    p.cacheNames.add("fss-shell-v2-portal.fatimaschool.com");
     await clearPhoneCaches(ownerSchoolKey("host:portal.fatimaschool.com:u1"));
-    expect([...p.cacheNames]).toEqual(["fss-shell-v1-portal.fatimaschool.com"]);
+    expect([...p.cacheNames]).toEqual(["fss-shell-v2-portal.fatimaschool.com"]);
   });
 
   it("sign-out clears non-shell and other schools' caches and the dismissal, keeps own shell", async () => {
     const p = phone({ script: workerUrl({ ...alerts, slug: "al-noor", pwa: true }), subscribed: true });
     await clearPhoneCaches("al-noor");
-    expect([...p.cacheNames]).toEqual(["fss-shell-v1-al-noor"]);
+    expect([...p.cacheNames]).toEqual(["fss-shell-v2-al-noor"]);
     expect(p.store.has(dismissalKey("al-noor"))).toBe(false);
   });
 });

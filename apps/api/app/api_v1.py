@@ -401,7 +401,12 @@ async def get_tenant_logo_icon(size: str, request: Request, db: PublicTenantDB) 
         if meta
         else None
     )
-    png = icon_png(logo, row.name, row.primary_color, row.gradient_color, row.foreground, size_px)
+    shape = request.query_params.get("shape", "maskable")
+    if shape not in ("maskable", "circle"):
+        raise HTTPException(status_code=404, detail="no such icon shape")
+    png = icon_png(
+        logo, row.name, row.primary_color, row.gradient_color, row.foreground, size_px, shape
+    )
     etag = hashlib.sha256(png).hexdigest()
     return logo_response(
         png,

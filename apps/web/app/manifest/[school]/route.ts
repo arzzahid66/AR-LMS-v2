@@ -32,14 +32,23 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sch
     // their shape (circle/squircle) instead of showing a square box; the
     // icon route keeps the logo/initials inside the maskable safe zone.
     // The raw uploaded logo is not listed: it has no safe-zone padding.
+    // "any" icons are drawn as a disc with transparent corners so launchers
+    // that do not crop (square frame) show the same round icon; "maskable"
+    // icons are full-bleed for launchers that crop to their own shape.
+    // ?v= busts phone caches when the icon design changes.
     icons: [
-      { src: `/manifest/${tenant.slug}/icon/192`, sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: `/manifest/${tenant.slug}/icon/512`, sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: `/manifest/${tenant.slug}/icon/192`, sizes: "192x192", type: "image/png", purpose: "maskable" },
-      { src: `/manifest/${tenant.slug}/icon/512`, sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: `/manifest/${tenant.slug}/icon/192?v=3&shape=circle`, sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: `/manifest/${tenant.slug}/icon/512?v=3&shape=circle`, sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: `/manifest/${tenant.slug}/icon/192?v=3&shape=maskable`, sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: `/manifest/${tenant.slug}/icon/512?v=3&shape=maskable`, sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
   return new Response(JSON.stringify(manifest), {
-    headers: { "Content-Type": "application/manifest+json" },
+    headers: {
+      "Content-Type": "application/manifest+json",
+      // Name/icon changes must reach phones immediately; a cached manifest
+      // makes a reinstall keep the old home-screen label.
+      "Cache-Control": "no-store",
+    },
   });
 }

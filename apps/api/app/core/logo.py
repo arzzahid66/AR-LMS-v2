@@ -253,10 +253,24 @@ def _gradient(size: int, primary: str, gradient: str) -> Image.Image:
     return strip.resize((size, size))
 
 
-def monogram_png(name: str, primary: str, gradient: str, foreground: str, size: int) -> bytes:
-    """The no-logo fallback icon: initials on the school's gradient, full bleed
-    (initials inside the maskable safe zone)."""
+def _circle_mask(size: int) -> Image.Image:
+    """Full-diameter circle mask (supersampled edge): launchers that show the
+    "any" icon in a square frame still display a round icon."""
+    scale = 4
+    mask = Image.new("L", (size * scale, size * scale), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, size * scale - 1, size * scale - 1), fill=255)
+    return mask.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def monogram_png(
+    name: str, primary: str, gradient: str, foreground: str, size: int, shape: str = "maskable"
+) -> bytes:
+    """The no-logo fallback icon: initials on the school's gradient.
+    shape="maskable": full bleed, initials in the safe zone.
+    shape="circle": transparent corners, gradient disc filling the frame."""
     image = _gradient(size, primary, gradient).convert("RGBA")
+    if shape == "circle":
+        image.putalpha(_circle_mask(size))
     draw = ImageDraw.Draw(image)
     text = initials(name)
     font = ImageFont.load_default(size=max(8, round(size * 0.36)))
@@ -279,22 +293,33 @@ def icon_png(
     gradient: str,
     foreground: str,
     size: int,
+    shape: str = "maskable",
 ) -> bytes:
     """PWA icon at `size`: the uploaded raster logo centred on the brand
-    gradient (maskable-safe padding), else the monogram. An SVG logo has no
-    rasteriser here, so its PNG icons are the monogram; the SVG itself is
-    not listed in the manifest (no safe-zone padding)."""
+    gradient, else the monogram. shape="maskable": full-bleed square, logo
+    inside the safe zone for the launcher's own crop. shape="circle": the
+    disc is drawn here with transparent corners and the logo nearly filling
+    it, so launchers that show the "any" icon un-cropped (square frame) and
+    home-screen shortcuts still show the same round icon as maskable ones.
+    An SVG logo has no rasteriser here, so its PNG icons are the monogram."""
     if logo is None or logo.content_type == "image/svg+xml":
-        return monogram_png(name, primary, gradient, foreground, size)
+        return monogram_png(name, primary, gradient, foreground, size, shape)
     try:
         with Image.open(io.BytesIO(logo.data)) as image:
             frame = image.convert("RGBA")
     except Exception:
-        return monogram_png(name, primary, gradient, foreground, size)
+        return monogram_png(name, primary, gradient, foreground, size, shape)
     canvas = _gradient(size, primary, gradient).convert("RGBA")
-    inner = round(size * 0.62)  # inside the maskable safe-zone circle, so a round launcher crop never cuts the logo
+    if shape == "circle":
+        canvas.putalpha(_circle_mask(size))
+    # Maskable: inside the safe-zone circle, so a round crop never cuts the
+    # logo. Circle: we own the crop, so the logo fills the disc.
+    inner = round(size * (0.94 if shape == "circle" else 0.62))
     frame.thumbnail((inner, inner), Image.Resampling.LANCZOS)
     canvas.alpha_composite(frame, ((size - frame.width) // 2, (size - frame.height) // 2))
+    if shape == "circle":
+        # The logo's own corners must not poke outside the disc.
+        canvas.putalpha(Image.composite(canvas.getchannel("A"), Image.new("L", (size, size), 0), _circle_mask(size)))
     out = io.BytesIO()
     canvas.save(out, "PNG", optimize=True)
     return out.getvalue()

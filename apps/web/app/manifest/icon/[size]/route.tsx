@@ -6,11 +6,12 @@ import { DEFAULT_PRIMARY } from "@/lib/tenant-map";
 // inside the maskable safe zone. A chosen school uses its own icon route.
 const SIZES = new Set([180, 192, 512]);
 
-export async function GET(_request: Request, { params }: { params: Promise<{ size: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ size: string }> }) {
   const { size: sizeParam } = await params;
   const size = Number(sizeParam);
   if (!SIZES.has(size)) return new Response("Not found", { status: 404 });
   const cap = size * 0.52;
+  const circle = new URL(request.url).searchParams.get("shape") === "circle";
   return new ImageResponse(
     (
       <div
@@ -21,6 +22,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ siz
           alignItems: "center",
           justifyContent: "center",
           background: `linear-gradient(135deg, ${DEFAULT_PRIMARY}, #3B82F6)`,
+          borderRadius: circle ? "50%" : undefined,
         }}
       >
         <svg width={cap} height={cap} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

@@ -22,17 +22,20 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
       title: getT(await getServerLocale())(`tenantStatus.${result.kind}.title`),
       manifest: codeEntry ? "/manifest" : null,
-      icons: codeEntry ? { icon: "/manifest/icon/192", apple: "/manifest/icon/180" } : null,
+      icons: codeEntry ? { icon: "/manifest/icon/192?v=3&shape=circle", apple: "/manifest/icon/180?v=3&shape=circle" } : null,
       appleWebApp: codeEntry ? { capable: true, title: "School", statusBarStyle: "default" as const } : null,
     };
   }
-  const { tenant, branding } = result.school;
+  const { tenant } = result.school;
   return {
     title: tenant.name,
     applicationName: tenant.name,
     manifest: `/manifest/${tenant.slug}`,
     // iOS ignores SVG home-screen icons, so "apple" uses the PNG icon route.
-    icons: { icon: branding.logo_url ?? `/manifest/${tenant.slug}/icon/192`, apple: `/manifest/${tenant.slug}/icon/180` },
+    icons: {
+      icon: `/manifest/${tenant.slug}/icon/192?v=3&shape=circle`,
+      apple: `/manifest/${tenant.slug}/icon/180?v=3&shape=circle`,
+    },
     appleWebApp: { capable: true, title: tenant.name, statusBarStyle: "default" },
   };
 }
