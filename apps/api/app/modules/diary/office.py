@@ -6,7 +6,11 @@ subject, or as the section's class teacher (any subject of their own section).
 The subject must be taught in the section's class (`class_subjects`, else 422).
 The office (`diary.manage`, branch-scoped) writes anywhere in scope.
 Writing is an upsert on (section, subject, entry_date): saving again edits the
-same entry, never a second one. Entries are editable on the day and the next
+same entry, never a second one. The save must name what the page loaded
+(`expected`: null when the slot was empty, else the loaded
+homework/note/due_date): if a colleague wrote or corrected the entry since,
+the save answers 409 and writes nothing, so a stale page cannot silently put
+back old homework over the correction. Entries are editable on the day and the next
 day (school timezone); after that they lock (409) and there is no delete in v1.
 Future-dated entries are refused (422): the diary records today/yesterday.
 Writing an entry also queues one generic phone push per parent who may read
@@ -66,13 +70,29 @@ Note = Annotated[
 ]
 
 
+class DiaryExpected(BaseModel):
+    """The homework/note/due date the edit page loaded for this slot.
+    Stripped like the write fields, so the compare is like-for-like."""
+
+    homework: Homework
+    note: Note | None
+    due_date: date | None
+
+
 class DiaryIn(BaseModel):
+    """Diary write. ``expected`` is what the page loaded for this
+    section + subject + day: null when the slot was empty, else the loaded
+    fields. Required (but nullable), so a page cached from before this
+    guard cannot blind-save (422); if the stored entry no longer matches,
+    the save is refused instead of silently overwriting a correction."""
+
     section_id: UUID
     subject_id: UUID
     entry_date: date
     homework: Homework
     note: Note | None = None
     due_date: date | None = None
+    expected: DiaryExpected | None
 
     @model_validator(mode="after")
     def _due_not_before_entry(self) -> "DiaryIn":
@@ -153,7 +173,7 @@ _LIST_WHERE = (
 _RESP: dict[int | str, dict[str, object]] = {
     403: {"model": ApiError, "description": "Permission denied, or module/feature off"},
     404: {"model": ApiError, "description": "Not found (also outside your scope)"},
-    409: {"model": ApiError, "description": "Entry is locked (edit window passed)"},
+    409: {"model": ApiError, "description": "Entry locked, or changed since the page loaded"},
 }
 
 router = APIRouter(tags=["diary"], responses=_RESP, dependencies=[Depends(require_flag(FLAG))])
@@ -277,13 +297,52 @@ async def get_diary_entry(
     return DiaryOut(**row._asdict())
 
 
+_CHANGED = "someone else changed this diary entry; reload the page"
+
+
+async def _require_entry_unchanged(db: CurrentTenantDB, body: DiaryIn) -> None:
+    """409 when the stored entry is not the one the page loaded.
+
+    Serialised per slot with an advisory lock held to commit: a row lock
+    alone cannot cover the create case (no row to lock yet), so two pages
+    that both loaded an empty slot would race past the compare into the
+    blind upsert. With the slot lock the second saver waits, then sees
+    the first entry and gets 409. Callers run permission/scope and
+    edit-window checks first, so a refusal here leaks nothing to a caller
+    who may not write this slot.
+    """
+    await db.session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+        {"k": f"diary:{body.section_id}:{body.subject_id}:{body.entry_date}"},
+    )
+    row = (
+        await db.session.execute(
+            text(
+                "SELECT homework, note, due_date FROM diary_entries"
+                " WHERE section_id = :sec AND subject_id = :sub AND entry_date = :d"
+                " FOR UPDATE"
+            ),
+            {"sec": body.section_id, "sub": body.subject_id, "d": body.entry_date},
+        )
+    ).first()
+    if body.expected is None:
+        if row is not None:  # page loaded an empty slot; someone wrote since
+            raise HTTPException(status_code=409, detail=_CHANGED)
+        return
+    loaded = (body.expected.homework, body.expected.note, body.expected.due_date)
+    if row is None or (row.homework, row.note, row.due_date) != loaded:
+        raise HTTPException(status_code=409, detail=_CHANGED)
+
+
 @router.put("", operation_id="upsertDiaryEntry", dependencies=[SHORT_LOCK_WAIT])
 async def upsert_diary_entry(
     body: DiaryIn,
     db: CurrentTenantDB,
     access: Annotated[Access, Depends(require_diary_writer)],
 ) -> DiaryOut:
-    """Create or edit the one entry for section + subject + entry_date."""
+    """Create or edit the one entry for section + subject + entry_date.
+    The loaded entry (`expected`) must still be the stored one, else 409
+    and nothing is written (no push queued either)."""
     section = (
         await db.session.execute(
             text(
@@ -343,6 +402,11 @@ async def upsert_diary_entry(
         raise HTTPException(
             status_code=409, detail="diary entry is locked: editable on the day and the next day"
         )
+
+    # After permission/scope/taught/future/edit-window checks, before any
+    # write: a stale page refuses whole, so its old homework/note/due date
+    # cannot put back over a colleague's same-day correction.
+    await _require_entry_unchanged(db, body)
 
     entry_id = (
         await db.session.execute(

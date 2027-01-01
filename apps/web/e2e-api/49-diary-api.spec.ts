@@ -247,15 +247,15 @@ test("pilot on: class teacher writes today's homework, saving again edits the sa
 
   // Out of scope and out of window, straight at the API.
   const other = await raw("PUT", "/diary", {
-    section_id: sectionOut, subject_id: subjectOut.id, entry_date: TODAY, homework: `QA out of scope ${RUN}`,
+    section_id: sectionOut, subject_id: subjectOut.id, entry_date: TODAY, homework: `QA out of scope ${RUN}`, expected: null,
   }, teacher);
   expect(other.status()).toBe(404);
   const future = await raw("PUT", "/diary", {
-    section_id: sectionIn, subject_id: subjectIn.id, entry_date: shift(1), homework: `QA future ${RUN}`,
+    section_id: sectionIn, subject_id: subjectIn.id, entry_date: shift(1), homework: `QA future ${RUN}`, expected: null,
   }, teacher);
   expect(future.status()).toBe(422);
   const locked = await raw("PUT", "/diary", {
-    section_id: sectionIn, subject_id: subjectIn.id, entry_date: shift(-3), homework: `QA locked ${RUN}`,
+    section_id: sectionIn, subject_id: subjectIn.id, entry_date: shift(-3), homework: `QA locked ${RUN}`, expected: null,
   }, teacher);
   expect(locked.status()).toBe(409);
   await noSideScroll(page);
@@ -300,7 +300,7 @@ test("parent: each child sees only their own section's entry", async ({ page }) 
   // Parents cannot read the office list or write.
   expect((await raw("GET", "/diary", undefined, parent)).status()).toBe(403);
   expect((await raw("PUT", "/diary", {
-    section_id: sectionIn, subject_id: subjectIn.id, entry_date: TODAY, homework: `QA parent write ${RUN}`,
+    section_id: sectionIn, subject_id: subjectIn.id, entry_date: TODAY, homework: `QA parent write ${RUN}`, expected: null,
   }, parent)).status()).toBe(403);
 
   await signIn(page, "parent");
@@ -322,7 +322,7 @@ test("view-only login reads the office list but cannot write", async ({ page }) 
   const list = await call("GET", `/diary?date_from=${TODAY}&date_to=${TODAY}&page_size=50`, undefined, viewer);
   expect(homework(list)).toContain(TEACHER_HW2);
   expect((await raw("PUT", "/diary", {
-    section_id: sectionIn, subject_id: subjectIn.id, entry_date: TODAY, homework: `QA viewer write ${RUN}`,
+    section_id: sectionIn, subject_id: subjectIn.id, entry_date: TODAY, homework: `QA viewer write ${RUN}`, expected: null,
   }, viewer)).status()).toBe(403);
 
   await signIn(page, viewerUser, OWN);

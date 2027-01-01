@@ -9,7 +9,7 @@ import { FormField, fieldAria } from "@/components/ui/form-field";
 import { charCount } from "@/lib/announcements/rules";
 import { saveDiaryEntry } from "@/lib/diary/actions";
 import type { DiarySectionChoice, DiarySubjectChoice } from "@/lib/diary/pickers";
-import { HOMEWORK_MAX, NOTE_MAX, diarySchema, type DiaryEntry } from "@/lib/diary/rules";
+import { HOMEWORK_MAX, NOTE_MAX, diarySchema, loadedDiaryEntry, type DiaryEntry } from "@/lib/diary/rules";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -28,7 +28,8 @@ type Props = {
 
 /**
  * Write or edit the one entry for a section + subject + day. Saving again edits
- * the same entry (API upsert); there is no delete in v1.
+ * the same entry; there is no delete in v1. The loaded entry rides along as a
+ * hidden field so a stale page cannot overwrite a colleague's correction.
  */
 export function DiaryEntryForm({ idPrefix, today, sectionId, subjectId, entryDate, initial, pickers }: Props) {
   const t = useT();
@@ -42,6 +43,9 @@ export function DiaryEntryForm({ idPrefix, today, sectionId, subjectId, entryDat
 
   return (
     <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+      {/* The entry this page loaded (null = empty slot): the API answers 409
+          if it changed since, instead of silently putting the old text back. */}
+      <input type="hidden" name="expected_entry" value={JSON.stringify(loadedDiaryEntry(initial))} />
       {pickers ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <FormField id={id("section")} label={t("diary.section")} error={errors.section_id}>

@@ -1298,6 +1298,8 @@ export interface paths {
         /**
          * Upsert Diary Entry
          * @description Create or edit the one entry for section + subject + entry_date.
+         *     The loaded entry (`expected`) must still be the stored one, else 409
+         *     and nothing is written (no push queued either).
          */
         put: operations["upsertDiaryEntry"];
         post?: never;
@@ -8111,7 +8113,27 @@ export interface components {
             /** Total Overdue Minor */
             total_overdue_minor: number;
         };
-        /** DiaryIn */
+        /**
+         * DiaryExpected
+         * @description The homework/note/due date the edit page loaded for this slot.
+         *     Stripped like the write fields, so the compare is like-for-like.
+         */
+        DiaryExpected: {
+            /** Due Date */
+            due_date: string | null;
+            /** Homework */
+            homework: string;
+            /** Note */
+            note: string | null;
+        };
+        /**
+         * DiaryIn
+         * @description Diary write. ``expected`` is what the page loaded for this
+         *     section + subject + day: null when the slot was empty, else the loaded
+         *     fields. Required (but nullable), so a page cached from before this
+         *     guard cannot blind-save (422); if the stored entry no longer matches,
+         *     the save is refused instead of silently overwriting a correction.
+         */
         DiaryIn: {
             /** Due Date */
             due_date?: string | null;
@@ -8120,6 +8142,7 @@ export interface components {
              * Format: date
              */
             entry_date: string;
+            expected: components["schemas"]["DiaryExpected"] | null;
             /** Homework */
             homework: string;
             /** Note */
@@ -20702,7 +20725,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Entry is locked (edit window passed) */
+            /** @description Entry locked, or changed since the page loaded */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20771,7 +20794,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Entry is locked (edit window passed) */
+            /** @description Entry locked, or changed since the page loaded */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20838,7 +20861,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Entry is locked (edit window passed) */
+            /** @description Entry locked, or changed since the page loaded */
             409: {
                 headers: {
                     [name: string]: unknown;

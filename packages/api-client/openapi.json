@@ -4809,7 +4809,51 @@
         "title": "Defaulters",
         "type": "object"
       },
+      "DiaryExpected": {
+        "description": "The homework/note/due date the edit page loaded for this slot.\nStripped like the write fields, so the compare is like-for-like.",
+        "properties": {
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "homework": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Homework",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "homework",
+          "note",
+          "due_date"
+        ],
+        "title": "DiaryExpected",
+        "type": "object"
+      },
       "DiaryIn": {
+        "description": "Diary write. ``expected`` is what the page loaded for this\nsection + subject + day: null when the slot was empty, else the loaded\nfields. Required (but nullable), so a page cached from before this\nguard cannot blind-save (422); if the stored entry no longer matches,\nthe save is refused instead of silently overwriting a correction.",
         "properties": {
           "due_date": {
             "anyOf": [
@@ -4827,6 +4871,16 @@
             "format": "date",
             "title": "Entry Date",
             "type": "string"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiaryExpected"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "homework": {
             "maxLength": 2000,
@@ -4862,7 +4916,8 @@
           "section_id",
           "subject_id",
           "entry_date",
-          "homework"
+          "homework",
+          "expected"
         ],
         "title": "DiaryIn",
         "type": "object"
@@ -31042,7 +31097,7 @@
                 }
               }
             },
-            "description": "Entry is locked (edit window passed)"
+            "description": "Entry locked, or changed since the page loaded"
           },
           "422": {
             "content": {
@@ -31061,7 +31116,7 @@
         ]
       },
       "put": {
-        "description": "Create or edit the one entry for section + subject + entry_date.",
+        "description": "Create or edit the one entry for section + subject + entry_date.\nThe loaded entry (`expected`) must still be the stored one, else 409\nand nothing is written (no push queued either).",
         "operationId": "upsertDiaryEntry",
         "requestBody": {
           "content": {
@@ -31122,7 +31177,7 @@
                 }
               }
             },
-            "description": "Entry is locked (edit window passed)"
+            "description": "Entry locked, or changed since the page loaded"
           },
           "422": {
             "content": {
@@ -31205,7 +31260,7 @@
                 }
               }
             },
-            "description": "Entry is locked (edit window passed)"
+            "description": "Entry locked, or changed since the page loaded"
           },
           "422": {
             "content": {

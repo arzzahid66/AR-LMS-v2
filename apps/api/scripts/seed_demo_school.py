@@ -503,17 +503,33 @@ def main() -> None:
 
     # ---- diary ---------------------------------------------------------------
     def diary() -> None:
+        # The write must name the loaded entry (stale-save guard): read the
+        # slot first so a re-run edits its own entry instead of refusing.
+        section_id = sections["Grade 5"]["id"]
+        subject_id = subjects["English"]["id"]
+        status, data = api.call(
+            "GET",
+            f"/diary?section_id={section_id}&subject_id={subject_id}"
+            f"&date_from={today.isoformat()}&date_to={today.isoformat()}",
+        )
+        if status in (403, 404):
+            raise Skip(f"diary not available for this school ({status}: {data})")
+        existing = items(data)
+        expected = (
+            {k: existing[0].get(k) for k in ("homework", "note", "due_date")} if existing else None
+        )
         check(
             *api.call(
                 "PUT",
                 "/diary",
                 {
-                    "section_id": sections["Grade 5"]["id"],
-                    "subject_id": subjects["English"]["id"],
+                    "section_id": section_id,
+                    "subject_id": subject_id,
                     "entry_date": today.isoformat(),
                     "due_date": (today + timedelta(days=1)).isoformat(),
                     "homework": "Read Lesson 4 and write five sentences about your school.",
                     "note": "Demo diary entry",
+                    "expected": expected,
                 },
             ),
             "diary",

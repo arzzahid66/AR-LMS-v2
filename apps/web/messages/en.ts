@@ -2586,6 +2586,7 @@ export const en = {
   "diary.err.target": "Choose a section and a subject.",
   "diary.err.date": "Pick the diary date.",
   "diary.err.dueDate": "The due date cannot be before the diary date.",
+  "diary.err.changed": "Someone else changed this diary entry while this page was open. Nothing was saved. Reload the page and try again.",
   "diary.err.locked": "This entry is locked. Entries can be changed on the day and the next day only. Nothing was saved.",
   "diary.err.future": "The diary cannot be written for a future day. Nothing was saved.",
   "diary.err.gone": "That section or subject is not available to you any more. Reload the page and choose again.",

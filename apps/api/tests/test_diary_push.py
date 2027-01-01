@@ -186,14 +186,31 @@ async def _put(
     homework: str = "Secret homework",
     on: date | None = None,
 ) -> None:
+    day = (on or w.today).isoformat()
+    # Load the slot first, like the real page: expected is the entry as
+    # loaded (null when empty), so edits here are never stale saves.
+    listed = await client.get(
+        N,
+        headers=_h(w.school),
+        params={
+            "section_id": section,
+            "subject_id": subject,
+            "date_from": day,
+            "date_to": day,
+        },
+    )
+    assert listed.status_code == 200, listed.text
+    items = listed.json()["items"]
+    expected = None if not items else {k: items[0][k] for k in ("homework", "note", "due_date")}
     r = await client.put(
         N,
         headers=_h(w.school),
         json={
             "section_id": section,
             "subject_id": subject,
-            "entry_date": (on or w.today).isoformat(),
+            "entry_date": day,
             "homework": homework,
+            "expected": expected,
         },
     )
     assert r.status_code == 200, r.text
@@ -514,6 +531,7 @@ async def test_portal_off_queues_nothing_and_flag_off_refuses_write(
             "subject_id": w.math,
             "entry_date": w.today.isoformat(),
             "homework": "Secret homework",
+            "expected": None,
         },
     )
     assert r.status_code == 403, r.text

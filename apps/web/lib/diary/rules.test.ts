@@ -17,7 +17,9 @@ import {
   entryFor,
   groupEntriesByDay,
   isDiaryDate,
+  loadedDiaryEntry,
   officeDiaryHref,
+  parseExpectedDiary,
   schoolToday,
   shiftDate,
   teacherSlots,
@@ -84,20 +86,21 @@ describe("diary form", () => {
 
   it("accepts a plain entry and maps empty optionals to null", () => {
     const parsed = diarySchema(t).parse({ ...base, homework: "  Page 10  " });
-    expect(diaryBody(parsed)).toEqual({
+    expect(diaryBody(parsed, null)).toEqual({
       section_id: SECTION,
       subject_id: SUBJECT,
       entry_date: "2026-12-27",
       homework: "Page 10",
       note: null,
       due_date: null,
+      expected: null,
     });
   });
 
   it("keeps a note and a due date on or after the entry day", () => {
     const parsed = diarySchema(t).parse({ ...base, note: "Bring colours", due_date: "2026-12-27" });
-    expect(diaryBody(parsed).note).toBe("Bring colours");
-    expect(diaryBody(parsed).due_date).toBe("2026-12-27");
+    expect(diaryBody(parsed, null).note).toBe("Bring colours");
+    expect(diaryBody(parsed, null).due_date).toBe("2026-12-27");
   });
 
   it("refuses blank or over-long homework, a long note, and a due date before the entry", () => {
@@ -111,7 +114,45 @@ describe("diary form", () => {
     expect(bad({ entry_date: "2026-02-31" })).toBe(false);
   });
 
+  it("carries the loaded entry as expected: null for a new slot, loaded fields for an edit", () => {
+    const parsed = diarySchema(t).parse(base);
+    expect(loadedDiaryEntry(undefined)).toBeNull();
+    const entry = { homework: " Page 9 ", note: null, due_date: null } as DiaryEntry;
+    expect(loadedDiaryEntry(entry)).toEqual({ homework: "Page 9", note: null, due_date: null });
+    const full = { homework: "Page 9", note: "Bring colours", due_date: "2026-12-28" } as DiaryEntry;
+    expect(diaryBody(parsed, loadedDiaryEntry(full)).expected).toEqual({
+      homework: "Page 9",
+      note: "Bring colours",
+      due_date: "2026-12-28",
+    });
+    // Empty optionals on a loaded entry become null, never "".
+    const blank = { homework: "Page 9", note: "", due_date: "" } as unknown as DiaryEntry;
+    expect(loadedDiaryEntry(blank)).toEqual({ homework: "Page 9", note: null, due_date: null });
+  });
+
+  it("parses the carried loaded entry, refusing missing or unreadable state", () => {
+    expect(parseExpectedDiary("null")).toBeNull();
+    expect(parseExpectedDiary(JSON.stringify({ homework: " Page 9 ", note: "", due_date: null }))).toEqual({
+      homework: "Page 9",
+      note: null,
+      due_date: null,
+    });
+    expect(
+      parseExpectedDiary(JSON.stringify({ homework: "Page 9", note: "Bring colours", due_date: "2026-12-28" })),
+    ).toEqual({ homework: "Page 9", note: "Bring colours", due_date: "2026-12-28" });
+    // Missing field (page cached from before the guard) or junk: refuse locally.
+    expect(parseExpectedDiary(null)).toBeUndefined();
+    expect(parseExpectedDiary("")).toBeUndefined();
+    expect(parseExpectedDiary("not json")).toBeUndefined();
+    expect(parseExpectedDiary(JSON.stringify({ homework: "Page 9" }))).toBeUndefined();
+    expect(parseExpectedDiary(JSON.stringify({ homework: "  ", note: null, due_date: null }))).toBeUndefined();
+    expect(parseExpectedDiary(JSON.stringify({ homework: "Page 9", note: 3, due_date: null }))).toBeUndefined();
+    expect(parseExpectedDiary(JSON.stringify({ homework: "Page 9", note: null, due_date: "2026-02-31" }))).toBeUndefined();
+    expect(parseExpectedDiary(JSON.stringify(["Page 9"]))).toBeUndefined();
+  });
+
   it("translates API refusals", () => {
+    expect(diaryErrorKey(409, "someone else changed this diary entry; reload the page")).toBe("diary.err.changed");
     expect(diaryErrorKey(409, "locked")).toBe("diary.err.locked");
     expect(diaryErrorKey(422, "entry_date must not be in the future")).toBe("diary.err.future");
     expect(diaryErrorKey(404, "section")).toBe("diary.err.gone");

@@ -245,8 +245,9 @@ test("diary-only parent: hint, Home/More card, turn on, hint gone", async ({ pag
 });
 
 test("office writes the diary: the section's parent is queued and sees the entry", async ({ page }) => {
+  // The subject was picked free today above, so the loaded slot is empty.
   const entry = await call("PUT", "/diary", "principal", {
-    section_id: sectionId, subject_id: subjectId, entry_date: TODAY, homework: HOMEWORK,
+    section_id: sectionId, subject_id: subjectId, entry_date: TODAY, homework: HOMEWORK, expected: null,
   });
   entryId = entry.id as string;
   expect(entryId).toBeTruthy();

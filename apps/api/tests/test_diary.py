@@ -197,6 +197,7 @@ async def _put(
     subject: str,
     homework: str = "Read chapter 1",
     on: date | None = None,
+    expected: Any = None,  # loaded entry: None = slot was empty
     **extra: Any,
 ) -> httpx.Response:
     return await client.put(
@@ -207,6 +208,7 @@ async def _put(
             "subject_id": subject,
             "entry_date": (on or w.today).isoformat(),
             "homework": homework,
+            "expected": expected,
             **extra,
         },
     )
@@ -258,7 +260,14 @@ async def test_teacher_writes_only_where_they_teach_and_upserts(
         entry = r.json()
         assert entry["editable"] is True and entry["author_name"] == "Sara"
         # saving the same section+subject+day edits the one entry, never a second
-        r = await _put(client, w.sara, w, w.sec_a, w.math, homework="Read chapter 2")
+        loaded = {
+            "homework": "Read chapter 1",
+            "note": None,
+            "due_date": (w.today + timedelta(1)).isoformat(),
+        }
+        r = await _put(
+            client, w.sara, w, w.sec_a, w.math, homework="Read chapter 2", expected=loaded
+        )
         assert r.status_code == 200 and r.json()["id"] == entry["id"]
         items = await _items(client, N, _h(a))
         assert len(items) == 1 and items[0]["homework"] == "Read chapter 2"
@@ -390,3 +399,112 @@ async def test_subject_must_be_taught_in_class(
         assert (await _put(client, _h(a), w, w.sec_a, w.science)).status_code == 422
         assert (await _put(client, w.nadia, w, w.sec_a, w.science)).status_code == 422
         assert (await _put(client, w.nadia, w, w.sec_a, w.english)).status_code == 200
+
+
+async def test_stale_diary_page_cannot_overwrite_a_correction(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    a, _ = two_schools
+    w = await _world(owner_engine, a)
+    async with _flags_on(owner_engine, a, "daily_diary", "parent_portal"):
+        due = (w.today + timedelta(days=1)).isoformat()
+        loaded = {"homework": "Read chapter 1", "note": "Bring notebook", "due_date": due}
+        r = await _put(client, w.sara, w, w.sec_a, w.math, note="Bring notebook", due_date=due)
+        assert r.status_code == 200, r.text
+
+        async def queue() -> list[Any]:
+            async with owner_engine.begin() as conn:
+                await set_context(conn, a.id, TEST_USER_ID)
+                return list(
+                    (
+                        await conn.execute(
+                            text(
+                                "SELECT state, due_at, attempts FROM diary_notifications"
+                                " ORDER BY recipient_user_id"
+                            )
+                        )
+                    ).all()
+                )
+
+        assert await queue()  # parent_a rings for section A today
+
+        # The class teacher corrects the entry while Sara's page stays open.
+        r = await _put(
+            client,
+            w.nadia,
+            w,
+            w.sec_a,
+            w.math,
+            homework="Read chapter 2",
+            note="Bring colours",
+            expected=loaded,
+        )
+        assert r.status_code == 200, r.text
+        # Clear the queue so a refusal that queued a push would show.
+        async with owner_engine.begin() as conn:
+            await set_context(conn, a.id, TEST_USER_ID)
+            await conn.execute(text("DELETE FROM diary_notifications"))
+
+        # Sara's stale Save (and a repeat of it) refuses whole: the
+        # correction stands, her typed text is not written, no push queues.
+        for _ in range(2):
+            r = await _put(
+                client,
+                w.sara,
+                w,
+                w.sec_a,
+                w.math,
+                homework="Read chapter 1 again",
+                expected=loaded,
+            )
+            assert r.status_code == 409, r.text
+            assert r.json()["detail"] == ("someone else changed this diary entry; reload the page")
+        items = await _items(client, N, _h(a))
+        assert [(i["homework"], i["note"], i["due_date"]) for i in items] == [
+            ("Read chapter 2", "Bring colours", None)
+        ]
+        assert await queue() == []
+
+        # A page that loaded an empty slot cannot create over an entry
+        # written since (office wrote English; Nadia's page was empty).
+        assert (await _put(client, _h(a), w, w.sec_a, w.english)).status_code == 200
+        r = await _put(client, w.nadia, w, w.sec_a, w.english, homework="Stale create")
+        assert r.status_code == 409, r.text
+        # Nor can a page that loaded an entry edit a slot that is empty.
+        r = await _put(client, _h(a), w, w.sec_b, w.math, expected=loaded)
+        assert r.status_code == 409, r.text
+        assert {i["section_id"] for i in await _items(client, N, _h(a))} == {w.sec_a}
+
+        # Missing expected is a blind save: 422, nothing written.
+        r = await client.put(
+            N,
+            headers=w.sara,
+            json={
+                "section_id": w.sec_a,
+                "subject_id": w.math,
+                "entry_date": w.today.isoformat(),
+                "homework": "Blind save",
+            },
+        )
+        assert r.status_code == 422, r.text
+        assert "Blind save" not in {i["homework"] for i in await _items(client, N, _h(a))}
+
+        # No existence leak: callers who may not write this slot get the
+        # same 404/403 as before, never the 409 that reveals an entry.
+        assert (await _put(client, w.bilal, w, w.sec_a, w.math)).status_code == 404
+        assert (await _put(client, w.principal_far, w, w.sec_a, w.math)).status_code == 404
+        assert (await _put(client, w.accountant, w, w.sec_a, w.math)).status_code == 403
+        # Window checks still win over the compare: a future day is 422
+        # even when the loaded fields could not match anything.
+        future = w.today + timedelta(days=1)
+        r = await _put(client, w.sara, w, w.sec_a, w.math, on=future, expected=loaded)
+        assert r.status_code == 422, r.text
+
+        # Reloaded, Sara saves fine; expected is stripped like the write
+        # fields, so padded loaded text still compares like-for-like.
+        padded = {"homework": "  Read chapter 2 ", "note": " Bring colours", "due_date": None}
+        r = await _put(
+            client, w.sara, w, w.sec_a, w.math, homework="Read chapter 3", expected=padded
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["homework"] == "Read chapter 3" and r.json()["note"] is None

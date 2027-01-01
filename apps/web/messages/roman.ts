@@ -1154,6 +1154,7 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "diary.err.target": "Section aur mazmoon muntakhib karen.",
   "diary.err.date": "Diary ki tareekh muntakhib karen.",
   "diary.err.dueDate": "Aakhri tareekh diary ki tareekh se pehle nahi ho sakti.",
+  "diary.err.changed": "Is diary entry ko kisi aur ne badal diya tha jab yeh safha khula tha. Kuchh mehfooz nahi hua. Safha dobara load kar ke phir koshish karen.",
   "diary.err.locked": "Ye entry lock hai. Entryan sirf usi din aur agle din badli ja sakti hain. Kuchh mehfooz nahi hua.",
   "diary.err.future": "Diary aane wale din ke liye nahi likhi ja sakti. Kuchh mehfooz nahi hua.",
   "diary.err.gone": "Woh section ya mazmoon ab aap ko dastiyab nahi. Safha dobara load kar ke phir muntakhib karen.",

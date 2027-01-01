@@ -78,8 +78,51 @@ export function diarySchema(t: Translate) {
 
 export type DiaryForm = z.infer<ReturnType<typeof diarySchema>>;
 
-/** Form values -> the exact API upsert body (empty optional fields become null). */
-export function diaryBody(v: DiaryForm): S["DiaryIn"] {
+/** The entry the page loaded for this slot, in the shape the save sends as
+ *  `expected` (stale guard): null when the slot was empty, else the loaded
+ *  fields with empty optionals as null, never "". */
+export type DiaryExpected = S["DiaryExpected"];
+export function loadedDiaryEntry(entry: DiaryEntry | undefined): DiaryExpected | null {
+  if (!entry) return null;
+  return {
+    homework: entry.homework.trim(),
+    note: entry.note?.trim() ? entry.note.trim() : null,
+    due_date: entry.due_date || null,
+  };
+}
+
+/**
+ * The loaded entry the form carries (one JSON field): `null` = the page
+ * loaded an empty slot, an object = the loaded fields, `undefined` = the
+ * field is missing/unreadable — a page cached from before this guard
+ * existed, which must be refused with the reload message instead of
+ * saving blind over a colleague's correction.
+ */
+export function parseExpectedDiary(raw: string | null): DiaryExpected | null | undefined {
+  if (raw === null) return undefined;
+  try {
+    const row = JSON.parse(raw) as unknown;
+    if (row === null) return null;
+    if (typeof row !== "object" || Array.isArray(row)) return undefined;
+    const rec = row as Record<string, unknown>;
+    if (!("homework" in rec) || !("note" in rec) || !("due_date" in rec)) return undefined;
+    const { homework, note, due_date } = rec;
+    if (typeof homework !== "string" || homework.includes("\0")) return undefined;
+    const hw = homework.trim();
+    if (charCount(hw) < 1 || charCount(hw) > HOMEWORK_MAX) return undefined;
+    if (note !== null && (typeof note !== "string" || note.includes("\0"))) return undefined;
+    const nt = typeof note === "string" ? note.trim() : null;
+    if (nt !== null && charCount(nt) > NOTE_MAX) return undefined;
+    if (due_date !== null && (typeof due_date !== "string" || !isDiaryDate(due_date))) return undefined;
+    return { homework: hw, note: nt === "" ? null : nt, due_date };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Form values -> the exact API body (empty optionals become null). `expected`
+ *  is what the page loaded: the API refuses (409) when the slot changed since. */
+export function diaryBody(v: DiaryForm, expected: DiaryExpected | null): S["DiaryIn"] {
   return {
     section_id: v.section_id,
     subject_id: v.subject_id,
@@ -87,11 +130,13 @@ export function diaryBody(v: DiaryForm): S["DiaryIn"] {
     homework: v.homework,
     note: v.note === "" ? null : v.note,
     due_date: v.due_date === "" ? null : v.due_date,
+    expected,
   };
 }
 
 /** The API's refusal in plain words. */
 export function diaryErrorKey(status: number, detail: string): MessageKey {
+  if (status === 409 && detail.includes("someone else changed this diary entry")) return "diary.err.changed";
   if (status === 409) return "diary.err.locked";
   if (status === 422 && detail.includes("future")) return "diary.err.future";
   if (status === 404) return "diary.err.gone";
