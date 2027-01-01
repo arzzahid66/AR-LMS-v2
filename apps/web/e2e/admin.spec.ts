@@ -44,7 +44,7 @@ test("students search by guardian phone and the empty state @desktop", async ({ 
 test("registration: errors, duplicate admission no. in this school, then save @desktop", async ({ page }) => {
   await signIn(page, "al-noor", "School admin");
   await page.goto("/admin/students");
-  await page.getByRole("link", { name: "Register student" }).first().click();
+  await page.getByRole("link", { name: "Add a student" }).first().click();
 
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByText("Please fill this in.").first()).toBeVisible();
@@ -114,7 +114,7 @@ test("counter collection: partial payment, then reverse it @desktop", async ({ p
 test("generate challans for the class without December challans @desktop", async ({ page }) => {
   await signIn(page, "al-noor", "School admin");
   await page.goto("/admin/fees");
-  await page.getByRole("link", { name: "Generate challans" }).first().click();
+  await page.getByRole("link", { name: "Make fee challans" }).first().click();
   await page.getByRole("button", { name: "Preview" }).click();
   await expect(page.getByText("Please choose a class.")).toBeVisible();
   await page.getByLabel("Class").selectOption({ label: "Class 5" });
@@ -183,7 +183,7 @@ test("same name and admission no. in both schools: each school sees only its own
 test("admission no. is unique within the school, also for a student just added", async ({ page }) => {
   await signIn(page, "city-grammar", "School admin");
   await page.goto("/admin/students");
-  await page.getByRole("link", { name: "Register student" }).first().click();
+  await page.getByRole("link", { name: "Add a student" }).first().click();
   // Step 1: possible duplicate (same name + DOB in this school) is a warning, not a block. CG 1001 Ayesha Khan, DOB 2020-01-01.
   await page.getByLabel("First name").fill("Ayesha");
   await page.getByLabel("Last name").fill("Khan");
@@ -335,7 +335,7 @@ test("accountant dashboard: fee parts only @desktop", async ({ page }) => {
 
 test("City Grammar (fees off): no fee UI anywhere, fee URLs are not found", async ({ page }) => {
   await signIn(page, "city-grammar", "School admin");
-  await expect(main(page).getByRole("link", { name: /Collect fee|Generate challans/ })).toHaveCount(0);
+  await expect(main(page).getByRole("link", { name: /Collect fee|Make fee challans/ })).toHaveCount(0);
   await page.goto("/admin/students/city-grammar-stu-01");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ayesha Khan");
   await expect(main(page)).not.toContainText("Still to pay");

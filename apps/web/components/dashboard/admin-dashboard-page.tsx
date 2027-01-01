@@ -5,6 +5,13 @@ import { getServerT } from "@/lib/i18n-server";
 import { settingsUser } from "@/lib/school/access";
 import { scall, signal } from "@/lib/school/api";
 import { setupSteps } from "@/lib/dashboard/summary";
+import { dashboardTasks } from "@/lib/dashboard/tasks";
+import { announcementsEnabled } from "@/lib/announcements/flags";
+import { diaryEnabled } from "@/lib/diary/flags";
+import { diaryHref } from "@/lib/diary/rules";
+import { leaveEnabled } from "@/lib/leave/flags";
+import { attendanceHref } from "@/lib/school/permissions";
+import { getCurrentTenant } from "@/lib/tenant";
 import { can } from "@/lib/school/permissions";
 
 /** API mode, flag `admin_dashboard` on: today's numbers from GET /dashboard/summary.
@@ -43,7 +50,18 @@ export async function AdminDashboardPage() {
     teachers: r.data.people?.staff_active ?? null,
     students: r.data.people?.students_active ?? null,
   });
-  return <DashboardView summary={r.data} canCollect={can(me.permissions, "fees.manage")} setupSteps={steps} />;
+  // Daily-job actions: each boolean mirrors the target page's own guard
+  // (permission + flag/module), so no action leads to a no-access card.
+  const school = await getCurrentTenant();
+  const tasks = dashboardTasks({
+    attendance: attendanceHref(me.permissions) === "/admin/attendance",
+    collectFees: can(me.permissions, "fees.manage"),
+    addStudent: can(me.permissions, "students.manage"),
+    sendNotice: announcementsEnabled(school) && can(me.permissions, "announcements.manage"),
+    diaryHref: diaryEnabled(school) ? diaryHref(me.permissions) : null,
+    leave: leaveEnabled(school) && can(me.permissions, "attendance.view"),
+  });
+  return <DashboardView summary={r.data} canCollect={can(me.permissions, "fees.manage")} setupSteps={steps} tasks={tasks} />;
 }
 
 /** Loading shape of the dashboard, so the page does not jump when the numbers land. */

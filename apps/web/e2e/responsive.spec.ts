@@ -79,7 +79,7 @@ test("tablet 768: icon rail sidebar, no bottom bar, content keeps the width @des
   expect(box?.width ?? 999).toBeLessThanOrEqual(84);
   await expect(page.getByTestId("shell-bottom-nav")).toBeHidden();
   // Rail items stay one click away with full names for assistive tech.
-  await sidebar.getByRole("link", { name: "People: Students" }).click();
+  await sidebar.getByRole("link", { name: "Students & staff: Students" }).click();
   await expect(page).toHaveURL(/\/admin\/students$/);
   expect(await noHorizontalScroll(page)).toBe(true);
 });

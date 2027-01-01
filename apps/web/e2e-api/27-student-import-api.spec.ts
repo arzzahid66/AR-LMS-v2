@@ -86,7 +86,7 @@ test("template, and files that are refused", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/students");
   await page.getByRole("link", { name: "Import from a file" }).click();
-  await expect(page.getByRole("heading", { name: "Import students" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Upload student list" })).toBeVisible();
   await expect(page.getByText(/Keep the dashes in phone numbers and CNIC/)).toBeVisible();
   await noSideScroll(page);
 

@@ -223,9 +223,9 @@ test("desktop shell: nested groups, active state, search, bell, breadcrumbs, col
   const sidebar = page.getByTestId("shell-sidebar");
   await expect(sidebar).toBeVisible();
   await expect(sidebar).toContainText("Al-Noor");
-  // People group expands to nested children incl. Teachers + Staff.
-  await nav(page).getByRole("button", { name: /People/ }).click();
-  await expect(nav(page).getByRole("button", { name: /People/ })).toHaveAttribute(
+  // Students & staff group expands to nested children incl. Teachers + Staff.
+  await nav(page).getByRole("button", { name: /Students & staff/ }).click();
+  await expect(nav(page).getByRole("button", { name: /Students & staff/ })).toHaveAttribute(
     "aria-expanded",
     "true",
   );
@@ -240,9 +240,9 @@ test("desktop shell: nested groups, active state, search, bell, breadcrumbs, col
   await page.getByRole("option", { name: /Classes/ }).first().click();
   await expect(page).toHaveURL(/\/admin\/academics/, { timeout: 30_000 });
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
-  await expect(crumbs).toContainText("Academics");
+  await expect(crumbs).toContainText("Classes & study");
   // Active group auto-expanded for the route.
-  await expect(nav(page).getByRole("button", { name: /Academics/ })).toHaveAttribute(
+  await expect(nav(page).getByRole("button", { name: /Classes & study/ })).toHaveAttribute(
     "aria-expanded",
     "true",
   );
@@ -251,7 +251,7 @@ test("desktop shell: nested groups, active state, search, bell, breadcrumbs, col
   await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
   await shot(page, "02-admin-desktop-collapsed");
   await page.getByRole("button", { name: "Expand sidebar" }).click();
-  await expect(nav(page).getByRole("button", { name: /People/ })).toBeVisible();
+  await expect(nav(page).getByRole("button", { name: /Students & staff/ })).toBeVisible();
   await noSideScroll(page);
 });
 
@@ -263,7 +263,7 @@ test("mobile drawer: overlay, group expand, navigate closes, no overflow", async
   await page.getByRole("button", { name: "Open menu" }).click();
   const drawer = page.getByTestId("shell-drawer");
   await expect(drawer).toBeVisible();
-  await nav(page).getByRole("button", { name: /People/ }).click();
+  await nav(page).getByRole("button", { name: /Students & staff/ }).click();
   await expect(nav(page).getByRole("link", { name: "Teachers", exact: true })).toBeVisible();
   await noSideScroll(page);
   await shot(page, "03-admin-mobile-drawer-360");

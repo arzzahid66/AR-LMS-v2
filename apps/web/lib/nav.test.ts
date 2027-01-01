@@ -230,9 +230,9 @@ describe("sidebar grouping", () => {
       "people",
       "attendance",
       "fees",
+      "communication",
       "academics",
       "exams",
-      "communication",
       "settings",
     ]);
     expect(groups.find((g) => g.key === "people")?.items.map((i) => i.label)).toEqual(["Students", "Staff"]);

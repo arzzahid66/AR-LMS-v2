@@ -27,9 +27,11 @@ export const NAV_GROUP_ORDER: readonly NavGroupKey[] = [
   "people",
   "attendance",
   "fees",
+  // Daily messages/notices before term-time study/exams (owner 2027-01-01:
+  // Fatima admin found the menu difficult; daily work comes first).
+  "communication",
   "academics",
   "exams",
-  "communication",
   "schools",
   "plans",
   "modules",

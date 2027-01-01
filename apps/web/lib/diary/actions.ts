@@ -53,9 +53,29 @@ export async function saveDiaryEntry(_prev: AuthFormState, form: FormData): Prom
     for (const path of ["/teacher/diary", "/admin/diary", "/admin/my-diary", "/parent/diary", "/parent"]) {
       revalidatePath(path);
     }
-    return { done: true, values };
+    // Hand the stored entry back so the form adopts it as its next
+    // `expected`: a typo fix from the same form then re-saves without a
+    // reload. The API's stored (stripped) fields, not the submitted text —
+    // JS and Python strip differ on some Unicode. Only on success: after a
+    // lost/5xx answer the write may not have landed, and adopting would
+    // claim a save that never happened.
+    const saved = result.data;
+    return {
+      done: true,
+      values,
+      data: {
+        saved_entry: JSON.stringify({
+          section_id: saved.section_id,
+          subject_id: saved.subject_id,
+          entry_date: saved.entry_date,
+          homework: saved.homework,
+          note: saved.note,
+          due_date: saved.due_date,
+        }),
+      },
+    };
   }
   // No answer or a server fault: the write may or may not have happened.
   if (status === 0 || status >= 500) return { error: t("diary.err.lost"), values };
-  return { error: t(diaryErrorKey(status, detail)), values };
+  return { error: t(diaryErrorKey(status, detail, expected)), values };
 }

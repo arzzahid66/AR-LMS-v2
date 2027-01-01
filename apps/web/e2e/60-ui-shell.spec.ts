@@ -26,12 +26,12 @@ test("admin desktop: grouped sidebar, expand, search, breadcrumbs, collapse @des
   const sidebar = page.getByTestId("shell-sidebar");
   await expect(sidebar).toBeVisible();
   await expect(sidebar).toContainText("Al-Noor Public School");
-  // Overview auto-expands (active route); other groups start closed.
+  // Home auto-expands (active route); other groups start closed.
   await expect(nav(page).getByRole("link", { name: "Dashboard" })).toBeVisible();
-  await expect(nav(page).getByRole("button", { name: /People/ })).toHaveAttribute("aria-expanded", "false");
-  await nav(page).getByRole("button", { name: /People/ }).click();
+  await expect(nav(page).getByRole("button", { name: /Students & staff/ })).toHaveAttribute("aria-expanded", "false");
+  await nav(page).getByRole("button", { name: /Students & staff/ }).click();
   await expect(nav(page).getByRole("link", { name: "Students" })).toBeVisible();
-  await nav(page).getByRole("button", { name: /Fees & finance/ }).click();
+  await nav(page).getByRole("button", { name: /Fees & money/ }).click();
   await expect(nav(page).getByRole("link", { name: "Fees", exact: true })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/01-admin-desktop-expanded.png` });
 
@@ -42,14 +42,14 @@ test("admin desktop: grouped sidebar, expand, search, breadcrumbs, collapse @des
   // Section page: no breadcrumb repeating the title (sidebar + heading say it).
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
   // Fees group auto-expanded for the route.
-  await expect(nav(page).getByRole("button", { name: /Fees & finance/ })).toHaveAttribute("aria-expanded", "true");
+  await expect(nav(page).getByRole("button", { name: /Fees & money/ })).toHaveAttribute("aria-expanded", "true");
 
   // Collapse to an icon rail, then expand again.
   await page.getByRole("button", { name: "Collapse sidebar" }).click();
-  await expect(nav(page).getByRole("link", { name: "Overview: Dashboard" })).toBeVisible();
+  await expect(nav(page).getByRole("link", { name: "Home: Dashboard" })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/02-admin-desktop-collapsed.png` });
   await page.getByRole("button", { name: "Expand sidebar" }).click();
-  await expect(nav(page).getByRole("button", { name: /People/ })).toBeVisible();
+  await expect(nav(page).getByRole("button", { name: /Students & staff/ })).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
@@ -63,7 +63,7 @@ test("admin phone: drawer with overlay, group expand, no overflow", async ({ pag
   const drawer = page.getByTestId("shell-drawer");
   await expect(drawer).toBeVisible();
   await expect(drawer).toContainText("Al-Noor Public School");
-  await nav(page).getByRole("button", { name: /Fees & finance/ }).click();
+  await nav(page).getByRole("button", { name: /Fees & money/ }).click();
   await expect(nav(page).getByRole("link", { name: "Fees", exact: true })).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
   await page.screenshot({ path: `${SHOTS}/03-admin-mobile-drawer-360.png` });

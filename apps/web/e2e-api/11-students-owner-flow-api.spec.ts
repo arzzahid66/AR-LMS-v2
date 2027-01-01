@@ -247,11 +247,11 @@ test("module students off: menus gone and API 403; on again: back", async ({ pag
   const hdr = await login(request, "al-noor", "admin");
   const links = ["Students", "Staff", "Classes and subjects"].map((name) => page.getByRole("link", { name, exact: true }).first());
   // Grouped sidebar shell: at 360px the nav lives in the drawer, and the
-  // People/Academics groups must be expanded for their links to attach.
+  // Students & staff / Classes & study groups must be expanded for their links to attach.
   const openNav = async () => {
     const menu = page.getByRole("button", { name: "Open menu" });
     if (await menu.isVisible().catch(() => false)) await menu.click();
-    for (const group of [/People/, /Academics/]) {
+    for (const group of [/Students & staff/, /Classes & study/]) {
       const btn = page
         .getByRole("navigation", { name: "Main menu" })
         .filter({ visible: true })

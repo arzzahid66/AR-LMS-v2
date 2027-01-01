@@ -146,6 +146,79 @@ async def test_office_paths_and_field_level_corrections(
             assert r.status_code == 404, r.text
 
 
+async def test_picker_own_save_adoption_and_locked_picker(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """Pins the contract the picker-wording frontend relies on: a successful
+    create returns the stored fields, adopting them as the next `expected`
+    lets the same form fix a typo, re-sending `expected: null` on that slot
+    is the same 409-changed (an entry now exists), and a locked slot picked
+    with `expected: null` answers locked, never changed."""
+    a, _ = two_schools
+    w = await _world(owner_engine, a)
+    async with _flags_on(owner_engine, a, "daily_diary", "parent_portal"):
+        due = (w.today + timedelta(days=1)).isoformat()
+        r = await _put(
+            client,
+            _h(a),
+            w,
+            w.sec_a,
+            w.math,
+            homework="  Read chpater 1  ",
+            note=" Bring notebook ",
+            due_date=due,
+        )
+        assert r.status_code == 200, r.text
+        saved = r.json()
+        adopted = {
+            "homework": saved["homework"],
+            "note": saved["note"],
+            "due_date": saved["due_date"],
+        }
+        assert adopted == {
+            "homework": "Read chpater 1",
+            "note": "Bring notebook",
+            "due_date": due,
+        }
+
+        # Typo fix from the same form, expected = own saved entry: succeeds.
+        r = await _put(
+            client,
+            _h(a),
+            w,
+            w.sec_a,
+            w.math,
+            homework="Read chapter 1",
+            note="Bring notebook",
+            due_date=due,
+            expected=adopted,
+        )
+        assert r.status_code == 200, r.text
+
+        # Without adoption (expected still null) the same slot is 409-changed:
+        # literally true that an entry already exists for it.
+        r = await _put(client, _h(a), w, w.sec_a, w.math, homework="Overwrite")
+        assert r.status_code == 409 and r.json()["detail"] == CHANGED, r.text
+        items = await _items(client, N, _h(a))
+        assert [i["homework"] for i in items] == ["Read chapter 1"]
+
+        # Picker on a locked slot that has an entry: locked wins over the
+        # compare, so expected:null must not be read as "already exists".
+        old = w.today - timedelta(days=3)
+        async with owner_engine.begin() as conn:
+            await set_context(conn, a.id, TEST_USER_ID)
+            await conn.execute(
+                text(
+                    "INSERT INTO diary_entries (section_id, subject_id, entry_date, homework)"
+                    " VALUES (:sec, :sub, :d, 'Old homework')"
+                ),
+                {"sec": w.sec_a, "sub": w.math, "d": old},
+            )
+        r = await _put(client, _h(a), w, w.sec_a, w.math, on=old, homework="Too late")
+        assert r.status_code == 409, r.text
+        assert "locked" in r.json()["detail"] and "someone else" not in r.json()["detail"]
+
+
 async def test_malformed_expected_is_422_and_writes_nothing(
     client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
 ) -> None:

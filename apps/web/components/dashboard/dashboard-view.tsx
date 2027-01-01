@@ -18,6 +18,7 @@ import {
   type SetupStep,
 } from "@/lib/dashboard/summary";
 import { formatCount, formatDate, formatLongDate, formatMonth } from "@/lib/format";
+import type { DashboardTask } from "@/lib/dashboard/tasks";
 import { type Translate } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -25,7 +26,7 @@ import { cn } from "@/lib/utils";
 /** The real admin dashboard (M5): today's school at a glance. Only non-null blocks
  *  render — a hidden block leaves no placeholder. Colours are branding/status tokens
  *  only, so every school's dashboard wears its own colours. */
-export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: { summary: DashboardSummary; canCollect: boolean; setupSteps?: SetupStep[] }) {
+export function DashboardView({ summary, canCollect, setupSteps: steps = [], tasks = [] }: { summary: DashboardSummary; canCollect: boolean; setupSteps?: SetupStep[]; tasks?: DashboardTask[] }) {
   const t = useT();
   const locale = useLocale() ?? "en";
   const heading = useRef<HTMLHeadingElement>(null);
@@ -104,6 +105,17 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: {
         </Card>
       ) : null}
 
+      {tasks.length > 0 ? (
+        <section aria-label={t("dash.tasks.title")} data-testid="dash-tasks" className="flex flex-col gap-2">
+          <h2 className="text-base font-bold tracking-tight">{t("dash.tasks.title")}</h2>
+          <nav aria-label={t("dash.tasks.title")} className="grid grid-cols-2 gap-2 md:grid-cols-3">
+            {tasks.map((task) => (
+              <TaskLink key={task.key} href={task.href} icon={task.key} label={t(`dash.tasks.${task.key}`)} />
+            ))}
+          </nav>
+        </section>
+      ) : null}
+
       {!hasVisibleBlock(summary) ? (
         <Card>
           <CardTitle className="text-base">{t("dash.emptyTitle")}</CardTitle>
@@ -139,18 +151,6 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [] }: {
             </div>
           ) : null}
 
-          <section aria-label={t("dash.quickLinks")} className="flex flex-col gap-2">
-            <div>
-              <h2 className="text-base font-bold tracking-tight">{t("dash.quickLinks")}</h2>
-              <p className="text-sm text-muted-foreground">{t("dash.quickLinksHint")}</p>
-            </div>
-            <nav aria-label={t("dash.quickLinks")} className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              {people?.students_active != null ? <QuickLink href="/admin/students" icon="students" label={t("nav.students")} /> : null}
-              {people?.staff_active != null ? <QuickLink href="/admin/staff" icon="staff" label={t("nav.staff")} /> : null}
-              {attendance ? <QuickLink href="/admin/attendance" icon="attendance" label={t("nav.attendance")} /> : null}
-              {fees ? <QuickLink href="/admin/fees" icon="fees" label={t("nav.fees")} /> : null}
-            </nav>
-          </section>
         </>
       )}
     </div>
@@ -168,15 +168,15 @@ export function DashboardRetryButton() {
   );
 }
 
-function QuickLink({ href, icon, label }: { href: string; icon: string; label: string }) {
+function TaskLink({ href, icon, label }: { href: string; icon: string; label: string }) {
   return (
     <Link
       href={href}
-      className="card-hover group flex min-h-14 cursor-pointer items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-body font-semibold shadow-[var(--shadow-card)] hover:bg-muted/40"
+      className="card-hover group flex min-h-14 cursor-pointer items-center gap-2 rounded-2xl border bg-card px-2.5 py-2 text-[15px] font-semibold leading-snug shadow-[var(--shadow-card)] hover:bg-muted/40 sm:px-3 sm:text-body"
     >
       <IconChip name={icon} />
-      <span className="min-w-0 flex-1 break-words">{label}</span>
-      <span aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 rtl:-scale-x-100">
+      <span className="min-w-0 flex-1 break-normal [hyphens:none]">{label}</span>
+      <span aria-hidden="true" className="hidden shrink-0 text-muted-foreground transition-transform sm:block duration-150 group-hover:translate-x-0.5 rtl:-scale-x-100">
         →
       </span>
     </Link>
@@ -208,6 +208,36 @@ const ICONS: Record<string, ReactNode> = {
     <>
       <path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z" />
       <path d="M9 8h6M9 11.5h6" />
+    </>
+  ),
+  collectFees: (
+    <>
+      <path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20z" />
+      <path d="M9 8h6M9 11.5h6" />
+    </>
+  ),
+  addStudent: (
+    <>
+      <circle cx="10" cy="8" r="3.5" />
+      <path d="M4 20c0-3.3 2.7-5.5 6-5.5 1.4 0 2.7.4 3.7 1.1M18 14v6M15 17h6" />
+    </>
+  ),
+  sendNotice: (
+    <>
+      <path d="m3 11 14-6v14L3 13z" />
+      <path d="M7 13v5a2 2 0 0 0 4 0v-3.5M20 9a4 4 0 0 1 0 6" />
+    </>
+  ),
+  writeDiary: (
+    <>
+      <path d="M5 4a2 2 0 0 1 2-2h13v18H7a2 2 0 0 0-2 2z" />
+      <path d="M5 18a2 2 0 0 1 2-2h13M9 7h6" />
+    </>
+  ),
+  leave: (
+    <>
+      <path d="M4 13h5l2 3h2l2-3h5v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" />
+      <path d="M4 13 6 4h12l2 9" />
     </>
   ),
 };

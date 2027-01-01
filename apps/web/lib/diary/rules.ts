@@ -134,9 +134,46 @@ export function diaryBody(v: DiaryForm, expected: DiaryExpected | null): S["Diar
   };
 }
 
-/** The API's refusal in plain words. */
-export function diaryErrorKey(status: number, detail: string): MessageKey {
-  if (status === 409 && detail.includes("someone else changed this diary entry")) return "diary.err.changed";
+/**
+ * The entry a successful save stored, as the action hands it back in
+ * `AuthFormState.data` so the form can adopt it as its next `expected`
+ * (own typo fix re-saves without a reload). The slot rides along: the
+ * adoption is only for that exact section + subject + day. `undefined` =
+ * nothing usable to adopt (no data, or unreadable — never guess).
+ */
+export type SavedDiaryEntry = { sectionId: string; subjectId: string; entryDate: string; expected: DiaryExpected };
+export function parseSavedDiary(data: Record<string, string> | undefined): SavedDiaryEntry | undefined {
+  const raw = data?.saved_entry;
+  if (!raw) return undefined;
+  try {
+    const row = JSON.parse(raw) as unknown;
+    if (typeof row !== "object" || row === null || Array.isArray(row)) return undefined;
+    const rec = row as Record<string, unknown>;
+    const { section_id, subject_id, entry_date } = rec;
+    if (typeof section_id !== "string" || !UUID_RE.test(section_id)) return undefined;
+    if (typeof subject_id !== "string" || !UUID_RE.test(subject_id)) return undefined;
+    if (typeof entry_date !== "string" || !isDiaryDate(entry_date)) return undefined;
+    const expected = parseExpectedDiary(
+      JSON.stringify({ homework: rec.homework, note: rec.note ?? null, due_date: rec.due_date ?? null }),
+    );
+    if (!expected) return undefined;
+    return { sectionId: section_id, subjectId: subject_id, entryDate: entry_date, expected };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The API's refusal in plain words. The changed-detail 409 covers two cases
+ * the client can tell apart by the `expected` it sent (the compare runs
+ * after the locked/future/scope refusals, so this detail with
+ * `expected: null` proves an entry already exists for that slot): null →
+ * "already exists", an object → "someone else changed it". Locked stays
+ * locked whatever was sent, so branch on the detail first.
+ */
+export function diaryErrorKey(status: number, detail: string, expected: DiaryExpected | null): MessageKey {
+  if (status === 409 && detail.includes("someone else changed this diary entry"))
+    return expected === null ? "diary.err.exists" : "diary.err.changed";
   if (status === 409) return "diary.err.locked";
   if (status === 422 && detail.includes("future")) return "diary.err.future";
   if (status === 404) return "diary.err.gone";

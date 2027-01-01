@@ -207,7 +207,7 @@ test("office: add draft, parent cannot see it, publish, edit, unpublish, archive
   expect(officePage?.headers()["cache-control"]).toContain("no-store");
   const principal = await token("principal");
   expect((await raw("GET", "/lms/lessons", undefined, principal)).headers()["cache-control"]).toBe("no-store");
-  // Sidebar entry: at 360px it lives in the menu drawer (Academics group).
+  // Sidebar entry: at 360px it lives in the menu drawer (Classes & study group).
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(page.getByRole("link", { name: "Lessons", exact: true }).first()).toBeVisible({ timeout: 30_000 });
   await shot(page, "02-sidebar-lessons-360");

@@ -6,6 +6,63 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-01: Diary picker wording + own-save adoption — UI/UX pwa-mobile (`fix/diary-picker-wording`, local)
+- UI/UX **PASS**, docs-only (no layout defect, no code change): screenshots 01–06 viewed native — exists wording plain with copy/reload/edit recovery, changed wording keeps "someone else" + copy clause, Roman/Urdu same beats, Urdu Nastaleeq readable RTL
+- Banner (`role=alert`, scrolls into view) directly above Save on desktop/360/Urdu, wraps clean at 360 no overflow, typed text intact; picker refusal stays "Save entry", edit/stale "Save changes", adopted-picker label journey-asserted; section/subject/date/due/homework visibly retained after refusal
+- Fields/Save `min-h-11` (44px); profile pill top-right only (mirrored RTL), no help box, no box around school title; reel hierarchy, glass floating-only, ambient glow, neutral background hold
+- Residual non-blocking: no screenshot of adopted picker "Save changes" itself (journey-asserted). Next: owner/coordinator merge/push; no push. Handoff: `docs/handoffs/diary-picker-wording.md`
+
+### 2027-01-01: Diary picker wording + own-save adoption — security (`fix/diary-picker-wording`, local)
+- **Verdict: PASS**, no finding, no code change (backend production diff is test-pin only)
+- Exists wording cannot leak: changed-detail 409 is raised last, after flag/writer 403, section/subject + scope 404 (cross-school RLS-invisible), taught/future 422 and locked 409 — only an authorised writer of that exact in-window slot sees it; API response unchanged, tampering `expected` only relabels own banner
+- Adoption tampering gains nothing beyond an authorised write (compare is concurrency, not authZ); `parseSavedDiary` bounds UUIDs/dates/homework/note, junk = no adoption; slot-bound, target-change reset, lost/5xx adopts nothing; action returns only author's own stored fields (narrower than `DiaryOut`); audit/push untouched; i18n static, no injection
+- Residuals pre-existing: value-only expected token, identical re-save push. Next: UI/UX, then coordinator merge/push (no push). Handoff: `docs/handoffs/diary-picker-wording.md`
+
+### 2027-01-01: Diary picker wording + own-save adoption — QA (`fix/diary-picker-wording`, local)
+- **Verdict: READY FOR OWNER** (security/UI-UX still pending), no defect, no probe test needed (matrix/junk/backend pins cover seams; lost-save gate code-verified: `saved_entry` only on ok, adoption only on `state.done`, slot-bound)
+- Independently re-ran: backend diary+stale-qa+push **19 passed** throwaway PG16 :55471 (0072, Neon/`.env` untouched), web diary+i18n **38 passed**, tsc/eslint touched clean
+- Own journey **23/23** throwaway stack (API :8078, prod web :3278, seeded al-noor, diary on throwaway only, torn down): picker create→Save changes→typo re-save ×2 no reload, selects/date/due retained after save and refusal; target change→other create→return = exists EN/Roman/Urdu, typed intact, stored unchanged, repeat still exists; colleague correction→stale edit changed+copy clause, repeat refuses; locked picker locked wording only. QA screenshots 04–06 in handoff, viewed native
+- Next: security, UI/UX, then coordinator merge/push (no push). Handoff: `docs/handoffs/diary-picker-wording.md`
+
+### 2027-01-01: Diary picker wording + own-save adoption — frontend (`fix/diary-picker-wording`, local)
+- **Fix:** changed-409 wording now follows the `expected` the form sent — picker `null` on an existing slot says "An entry already exists for this section, subject and date… Copy your text, reload the page and edit that entry" (new `diary.err.exists` EN/Roman/Urdu, i18n 4243/4243), loaded-entry stale save keeps "Someone else changed…" plus the copy-before-reload clause; locked stays locked. Form tracks `expected` in state and adopts its own stored entry on success (all forms, slot-bound, never on lost/5xx), picker target change resets it, button becomes Save changes after own create
+- Journey-found: React form-action reset cleared picker selects/due date in the DOM while state kept them — typo fix after Saved would submit empty section/subject; due date controlled + DOM values re-applied from state after each action result, asserted in journey
+- Verified: web unit **98/804**, diary+i18n 38, tsc/eslint/build clean; throwaway stack (PG :55461, seeded al-noor, diary on in throwaway only, Neon/`.env` untouched) journey **15/15** picker create→typo re-save→exists desktop, stale changed 360, Urdu RTL exists 360, screenshots in handoff. Next: QA/security/UI-UX; coordinator merge/push, no push. Handoff: `docs/handoffs/diary-picker-wording.md`
+### 2027-01-01: Fatima admin easy flows — UI/UX pwa-mobile PASS, final (`fix/admin-easy-flows`, local)
+- Screenshots 01–03 viewed native: task-first "What do you want to do?" 6 plain-verb tiles above counts/today cards at 1440 (3×2, one line) and 360 (2-col, ≥56px, word-boundary wraps, no overflow, bottom bar thumb-reachable); plain daily-ordered groups, Messages & notices before Classes/Exams
+- Urdu RTL 360 fully mirrored (profile pill top-left, first tile top-right, mirrored bottom bar); Nastaleeq tight but zoom-checked readable, nothing clipped — looser Urdu tile line-height is non-blocking follow-up, as is full-span single tile for accountant
+- Human behaviour: search top, bell + profile pill top-right (language/sign-out in dropdown), no help box, no floating title box; reel glass/ambient header + soft shadows on neutral off-white bg, gradient only on active nav/chips/card rules
+- Next: owner review, then lead merges to develop (QA + security + UI/UX all pass). No push/merge. Handoff: `docs/handoffs/admin-easy-flows.md`
+
+### 2027-01-01: Fatima admin easy flows — security PASS (`fix/admin-easy-flows`, local)
+- Security **PASS**, no findings: diff is web dashboard/nav/messages/e2e-labels/docs only — no API/route/auth/permission/flag/module file touched; tiles are static links from server-computed booleans, no data fetched or exposed beyond the existing summary
+- Booleans mirror target guards, never widen (attendance stricter: view+academics.manage; fees/students manage exact; notice/diary/leave flag+module+permission exact, diary href preserved own-vs-office; module-off strips permissions in `/auth/me`); nav rename = strings + group order only, same keys/hrefs/filtering; teacher/parent routes, access and bottom bar untouched
+- Next: owner review, then lead merges to develop. No push/merge. Handoff: `docs/handoffs/admin-easy-flows.md`
+
+### 2027-01-01: Fatima admin easy flows — QA re-run READY FOR OWNER (`fix/admin-easy-flows`, local)
+- Probe `plain-labels` 3/3 green (4 nav/title pairs × EN/Roman/Urdu, incl. `imp.back`); titles = menu words all locales, dashboard/fees cards follow shared key; tasks+nav unit 37 passed, tsc clean
+- Mock e2e 60-ui-shell+responsive 14 pass/3 skip/1 fail — label specs pass; sole fail platform "Super admin" sign-in mock confirmed pre-existing on develop fd8d752 (same failure, throwaway worktree)
+- Role matrix unchanged (fix touched messages/e2e labels/docs only): admin/principal 6 tiles, accountant Collect fees only, flags/module-off as QA verified
+- Next: owner review, then lead merges to develop. No push/merge. Handoff: `docs/handoffs/admin-easy-flows.md`
+
+### 2027-01-01: Fatima admin easy flows — frontend fix for QA send-back (`fix/admin-easy-flows`, local)
+- Page titles now match menu words EN/Roman/Urdu: `imp.title`/`imp.back` "Upload student list", `fd.defaulters.title` "Fees not paid yet" (dashboard/fees-overview cards share the key); other title/back/breadcrumb keys for the 4 pairs checked, import step/button wording left as-is
+- Stale e2e labels fixed: 60-ui-shell "Home: Dashboard", responsive "Students & staff: Students", e2e-api/27 heading "Upload student list"; grep of e2e/e2e-api for old jargon leaves only unrenamed `imp.importCount` button expectations
+- Tests: plain-labels probe 3/3 green, plain-labels+i18n+dashboard+nav unit 5 files/67 passed, tsc/eslint touched clean, mock e2e 60-ui-shell+responsive 14 pass/3 skip/1 fail (pre-existing platform sign-in mock, separate)
+- Next: QA re-run, then READY FOR OWNER. No push/merge. Handoff: `docs/handoffs/admin-easy-flows.md`
+
+### 2027-01-01: Fatima admin easy flows — QA SEND BACK (label finish) (`fix/admin-easy-flows`, local)
+- QA verified: admin/principal all 6 task tiles open working pages; accountant exactly Collect fees; flags-off hides notice/diary/leave, module-off strips permissions in /auth/me so no false doors; plain groups/order EN/Roman/Urdu, teacher/parent/bottom bar untouched; screenshots 1440/360/Urdu RTL viewed, overflow 0, tiles ≥56px
+- Tests: full web unit 99/805, tsc/eslint clean; mock e2e 60-ui-shell+admin 29 pass/3 skip/2 fail; e2e-api not run (no seeded API stack in tree)
+- SEND BACK (small): page titles `imp.title`/`imp.back` ("Import students") and `fd.defaulters.title` ("Defaulters", also dashboard/fees cards) not renamed in any locale vs menu words — probe `lib/plain-labels.test.ts` added, 3/3 fail; stale e2e labels 60-ui-shell:49 "Overview: Dashboard" (live fail), responsive:82 "People: Students"; e2e-api/27 heading to update with title fix. Pre-existing: platform mock sign-in spec broken on develop too
+- Next: frontend renames 2 titles ×3 locales + spec labels, probe green, QA re-run; security/UI-UX after. No push/merge. Handoff: `docs/handoffs/admin-easy-flows.md`
+
+### 2027-01-01: Fatima admin easy flows — task-first dashboard + plain menu words (`fix/admin-easy-flows`, local)
+- Owner: "Fatima admin difficult". Audit (19 modules + 30 flags): 22 menu items/8 jargon groups (Overview/People/Academics/Communication; Roman Jaaiza/Afraad/Taleemi umoor), landing was a report with duplicate noun "Quick links" below the fold; daily jobs 2–3 taps via group guessing
+- Fix: dashboard "What do you want to do?" under header — Mark attendance / Collect fees / Add a student / Send a notice to parents / Write today's diary / Leave requests, 1 tap, each gated by the target page's own permission+flag guard (`lib/dashboard/tasks.ts`); bottom quick links removed; plain group names EN/Roman/Urdu (Students & staff, Fees & money, Messages & notices, Classes & study), daily Messages before study/exams; Add a student / Upload student list / Make fee challans / Fees not paid yet. Diary form/keys untouched
+- Verified: web unit 99/805, tsc/eslint touched clean, i18n 4249/4249 both, prod build clean; throwaway PG16 :55461 (0072, seed, all 19 modules+30 flags on, Neon untouched) journey screenshots desktop 1440/360/Urdu RTL, overflow 0. Handoff: `docs/handoffs/admin-easy-flows.md`
+- Next: QA/security/UI-UX review, e2e label specs; later maybe rare modules under "More tools". No push/merge
+
 ### 2027-01-01: Session no longer logs out mid-use (`fix/session-logout`)
 - **Answer:** school access token 15 min (cookie 14), refresh 14 days sliding — active user should never be signed out; Super Admin was 30 min hard, now 4 hours (no refresh there, TOTP unchanged)
 - **Root cause:** every ~14 min proxy rotates refresh token; parallel requests (chat polling, prefetch, second tab) on different Vercel instances replay the same token, in-process single-flight cannot see them, API treated replay as theft and revoked all sessions. Secondary: 5s refresh timeout + remembered "unavailable" sent valid sessions to login

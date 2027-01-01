@@ -20,6 +20,7 @@ import {
   loadedDiaryEntry,
   officeDiaryHref,
   parseExpectedDiary,
+  parseSavedDiary,
   schoolToday,
   shiftDate,
   teacherSlots,
@@ -151,13 +152,47 @@ describe("diary form", () => {
     expect(parseExpectedDiary(JSON.stringify(["Page 9"]))).toBeUndefined();
   });
 
-  it("translates API refusals", () => {
-    expect(diaryErrorKey(409, "someone else changed this diary entry; reload the page")).toBe("diary.err.changed");
-    expect(diaryErrorKey(409, "locked")).toBe("diary.err.locked");
-    expect(diaryErrorKey(422, "entry_date must not be in the future")).toBe("diary.err.future");
-    expect(diaryErrorKey(404, "section")).toBe("diary.err.gone");
-    expect(diaryErrorKey(403, "denied")).toBe("diary.err.off");
-    expect(diaryErrorKey(422, "homework: too long")).toBe("sch.err.generic");
+  it("translates API refusals, wording the changed 409 by the expected that was sent", () => {
+    const changed = "someone else changed this diary entry; reload the page";
+    const loaded = { homework: "Page 9", note: null, due_date: null };
+    // Picker sent null and the slot already had an entry: exists, not changed.
+    expect(diaryErrorKey(409, changed, null)).toBe("diary.err.exists");
+    // A loaded entry was sent and the slot moved under it: changed.
+    expect(diaryErrorKey(409, changed, loaded)).toBe("diary.err.changed");
+    // Locked stays locked whatever was sent (compare runs after the lock).
+    expect(diaryErrorKey(409, "this diary entry is locked", null)).toBe("diary.err.locked");
+    expect(diaryErrorKey(409, "this diary entry is locked", loaded)).toBe("diary.err.locked");
+    expect(diaryErrorKey(422, "entry_date must not be in the future", null)).toBe("diary.err.future");
+    expect(diaryErrorKey(404, "section", null)).toBe("diary.err.gone");
+    expect(diaryErrorKey(403, "denied", loaded)).toBe("diary.err.off");
+    expect(diaryErrorKey(422, "homework: too long", null)).toBe("sch.err.generic");
+  });
+
+  it("parses the stored entry handed back for own-save adoption, refusing junk", () => {
+    const saved = {
+      saved_entry: JSON.stringify({
+        section_id: SECTION,
+        subject_id: SUBJECT,
+        entry_date: "2026-12-27",
+        homework: "Page 10",
+        note: null,
+        due_date: "2026-12-28",
+      }),
+    };
+    expect(parseSavedDiary(saved)).toEqual({
+      sectionId: SECTION,
+      subjectId: SUBJECT,
+      entryDate: "2026-12-27",
+      expected: { homework: "Page 10", note: null, due_date: "2026-12-28" },
+    });
+    expect(parseSavedDiary(undefined)).toBeUndefined();
+    expect(parseSavedDiary({})).toBeUndefined();
+    expect(parseSavedDiary({ saved_entry: "not json" })).toBeUndefined();
+    expect(parseSavedDiary({ saved_entry: JSON.stringify({ homework: "Page 10" }) })).toBeUndefined();
+    const badSlot = JSON.parse(saved.saved_entry) as Record<string, unknown>;
+    expect(parseSavedDiary({ saved_entry: JSON.stringify({ ...badSlot, section_id: "x" }) })).toBeUndefined();
+    expect(parseSavedDiary({ saved_entry: JSON.stringify({ ...badSlot, entry_date: "2026-02-31" }) })).toBeUndefined();
+    expect(parseSavedDiary({ saved_entry: JSON.stringify({ ...badSlot, homework: "  " }) })).toBeUndefined();
   });
 });
 
