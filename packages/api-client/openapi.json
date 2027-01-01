@@ -5657,6 +5657,33 @@
         "title": "EnrollmentOut",
         "type": "object"
       },
+      "ExamFields": {
+        "description": "The session/name/position toggle the edit page loaded.",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "position_enabled": {
+            "title": "Position Enabled",
+            "type": "boolean"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "name",
+          "position_enabled"
+        ],
+        "title": "ExamFields",
+        "type": "object"
+      },
       "ExamIn": {
         "properties": {
           "grade_bands": {
@@ -5777,7 +5804,11 @@
         "type": "object"
       },
       "ExamUpdate": {
+        "description": "Exam edit. ``expected_fields`` is the session/name/position the page\nloaded: if the stored exam no longer matches, the save is refused\ninstead of silently putting back what another save changed. Required,\nso a page cached from before this guard cannot blind-save (422).",
         "properties": {
+          "expected_fields": {
+            "$ref": "#/components/schemas/ExamFields"
+          },
           "expected_grade_bands": {
             "anyOf": [
               {
@@ -5828,7 +5859,8 @@
         },
         "required": [
           "session_id",
-          "name"
+          "name",
+          "expected_fields"
         ],
         "title": "ExamUpdate",
         "type": "object"
@@ -31539,6 +31571,7 @@
         ]
       },
       "put": {
+        "description": "Replace the exam fields (and bands, when sent). The loaded fields\n(`expected_fields`) must still be the stored ones, else 409 and\nnothing is written.",
         "operationId": "updateExam",
         "parameters": [
           {

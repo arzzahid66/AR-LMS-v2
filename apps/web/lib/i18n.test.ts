@@ -246,6 +246,9 @@ describe("server-action error messages follow the chosen language", () => {
     expect(read("lib/students/actions.ts")).toContain("expected_subject_ids");
     expect(read("components/exams/forms.tsx")).toContain('name="expected_grade_bands"');
     expect(read("lib/exams/actions.ts")).toContain("expected_grade_bands");
+    // Exam metadata replace: same guard, loaded fields in a hidden field.
+    expect(read("components/exams/forms.tsx")).toContain('name="expected_exam"');
+    expect(read("lib/exams/actions.ts")).toContain("parseExpectedExam");
     // Marks bulk-upsert: same guard, loaded sheet in a hidden field.
     expect(read("components/exams/forms.tsx")).toContain('name="expected_marks"');
     expect(read("lib/exams/actions.ts")).toContain("expected_marks");
@@ -264,6 +267,7 @@ describe("server-action error messages follow the chosen language", () => {
     for (const key of [
       "acd.err.classSubjectsChanged",
       "ex.err.gradeBandsChanged",
+      "ex.err.examChanged",
       "ex.err.marksChanged",
       "qb.err.compositionChanged",
       "oe.err.quizChanged",

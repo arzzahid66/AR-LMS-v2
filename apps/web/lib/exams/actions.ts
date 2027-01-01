@@ -10,6 +10,7 @@ import {
   marksBody,
   paperBody,
   parseExpectedBands,
+  parseExpectedExam,
   parseExpectedMarks,
   parseExpectedPaper,
   paperSchema,
@@ -58,7 +59,8 @@ async function finish(result: WriteResult, status: number, detail: string, value
 }
 
 /** Create an exam (with bands), or edit one (exam fields and bands together,
- * guarded by the band list the page loaded, so a stale page saves nothing). */
+ * guarded by the fields and band list the page loaded, so a stale page
+ * saves nothing). */
 export async function saveExam(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   await guard();
   const t = await getServerT();
@@ -78,6 +80,10 @@ export async function saveExam(_prev: AuthFormState, form: FormData): Promise<Au
   const loadedBands = form.get("expected_grade_bands");
   const expected_grade_bands = examId ? parseExpectedBands(typeof loadedBands === "string" ? loadedBands : null) : null;
   if (examId && expected_grade_bands === null) return { error: t("ex.err.gradeBandsChanged"), values };
+  // The exam fields the page loaded, same stale guard as the bands.
+  const loadedExam = form.get("expected_exam");
+  const expected_fields = examId ? parseExpectedExam(typeof loadedExam === "string" ? loadedExam : null) : null;
+  if (examId && expected_fields === null) return { error: t("ex.err.examChanged"), values };
   let status = 0;
   let detail = "";
   const result = await scall(async (client) => {
@@ -95,6 +101,7 @@ export async function saveExam(_prev: AuthFormState, form: FormData): Promise<Au
         position_enabled: body.position_enabled,
         grade_bands: body.grade_bands,
         expected_grade_bands,
+        expected_fields: expected_fields as NonNullable<typeof expected_fields>,
       },
       signal: writeSignal(),
     });

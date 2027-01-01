@@ -1351,7 +1351,12 @@ export interface paths {
         };
         /** Get Exam */
         get: operations["getExam"];
-        /** Update Exam */
+        /**
+         * Update Exam
+         * @description Replace the exam fields (and bands, when sent). The loaded fields
+         *     (`expected_fields`) must still be the stored ones, else 409 and
+         *     nothing is written.
+         */
         put: operations["updateExam"];
         post?: never;
         /**
@@ -8433,6 +8438,21 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * ExamFields
+         * @description The session/name/position toggle the edit page loaded.
+         */
+        ExamFields: {
+            /** Name */
+            name: string;
+            /** Position Enabled */
+            position_enabled: boolean;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+        };
         /** ExamIn */
         ExamIn: {
             /** Grade Bands */
@@ -8487,8 +8507,15 @@ export interface components {
              */
             updated_at: string;
         };
-        /** ExamUpdate */
+        /**
+         * ExamUpdate
+         * @description Exam edit. ``expected_fields`` is the session/name/position the page
+         *     loaded: if the stored exam no longer matches, the save is refused
+         *     instead of silently putting back what another save changed. Required,
+         *     so a page cached from before this guard cannot blind-save (422).
+         */
         ExamUpdate: {
+            expected_fields: components["schemas"]["ExamFields"];
             /** Expected Grade Bands */
             expected_grade_bands?: components["schemas"]["GradeBandIn"][] | null;
             /** Grade Bands */

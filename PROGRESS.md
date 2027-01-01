@@ -6,6 +6,11 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-01: Stale exam edit cannot put back old session/name/position (`fix/stale-exam-metadata`, local)
+- **Fix:** exam PUT blind-replaced session/name/position (bands already guarded) — required `expected_fields` (loaded session/name/position, paper precedent) compared under the existing exam-row lock after permission/unpublished checks; mismatch 409 reload message (EN/Roman/Urdu `ex.err.examChanged`), missing 422, nothing written (bands included), repeat stale Save keeps refusing; no migration/flag/permission
+- Frontend sends loaded fields with every edit, refuses missing/unreadable locally; OpenAPI/TS client regenerated, in-repo callers updated
+- Verified throwaway PG :55433 (migrations to 0071, Neon/`.env` untouched): backend exams **13 passed**, exam-push+openapi **10 passed**, web exams-rules+i18n **44 passed**, tsc/eslint/ruff/mypy touched clean. Next: coordinator merge/push; no push
+
 ### 2026-12-31: Times + certificate date follow the language (`fix/time-certificate-locale`, local)
 - **Audit:** `formatTime` (timetable rules, no locale arg) hard-coded AM/PM for timetable grids/day lists/print, exam `paperWhen` and roll-slip print; no other wall-clock display. Certificate print/verify/list dates already localized via `formatDate` — the genuinely English-hardcoded date was the `{date}` baked into the issued snapshot (`strftime("%d %B %Y")`, issue query never read `default_locale`)
 - **Fix:** `formatTime(value, locale)` moved to `lib/format.ts`, locale required, English byte-identical, Urdu صبح/دوپہر/شام/رات + Roman subah/dopahar/shaam/raat, Latin digits; `timeRange(entry, locale)`, all callers threaded, guard scan extended to time calls + `lib/`. Backend `certificate_date()` in school `default_locale` at issue (fee-PDF precedent; en/roman `05 January 2027` unchanged, ur `5 جنوری 2027`); cert title/body `dir="auto"` (journey-found bidi reorder). No keys/migration/flag/permission

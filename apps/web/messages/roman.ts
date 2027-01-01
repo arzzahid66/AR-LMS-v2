@@ -1366,6 +1366,7 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "ex.err.duplicateExam": "Is naam ka imtehan is session mein pehle se maujood hai. Kuchh mehfooz nahi hua — koi aur naam muntakhib karen.",
   "ex.err.duplicatePaper": "Is section ka is imtehan mein is mazmoon ka parcha pehle se hai. Kuchh mehfooz nahi hua.",
   "ex.err.locked": "Ye imtehan shaya ho chuka hai, is liye lock hai. Pehle ise ghair shaya karen — kuchh mehfooz nahi hua.",
+  "ex.err.examChanged": "Is imtehan ko kisi aur ne badal diya tha jab yeh page khula tha. Kuch save nahi hua. Page dobara load karke phir koshish karen.",
   "ex.err.gradeBandsChanged": "Is imtehan ke grade band kisi aur ne badal diye the jab yeh page khula tha. Kuch save nahi hua. Page dobara load karke phir koshish karen.",
   "ex.err.marksChanged": "Yeh number kisi aur ne badal diye the jab yeh page khula tha. Kuch save nahi hua. Page dobara load karke phir koshish karen.",
   "ex.err.paperChanged": "Yeh paper kisi aur ne badal diya tha jab yeh page khula tha. Kuch save nahi hua. Page dobara load karke phir koshish karen.",

@@ -15,6 +15,7 @@ import {
   enteredCount,
   examSchema,
   formatMarks,
+  loadedExamFields,
   loadedMarkEntries,
   loadedPaperFields,
   marksBody,
@@ -85,6 +86,13 @@ export function ExamForm({
     <form key={formKey} action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       <input type="hidden" name="exam_id" value={initial?.id ?? ""} />
       <input type="hidden" name="grade_bands" value={JSON.stringify(bands)} />
+      {/* The session/name/position this page loaded, so a stale page cannot
+          put back an old name or toggle: the API answers 409 if it changed. */}
+      <input
+        type="hidden"
+        name="expected_exam"
+        value={JSON.stringify(initial ? loadedExamFields(initial) : null)}
+      />
       {/* The band list this page loaded, so a stale page cannot put back a
           removed band or an old minimum: the API answers 409 if it changed. */}
       <input

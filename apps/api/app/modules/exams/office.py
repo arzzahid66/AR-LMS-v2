@@ -33,6 +33,12 @@ band or an old minimum/label. The exam edit form sends its bands with the exam
 update itself, so a stale refusal there writes neither the exam fields nor
 the bands.
 
+An exam edit replaces the session, name and position toggle, so it must
+name the fields the page loaded (`expected_fields`): if another admin changed
+the exam since, the save answers 409 and writes nothing — exam fields or
+bands — so a stale page editing only the bands cannot put back an old name,
+session or position setting over a correction.
+
 A paper edit replaces the whole sitting (section, subject, date, times, total
 and pass marks), so it must name the fields the page loaded
 (`expected_fields`): if another admin changed the paper since, the save
@@ -153,10 +159,24 @@ class ExamIn(BaseModel):
         return self
 
 
+class ExamFields(BaseModel):
+    """The session/name/position toggle the edit page loaded."""
+
+    session_id: UUID
+    name: Name
+    position_enabled: bool
+
+
 class ExamUpdate(BaseModel):
+    """Exam edit. ``expected_fields`` is the session/name/position the page
+    loaded: if the stored exam no longer matches, the save is refused
+    instead of silently putting back what another save changed. Required,
+    so a page cached from before this guard cannot blind-save (422)."""
+
     session_id: UUID
     name: Name
     position_enabled: bool = True
+    expected_fields: ExamFields
     # The edit form saves the bands with the exam, in one transaction, so a
     # stale bands list refuses the whole save. Both or neither: bands without
     # the loaded list would be a blind full-list save.
@@ -509,6 +529,20 @@ async def _require_bands_unchanged(
         )
 
 
+def _require_exam_unchanged(exam: Any, expected: ExamFields) -> None:
+    """409 when the stored exam fields are not the ones the page loaded.
+    Callers hold the exam-row lock to commit, so the check and the write
+    cannot race another exam save: the second saver waits, then sees the
+    new fields and gets 409."""
+    stored = (exam.session_id, exam.name, bool(exam.position_enabled))
+    loaded = (expected.session_id, expected.name, expected.position_enabled)
+    if stored != loaded:
+        raise HTTPException(
+            status_code=409,
+            detail="someone else changed this exam; reload the page",
+        )
+
+
 def _mark_value(obtained: Decimal | None, is_absent: bool) -> tuple[Decimal | None, bool]:
     """One mark as compared: absent (or never entered / cleared) has no value."""
     return (None, True) if is_absent else (obtained, False)
@@ -846,9 +880,16 @@ async def update_exam(
     db: CurrentTenantDB,
     access: Annotated[Access, guard(MANAGE)],
 ) -> ExamOut:
+    """Replace the exam fields (and bands, when sent). The loaded fields
+    (`expected_fields`) must still be the stored ones, else 409 and
+    nothing is written."""
     _require_manage_global(access)
     exam = await exam_row(db, exam_id, lock=True)
     _require_unpublished(exam)
+    # Before any write, under the exam-row lock held above: a stale page
+    # refuses whole, so its old session/name/position (or bands) cannot
+    # put back over another admin's correction.
+    _require_exam_unchanged(exam, body.expected_fields)
     session = (
         await db.session.execute(
             text("SELECT 1 FROM academic_sessions WHERE id = :id"), {"id": body.session_id}

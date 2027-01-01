@@ -9,6 +9,7 @@ import {
   examsErrorKey,
   examsHref,
   formatMarks,
+  loadedExamFields,
   loadedMarkEntries,
   loadedPaperFields,
   marksBody,
@@ -18,9 +19,11 @@ import {
   paperSections,
   parseBands,
   parseExpectedBands,
+  parseExpectedExam,
   parseExpectedMarks,
   parseExpectedPaper,
   sortPapers,
+  type Exam,
   type MarkEntry,
   type Paper,
 } from "./rules";
@@ -236,10 +239,12 @@ describe("refusal wording and menu links", () => {
     expect(examsErrorKey(403, "permission denied")).toBe("ex.err.off");
     // stale full-list guard: specific translated key, never the plain fallback
     expect(examsErrorKey(409, "someone else changed this exam's grade bands; reload the page")).toBe("ex.err.gradeBandsChanged");
+    expect(examsErrorKey(409, "someone else changed this exam; reload the page")).toBe("ex.err.examChanged");
     expect(examsErrorKey(409, "someone else changed this paper's marks; reload the page")).toBe("ex.err.marksChanged");
     expect(examsErrorKey(409, "someone else changed this paper; reload the page")).toBe("ex.err.paperChanged");
     for (const locale of ["ur", "roman"] as const) {
       expect(getT(locale)("ex.err.gradeBandsChanged")).not.toBe(getT("en")("ex.err.gradeBandsChanged"));
+      expect(getT(locale)("ex.err.examChanged")).not.toBe(getT("en")("ex.err.examChanged"));
       expect(getT(locale)("ex.err.marksChanged")).not.toBe(getT("en")("ex.err.marksChanged"));
       expect(getT(locale)("ex.err.paperChanged")).not.toBe(getT("en")("ex.err.paperChanged"));
     }
@@ -327,5 +332,29 @@ describe("parseExpectedPaper (stale paper guard)", () => {
     expect(parseExpectedPaper(JSON.stringify({ ...loaded, end_time: "09:00" }))).toBeNull();
     const missing = { ...loaded, pass_marks: undefined };
     expect(parseExpectedPaper(JSON.stringify(missing))).toBeNull();
+  });
+});
+
+describe("parseExpectedExam (stale exam guard)", () => {
+  const exam = {
+    session_id: UUID,
+    name: "First Term",
+    position_enabled: false,
+  } as Exam;
+  const loaded = loadedExamFields(exam);
+  it("names back exactly the fields the page loaded", () => {
+    expect(loaded).toEqual({ session_id: UUID, name: "First Term", position_enabled: false });
+    expect(parseExpectedExam(JSON.stringify(loaded))).toEqual(loaded);
+  });
+  it("missing or unreadable loaded fields are refused, never a blind save", () => {
+    expect(parseExpectedExam(null)).toBeNull();
+    expect(parseExpectedExam("")).toBeNull();
+    expect(parseExpectedExam("not json")).toBeNull();
+    expect(parseExpectedExam("[]")).toBeNull();
+    expect(parseExpectedExam(JSON.stringify({ ...loaded, session_id: "nope" }))).toBeNull();
+    expect(parseExpectedExam(JSON.stringify({ ...loaded, name: " " }))).toBeNull();
+    expect(parseExpectedExam(JSON.stringify({ ...loaded, position_enabled: "on" }))).toBeNull();
+    const missing = { ...loaded, position_enabled: undefined };
+    expect(parseExpectedExam(JSON.stringify(missing))).toBeNull();
   });
 });

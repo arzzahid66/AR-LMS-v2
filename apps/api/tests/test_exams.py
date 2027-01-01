@@ -232,6 +232,11 @@ def _loaded_fields(paper: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _exam_fields(session: str, name: str, position: bool) -> dict[str, Any]:
+    """The exam fields an edit page loaded, as its save names them back."""
+    return {"session_id": session, "name": name, "position_enabled": position}
+
+
 async def _marks(
     client: httpx.AsyncClient,
     h: dict[str, str],
@@ -329,7 +334,12 @@ async def test_exam_crud_bands_and_publish_lock(
         r = await client.put(
             f"{N}/{exam_id}",
             headers=_h(a),
-            json={"session_id": w.session, "name": "Mid Term", "position_enabled": True},
+            json={
+                "session_id": w.session,
+                "name": "Mid Term",
+                "position_enabled": True,
+                "expected_fields": _exam_fields(w.session, "First Term", True),
+            },
         )
         assert r.status_code == 200 and r.json()["name"] == "Mid Term", r.text
         r = await client.put(
@@ -350,7 +360,12 @@ async def test_exam_crud_bands_and_publish_lock(
             await client.put(
                 f"{N}/{exam_id}",
                 headers=_h(a),
-                json={"session_id": w.session, "name": "X", "position_enabled": True},
+                json={
+                    "session_id": w.session,
+                    "name": "X",
+                    "position_enabled": True,
+                    "expected_fields": _exam_fields(w.session, "Mid Term", True),
+                },
             )
         ).status_code == 409
         assert (
@@ -417,6 +432,7 @@ async def test_stale_grade_bands_page_cannot_restore_a_removed_band(
                 "position_enabled": False,
                 "grade_bands": DEFAULT_BANDS,
                 "expected_grade_bands": DEFAULT_BANDS,
+                "expected_fields": _exam_fields(w.session, "First Term", True),
             },
         )
         assert stale_edit.status_code == 409, stale_edit.text
@@ -434,6 +450,7 @@ async def test_stale_grade_bands_page_cannot_restore_a_removed_band(
                 "position_enabled": False,
                 "grade_bands": fresh_bands,
                 "expected_grade_bands": CUSTOM_BANDS,
+                "expected_fields": _exam_fields(w.session, "First Term", True),
             },
         )
         assert fresh.status_code == 200, fresh.text
@@ -451,6 +468,7 @@ async def test_stale_grade_bands_page_cannot_restore_a_removed_band(
                 "session_id": w.session,
                 "name": "Blind Name",
                 "grade_bands": DEFAULT_BANDS,
+                "expected_fields": _exam_fields(w.session, "Mid Term", False),
             },
         )
         assert half.status_code == 422, half.text
@@ -475,6 +493,86 @@ async def test_stale_grade_bands_page_cannot_restore_a_removed_band(
             assert cross.status_code == 404, cross.text
         exam = (await client.get(f"{N}/{exam_id}", headers=_h(a))).json()
         assert exam["grade_bands"] == fresh_bands
+
+
+async def test_stale_exam_page_cannot_put_back_old_session_name_and_position(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    a, _ = two_schools
+    w = await _world(owner_engine, a)
+    async with _flags_on(owner_engine, a, "exams_results"):
+        exam_id = (await _exam(client, _h(a), w)).json()["id"]
+        loaded = _exam_fields(w.session, "First Term", True)
+        url = f"{N}/{exam_id}"
+        async with owner_engine.begin() as conn:
+            await set_context(conn, a.id, TEST_USER_ID)
+            old_session = str(
+                await _one(
+                    conn,
+                    "INSERT INTO academic_sessions (name, starts_on, ends_on, is_current)"
+                    " VALUES ('2025-26', '2025-04-01', '2026-03-31', false) RETURNING id",
+                )
+            )
+        # another admin moves the exam to the old session, renames it and
+        # switches positions off while the first page is open (no papers yet)
+        r = await client.put(
+            url,
+            headers=_h(a),
+            json={
+                "session_id": old_session,
+                "name": "First Term (revised)",
+                "position_enabled": False,
+                "expected_fields": loaded,
+            },
+        )
+        assert r.status_code == 200, r.text
+        # the stale page only meant to change the bands, but its form still
+        # carries the old session/name/position: refused whole, bands too
+        stale_body = {
+            **loaded,
+            "grade_bands": CUSTOM_BANDS,
+            "expected_grade_bands": DEFAULT_BANDS,
+            "expected_fields": loaded,
+        }
+        stale = await client.put(url, headers=_h(a), json=stale_body)
+        assert stale.status_code == 409, stale.text
+        assert "reload the page" in stale.json()["detail"]
+        # a repeat Save from the same stale page refuses again
+        repeat = await client.put(url, headers=_h(a), json=stale_body)
+        assert repeat.status_code == 409, repeat.text
+        exam = (await client.get(url, headers=_h(a))).json()
+        assert exam["session_id"] == old_session
+        assert exam["name"] == "First Term (revised)"
+        assert exam["position_enabled"] is False
+        assert exam["grade_bands"] == DEFAULT_BANDS  # the typed bands not written
+        # no loaded fields = no blind save (a page cached from before the guard)
+        blind = await client.put(url, headers=_h(a), json={**loaded, "name": "Blind Name"})
+        assert blind.status_code == 422, blind.text
+        exam = (await client.get(url, headers=_h(a))).json()
+        assert exam["name"] == "First Term (revised)" and exam["session_id"] == old_session
+        # permission order unchanged: branch-scoped manage and a teacher are
+        # refused before any compare, even naming the current fields
+        current = _exam_fields(old_session, "First Term (revised)", False)
+        for headers in (w.principal_far, w.sara):
+            denied = await client.put(
+                url,
+                headers=headers,
+                json={**current, "name": "Nope", "expected_fields": current},
+            )
+            assert denied.status_code == 403, denied.text
+        # a reloaded page saves on top of the correction
+        r = await client.put(
+            url,
+            headers=_h(a),
+            json={
+                "session_id": w.session,
+                "name": "Mid Term",
+                "position_enabled": False,
+                "expected_fields": current,
+            },
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["session_id"] == w.session and r.json()["name"] == "Mid Term"
 
 
 async def test_stale_paper_page_cannot_put_back_old_total_and_pass(
@@ -977,7 +1075,12 @@ async def test_results_calculation_positions_and_cards(
             await client.put(
                 f"{N}/{exam_id}",
                 headers=_h(a),
-                json={"session_id": w.session, "name": "First Term", "position_enabled": False},
+                json={
+                    "session_id": w.session,
+                    "name": "First Term",
+                    "position_enabled": False,
+                    "expected_fields": _exam_fields(w.session, "First Term", True),
+                },
             )
         ).status_code == 200
         assert (

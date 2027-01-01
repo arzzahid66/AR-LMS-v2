@@ -173,6 +173,38 @@ export function examBody(v: ExamForm): S["ExamIn"] {
   };
 }
 
+/** The exam fields the edit page loaded, in the shape the save names back
+ * to the API (stale guard). */
+export function loadedExamFields(exam: Exam): S["ExamFields"] {
+  return {
+    session_id: exam.session_id,
+    name: exam.name,
+    position_enabled: exam.position_enabled,
+  };
+}
+
+/**
+ * The loaded exam fields the edit form carries (one JSON field), or null
+ * when missing/unreadable — a page cached from before the stale guard
+ * existed, which must be refused with the reload message instead of
+ * saving blind over another admin's correction.
+ */
+export function parseExpectedExam(raw: string | null): S["ExamFields"] | null {
+  if (raw === null) return null;
+  try {
+    const row = JSON.parse(raw) as unknown;
+    if (typeof row !== "object" || row === null || Array.isArray(row)) return null;
+    const { session_id, name, position_enabled } = row as Record<string, unknown>;
+    if (typeof session_id !== "string" || !UUID_RE.test(session_id)) return null;
+    if (typeof name !== "string" || name.trim() === "" || name.trim().length > NAME_MAX) return null;
+    if (name.includes("\0")) return null;
+    if (typeof position_enabled !== "boolean") return null;
+    return { session_id, name: name.trim(), position_enabled };
+  } catch {
+    return null;
+  }
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/;
 const numberField = (message: string) =>
@@ -359,6 +391,7 @@ export const enteredCount = (rows: readonly MarkRow[]): number =>
 export function examsErrorKey(status: number, detail: string): MessageKey {
   if (status === 409) {
     if (detail.includes("grade bands; reload")) return "ex.err.gradeBandsChanged";
+    if (detail.includes("changed this exam; reload")) return "ex.err.examChanged";
     if (detail.includes("changed this paper; reload")) return "ex.err.paperChanged";
     if (detail.includes("marks; reload")) return "ex.err.marksChanged";
     if (detail.includes("published")) return "ex.err.locked";

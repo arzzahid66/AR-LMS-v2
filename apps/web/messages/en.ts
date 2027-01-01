@@ -2798,6 +2798,7 @@ export const en = {
   "ex.err.duplicateExam": "An exam with that name already exists in this session. Nothing was saved — pick another name.",
   "ex.err.duplicatePaper": "This section already has a paper for that subject in this exam. Nothing was saved.",
   "ex.err.locked": "This exam is published, so it is locked. Unpublish it first — nothing was saved.",
+  "ex.err.examChanged": "Someone else changed this exam while this page was open. Nothing was saved. Reload the page and try again.",
   "ex.err.gradeBandsChanged": "Someone else changed this exam's grade bands while this page was open. Nothing was saved. Reload the page and try again.",
   "ex.err.marksChanged": "Someone else changed these marks while this page was open. Nothing was saved. Reload the page and try again.",
   "ex.err.paperChanged": "Someone else changed this paper while this page was open. Nothing was saved. Reload the page and try again.",
