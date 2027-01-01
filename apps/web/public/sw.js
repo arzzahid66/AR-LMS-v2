@@ -123,7 +123,7 @@ const pwaSlug = params.get("pwa") === "1" ? params.get("s") || ownerSchool : "";
 if (SCHOOL_KEY.test(pwaSlug)) {
   const SHELL_CACHE = `fss-shell-v2-${pwaSlug}`;
   const OFFLINE_URL = `/offline?school=${pwaSlug}`;
-  const PRECACHE = [OFFLINE_URL, `/manifest/${pwaSlug}`, `/manifest/${pwaSlug}/icon/180`, `/manifest/${pwaSlug}/icon/192`, `/manifest/${pwaSlug}/icon/512`];
+  const PRECACHE = [OFFLINE_URL, `/manifest/${pwaSlug}`, `/manifest/${pwaSlug}/icon/180?v=3&shape=maskable`, `/manifest/${pwaSlug}/icon/192?v=3&shape=circle`, `/manifest/${pwaSlug}/icon/512?v=3&shape=circle`, `/manifest/${pwaSlug}/icon/192?v=3&shape=maskable`, `/manifest/${pwaSlug}/icon/512?v=3&shape=maskable`];
 
   self.addEventListener("install", (event) => {
     // Best effort per file: a missing icon must not block a push-worker update. A

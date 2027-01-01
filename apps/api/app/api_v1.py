@@ -38,6 +38,7 @@ from app.core.logo import (
     delete_logo,
     fetch_logo,
     icon_png,
+    is_versioned,
     logo_meta,
     logo_response,
     logo_url,
@@ -352,7 +353,7 @@ async def get_tenant_background(request: Request, db: PublicTenantDB) -> Respons
         bytes(row.data),
         row.content_type,
         row.sha256,
-        versioned="v" in request.query_params,
+        versioned=is_versioned(request.query_params.get("v"), row.sha256),
         if_none_match=request.headers.get("if-none-match"),
     )
 
@@ -368,7 +369,7 @@ async def get_tenant_logo(request: Request, db: PublicTenantDB) -> Response:
         bytes(row.data),
         row.content_type,
         row.sha256,
-        versioned="v" in request.query_params,
+        versioned=is_versioned(request.query_params.get("v"), row.sha256),
         if_none_match=request.headers.get("if-none-match"),
     )
 
@@ -412,7 +413,7 @@ async def get_tenant_logo_icon(size: str, request: Request, db: PublicTenantDB) 
         png,
         "image/png",
         etag,
-        versioned="v" in request.query_params,
+        versioned=is_versioned(request.query_params.get("v"), etag),
         if_none_match=request.headers.get("if-none-match"),
     )
 

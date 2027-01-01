@@ -75,7 +75,12 @@ def _process_raster(data: bytes, kind: str) -> ProcessedLogo:
     try:
         with Image.open(io.BytesIO(data)) as probe:
             width, height = probe.size
-            if probe.format not in ("PNG", "JPEG", "WEBP", "MPO"):  # MPO = multi-frame JPEG (Facebook/phone downloads)
+            if probe.format not in (
+                "PNG",
+                "JPEG",
+                "WEBP",
+                "MPO",
+            ):  # MPO = multi-frame JPEG (Facebook/phone downloads)
                 raise LogoError("use a PNG, JPG, WebP or SVG logo")
             _check_dimensions(width, height)
             probe.verify()  # structure check; a fresh open below decodes pixels
@@ -319,7 +324,11 @@ def icon_png(
     canvas.alpha_composite(frame, ((size - frame.width) // 2, (size - frame.height) // 2))
     if shape == "circle":
         # The logo's own corners must not poke outside the disc.
-        canvas.putalpha(Image.composite(canvas.getchannel("A"), Image.new("L", (size, size), 0), _circle_mask(size)))
+        canvas.putalpha(
+            Image.composite(
+                canvas.getchannel("A"), Image.new("L", (size, size), 0), _circle_mask(size)
+            )
+        )
     out = io.BytesIO()
     canvas.save(out, "PNG", optimize=True)
     return out.getvalue()
@@ -389,9 +398,7 @@ async def store_logo(session: "AsyncSession", tenant_id: "UUID", logo: Processed
 
 async def delete_logo(session: "AsyncSession", tenant_id: "UUID | None" = None) -> bool:
     if tenant_id is None:
-        row = (
-            await session.execute(text("DELETE FROM tenant_logo RETURNING tenant_id"))
-        ).first()
+        row = (await session.execute(text("DELETE FROM tenant_logo RETURNING tenant_id"))).first()
     else:
         row = (
             await session.execute(
@@ -400,6 +407,13 @@ async def delete_logo(session: "AsyncSession", tenant_id: "UUID | None" = None) 
             )
         ).first()
     return row is not None
+
+
+def is_versioned(v: str | None, etag: str) -> bool:
+    """True only when ?v= is the content hash prefix logo_url() issued.
+    A design-version v (icon URLs use ?v=3) must not earn immutable caching:
+    the URL would not change when the school changes its logo."""
+    return bool(v) and len(v) >= 16 and etag.startswith(v)
 
 
 def logo_response(

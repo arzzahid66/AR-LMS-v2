@@ -6,6 +6,11 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-01: PWA icon 5-agent send-backs fixed
+- QA/security/UI-UX: iOS apple icon was transparent disc (black corners) -> full-bleed maskable; ?v=3 design version earned 1-year immutable icon cache -> is_versioned() only hash-prefix v; SW precache exact manifest icon URLs; e2e spec 48 cache v2
+- Verified: web unit 104/829, API logo circle+version tests pass, tsc/eslint/ruff clean
+- Next: snapshot-push develop, live manifest/icon/header verify; owner clean reinstall
+
 ### 2027-01-01: PWA icon same circle on every phone + name cache fix
 - Owner: his phone circle icon, friend's phone square box with small logo; both labels only "Fatima". Asked for proper testing, same on every mobile
 - Cause: only maskable icons were round-cropped; launchers/shortcuts using the "any" icon or favicon got the square gradient with logo at 62%. SW also cached manifest/icons cache-first (fss-shell-v1), freezing old name/icon on reinstall

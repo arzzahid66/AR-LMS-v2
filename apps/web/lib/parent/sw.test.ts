@@ -179,9 +179,11 @@ describe("service worker shell (pwa=1)", () => {
     expect([...w.stores.keys()]).toEqual(["fss-shell-v2-al-noor"]);
     expect([...w.stores.get("fss-shell-v2-al-noor")!.keys()].sort()).toEqual([
       "https://school.test/manifest/al-noor",
-      "https://school.test/manifest/al-noor/icon/180",
-      "https://school.test/manifest/al-noor/icon/192",
-      "https://school.test/manifest/al-noor/icon/512",
+      "https://school.test/manifest/al-noor/icon/180?v=3&shape=maskable",
+      "https://school.test/manifest/al-noor/icon/192?v=3&shape=circle",
+      "https://school.test/manifest/al-noor/icon/192?v=3&shape=maskable",
+      "https://school.test/manifest/al-noor/icon/512?v=3&shape=circle",
+      "https://school.test/manifest/al-noor/icon/512?v=3&shape=maskable",
       "https://school.test/offline?school=al-noor",
     ]);
   });
@@ -402,9 +404,11 @@ describe("service worker shell (pwa=1)", () => {
     expect([...w.stores.keys()]).toEqual([`fss-shell-v2-${host}`]);
     expect([...w.stores.get(`fss-shell-v2-${host}`)!.keys()].sort()).toEqual([
       `https://school.test/manifest/${host}`,
-      `https://school.test/manifest/${host}/icon/180`,
-      `https://school.test/manifest/${host}/icon/192`,
-      `https://school.test/manifest/${host}/icon/512`,
+      `https://school.test/manifest/${host}/icon/180?v=3&shape=maskable`,
+      `https://school.test/manifest/${host}/icon/192?v=3&shape=circle`,
+      `https://school.test/manifest/${host}/icon/192?v=3&shape=maskable`,
+      `https://school.test/manifest/${host}/icon/512?v=3&shape=circle`,
+      `https://school.test/manifest/${host}/icon/512?v=3&shape=maskable`,
       `https://school.test/offline?school=${host}`,
     ]);
     // Another school's manifest stays network-only; own manifest is precached.

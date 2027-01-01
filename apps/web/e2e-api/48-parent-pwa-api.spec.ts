@@ -96,7 +96,7 @@ const phoneState = (page: Page) =>
 async function waitShell(page: Page) {
   await expect
     .poll(async () => Object.keys((await phoneState(page)).caches), { timeout: 30_000 })
-    .toContain("fss-shell-v1-al-noor");
+    .toContain("fss-shell-v2-al-noor");
 }
 
 test("flag off: pill nav, no bottom nav, no install card, no worker, no caches", async ({ page }) => {
@@ -154,8 +154,8 @@ test("pilot on: bottom nav keeps the child, branded manifest, shell cache allowl
   expect(state.workers).toHaveLength(1);
   expect(state.workers[0]).toContain("pwa=1");
   expect(state.workers[0]).toContain("s=al-noor");
-  expect(Object.keys(state.caches)).toEqual(["fss-shell-v1-al-noor"]);
-  for (const path of state.caches["fss-shell-v1-al-noor"]!) {
+  expect(Object.keys(state.caches)).toEqual(["fss-shell-v2-al-noor"]);
+  for (const path of state.caches["fss-shell-v2-al-noor"]!) {
     expect(
       path.startsWith("/offline") ||
         path.startsWith("/manifest/al-noor") ||
@@ -165,7 +165,7 @@ test("pilot on: bottom nav keeps the child, branded manifest, shell cache allowl
     expect(path).not.toContain("/parent");
     expect(path).not.toContain("/api/");
   }
-  expect(state.caches["fss-shell-v1-al-noor"]!.some((p) => p.startsWith("/offline"))).toBe(true);
+  expect(state.caches["fss-shell-v2-al-noor"]!.some((p) => p.startsWith("/offline"))).toBe(true);
 
   // Desktop: sidebar unchanged, bottom bar hidden.
   await page.setViewportSize({ width: 1280, height: 800 });

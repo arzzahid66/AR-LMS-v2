@@ -8,7 +8,7 @@ from PIL import Image
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.core.logo import LogoError, icon_png, initials, monogram_png, process_logo
+from app.core.logo import LogoError, icon_png, initials, is_versioned, monogram_png, process_logo
 from tests.conftest import TEST_USER_ID, School, set_context
 from tests.test_attendance_api import _h, _user
 
@@ -211,3 +211,11 @@ def test_circle_icon_has_transparent_corners_and_filled_disc() -> None:
         io.BytesIO(monogram_png("Fatima", "#47BB3E", "#2563EB", "#ffffff", 192, "circle"))
     ).convert("RGBA")
     assert mono.getpixel((2, 2))[3] == 0
+
+
+def test_design_version_v_is_not_immutable() -> None:
+    etag = "a" * 64
+    assert not is_versioned("3", etag)  # icon design version, not a hash
+    assert not is_versioned(None, etag)
+    assert not is_versioned("b" * 16, etag)
+    assert is_versioned(etag[:16], etag)  # logo_url() hash prefix

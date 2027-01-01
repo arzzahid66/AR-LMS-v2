@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
       title: getT(await getServerLocale())(`tenantStatus.${result.kind}.title`),
       manifest: codeEntry ? "/manifest" : null,
-      icons: codeEntry ? { icon: "/manifest/icon/192?v=3&shape=circle", apple: "/manifest/icon/180?v=3&shape=circle" } : null,
+      icons: codeEntry ? { icon: "/manifest/icon/192?v=3&shape=circle", apple: "/manifest/icon/180?v=3&shape=maskable" } : null,
       appleWebApp: codeEntry ? { capable: true, title: "School", statusBarStyle: "default" as const } : null,
     };
   }
@@ -31,10 +31,11 @@ export async function generateMetadata(): Promise<Metadata> {
     title: tenant.name,
     applicationName: tenant.name,
     manifest: `/manifest/${tenant.slug}`,
-    // iOS ignores SVG home-screen icons, so "apple" uses the PNG icon route.
+    // iOS ignores SVG icons and composites transparency on black, so "apple"
+    // uses the full-bleed maskable PNG; circle disc is Android/favicon only.
     icons: {
       icon: `/manifest/${tenant.slug}/icon/192?v=3&shape=circle`,
-      apple: `/manifest/${tenant.slug}/icon/180?v=3&shape=circle`,
+      apple: `/manifest/${tenant.slug}/icon/180?v=3&shape=maskable`,
     },
     appleWebApp: { capable: true, title: tenant.name, statusBarStyle: "default" },
   };

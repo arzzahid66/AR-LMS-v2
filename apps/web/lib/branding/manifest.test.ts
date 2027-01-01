@@ -23,6 +23,12 @@ describe("school PWA manifest", () => {
     expect(route).toContain('shape=circle`, sizes: "512x512", type: "image/png", purpose: "any"');
   });
 
+  it("keeps the iOS apple icon full-bleed (transparency composites black)", () => {
+    const layout = read("../../app/layout.tsx");
+    expect(layout).toContain("icon/180?v=3&shape=maskable");
+    expect(layout).not.toContain("icon/180?v=3&shape=circle");
+  });
+
   it("does not list the raw uploaded logo (no safe-zone padding)", () => {
     expect(route).not.toContain("branding.logo_url ?");
   });
