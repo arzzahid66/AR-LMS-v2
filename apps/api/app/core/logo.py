@@ -283,7 +283,7 @@ def icon_png(
     """PWA icon at `size`: the uploaded raster logo centred on the brand
     gradient (maskable-safe padding), else the monogram. An SVG logo has no
     rasteriser here, so its PNG icons are the monogram; the SVG itself is
-    still the manifest's any-size icon."""
+    not listed in the manifest (no safe-zone padding)."""
     if logo is None or logo.content_type == "image/svg+xml":
         return monogram_png(name, primary, gradient, foreground, size)
     try:
@@ -292,7 +292,7 @@ def icon_png(
     except Exception:
         return monogram_png(name, primary, gradient, foreground, size)
     canvas = _gradient(size, primary, gradient).convert("RGBA")
-    inner = round(size * 0.78)
+    inner = round(size * 0.62)  # inside the maskable safe-zone circle, so a round launcher crop never cuts the logo
     frame.thumbnail((inner, inner), Image.Resampling.LANCZOS)
     canvas.alpha_composite(frame, ((size - frame.width) // 2, (size - frame.height) // 2))
     out = io.BytesIO()

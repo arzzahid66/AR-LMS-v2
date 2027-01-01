@@ -1,4 +1,3 @@
-import { pwaShortName } from "@/lib/branding/short-name";
 import { resolveTenant } from "@/lib/tenant";
 
 const STATUS = { no_school: 404, not_found: 404, suspended: 403, unavailable: 503 } as const;
@@ -17,7 +16,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sch
   const manifest = {
     id: startUrl,
     name: tenant.name,
-    short_name: pwaShortName(branding.short_name),
+    // Owner decision 2027-01-01: the home-screen label is the full school
+    // name too (launchers may ellipsise it, but we no longer cut it here).
+    short_name: tenant.name,
+    // Owner decision 2027-01-01: the home-screen label is the full school
+    // name too (launchers may ellipsise it, but we no longer cut it here).
     start_url: startUrl,
     scope: "/",
     display: "standalone",
@@ -25,10 +28,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sch
     dir: "ltr",
     background_color: "#f7f8fa",
     theme_color: branding.primary_color,
+    // Maskable PNGs at both sizes so Android launchers crop the icon to
+    // their shape (circle/squircle) instead of showing a square box; the
+    // icon route keeps the logo/initials inside the maskable safe zone.
+    // The raw uploaded logo is not listed: it has no safe-zone padding.
     icons: [
-      ...(branding.logo_url ? [{ src: branding.logo_url, sizes: "any", type: branding.logo_content_type ?? "image/svg+xml", purpose: "any" }] : []),
       { src: `/manifest/${tenant.slug}/icon/192`, sizes: "192x192", type: "image/png", purpose: "any" },
       { src: `/manifest/${tenant.slug}/icon/512`, sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: `/manifest/${tenant.slug}/icon/192`, sizes: "192x192", type: "image/png", purpose: "maskable" },
       { src: `/manifest/${tenant.slug}/icon/512`, sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };

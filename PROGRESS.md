@@ -6,6 +6,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-01: PWA circle icon + full school name (`fix/pwa-circle-icon-full-name`, local)
+- Owner: Fatima installed app showed square box icon + label "Fatima" only; wants circle + full name, live
+- Fix: manifest `short_name`/applicationName/iOS title = full tenant name (12-char cutter deleted); maskable icons 192+512 (school + neutral manifest), raw logo unlisted (no safe-zone padding), API logo icon inner 78%->62% for round crop; guard test added
+- Verified: web unit full pass, tsc/eslint clean, API logo test pass, circle preview screenshot in handoff. Installed app needs reinstall to pick up icon/label; launcher shape is phone setting
+- Next: QA/security/UI-UX, merge develop, snapshot-push with pending slices, live manifest verify. Handoff: `docs/handoffs/pwa-circle-icon.md`
+
 ### 2027-01-01: Parent desktop width — easy UX (`fix/parent-desktop-width`, local)
 - Audit: every parent page capped `max-w-md` (448px) even on desktop 1440 (copied per page; other parent pages uncapped), huge empty right side, task-tile labels wrapping (residual from teacher-parent-easy / parent-home-easy)
 - Fix: one shared measure `lib/parent/shell.ts` (`PARENT_SHELL`/`PARENT_GRID`, `w-full max-w-5xl`) on all parent pages; desktop cards paired `lg:grid-cols-2` (home today|fees, fees summary|challans, leave form|requests, More rows, announcements/diary, pay-online), attendance calendar capped 28rem beside totals (cells ~61px); phone 360 single column/bottom bar unchanged, tablet fills content width; chat/timetable/live-classes keep deliberate wider widths. No API/permission/flag/string change; shell guard test added

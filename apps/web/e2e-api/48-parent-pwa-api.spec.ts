@@ -140,12 +140,13 @@ test("pilot on: bottom nav keeps the child, branded manifest, shell cache allowl
   // Branded manifest: the school's own name, short name, theme and icons.
   const manifest = await page.evaluate(async () => (await fetch("/manifest/al-noor")).json());
   expect(manifest.name).toBe("Al-Noor Public School");
-  expect(manifest.short_name).toBe("Al-Noor");
+  expect(manifest.short_name).toBe("Al-Noor Public School");
   expect(manifest.theme_color).toBe("#15803d");
   expect(manifest.display).toBe("standalone");
   expect(manifest.lang).toBe("en");
   expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toContain("192x192");
   expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toContain("512x512");
+  expect(manifest.icons.filter((i: { purpose: string }) => i.purpose === "maskable")).toHaveLength(2);
 
   // Worker carries pwa=1 + slug; the shell cache holds public assets only.
   await waitShell(page);

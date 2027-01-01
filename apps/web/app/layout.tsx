@@ -7,7 +7,6 @@ import { getServerLocale, getServerT } from "@/lib/i18n-server";
 import { isPlatformRequest } from "@/lib/platform/request";
 import { currentTenantSelection, getTenantResult } from "@/lib/tenant";
 import { themeVars } from "@/lib/branding/colors";
-import { pwaShortName } from "@/lib/branding/short-name";
 import { DEFAULT_PRIMARY } from "@/lib/tenant-map";
 import "./globals.css";
 
@@ -30,11 +29,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const { tenant, branding } = result.school;
   return {
     title: tenant.name,
-    applicationName: pwaShortName(branding.short_name),
+    applicationName: tenant.name,
     manifest: `/manifest/${tenant.slug}`,
     // iOS ignores SVG home-screen icons, so "apple" uses the PNG icon route.
     icons: { icon: branding.logo_url ?? `/manifest/${tenant.slug}/icon/192`, apple: `/manifest/${tenant.slug}/icon/180` },
-    appleWebApp: { capable: true, title: pwaShortName(branding.short_name), statusBarStyle: "default" },
+    appleWebApp: { capable: true, title: tenant.name, statusBarStyle: "default" },
   };
 }
 
