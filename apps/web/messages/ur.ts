@@ -186,6 +186,7 @@ export const ur: Partial<Record<MessageKey, string>> = {
   "nav.group.fees": "فیس اور رقم",
   "nav.group.academics": "کلاس اور پڑھائی",
   "nav.group.exams": "امتحان اور نتیجہ",
+  "nav.group.more": "مزید ٹولز",
   "nav.group.communication": "پیغام اور نوٹس",
   "nav.group.settings": "ترتیبات",
   "nav.group.schools": "اسکول",

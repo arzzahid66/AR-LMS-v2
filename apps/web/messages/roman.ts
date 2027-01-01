@@ -184,6 +184,7 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "nav.group.fees": "Fees aur paisay",
   "nav.group.academics": "Class aur parhai",
   "nav.group.exams": "Imtehan aur result",
+  "nav.group.more": "Aur tools",
   "nav.group.communication": "Message aur notice",
   "nav.group.settings": "Settings",
   "nav.group.schools": "School",

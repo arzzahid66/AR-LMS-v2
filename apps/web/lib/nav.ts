@@ -15,6 +15,7 @@ export type NavGroupKey =
   | "fees"
   | "academics"
   | "exams"
+  | "more"
   | "communication"
   | "settings"
   | "schools"
@@ -32,6 +33,9 @@ export const NAV_GROUP_ORDER: readonly NavGroupKey[] = [
   "communication",
   "academics",
   "exams",
+  // Rare/term-time admin modules sit together after the daily groups, so
+  // the office menu reads short; search still finds every item by name.
+  "more",
   "schools",
   "plans",
   "modules",
@@ -46,6 +50,7 @@ export const NAV_GROUP_LABEL: Record<NavGroupKey, MessageKey> = {
   fees: "nav.group.fees",
   academics: "nav.group.academics",
   exams: "nav.group.exams",
+  more: "nav.group.more",
   communication: "nav.group.communication",
   settings: "nav.group.settings",
   schools: "nav.group.schools",
@@ -110,12 +115,32 @@ const GROUP_BY_SEGMENT: Record<string, NavGroupKey> = {
   audit: "audit",
 };
 
+/**
+ * Admin-only rare modules: used now and then, not every day. They share one
+ * plain "More tools" group after the daily groups (owner 2027-01-01: Fatima
+ * admin found 22 items difficult). Teacher/parent menus keep their own
+ * grouping — for them lessons/live classes are daily work.
+ */
+const ADMIN_RARE_SEGMENTS = new Set([
+  "syllabus",
+  "certificates",
+  "questionbank",
+  "lessons",
+  "live-classes",
+  "quizzes",
+  "tutor",
+  "website",
+  "shop",
+  "namaz",
+]);
+
 /** Which sidebar group a route belongs to (API-mode menus carry no group metadata). */
 export function groupForHref(href: string): NavGroupKey {
   const parts = href.split("?")[0].split("/").filter(Boolean);
   // Gate scan is a daily attendance job, not a people record.
   if (parts[1] === "idcards" && parts[2] === "scan") return "attendance";
   const segment = parts[1];
+  if (parts[0] === "admin" && segment && ADMIN_RARE_SEGMENTS.has(segment)) return "more";
   return (segment && GROUP_BY_SEGMENT[segment]) || "overview";
 }
 
@@ -383,6 +408,8 @@ export function navFor(role: Role, enabled: ModuleKey[], apiMode = false, flags:
     )
     .map((entry) => {
       const href = entry.section ? `${home}/${entry.section}` : home;
-      return { section: entry.section, href, labelKey: entry.labelKey, group: groupForHref(href) };
+      const group =
+        role === "accountant" && entry.section === "shop" ? "fees" : groupForHref(href);
+      return { section: entry.section, href, labelKey: entry.labelKey, group };
     });
 }

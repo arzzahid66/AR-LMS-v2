@@ -203,17 +203,17 @@ describe("sidebar grouping", () => {
     expect(groupForHref("/admin/idcards/scan")).toBe("attendance");
     expect(groupForHref("/admin/idcards")).toBe("people");
     expect(groupForHref("/teacher/my-leave")).toBe("attendance");
-    expect(groupForHref("/admin/namaz")).toBe("attendance");
+    expect(groupForHref("/admin/namaz")).toBe("more");
     expect(groupForHref("/admin/fees/online")).toBe("fees");
     expect(groupForHref("/teacher/payslips")).toBe("fees");
-    expect(groupForHref("/admin/syllabus")).toBe("academics");
-    expect(groupForHref("/admin/questionbank")).toBe("academics");
+    expect(groupForHref("/admin/syllabus")).toBe("more");
+    expect(groupForHref("/admin/questionbank")).toBe("more");
     expect(groupForHref("/teacher/questionbank/papers/x")).toBe("academics");
-    expect(groupForHref("/admin/lessons")).toBe("academics");
+    expect(groupForHref("/admin/lessons")).toBe("more");
     expect(groupForHref("/teacher/lessons")).toBe("academics");
-    expect(groupForHref("/admin/quizzes")).toBe("exams");
+    expect(groupForHref("/admin/quizzes")).toBe("more");
     expect(groupForHref("/teacher/quizzes/x")).toBe("exams");
-    expect(groupForHref("/admin/certificates")).toBe("exams");
+    expect(groupForHref("/admin/certificates")).toBe("more");
     expect(groupForHref("/admin/my-chat")).toBe("communication");
     expect(groupForHref("/admin/my-profile")).toBe("settings");
     expect(groupForHref("/change-password")).toBe("overview"); // layouts tag it settings explicitly
@@ -221,6 +221,112 @@ describe("sidebar grouping", () => {
     expect(groupForHref("/platform/plans")).toBe("plans");
     expect(groupForHref("/platform/feature-flags")).toBe("modules");
     expect(groupForHref("/platform/audit")).toBe("audit");
+  });
+
+  it("rare admin modules share More tools; teacher/parent grouping unchanged", () => {
+    for (const seg of ["syllabus","certificates","questionbank","lessons","live-classes","quizzes","tutor","website","shop","namaz"]) {
+      expect(groupForHref(`/admin/${seg}`)).toBe("more");
+    }
+    // Daily admin work stays in its daily group.
+    expect(groupForHref("/admin/diary")).toBe("academics");
+    expect(groupForHref("/admin/timetable")).toBe("academics");
+    expect(groupForHref("/admin/exams")).toBe("exams");
+    expect(groupForHref("/admin/chat")).toBe("communication");
+    expect(groupForHref("/admin/payroll")).toBe("fees");
+    // Teacher/parent: same segments are their daily work, never More tools.
+    expect(groupForHref("/teacher/lessons")).toBe("academics");
+    expect(groupForHref("/teacher/live-classes")).toBe("academics");
+    expect(groupForHref("/teacher/quizzes")).toBe("exams");
+    expect(groupForHref("/parent/lessons")).toBe("academics");
+    expect(groupForHref("/parent/certificates")).toBe("exams");
+    expect(groupForHref("/parent/namaz")).toBe("attendance");
+    // More tools sits after Exams, before Settings; empty when flags off.
+    const groups = groupMenuItems(
+      [...MENU, { href: "/admin/lessons", label: "Lessons" }, { href: "/admin/shop", label: "School shop" }],
+      label,
+    );
+    expect(groups.map((g) => g.key)).toEqual([
+      "overview","people","attendance","fees","communication","academics","exams","more","settings",
+    ]);
+    expect(groups.find((g) => g.key === "more")?.items.map((i) => i.label)).toEqual(["Lessons", "School shop"]);
+    // Search still finds rare items by name, under the plain group label.
+    expect(searchMenuItems(groups, "lessons")).toEqual([
+      { href: "/admin/lessons", label: "Lessons", groupLabel: "more" },
+    ]);
+    expect(activeGroupKey(groups, "/admin/lessons/42")).toBe("more");
+    // Accountant counter stays with Fees & money in mock nav.
+    const accountant = navFor("accountant", ["shop"], false, ["school_shop"]);
+    expect(accountant.find((i) => i.href === "/admin/shop")?.group).toBe("fees");
+  });
+
+  it("QA probe: breadcrumb/search/active follow More tools; accountant override wins", () => {
+    const groups = groupMenuItems(
+      [
+        ...MENU,
+        { href: "/admin/lessons", label: "Lessons" },
+        { href: "/admin/tutor", label: "AI tutor" },
+        // API-mode accountant shape: explicit fees group beats /admin/shop -> more.
+        { href: "/admin/shop", label: "School shop", group: "fees" as const },
+      ],
+      label,
+    );
+    expect(breadcrumbsFor(groups, "/admin/lessons/42")).toEqual([
+      { label: "more" },
+      { label: "Lessons", href: "/admin/lessons" },
+    ]);
+    expect(breadcrumbsFor(groups, "/admin/lessons")).toEqual([]); // section page: no duplicate crumb
+    expect(breadcrumbsFor(groups, "/admin/shop/sales/9")).toEqual([
+      { label: "fees" },
+      { label: "School shop", href: "/admin/shop" },
+    ]);
+    expect(activeGroupKey(groups, "/admin/shop")).toBe("fees");
+    expect(activeGroupKey(groups, "/admin/tutor")).toBe("more");
+    // Searching the group name finds the rare items, never the accountant's shop.
+    expect(searchMenuItems(groups, "more").map((h) => h.href)).toEqual(["/admin/lessons", "/admin/tutor"]);
+    expect(searchMenuItems(groups, "school shop")).toEqual([
+      { href: "/admin/shop", label: "School shop", groupLabel: "fees" },
+    ]);
+    // No rare items allowed -> no empty More tools group.
+    expect(groupMenuItems(MENU, label).map((g) => g.key)).not.toContain("more");
+  });
+
+  it("QA probe: mock navFor groups — admin rare in More, teacher/parent never", () => {
+    const flags = [
+      "student_certificates", "class_syllabus", "question_bank", "lms_basics", "lms_live_classes",
+      "online_exams", "ai_tutor", "school_website", "school_shop", "namaz_tracker",
+    ];
+    const admin = navFor(
+      "admin",
+      ["certificates", "syllabus", "questionbank", "lms", "onlineexams", "aitutor", "website", "shop", "namaz"],
+      false,
+      flags,
+    );
+    expect(admin.filter((i) => i.group === "more").map((i) => i.href)).toEqual([
+      "/admin/certificates", "/admin/syllabus", "/admin/questionbank", "/admin/lessons",
+      "/admin/live-classes", "/admin/quizzes", "/admin/tutor", "/admin/website", "/admin/shop", "/admin/namaz",
+    ]);
+    const teacher = navFor("teacher", ["syllabus", "questionbank", "lms", "onlineexams", "aitutor", "namaz"], false, flags);
+    expect(teacher.map((i) => [i.href, i.group])).toEqual([
+      ["/teacher", "overview"],
+      ["/teacher/syllabus", "academics"],
+      ["/teacher/questionbank", "academics"],
+      ["/teacher/lessons", "academics"],
+      ["/teacher/live-classes", "academics"],
+      ["/teacher/quizzes", "exams"],
+      ["/teacher/tutor", "academics"],
+      ["/teacher/namaz", "attendance"],
+    ]);
+    const parent = navFor("parent", ["certificates", "syllabus", "lms", "onlineexams", "aitutor", "namaz"], false, flags);
+    expect(parent.map((i) => [i.href, i.group])).toEqual([
+      ["/parent", "overview"],
+      ["/parent/certificates", "exams"],
+      ["/parent/syllabus", "academics"],
+      ["/parent/lessons", "academics"],
+      ["/parent/live-classes", "academics"],
+      ["/parent/quizzes", "exams"],
+      ["/parent/tutor", "academics"],
+      ["/parent/namaz", "attendance"],
+    ]);
   });
 
   it("orders groups and hides empty ones (permission/flag gating upstream)", () => {

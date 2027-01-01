@@ -108,7 +108,7 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [], tas
       {tasks.length > 0 ? (
         <section aria-label={t("dash.tasks.title")} data-testid="dash-tasks" className="flex flex-col gap-2">
           <h2 className="text-base font-bold tracking-tight">{t("dash.tasks.title")}</h2>
-          <nav aria-label={t("dash.tasks.title")} className="grid grid-cols-2 gap-2 md:grid-cols-3">
+          <nav aria-label={t("dash.tasks.title")} className={cn("grid grid-cols-2 gap-2 md:grid-cols-3", tasks.length === 1 && "grid-cols-1 md:grid-cols-1")}>
             {tasks.map((task) => (
               <TaskLink key={task.key} href={task.href} icon={task.key} label={t(`dash.tasks.${task.key}`)} />
             ))}
@@ -172,7 +172,7 @@ function TaskLink({ href, icon, label }: { href: string; icon: string; label: st
   return (
     <Link
       href={href}
-      className="card-hover group flex min-h-14 cursor-pointer items-center gap-2 rounded-2xl border bg-card px-2.5 py-2 text-[15px] font-semibold leading-snug shadow-[var(--shadow-card)] hover:bg-muted/40 sm:px-3 sm:text-body"
+      className="card-hover group flex min-h-14 cursor-pointer items-center gap-2 rounded-2xl border bg-card px-2.5 py-2 text-[15px] font-semibold leading-relaxed shadow-[var(--shadow-card)] hover:bg-muted/40 sm:px-3 sm:text-body"
     >
       <IconChip name={icon} />
       <span className="min-w-0 flex-1 break-normal [hyphens:none]">{label}</span>

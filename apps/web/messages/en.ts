@@ -151,6 +151,7 @@ export const en = {
   "nav.group.fees": "Fees & money",
   "nav.group.academics": "Classes & study",
   "nav.group.exams": "Exams & results",
+  "nav.group.more": "More tools",
   "nav.group.communication": "Messages & notices",
   "nav.group.settings": "Settings",
   "nav.group.schools": "Schools",

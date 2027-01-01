@@ -6,6 +6,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-01: More tools — rare admin modules grouped, easy UX (`fix/more-tools`)
+- Owner: Fatima admin difficult, everything easy to use/understand. Admin rare modules (syllabus, certificates, question bank, lessons, live classes, quizzes, AI tutor, website, shop, namaz) now one collapsed "More tools / Aur tools / مزید ٹولز" group after Exams, before Settings; daily groups short. Teacher/parent grouping unchanged; accountant shop counter stays Fees & money
+- Fixed missing API-mode menu entries: AI tutor / School website / School shop appear when flag+module on + view/manage (exact page guard) — before typed-URL only. Dashboard single task tile full-span, Urdu tile line-height loosened
+- 5-agent: backend PASS (no API change), frontend, QA READY FOR OWNER (web 100/812, tsc/eslint/build clean, desktop+360 screenshots overflow 0), security PASS, UI/UX PASS. Handoff: `docs/handoffs/more-tools.md`
+- Next: merge develop, push, live verify; owner real-phone test still owed
+
 ### 2027-01-01: Diary picker wording + own-save adoption — UI/UX pwa-mobile (`fix/diary-picker-wording`, local)
 - UI/UX **PASS**, docs-only (no layout defect, no code change): screenshots 01–06 viewed native — exists wording plain with copy/reload/edit recovery, changed wording keeps "someone else" + copy clause, Roman/Urdu same beats, Urdu Nastaleeq readable RTL
 - Banner (`role=alert`, scrolls into view) directly above Save on desktop/360/Urdu, wraps clean at 360 no overflow, typed text intact; picker refusal stays "Save entry", edit/stale "Save changes", adopted-picker label journey-asserted; section/subject/date/due/homework visibly retained after refusal

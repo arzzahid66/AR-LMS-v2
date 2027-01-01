@@ -32,6 +32,12 @@ import { onlineExamsEnabled } from "@/lib/onlineexams/flags";
 import { quizzesHref } from "@/lib/onlineexams/rules";
 import { chatEnabled } from "@/lib/chat/flags";
 import { namazEnabled } from "@/lib/namaz/flags";
+import { aiTutorEnabled } from "@/lib/aitutor/flags";
+import { canManageTutor, canViewTutor } from "@/lib/aitutor/rules";
+import { schoolWebsiteEnabled } from "@/lib/website/flags";
+import { canManageWebsite, canViewWebsite } from "@/lib/website/rules";
+import { schoolShopEnabled } from "@/lib/shop/flags";
+import { canManageShop, canViewShop } from "@/lib/shop/rules";
 import { namazHref } from "@/lib/namaz/rules";
 import { chatHref } from "@/lib/chat/rules";
 import { staffUnread } from "@/lib/chat/data";
@@ -206,6 +212,28 @@ async function ApiAdminLayout({ children }: { children: ReactNode }) {
     // Namaz tracker (flag + module): teacher-summary switch with view/manage.
     ...(namazEnabled(school) && namazHref(me.permissions)
       ? [{ href: namazHref(me.permissions) as string, label: t("nav.namaz") }]
+      : []),
+    // Rare modules (More tools group): these three had pages but no menu
+    // entry in API mode, so Fatima admin could only reach them by typed URL.
+    // Gate = the page's own guard exactly (flag+module, view or manage).
+    ...(aiTutorEnabled(school) && (canViewTutor(me.permissions) || canManageTutor(me.permissions))
+      ? [{ href: "/admin/tutor", label: t("nav.tutor") }]
+      : []),
+    ...(schoolWebsiteEnabled(school) && (canViewWebsite(me.permissions) || canManageWebsite(me.permissions))
+      ? [{ href: "/admin/website", label: t("nav.website") }]
+      : []),
+    ...(schoolShopEnabled(school) && (canViewShop(me.permissions) || canManageShop(me.permissions))
+      ? [
+          {
+            href: "/admin/shop",
+            label: t("nav.shop"),
+            // The counter is the accountant's daily work: keep it with
+            // Fees & money for them, More tools for the office admin.
+            ...(me.roles.some((r) => r.key === "accountant") && !me.roles.some((r) => r.key === "admin" || r.key === "principal")
+              ? { group: "fees" as const }
+              : {}),
+          },
+        ]
       : []),
     // Teachers: teaching assignments (who teaches what), beside Staff in People.
     ...(has("academics.view") ? [{ href: "/admin/academics?tab=teaching", label: t("nav.teachers"), group: "people" as const }] : []),
