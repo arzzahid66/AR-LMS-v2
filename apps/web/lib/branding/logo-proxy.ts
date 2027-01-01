@@ -17,7 +17,7 @@ export async function proxySchoolLogo(selection: string | TenantSelection, apiPa
   const headers = schoolHeaders(selection, await currentClientIp());
   if (!headers) return new Response("Not found", { status: 404 });
   const version = new URL(request.url).searchParams.get("v");
-  const target = `${apiUrl.replace(/\/$/, "")}${apiPath}${version ? `?v=${encodeURIComponent(version)}` : ""}`;
+  const target = `${apiUrl.replace(/\/$/, "")}${apiPath}${version ? `${apiPath.includes("?") ? "&" : "?"}v=${encodeURIComponent(version)}` : ""}`;
   try {
     const upstream = await fetch(target, {
       headers: { ...headers, ...(request.headers.get("if-none-match") ? { "If-None-Match": request.headers.get("if-none-match")! } : {}) },
