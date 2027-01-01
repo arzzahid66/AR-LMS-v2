@@ -6,7 +6,7 @@ export const PLATFORM_ACCESS_COOKIE = "fss_platform_at";
 export const PLATFORM_CHALLENGE_COOKIE = "fss_platform_ch";
 export const PLATFORM_COOKIES = [PLATFORM_ACCESS_COOKIE, PLATFORM_CHALLENGE_COOKIE] as const;
 
-/** The access cookie outlives the 30-minute token a little, so an expired session shows "signed out" (401) and not a blank login. */
+/** The access cookie outlives the token a little, so an expired session shows "signed out" (401) and not a blank login. */
 export const PLATFORM_COOKIE_GRACE_SECONDS = 300;
 
 export type PlatformCookieSpec = {

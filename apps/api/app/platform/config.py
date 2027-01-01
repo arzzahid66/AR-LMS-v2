@@ -3,7 +3,7 @@
 import os
 from functools import lru_cache
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MIN_SECRET_LENGTH = 32
@@ -16,7 +16,11 @@ class PlatformSettings(BaseSettings):
     platform_database_url: SecretStr
     # HS256 key for platform tokens; must differ from the school API's JWT_SECRET.
     platform_jwt_secret: SecretStr
-    access_token_minutes: int = 30
+    # No refresh token on the platform console, so this is the whole session:
+    # 4 hours covers a working sitting without re-entering password + TOTP
+    # mid-use (30 minutes signed the owner out while working).
+    # Own env name: the school API's ACCESS_TOKEN_MINUTES (15) must not set this.
+    access_token_minutes: int = Field(default=240, validation_alias="PLATFORM_ACCESS_TOKEN_MINUTES")
     challenge_token_minutes: int = 5  # password step -> TOTP step
     max_failed_logins: int = 5
     lockout_minutes: int = 15
@@ -27,6 +31,8 @@ class PlatformSettings(BaseSettings):
     platform_host: str = ""
 
     def check_safe_to_start(self) -> None:
+        if not 15 <= self.access_token_minutes <= 720:
+            raise RuntimeError("PLATFORM_ACCESS_TOKEN_MINUTES must be between 15 and 720")
         secret = self.platform_jwt_secret.get_secret_value()
         if len(secret) < MIN_SECRET_LENGTH:
             raise RuntimeError(

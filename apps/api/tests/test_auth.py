@@ -275,7 +275,7 @@ async def test_disabled_user_token_stops_working(
 
 
 async def test_refresh_rotates_and_detects_reuse(
-    client: httpx.AsyncClient, two_schools: tuple[School, School]
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
 ) -> None:
     a, b = two_schools
     first = (await _login(client, a)).json()
@@ -293,7 +293,22 @@ async def test_refresh_rotates_and_detects_reuse(
     me = await client.get("/api/v1/auth/me", headers=_bearer(a, pair["access_token"]))
     assert me.status_code == 200
 
-    # Replaying the rotated-out token revokes every session of the user, incl. the new one.
+    # A racing parallel request presenting the just-replaced token inside the
+    # grace window gets a fresh pair; nobody is signed out, the new pair lives.
+    raced = await refresh(a, first["refresh_token"])
+    assert raced.status_code == 200
+    assert raced.json()["refresh_token"] not in (first["refresh_token"], pair["refresh_token"])
+
+    # Once the grace window has passed, replaying the rotated-out token is
+    # theft: it revokes every session of the user, incl. the new ones.
+    async with owner_engine.begin() as conn:
+        await set_context(conn, a.id, TEST_USER_ID)
+        await conn.execute(
+            text(
+                "UPDATE refresh_tokens SET replaced_at = now() - interval '31 seconds'"
+                " WHERE replaced_at IS NOT NULL"
+            )
+        )
     assert (await refresh(a, first["refresh_token"])).status_code == 401
     assert (await refresh(a, pair["refresh_token"])).status_code == 401
     assert (await refresh(a, "no-such-token")).status_code == 401
@@ -345,6 +360,7 @@ async def test_logout_revokes_refresh_token(
         json={"refresh_token": pair["refresh_token"]},
     )
     assert resp.status_code == 204
+    # Immediate replay after logout: no rotation grace, still refused.
     resp = await client.post(
         "/api/v1/auth/refresh",
         headers={"Host": a.host},
@@ -353,6 +369,28 @@ async def test_logout_revokes_refresh_token(
     assert resp.status_code == 401
     # Without a body is fine too; without a token is 401.
     assert (await client.post("/api/v1/auth/logout", headers=a.headers())).status_code == 204
+    # Logout also ends the rotation grace: the predecessor replaced seconds
+    # earlier cannot resurrect the session.
+    first = (await _login(client, a)).json()
+    rotated = (
+        await client.post(
+            "/api/v1/auth/refresh",
+            headers={"Host": a.host},
+            json={"refresh_token": first["refresh_token"]},
+        )
+    ).json()
+    resp = await client.post(
+        "/api/v1/auth/logout",
+        headers=_bearer(a, rotated["access_token"]),
+        json={"refresh_token": rotated["refresh_token"]},
+    )
+    assert resp.status_code == 204
+    resp = await client.post(
+        "/api/v1/auth/refresh",
+        headers={"Host": a.host},
+        json={"refresh_token": first["refresh_token"]},
+    )
+    assert resp.status_code == 401
     resp = await client.post("/api/v1/auth/logout", headers={"Host": a.host})
     assert resp.status_code == 401
 

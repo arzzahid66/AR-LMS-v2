@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr
     access_token_minutes: int = 15
     refresh_token_days: int = 14
+    # A refresh token replaced by rotation may be presented again this long
+    # (parallel browser requests on different web instances race the rotation);
+    # after it, replay is theft and revokes every session. Logout/reset/disable
+    # revocations never get this grace.
+    refresh_reuse_grace_seconds: int = 30
     reset_token_minutes: int = 30  # the DB refuses more than 30
     max_failed_logins: int = 5
     lockout_minutes: int = 15
@@ -57,6 +62,8 @@ class Settings(BaseSettings):
             raise RuntimeError("JWT_SECRET must differ from PLATFORM_JWT_SECRET; refusing to start")
         if not 0 < self.reset_token_minutes <= 30:
             raise RuntimeError("RESET_TOKEN_MINUTES must be between 1 and 30")
+        if not 0 <= self.refresh_reuse_grace_seconds <= 120:
+            raise RuntimeError("REFRESH_REUSE_GRACE_SECONDS must be between 0 and 120")
 
 
 @lru_cache

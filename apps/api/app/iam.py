@@ -436,10 +436,12 @@ async def _set_status(db: CurrentTenantDB, user_id: UUID, status: str) -> User:
         {"s": status, "id": user_id},
     )
     if status == "disabled":
+        # replaced_at cleared too: disable ends the rotation grace window.
         await db.session.execute(
             text(
-                "UPDATE refresh_tokens SET revoked_at = now()"
-                " WHERE user_id = :id AND revoked_at IS NULL"
+                "UPDATE refresh_tokens"
+                " SET revoked_at = coalesce(revoked_at, now()), replaced_at = NULL"
+                " WHERE user_id = :id AND (revoked_at IS NULL OR replaced_at IS NOT NULL)"
             ),
             {"id": user_id},
         )

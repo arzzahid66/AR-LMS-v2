@@ -41,6 +41,17 @@ describe("createRefresher (one refresh at a time per session)", () => {
     expect(run).toHaveBeenCalledTimes(2);
   });
 
+  it("does not remember a refused result, so the next caller retries", async () => {
+    const refresh = createRefresher<string>(1000, Date.now, (v) => v !== "unavailable");
+    const run = vi.fn(async () => (run.mock.calls.length === 1 ? "unavailable" : "pair"));
+    expect(await refresh("rt", run)).toBe("unavailable");
+    expect(await refresh("rt", run)).toBe("pair");
+    expect(run).toHaveBeenCalledTimes(2);
+    // The remembered success is then shared during the grace time.
+    expect(await refresh("rt", run)).toBe("pair");
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
   it("does not remember a thrown error", async () => {
     const refresh = createRefresher<string>(1000);
     await expect(refresh("rt", () => Promise.reject(new Error("down")))).rejects.toThrow("down");

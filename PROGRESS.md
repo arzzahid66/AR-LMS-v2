@@ -6,6 +6,13 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-01: Session no longer logs out mid-use (`fix/session-logout`)
+- **Answer:** school access token 15 min (cookie 14), refresh 14 days sliding — active user should never be signed out; Super Admin was 30 min hard, now 4 hours (no refresh there, TOTP unchanged)
+- **Root cause:** every ~14 min proxy rotates refresh token; parallel requests (chat polling, prefetch, second tab) on different Vercel instances replay the same token, in-process single-flight cannot see them, API treated replay as theft and revoked all sessions. Secondary: 5s refresh timeout + remembered "unavailable" sent valid sessions to login
+- **Fix:** migration 0072 `refresh_tokens.replaced_at` (rotation-only mark); replay within 30s grace issues fresh pair, window fixed; after grace theft revoke-all as before; logout/reset/disable clear `replaced_at` so grace cannot resurrect; web refresh timeout 15s, single-flight no longer remembers unavailable; platform env `PLATFORM_ACCESS_TOKEN_MINUTES` bounded 15–720, grace bounded 0–120
+- Verified throwaway PG16 :55451 (migrations to 0072, Neon/`.env` untouched): backend auth **32 passed** (grace replay lives, post-grace theft, logout ends grace), web auth/platform **56 passed**, tsc/eslint/ruff/mypy touched clean. Security **PASS**. Handoff: `docs/handoffs/session-logout.md`
+- Next: Neon 0072 then merge/push/live verify; owner stays signed in past 15 min / Super Admin past 30 min
+
 ### 2027-01-01: Stale diary entry cannot overwrite a correction — UI/UX pwa-mobile (`fix/stale-diary-entry`, local)
 - UI/UX **PASS**, docs-only (no layout defect, no code change): screenshots 01 desktop/02 360/03 Urdu RTL viewed native — refusal banner (`role=alert`, scrolls into view) directly above Save, readable, wraps clean at 360 with no overflow, typed text intact and copyable before reload, repeat Save keeps refusing; fields/Save `min-h-11` (44px); profile pill top-right only (mirrored in RTL), language/sign-out in dropdown, no help box, no box around school title; reel hierarchy/glass-floating-only/ambient hold; Urdu full RTL mirror, Nastaleeq readable, Latin text `dir=auto`
 - Non-blocking follow-up (with QA picker note): banner could add "copy your text before reloading", and office picker "someone else changed" wording is not literally true on existing-slot/own re-save — data safe, recovery one reload, Edit form same page. Next: owner/coordinator merge; no push. Handoff: `docs/handoffs/stale-diary-entry.md`

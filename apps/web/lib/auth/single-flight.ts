@@ -11,7 +11,14 @@
 
 export type Refresher<T> = (key: string, run: () => Promise<T>) => Promise<T>;
 
-export function createRefresher<T>(graceMs: number, now: () => number = Date.now): Refresher<T> {
+export function createRefresher<T>(
+  graceMs: number,
+  now: () => number = Date.now,
+  // A result this refuses (e.g. "API unreachable") is shared by concurrent
+  // callers but not remembered: the next caller retries instead of being
+  // handed a stale failure that looks like a sign-out.
+  remember: (value: T) => boolean = () => true,
+): Refresher<T> {
   const entries = new Map<string, { promise: Promise<T>; settledAt: number | null }>();
 
   const sweep = () => {
@@ -28,7 +35,8 @@ export function createRefresher<T>(graceMs: number, now: () => number = Date.now
     const entry: { promise: Promise<T>; settledAt: number | null } = { promise: Promise.resolve() as Promise<T>, settledAt: null };
     entry.promise = run().then(
       (value) => {
-        entry.settledAt = now();
+        if (remember(value)) entry.settledAt = now();
+        else entries.delete(key);
         return value;
       },
       (error: unknown) => {

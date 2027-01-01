@@ -32,7 +32,15 @@ export type RefreshResult = { kind: "ok"; pair: TokenPair } | { kind: "invalid" 
 // Shared by the proxy, route handlers and server actions (they may be separate bundles in one process).
 const REFRESHER_KEY = Symbol.for("fss.auth.refresher");
 const globalRefresher = globalThis as typeof globalThis & { [REFRESHER_KEY]?: Refresher<RefreshResult> };
-const refresher = (globalRefresher[REFRESHER_KEY] ??= createRefresher<RefreshResult>(20_000));
+const refresher = (globalRefresher[REFRESHER_KEY] ??= createRefresher<RefreshResult>(
+  20_000,
+  Date.now,
+  (result) => result.kind !== "unavailable",
+));
+
+// Refresh gets longer than a normal call: a cold API instance must not turn
+// a valid session into a login screen.
+export const REFRESH_TIMEOUT_MS = 15_000;
 
 /** Rotate the refresh token, at most one call per token at a time (see single-flight.ts). */
 export function refreshPair(selection: string | TenantSelection, refreshToken: string, clientIp?: string): Promise<RefreshResult> {
@@ -43,7 +51,7 @@ export function refreshPair(selection: string | TenantSelection, refreshToken: s
     try {
       const { data, response } = await client.POST("/api/v1/auth/refresh", {
         body: { refresh_token: refreshToken },
-        signal: signal(),
+        signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
       });
       if (data) return { kind: "ok", pair: data };
       return response.status === 401 ? { kind: "invalid" } : { kind: "unavailable" };

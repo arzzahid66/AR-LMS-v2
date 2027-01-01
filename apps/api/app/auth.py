@@ -303,9 +303,15 @@ async def _login(body: LoginRequest, request: Request) -> TokenPair | JSONRespon
 )
 async def refresh(body: RefreshRequest, db: PublicTenantDB) -> TokenPair | JSONResponse:
     """Rotate: the presented refresh token is revoked and a new pair is issued. Presenting
-    an already-revoked token (theft or replay) revokes all of that user's sessions."""
+    an already-revoked token (theft or replay) revokes all of that user's sessions — except
+    a token replaced by rotation moments ago: parallel browser requests (polling, prefetch,
+    a second tab, another web instance) race the rotation with the same old token, and that
+    must not sign the user out mid-use. Logout/reset/disable revocations get no grace."""
     s = db.session
-    token = {"hash": hash_opaque_token(body.refresh_token)}
+    token = {
+        "hash": hash_opaque_token(body.refresh_token),
+        "grace": float(get_settings().refresh_reuse_grace_seconds),
+    }
     owner = (
         await s.execute(text("SELECT user_id FROM refresh_tokens WHERE token_hash = :hash"), token)
     ).scalar_one_or_none()
@@ -317,6 +323,8 @@ async def refresh(body: RefreshRequest, db: PublicTenantDB) -> TokenPair | JSONR
         await s.execute(
             text(
                 "SELECT r.id, r.user_id, r.revoked_at IS NOT NULL AS revoked,"
+                " coalesce(r.replaced_at > now() - make_interval(secs => :grace), false)"
+                "   AS in_grace,"
                 " r.expires_at <= now()"
                 "   OR coalesce(u.temp_password_expires_at <= now(), false) AS expired,"
                 " u.status, u.token_version,"
@@ -332,15 +340,22 @@ async def refresh(body: RefreshRequest, db: PublicTenantDB) -> TokenPair | JSONR
     if row is None:
         return _error(401, INVALID_REFRESH)
     await act_as(s, row.user_id)
-    if row.revoked:
+    if row.revoked and not row.in_grace:
         await revoke_refresh_tokens(s, row.user_id)
         await drop_user_phones(s, row.user_id)  # a stolen session may have turned one on
         return _error(401, INVALID_REFRESH)
     if row.expired or row.status != "active":
         return _error(401, INVALID_REFRESH)
-    await s.execute(
-        text("UPDATE refresh_tokens SET revoked_at = now() WHERE id = :id"), {"id": row.id}
-    )
+    if not row.revoked:
+        # Rotation revocation, marked so a racing replay inside the grace
+        # window is recognised above. A grace replay leaves replaced_at as
+        # it is: the window is fixed from the rotation, never sliding.
+        await s.execute(
+            text(
+                "UPDATE refresh_tokens SET revoked_at = now(), replaced_at = now() WHERE id = :id"
+            ),
+            {"id": row.id},
+        )
     return await _issue_tokens(
         s, db.tenant_id, row.user_id, row.token_version, row.must_change_password
     )
@@ -353,10 +368,18 @@ async def logout(db: PasswordChangeTenantDB, body: LogoutRequest | None = None) 
     if body and body.push_endpoint:
         await drop_phone(db.session, body.push_endpoint)
     if body and body.refresh_token:
+        # Revoke the presented token and end the rotation grace window on the
+        # user's other tokens, so a just-replaced predecessor cannot
+        # resurrect this session inside the grace seconds.
         await db.session.execute(
             text(
-                "UPDATE refresh_tokens SET revoked_at = now()"
-                " WHERE token_hash = :hash AND user_id = :uid AND revoked_at IS NULL"
+                "UPDATE refresh_tokens"
+                " SET revoked_at = CASE WHEN token_hash = :hash"
+                "   THEN coalesce(revoked_at, now()) ELSE revoked_at END,"
+                " replaced_at = NULL"
+                " WHERE user_id = :uid"
+                "   AND ((token_hash = :hash AND revoked_at IS NULL)"
+                "        OR replaced_at IS NOT NULL)"
             ),
             {"hash": hash_opaque_token(body.refresh_token), "uid": db.user_id},
         )
