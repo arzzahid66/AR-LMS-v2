@@ -45,3 +45,6 @@
 - Tests: dock-fit suite asserts every priority segment is audited, every dock label ≤12 chars Latin / ≤13 Urdu in EN/Roman/Urdu, any full label over budget must have a short key, sparse menu docks Home/Fees/Notices/Classes with full aria labels. Web unit 110 files/881 pass; tsc/eslint/build clean (rebuilt after harness removal).
 - Screenshot: `dock-notices-classes-mobile-360.png` — sparse office menu via throwaway harness route rendering the real `ShellChrome` (route deleted before commit); dock Home/Fees/Notices/Classes/More, labels whole at 11px (scrollWidth = clientWidth), aria-labels "Announcements"/"Classes and subjects", overflow 0.
 - PWA/QA please check: Urdu/Roman dock on a real phone (Notices/Classen wording), sparse-permission admin login dock, platform dock (Flags).
+
+## Lead — merged + live (2027-01-02)
+- 5-agent complete: backend PASS, frontend done, QA READY FOR OWNER, security PASS, UI/UX PASS (send-backs fixed). Merged develop 103452f; snapshot-pushed AR-LMS-v2 develop ad40a3c (37 text files, screenshots local). Live Fatima FSS01 login 200, glass-panel present, API health ok, Super Admin 200. Source AR-LMS/main untouched. Owner real-phone test pending.
