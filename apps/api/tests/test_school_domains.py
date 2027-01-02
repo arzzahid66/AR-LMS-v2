@@ -270,9 +270,11 @@ async def test_school_creation_auto_subdomain(
     assert school["primary_host"] == f"{slug}.fslms.com"
     assert await resolve(app_engine, f"{slug}.fslms.com") == [(UUID(school["id"]), "trial")]
     listed = (await platform.get(f"{P}/schools/{school['id']}/domains", headers=headers)).json()
-    assert [(d["kind"], d["status"], d["is_primary"]) for d in listed["items"]] == [
-        ("platform_subdomain", "active", True)
-    ]
+    # Primary slug subdomain plus the school-code alias (fssNN.<base>, 0075).
+    assert {(d["host"], d["kind"], d["status"], d["is_primary"]) for d in listed["items"]} == {
+        (f"{slug}.fslms.com", "platform_subdomain", "active", True),
+        (f"{school['school_code'].lower()}.fslms.com", "platform_subdomain", "active", False),
+    }
     # A pattern with a fixed label (portal.{slug}.{base}) also auto-creates.
     r = await put_settings(
         platform, headers, base_domain="fslms.com", subdomain_pattern="portal.{slug}.{base}"
@@ -285,6 +287,19 @@ async def test_school_creation_auto_subdomain(
     assert r.status_code == 201, r.text
     admin.created_tenants.append(UUID(r.json()["school"]["id"]))
     assert r.json()["school"]["primary_host"] == f"portal.{slug2}.fslms.com"
+    # Exact domains: the code alias is the pattern host of the code
+    # (portal.fssNN.fslms.com), never fssNN.<slug>.fslms.com (0075).
+    code2 = r.json()["school"]["school_code"].lower()
+    listed = (
+        await platform.get(f"{P}/schools/{r.json()['school']['id']}/domains", headers=headers)
+    ).json()
+    assert {(d["host"], d["kind"], d["status"], d["is_primary"]) for d in listed["items"]} == {
+        (f"portal.{slug2}.fslms.com", "platform_subdomain", "active", True),
+        (f"portal.{code2}.fslms.com", "platform_subdomain", "active", False),
+    }
+    assert await resolve(app_engine, f"portal.{code2}.fslms.com") == [
+        (UUID(r.json()["school"]["id"]), "trial")
+    ]
     # A reserved slug still cannot be created under the base domain.
     r = await platform.post(f"{P}/schools", headers=headers, json={"slug": "portal", "name": "X"})
     assert r.status_code == 422

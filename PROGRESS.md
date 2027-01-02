@@ -6,6 +6,30 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-02: School code FSS01 merged + Neon 0075 (`develop`)
+- `fix/school-code-fss01` (79274dd) merged into `develop` (25fc8ee); snapshot-pushed to GitHub AR-LMS-v2 `develop` only (40 text files, PNG screenshots excluded as before); source repo and `main` untouched
+- Neon migration 0075 applied before the push/deploy via SQL-over-HTTPS (one guarded batch transaction, 0074 -> 0075): Fatima School & College (`test-school`) = `FSS01`, Test API School = `FSS02`, codes unique/not-null/default + format/unique constraints, alias host `fss01.ar-lms-web.vercel.app` active non-primary, `resolve_tenant` resolves it active, sequence USAGE `fss_platform` only
+- Live verify after Vercel deploy: `?school=FSS01` and old `?school=test-school` login, bare code entry, API health/db, Super Admin
+- Next: owner phone test — type FSS01 on the bare link / open `?school=FSS01`
+
+### 2027-01-02: School code FSS01 QA blocker fixed (`fix/school-code-fss01`, local, not pushed)
+- Proxy lower-cases `?school=` before validation/cookie, so `?school=FSS01` and `?school=Test-School` pick the school (cookie `fss01`/`test-school`) and the same school in another case does not sign anyone out; invalid values still refused. New `apps/web/proxy.test.ts` (4 tests, real proxy response)
+- API `create_school`: reserved/`fssNN` slug check (422) now runs before taken slug/host (409), so a code-shaped slug is refused deterministically even when `fssNN.<base>` already exists as another school's code alias; regression case added to `test_code_shaped_slug_is_refused`
+- Verified: web unit 108 files/853, tsc + eslint clean; API school_code 9 + reserved-slug 1, platform + school_domains 41, ruff/format clean on touched files (scratch PG16)
+- Next: QA re-check, merge to develop, Neon 0075 before/with API deploy; no push/Neon by this fix
+
+### 2027-01-02: School code FSS01 frontend (`fix/school-code-fss01`, local, not pushed)
+- Super Admin list (cards + table) and detail show `School code: FSS01` as a mono bold chip (dir=ltr) before the subdomain/host, detail + create-result get the existing Copy button; create result shows the code first and says it is permanent while the temporary password is shown once; search placeholder names the code (API + mock console, mock codes FSS01-FSS06)
+- Login: school name + `· Code FSS01` chip (PublicTenant `school_code` threaded through tenant-map, mock too); code entry displays uppercase (`autoCapitalize="characters"`, dir=ltr), `FSS 01`/`FSS-01` normalise to `fss01`, not-found echoes the code uppercase, help says check the message/card from the school office, invalid error says letters and numbers like FSS01; create form slug relabelled "Web address name (slug)", hint says the code is made automatically, client schema refuses an `fssNN` slug with its own message; all strings EN/Roman/Urdu (i18n parity test)
+- Verified: tsc + eslint clean, unit 39/39 (school-code, tenant-map, platform schemas, i18n), production build, platform e2e 16/16 (mobile-360 + desktop), 360 screenshots bare/wrong/login/platform list+detail in `docs/handoffs/screenshots/school-code-fss01/` (no horizontal overflow)
+- Next: security + QA, merge to develop, Neon 0075 before/with API deploy; no push/Neon by frontend
+
+### 2027-01-02: School code FSS01 backend (`fix/school-code-fss01`, local, not pushed)
+- Migration 0075: `tenants.school_code` NOT NULL unique `^FSS[0-9]{2,}$`, sequence + default for new schools (`fss_platform` USAGE only), backfill `test-school` (Fatima) = FSS01 then others in (created_at, id) order, alias `tenant_domains` row `fss01.<existing platform suffix>` (active, non-primary, on-conflict-do-nothing); `resolve_tenant` pattern fallback matches slug OR lower(school_code), slug wins ties, exact row still decides first; downgrade removes aliases + column + sequence
+- API: Super Admin schools summary/detail/create return `school_code`, list search matches code; creation inserts the code alias host beside the primary host and refuses `fssNN` slugs (422, would shadow a code link); public `/api/v1/tenant` carries `school_code`; OpenAPI + TS client regenerated
+- Verified on scratch PG16: seeded pre-0075 DB (Fatima created 3rd) backfilled FSS01/FSS02... in order, aliases only where a platform host exists, code + old slug both resolve any-case, FSS99→FSS100 boundary (lpad truncation trap fixed + regression test), downgrade/re-upgrade round-trip; relevant suites 101/101 (school_code 5 new, domains, platform, isolation, tenancy, internal-tenant, hosts QA, openapi, health); ruff/format clean, mypy clean on touched files (52 pre-existing errors elsewhere); full API suite interrupted by scratch-disk-full/runtime restart, not completed
+- Next: security + QA, frontend display of code (Super Admin + login hint), merge to develop, Neon 0075 before/with API deploy; no push/deploy by backend
+
 ### 2027-01-02: Email/phone login merged + live (`develop`, Neon 0074)
 - `fix/email-phone-login` (b08c4a2) merged into `develop` (b863939); snapshot-pushed to GitHub AR-LMS-v2 `develop` only (cb2a416, 21 text files, PNG screenshots excluded as before); source repo and `main` untouched
 - Neon migration 0074 applied before the push/deploy (0073 → 0074; 7 generated key columns, 7 login indexes, `login_phone_key` verified); old API stayed healthy on the new schema

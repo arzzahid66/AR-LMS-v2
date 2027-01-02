@@ -1050,6 +1050,11 @@ export interface components {
             school: components["schemas"]["SchoolDetail"];
             /** Temporary Password */
             temporary_password: string;
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
         };
         /** SchoolDetail */
         SchoolDetail: {
@@ -1079,6 +1084,8 @@ export interface components {
             over_cap: boolean;
             /** Primary Host */
             primary_host: string | null;
+            /** School Code */
+            school_code: string;
             /** Slug */
             slug: string;
             /**
@@ -1205,6 +1212,8 @@ export interface components {
             over_cap: boolean;
             /** Primary Host */
             primary_host: string | null;
+            /** School Code */
+            school_code: string;
             /** Slug */
             slug: string;
             /**

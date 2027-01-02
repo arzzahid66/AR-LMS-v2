@@ -15,6 +15,7 @@ import { currentTenantSelection, getCurrentTenant, isApiMode, type ShellTenant }
 import { TenantStatusPage } from "@/components/tenant-status";
 import { mockTenants } from "@/mocks/tenants";
 import { SchoolLogo } from "@/components/branding/school-logo";
+import { SchoolCodeChip } from "@/components/platform/school-code-chip";
 import { InstallBanner } from "@/components/pwa/install-banner";
 
 const SCHOOL_ROLES: Role[] = ["admin", "accountant", "teacher", "parent"];
@@ -41,6 +42,7 @@ export default async function LoginPage({
       <div className="flex flex-col items-center gap-3 text-center">
         <SchoolLogo name={branding.short_name} logoUrl={branding.logo_url} size={72} className="rounded-2xl shadow-[0_14px_30px_-12px_var(--primary)] ring-1 ring-primary/25" />
         <h1 className={`text-heading font-bold tracking-tight ${branding.background_on_login && branding.background_url ? "text-[color-mix(in_srgb,var(--primary)_55%,#052e16)] [text-shadow:-1.5px_0_0_#fff,1.5px_0_0_#fff,0_-1.5px_0_#fff,0_1.5px_0_#fff,-1px_-1px_0_#fff,1px_-1px_0_#fff,-1px_1px_0_#fff,1px_1px_0_#fff,0_2px_10px_rgba(255,255,255,0.95)]" : ""}`}>{tenant.name}</h1>
+        <p className="text-sm text-muted-foreground"><SchoolCodeChip code={tenant.school_code} label="code" /></p>
         <LanguageSwitcher locale={locale} />
       </div>
 

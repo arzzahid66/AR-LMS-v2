@@ -14,9 +14,9 @@ import { cn } from "@/lib/utils";
  */
 export function SchoolCodeForm({ attempted }: { attempted?: string }) {
   const t = useT();
-  const [value, setValue] = useState(attempted ?? "");
+  const [value, setValue] = useState((attempted ?? "").toUpperCase());
   const [error, setError] = useState<string | undefined>(
-    attempted ? t("schoolCode.err.notFound", { code: attempted }) : undefined,
+    attempted ? t("schoolCode.err.notFound", { code: attempted.toUpperCase() }) : undefined,
   );
   const [opening, setOpening] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -51,18 +51,19 @@ export function SchoolCodeForm({ attempted }: { attempted?: string }) {
           name="school"
           value={value}
           onChange={(event) => {
-            setValue(event.target.value);
+            setValue(event.target.value.toUpperCase());
             if (error) setError(undefined);
           }}
           placeholder={t("schoolCode.placeholder")}
           autoComplete="off"
-          autoCapitalize="none"
+          autoCapitalize="characters"
+          dir="ltr"
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="go"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "school-code-error" : "school-code-hint"}
-          className={cn(fieldClass, "min-h-12 text-center font-mono tracking-wide lowercase placeholder:font-sans placeholder:tracking-normal")}
+          className={cn(fieldClass, "min-h-12 text-center font-mono text-lg font-bold tracking-widest uppercase placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal")}
         />
         {error ? (
           <p id="school-code-error" role="alert" className="rounded-lg border border-danger-foreground/30 bg-danger px-3 py-2 text-sm text-danger-foreground">

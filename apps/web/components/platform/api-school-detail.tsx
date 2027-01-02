@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SchoolLogo } from "@/components/branding/school-logo";
+import { CopyButton } from "@/components/platform/copy-button";
+import { SchoolCodeChip } from "@/components/platform/school-code-chip";
 import { FeeCheckBadge } from "@/components/platform/fee-check-badge";
 import { BrandingForm, ModuleSwitches, PlanForm, StatusForm } from "@/components/platform/school-controls";
 import { SchoolDomains } from "@/components/platform/school-domains";
@@ -49,6 +51,10 @@ async function Body({ school, plans, domains }: { school: SchoolDetail; plans: P
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-semibold">{school.name}</h1>
           <StatusBadge status={school.status as TenantStatus} locale={locale} />
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <SchoolCodeChip code={school.school_code} />
+          <CopyButton value={school.school_code} label={t("platform.copySchoolCode")} />
         </div>
         <p className="text-sm text-muted-foreground">{t("school.subdomain", { slug: school.slug })}</p>
         {school.primary_host ? <p className="text-sm text-muted-foreground">{t("platform.host", { host: school.primary_host })}</p> : null}

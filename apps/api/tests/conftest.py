@@ -75,6 +75,7 @@ class School:
     host: str
     branch_ids: tuple[UUID, ...]
     user_id: UUID  # the `staff` user
+    school_code: str = ""  # FSS01-style public code (migration 0075)
 
     def headers(self) -> dict[str, str]:
         """Host + a valid access token for this school's staff user (minted directly; the
@@ -91,10 +92,15 @@ async def _create_school(owner: AsyncEngine, status: str) -> School:
     user_id = uuid4()
     async with owner.begin() as conn:
         await set_context(conn, tid, TEST_USER_ID)
-        await conn.execute(
-            text("INSERT INTO tenants (id, slug, name, status) VALUES (:id, :slug, :name, :st)"),
-            {"id": tid, "slug": slug, "name": f"School {slug}", "st": status},
-        )
+        school_code = (
+            await conn.execute(
+                text(
+                    "INSERT INTO tenants (id, slug, name, status)"
+                    " VALUES (:id, :slug, :name, :st) RETURNING school_code"
+                ),
+                {"id": tid, "slug": slug, "name": f"School {slug}", "st": status},
+            )
+        ).scalar_one()
         await conn.execute(
             text("INSERT INTO tenant_domains (tenant_id, host) VALUES (:t, :h)"),
             {"t": tid, "h": host},
@@ -137,7 +143,14 @@ async def _create_school(owner: AsyncEngine, status: str) -> School:
         )
         await seed_system_roles(conn)
         await grant_role(conn, user_id, "admin")  # `staff` is the school's admin
-    return School(id=tid, slug=slug, host=host, branch_ids=branch_ids, user_id=user_id)
+    return School(
+        id=tid,
+        slug=slug,
+        host=host,
+        branch_ids=branch_ids,
+        user_id=user_id,
+        school_code=school_code,
+    )
 
 
 async def _drop_school(owner: AsyncEngine, school: School) -> None:

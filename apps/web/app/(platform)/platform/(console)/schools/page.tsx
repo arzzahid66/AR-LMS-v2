@@ -13,6 +13,7 @@ export default async function SchoolsPage({ searchParams }: { searchParams: Prom
   const t = await getServerT();
   const rows: SchoolRow[] = mockPlatformSchools.map((s) => ({
     slug: s.tenant.slug,
+    schoolCode: s.tenant.school_code,
     name: s.tenant.name,
     status: s.tenant.status,
     logoUrl: s.branding.logo_url,

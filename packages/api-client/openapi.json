@@ -14914,6 +14914,10 @@
             ],
             "title": "Primary Foreground Color"
           },
+          "school_code": {
+            "title": "School Code",
+            "type": "string"
+          },
           "short_name": {
             "title": "Short Name",
             "type": "string"
@@ -14934,6 +14938,7 @@
         "required": [
           "name",
           "short_name",
+          "school_code",
           "logo_url",
           "logo_content_type",
           "primary_color",

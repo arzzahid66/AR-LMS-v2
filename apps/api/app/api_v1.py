@@ -63,6 +63,7 @@ class PublicTenant(BaseModel):
 
     name: str
     short_name: str
+    school_code: str  # public code people type to reach this school (FSS01; 0075)
     logo_url: str | None
     logo_content_type: str | None  # of the uploaded logo; None for legacy/no logo
     # The five dynamic brand colours; platform defaults when the school has no row.
@@ -103,7 +104,7 @@ async def get_tenant(db: PublicTenantDB) -> PublicTenant:
     row = (
         await s.execute(
             text(
-                "SELECT t.name, coalesce(b.short_name, t.name) AS short_name,"
+                "SELECT t.name, t.school_code, coalesce(b.short_name, t.name) AS short_name,"
                 " b.logo_key AS legacy_logo_url, l.sha256 AS logo_sha,"
                 " l.content_type AS logo_content_type,"
                 " coalesce(b.primary_color, :d_primary) AS primary_color,"

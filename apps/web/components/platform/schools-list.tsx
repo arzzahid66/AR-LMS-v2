@@ -3,6 +3,7 @@
 import { useLocale, useT } from "@/components/locale-provider";
 import { useState } from "react";
 import Link from "next/link";
+import { SchoolCodeChip } from "@/components/platform/school-code-chip";
 import { StatusBadge } from "@/components/platform/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,6 +12,7 @@ import type { TenantStatus } from "@/mocks/tenants";
 
 export type SchoolRow = {
   slug: string;
+  schoolCode: string;
   name: string;
   status: TenantStatus;
   logoUrl: string;
@@ -27,7 +29,7 @@ export function SchoolsList({ rows }: { rows: SchoolRow[] }) {
   const locale = useLocale() ?? "en";
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
-  const shown = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.slug.includes(q)) : rows;
+  const shown = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.slug.includes(q) || r.schoolCode.toLowerCase().includes(q)) : rows;
 
   return (
     <div className="flex flex-col gap-3">
@@ -63,6 +65,7 @@ export function SchoolsList({ rows }: { rows: SchoolRow[] }) {
                       <Logo src={r.logoUrl} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{r.name}</p>
+                        <p className="mt-1"><SchoolCodeChip code={r.schoolCode} /></p>
                         <p className="truncate text-xs text-muted-foreground">{r.slug}</p>
                       </div>
                       <StatusBadge status={r.status} />
@@ -101,6 +104,7 @@ export function SchoolsList({ rows }: { rows: SchoolRow[] }) {
                         <Logo src={r.logoUrl} />
                         <span>
                           {r.name}
+                          <span className="my-0.5 block"><SchoolCodeChip code={r.schoolCode} /></span>
                           <span className="block text-xs font-normal text-muted-foreground">{r.slug}</span>
                         </span>
                       </Link>

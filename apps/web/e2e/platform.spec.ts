@@ -39,6 +39,9 @@ test("school detail: module switch and suspend are local only @desktop", async (
   await signInSuperAdmin(page);
   await page.goto("/platform/schools/city-grammar");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("City Grammar School");
+  await expect(page.getByText("School code:", { exact: true })).toBeVisible();
+  await expect(page.getByText("FSS02", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy school code" })).toBeVisible();
   await expect(page.getByText("Prototype: changes are not saved")).toBeVisible();
 
   const fees = page.getByRole("switch", { name: "Fees" });
@@ -96,6 +99,9 @@ test("schools search by subdomain; cards at 360, table at desktop @desktop", asy
     await expect(table).toBeHidden();
     await expect(page.getByRole("main").getByRole("listitem").filter({ visible: true })).toHaveCount(6);
   }
+  await expect(page.getByText("FSS01", { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await page.getByLabel("Search schools").fill("FSS03");
+  await expect(page.getByText("1 of 6 schools")).toBeVisible();
   await page.getByLabel("Search schools").fill("bright-future");
   await expect(page.getByText("1 of 6 schools")).toBeVisible();
   await expect(page.getByRole("link", { name: /Bright Future Academy/ }).filter({ visible: true })).toHaveCount(1);

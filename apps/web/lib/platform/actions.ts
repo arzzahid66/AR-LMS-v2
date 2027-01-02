@@ -157,8 +157,12 @@ export async function createSchool(_prev: AuthFormState, formData: FormData): Pr
       school_id: r.data.school.id,
       name: r.data.school.name,
       slug: r.data.school.slug,
+      school_code: r.data.school.school_code,
       host: r.data.school.primary_host ?? "",
       admin_username: r.data.admin_username,
+      // Non-fatal onboarding problems (e.g. school-code alias conflict):
+      // the success screen must show them plainly, never drop them.
+      warnings_json: JSON.stringify(r.data.warnings ?? []),
       temporary_password: r.data.temporary_password, // shown once, never stored by us
     },
   };

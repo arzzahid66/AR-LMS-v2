@@ -3,6 +3,8 @@
 import { useLocale, useT } from "@/components/locale-provider";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { CopyButton } from "@/components/platform/copy-button";
+import { SchoolCodeChip } from "@/components/platform/school-code-chip";
 import { StatusBadge } from "@/components/platform/status-badge";
 import { PrototypeNote } from "@/components/platform/prototype-note";
 import { SchoolDomains } from "@/components/platform/school-domains";
@@ -36,6 +38,10 @@ export function SchoolDetail({ school, plan }: { school: PlatformSchool; plan: s
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold">{tenant.name}</h1>
             <StatusBadge status={status} />
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <SchoolCodeChip code={tenant.school_code} />
+            <CopyButton value={tenant.school_code} label={t("platform.copySchoolCode")} />
           </div>
           <p className="text-sm text-muted-foreground">{t("school.subdomain", { slug: tenant.slug })}</p>
           <p className="text-sm text-muted-foreground">{t("school.since", { plan, date: formatDate(subscription.starts_on, locale) })}</p>

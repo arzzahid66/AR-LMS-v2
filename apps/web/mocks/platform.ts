@@ -52,7 +52,7 @@ function extraSchool(
   const id = `6b1d2c1e-0000-4000-8000-00000000000${n}`;
   const all: ModuleKey[] = ["students", "attendance", "fees", "announcements"];
   return {
-    tenant: { id, slug, name, status, timezone: "Asia/Karachi", currency: "PKR" },
+    tenant: { id, slug, school_code: `FSS0${n}`, name, status, timezone: "Asia/Karachi", currency: "PKR" },
     branding: {
       tenant_id: id,
       short_name: shortName,

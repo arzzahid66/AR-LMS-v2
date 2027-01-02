@@ -503,24 +503,44 @@ async def update_domain_settings(
         # The pattern host of every school must be free or already that
         # school's: another school holding it would shadow the subdomain.
         # It must also never be a deployment/platform host, or backfill
-        # would make the console/web host a school domain (S2).
+        # would make the console/web host a school domain (S2). The school
+        # CODE pattern host (fss01.<base>, from ?school=FSS01; 0075) gets
+        # exactly the same checks: an exact row owned by another school
+        # (active routes there, disabled blocks) or a deployment host at
+        # that name would silently shadow the code link, because the
+        # pattern fallback only runs when no exact row exists.
         platform_hosts = {
             host for host in (web_host, api_host, admin_host, env_platform_host()) if host
         }
-        tenants = (await s.execute(text("SELECT id, slug FROM tenants"))).all()
+        tenants = (await s.execute(text("SELECT id, slug, school_code FROM tenants"))).all()
+        pattern_owners: dict[str, UUID] = {}
         for tenant in tenants:
-            host = pattern_host(tenant.slug, base, pattern)
-            if host in platform_hosts:
-                raise HTTPException(
-                    status_code=409,
-                    detail=f"{host} is a deployment/platform host",
-                )
-            owner = owners.get(host)
-            if owner is not None and owner != tenant.id:
-                raise HTTPException(
-                    status_code=409,
-                    detail=f"{host} already belongs to another school",
-                )
+            hosts = {
+                pattern_host(tenant.slug, base, pattern),
+                pattern_host(tenant.school_code.lower(), base, pattern),
+            }
+            for host in hosts:
+                if host in platform_hosts:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"{host} is a deployment/platform host",
+                    )
+                owner = owners.get(host)
+                if owner is not None and owner != tenant.id:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"{host} already belongs to another school",
+                    )
+                # A pre-0075 fssNN slug of one school and the code host of
+                # another are the same hostname: slug wins in the resolver,
+                # so the code link would be shadowed even with no row yet.
+                other = pattern_owners.setdefault(host, tenant.id)
+                if other != tenant.id:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"{host} is the slug host of one school and the"
+                        " school-code host of another",
+                    )
     values: dict[str, Any] = {
         "base_domain": base,
         "subdomain_pattern": pattern,

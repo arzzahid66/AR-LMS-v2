@@ -1,6 +1,7 @@
 // The school code a parent/staff member types on the bare link (no school chosen
-// yet): it is the school's slug, the same value ?school=<code> carries. Pure, so
-// the entry form and its tests share one definition of a valid code.
+// yet): the school's permanent code (FSS01, FSS02, ...; the slug also works),
+// the same value ?school=<code> carries. Pure, so the entry form and its tests
+// share one definition of a valid code.
 
 const CODE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -19,6 +20,10 @@ export function normalizeSchoolCode(raw: string): string | null {
       value = fromLink[1];
     }
   }
+  // "FSS 01" / "FSS-01" / "fss_01" are how people copy the printed code: the
+  // separator is not part of it, so it opens the same school as FSS01.
+  const fss = /^fss[\s_-]*(\d+)$/i.exec(value);
+  if (fss) return `fss${fss[1]}`;
   const code = value
     .toLowerCase()
     .replace(/[\s_]+/g, "-")

@@ -41,7 +41,11 @@ export async function proxy(request: NextRequest) {
   // The offline page carries ?school=<slug> for branding only (the worker precaches it):
   // it must never switch school, sign anyone out, or rotate tokens either.
   if (request.nextUrl.pathname === "/sw.js" || request.nextUrl.pathname === "/offline") return NextResponse.next();
-  const slug = request.nextUrl.searchParams.get("school");
+  // Codes are printed uppercase (FSS01) and slugs get typed with capitals
+  // (Test-School): lower-case before validation and the cookie, so
+  // ?school=FSS01 picks the same school as ?school=fss01 and the
+  // same-school cookie comparison below does not sign anyone out.
+  const slug = request.nextUrl.searchParams.get("school")?.toLowerCase() ?? null;
   if (isPrefetch(request)) return nextWithPath(request);
   if (slug === null) return isApiMode() ? refreshIfNeeded(request) : nextWithPath(request);
 

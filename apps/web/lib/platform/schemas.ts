@@ -38,7 +38,9 @@ const optionalText = (max: number, message: string) =>
 
 export const createSchoolSchema = (t: Translate) =>
   z.object({
-    slug: z.string().trim().min(1, t("platform.err.slug")).max(63, t("platform.err.slug")).regex(SLUG_RE, t("platform.err.slug")),
+    slug: z.string().trim().min(1, t("platform.err.slug")).max(63, t("platform.err.slug")).regex(SLUG_RE, t("platform.err.slug"))
+      // fssNN is a school code (made automatically); as a slug it would shadow that school's code link.
+      .refine((v) => !/^fss[0-9]{2,}$/.test(v), t("platform.err.slugSchoolCode")),
     host: z
       .string()
       .trim()

@@ -45,6 +45,7 @@ from app.platform.common import (
     tenant_row,
 )
 from app.platform.domains import (
+    deployment_hosts,
     effective_base_domain,
     env_base_domain,
     load_settings,
@@ -59,6 +60,9 @@ router = APIRouter(prefix="/platform/v1/schools", tags=["platform-schools"], res
 
 SchoolStatus = Literal["trial", "active", "suspended"]
 USERNAME_RE = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
+# A slug shaped like a school code (fss01) would shadow that school's code
+# link (?school=FSS01 forwards host fss01.<base>), so it is reserved (0075).
+SCHOOL_CODE_SLUG_RE = re.compile(r"^fss[0-9]{2,}$")
 
 
 class FeeCheckSummary(BaseModel):
@@ -75,6 +79,7 @@ class FeeCheckSummary(BaseModel):
 class SchoolSummary(BaseModel):
     id: UUID
     slug: str
+    school_code: str  # public code people type (FSS01, FSS02, ...; migration 0075)
     name: str
     status: SchoolStatus
     primary_host: str | None
@@ -150,6 +155,10 @@ class SchoolCreated(BaseModel):
     school: SchoolDetail
     admin_username: str
     temporary_password: str  # shown once; the admin must change it at first login
+    # Non-fatal onboarding problems the Super Admin must see (e.g. the
+    # school-code alias host already existed, so ?school=FSSnn will not
+    # reach this school until that row is dealt with; 0075).
+    warnings: list[str] = []
 
 
 class BrandingUpdate(BaseModel):
@@ -172,7 +181,7 @@ class Reason(BaseModel):
 
 # One statement for the list and the detail (id NULL = all schools); no string building.
 _SUMMARY_SQL = (
-    "SELECT t.id, t.slug, t.name, t.status, t.created_at, t.timezone,"
+    "SELECT t.id, t.slug, t.school_code, t.name, t.status, t.created_at, t.timezone,"
     " (SELECT d.host FROM tenant_domains d WHERE d.tenant_id = t.id AND d.is_primary"
     "  AND d.status = 'active'"
     "  ORDER BY d.host LIMIT 1) AS primary_host,"
@@ -185,13 +194,15 @@ _SUMMARY_SQL = (
     "  WHERE m.tenant_id = t.id AND m.module_key = 'students') AS students_cap"
     " FROM tenants t"
     " WHERE (CAST(:id AS uuid) IS NULL OR t.id = :id)"
-    " AND (CAST(:pat AS text) IS NULL OR t.name ILIKE :pat OR t.slug ILIKE :pat)"
+    " AND (CAST(:pat AS text) IS NULL OR t.name ILIKE :pat OR t.slug ILIKE :pat"
+    "      OR t.school_code ILIKE :pat)"
     " AND (CAST(:status AS text) IS NULL OR t.status = :status)"
     " ORDER BY t.created_at DESC, t.id LIMIT :limit OFFSET :offset"
 )
 _COUNT_SQL = (
     "SELECT count(*) FROM tenants t"
-    " WHERE (CAST(:pat AS text) IS NULL OR t.name ILIKE :pat OR t.slug ILIKE :pat)"
+    " WHERE (CAST(:pat AS text) IS NULL OR t.name ILIKE :pat OR t.slug ILIKE :pat"
+    "        OR t.school_code ILIKE :pat)"
     " AND (CAST(:status AS text) IS NULL OR t.status = :status)"
 )
 _NO_FILTER = {"pat": None, "status": None, "limit": 1, "offset": 0}
@@ -379,6 +390,11 @@ async def create_school(
     # (regenerate the token there to get the TXT record: the creation token
     # is deliberately shown nowhere).
     kind = "platform_subdomain" if host in {platform_host_for_slug, env_host_for_slug} else "custom"
+    # Reserved before taken: an fssNN slug is refused 422 deterministically,
+    # even when its derived host (fss01.<base>) already exists as another
+    # school's code alias — that collision must not mask it as a 409.
+    if body.slug in RESERVED_NAMES or SCHOOL_CODE_SLUG_RE.match(body.slug):
+        raise HTTPException(status_code=422, detail="slug or host is reserved")
     taken = (
         await s.execute(
             text(
@@ -392,8 +408,6 @@ async def create_school(
         raise HTTPException(status_code=409, detail="slug already in use")
     if taken.hosts:
         raise HTTPException(status_code=409, detail="host already in use")
-    if body.slug in RESERVED_NAMES:
-        raise HTTPException(status_code=422, detail="slug or host is reserved")
     if kind == "custom":
         # Creation hosts keep the old strict rule (security L3): a reserved
         # first label is refused. Verified custom domains added later may
@@ -409,12 +423,22 @@ async def create_school(
     if password_problem(temp_password, body.admin_username):
         temp_password = secrets.token_urlsafe(16)
     password_hash = await hash_password_async(temp_password)
+    warnings: list[str] = []
+    code_alias_host: str | None = None
+    code_alias_created = False
+    code_alias_conflict: dict[str, Any] | None = None
     await db.scope(tid)
     try:
-        await s.execute(
-            text("INSERT INTO tenants (id, slug, name, status) VALUES (:id, :slug, :name, :st)"),
-            {"id": tid, "slug": body.slug, "name": body.name, "st": body.status},
-        )
+        # school_code comes from the sequence default (FSS01, FSS02, ...; 0075).
+        school_code: str = (
+            await s.execute(
+                text(
+                    "INSERT INTO tenants (id, slug, name, status)"
+                    " VALUES (:id, :slug, :name, :st) RETURNING school_code"
+                ),
+                {"id": tid, "slug": body.slug, "name": body.name, "st": body.status},
+            )
+        ).scalar_one()
         primary_host = host if kind == "platform_subdomain" else platform_host_for_slug
         if primary_host is None:
             primary_host = env_host_for_slug
@@ -426,6 +450,89 @@ async def create_school(
                     " 'platform_subdomain', 'active', now())"
                 ),
                 {"t": tid, "h": primary_host},
+            )
+            # Code alias (active, non-primary) so typing the school code /
+            # ?school=FSS02 reaches this school (0075). With a settings base
+            # domain the alias is the pattern host of the code itself
+            # (portal.fss02.<base> under portal.{slug}.{base} — NOT the
+            # primary host with its first label swapped, which would mint
+            # fss02.<slug>.<base>). With only the deployment env base, the
+            # alias reuses the primary host's suffix, and only when that
+            # host really is <slug>.<env base>: under a fixed-label pattern
+            # with no settings base there is no honest env alias to mint.
+            settings_base = domain_settings["base_domain"]
+            if settings_base:
+                code_alias_host = pattern_host(school_code.lower(), str(settings_base), pattern)
+            elif primary_host.split(".", 1)[0] == body.slug and "." in primary_host:
+                suffix = primary_host.split(".", 1)[1]
+                code_alias_host = f"{school_code.lower()}.{suffix}"
+            if code_alias_host is None:
+                warnings.append(
+                    f"School code link for {school_code} was not created: set a"
+                    " platform base domain in Domain settings so the code host"
+                    " can be derived from the subdomain pattern."
+                )
+            elif code_alias_host in deployment_hosts(domain_settings):
+                # Never mint a school domain at the web/api/console host.
+                code_alias_conflict = {
+                    "host": code_alias_host,
+                    "owner_tenant_id": None,
+                    "status": "deployment_host",
+                    "kind": None,
+                }
+                warnings.append(
+                    f"School code link {code_alias_host} was not created: that"
+                    " hostname is a deployment/platform host, so"
+                    f" ?school={school_code} will not reach this school until"
+                    " the deployment host or base domain is changed."
+                )
+            else:
+                inserted = (
+                    await s.execute(
+                        text(
+                            "INSERT INTO tenant_domains (tenant_id, host, is_primary,"
+                            " kind, status, activated_at) VALUES (:t, :h, false,"
+                            " 'platform_subdomain', 'active', now())"
+                            " ON CONFLICT (host) DO NOTHING RETURNING host"
+                        ),
+                        {"t": tid, "h": code_alias_host},
+                    )
+                ).first()
+                code_alias_created = inserted is not None
+                if not code_alias_created:
+                    # A pre-existing row at the alias host (e.g. a pre-0075
+                    # fssNN slug host, or a disabled row) must not fail
+                    # onboarding — but it DOES shadow the code link: an
+                    # exact row decides routing first, so the pattern
+                    # fallback does not apply (active = routes to its
+                    # owner, disabled/pending = routes nowhere). Record
+                    # who holds it and warn, never fail silently.
+                    existing = (
+                        await s.execute(
+                            text(
+                                "SELECT tenant_id, status, kind FROM tenant_domains WHERE host = :h"
+                            ),
+                            {"h": code_alias_host},
+                        )
+                    ).first()
+                    code_alias_conflict = {
+                        "host": code_alias_host,
+                        "owner_tenant_id": str(existing.tenant_id) if existing else None,
+                        "status": existing.status if existing else "unknown",
+                        "kind": existing.kind if existing else None,
+                    }
+                    warnings.append(
+                        f"School code link {code_alias_host} was not created:"
+                        f" that hostname already exists as a"
+                        f" {code_alias_conflict['status']} domain of another"
+                        f" school, so ?school={school_code} will not reach"
+                        " this school until that domain is removed."
+                    )
+        else:
+            warnings.append(
+                f"School code link for {school_code} was not created: no"
+                " platform base domain is configured in Domain settings or"
+                " deployment env."
             )
         if kind == "custom":
             _token, digest, expires_at = new_verification_token()  # shown nowhere
@@ -490,6 +597,7 @@ async def create_school(
         target=body.slug,
         after={
             "slug": body.slug,
+            "school_code": school_code,
             "name": body.name,
             "status": body.status,
             "host": host,
@@ -502,6 +610,10 @@ async def create_school(
             ),
             "plan": plan_key,
             "admin_username": body.admin_username,
+            "code_alias_host": code_alias_host,
+            "code_alias_created": code_alias_created,
+            "code_alias_conflict": code_alias_conflict,
+            "warnings": warnings,
         },
     )
     response.headers["Cache-Control"] = "no-store"
@@ -509,6 +621,7 @@ async def create_school(
         school=await school_detail(db, tid),
         admin_username=body.admin_username,
         temporary_password=temp_password,
+        warnings=warnings,
     )
 
 

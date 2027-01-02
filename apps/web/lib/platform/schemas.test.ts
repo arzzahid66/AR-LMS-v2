@@ -26,6 +26,12 @@ describe("platform schemas", () => {
       expect(createSchoolSchema(t).safeParse({ ...school, ...bad }).success, JSON.stringify(bad)).toBe(false);
     }
   });
+  it("school: an fssNN slug is refused with the school-code message", () => {
+    const r = createSchoolSchema(t).safeParse({ ...school, slug: "fss01" });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.error.issues.map((i) => i.message)).toContain(t("platform.err.slugSchoolCode"));
+    expect(createSchoolSchema(t).safeParse({ ...school, slug: "fss-school" }).success).toBe(true);
+  });
   it("plan key, cap and flag key", () => {
     expect(planSchema(t, true).safeParse({ key: "basic", name: "Basic", students_cap: "500" }).success).toBe(true);
     expect(planSchema(t, true).safeParse({ key: "B", name: "Basic", students_cap: "500" }).success).toBe(false);

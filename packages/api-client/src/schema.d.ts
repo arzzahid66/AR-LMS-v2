@@ -12159,6 +12159,8 @@ export interface components {
             primary_color: string;
             /** Primary Foreground Color */
             primary_foreground_color: string | null;
+            /** School Code */
+            school_code: string;
             /** Short Name */
             short_name: string;
             /** Show Powered By */

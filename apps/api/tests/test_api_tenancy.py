@@ -35,6 +35,7 @@ async def test_tenant_context_by_host(
     assert body == {
         "name": f"School {a.slug}",
         "short_name": a.slug,
+        "school_code": a.school_code,
         "logo_url": None,
         "logo_content_type": None,
         "primary_color": "#123456",

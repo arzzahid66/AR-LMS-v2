@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FeeCheckBadge } from "@/components/platform/fee-check-badge";
 import { Pager } from "@/components/platform/pager";
+import { SchoolCodeChip } from "@/components/platform/school-code-chip";
 import { StatusBadge } from "@/components/platform/status-badge";
 import { StudentsCount } from "@/components/platform/students-count";
 import { PlatformUnavailable } from "@/components/platform/unavailable";
@@ -85,6 +86,7 @@ export async function ApiSchools({ q, status, offset }: { q: string; status: str
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="break-words font-semibold">{s.name}</p>
+                        <p className="mt-1"><SchoolCodeChip code={s.school_code} /></p>
                         <p className="truncate text-xs text-muted-foreground">{s.primary_host ?? s.slug}</p>
                       </div>
                       <StatusBadge status={s.status as TenantStatus} locale={locale} />
@@ -124,6 +126,7 @@ export async function ApiSchools({ q, status, offset }: { q: string; status: str
                     <td className="px-3 py-2">
                       <Link href={`/platform/schools/${s.id}`} className="flex min-h-11 flex-col justify-center font-medium hover:underline">
                         {s.name}
+                        <span className="my-0.5"><SchoolCodeChip code={s.school_code} /></span>
                         <span className="text-xs font-normal text-muted-foreground">{s.slug}</span>
                       </Link>
                     </td>

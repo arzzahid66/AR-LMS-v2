@@ -1392,6 +1392,14 @@
           "temporary_password": {
             "title": "Temporary Password",
             "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
           }
         },
         "required": [
@@ -1483,6 +1491,10 @@
             ],
             "title": "Primary Host"
           },
+          "school_code": {
+            "title": "School Code",
+            "type": "string"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -1533,6 +1545,7 @@
         "required": [
           "id",
           "slug",
+          "school_code",
           "name",
           "status",
           "primary_host",
@@ -1821,6 +1834,10 @@
             ],
             "title": "Primary Host"
           },
+          "school_code": {
+            "title": "School Code",
+            "type": "string"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -1857,6 +1874,7 @@
         "required": [
           "id",
           "slug",
+          "school_code",
           "name",
           "status",
           "primary_host",

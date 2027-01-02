@@ -5,6 +5,7 @@ import { DEFAULT_PRIMARY, DEFAULT_PRIMARY_FOREGROUND, fromMock, fromPublicTenant
 
 // Same shape as the backend handoff example for GET /api/v1/tenant.
 const alNoor: PublicTenant = {
+  school_code: "FSS01",
   name: "Al-Noor Public School",
   short_name: "Al-Noor",
   logo_url: "/mock/logos/al-noor.svg",
@@ -27,7 +28,7 @@ const alNoor: PublicTenant = {
 describe("fromPublicTenant", () => {
   it("maps name, branding, modules and flags; slug comes from the request", () => {
     const shell = fromPublicTenant("al-noor", alNoor);
-    expect(shell.tenant).toEqual({ slug: "al-noor", name: "Al-Noor Public School" });
+    expect(shell.tenant).toEqual({ slug: "al-noor", school_code: "FSS01", name: "Al-Noor Public School" });
     expect(shell.branding).toEqual({
       short_name: "Al-Noor",
       logo_url: "/mock/logos/al-noor.svg",
@@ -107,7 +108,7 @@ describe("fromPublicTenant", () => {
 describe("fromMock", () => {
   it("gives the same shell shape for the mock schools", () => {
     const shell = fromMock(mockTenants[1]);
-    expect(shell.tenant).toEqual({ slug: "city-grammar", name: "City Grammar School" });
+    expect(shell.tenant).toEqual({ slug: "city-grammar", school_code: "FSS02", name: "City Grammar School" });
     expect(shell.modules.find((m) => m.module_key === "fees")?.enabled).toBe(false);
     expect(shell.feature_flags).toEqual([]);
   });

@@ -13,6 +13,14 @@ describe("school code entry", () => {
     expect(normalizeSchoolCode("-test--school-")).toBe("test-school");
   });
 
+  it("forgives a separator inside an FSS code, as printed on a card", () => {
+    expect(normalizeSchoolCode("FSS01")).toBe("fss01");
+    expect(normalizeSchoolCode("FSS 01")).toBe("fss01");
+    expect(normalizeSchoolCode("FSS-01")).toBe("fss01");
+    expect(normalizeSchoolCode(" fss_02 ")).toBe("fss02");
+    expect(normalizeSchoolCode("https://example.com/login?school=FSS-01")).toBe("fss01");
+  });
+
   it("reads the code out of a pasted school link", () => {
     expect(normalizeSchoolCode("https://ar-lms-web.vercel.app/login?school=test-school")).toBe("test-school");
     expect(normalizeSchoolCode("https://example.com/?x=1&school=Al-Noor#top")).toBe("al-noor");

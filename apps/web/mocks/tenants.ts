@@ -9,6 +9,7 @@ export type ModuleKey = "students" | "attendance" | "fees" | "announcements" | "
 export type Tenant = {
   id: string;
   slug: string;
+  school_code: string; // public code people type (FSS01, FSS02, ...)
   name: string;
   status: TenantStatus;
   timezone: string;
@@ -50,6 +51,7 @@ export const mockTenants: TenantContext[] = [
     tenant: {
       id: AL_NOOR_ID,
       slug: "al-noor",
+      school_code: "FSS01",
       name: "Al-Noor Public School",
       status: "active",
       timezone: "Asia/Karachi",
@@ -85,6 +87,7 @@ export const mockTenants: TenantContext[] = [
     tenant: {
       id: CITY_GRAMMAR_ID,
       slug: "city-grammar",
+      school_code: "FSS02",
       name: "City Grammar School",
       status: "trial",
       timezone: "Asia/Karachi",

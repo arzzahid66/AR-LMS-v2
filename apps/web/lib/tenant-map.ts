@@ -13,7 +13,7 @@ export const DEFAULT_PRIMARY_FOREGROUND = FG;
 
 export type ShellTenant = {
   /** `slug` is not in the API response: it is the school the web asked for (cookie / host). */
-  tenant: { slug: string; name: string };
+  tenant: { slug: string; school_code: string; name: string };
   branding: BrandColors & {
     short_name: string;
     logo_url: string | null;
@@ -47,7 +47,7 @@ function safeLogo(value: string | null): string | null {
 export function fromPublicTenant(slug: string, api: PublicTenant): ShellTenant {
   const on = new Set(api.modules);
   return {
-    tenant: { slug, name: api.name },
+    tenant: { slug, school_code: api.school_code, name: api.name },
     branding: {
       short_name: api.short_name,
       logo_url: safeLogo(api.logo_url),
@@ -69,7 +69,7 @@ export function fromPublicTenant(slug: string, api: PublicTenant): ShellTenant {
 
 export function fromMock(ctx: TenantContext): ShellTenant {
   return {
-    tenant: { slug: ctx.tenant.slug, name: ctx.tenant.name },
+    tenant: { slug: ctx.tenant.slug, school_code: ctx.tenant.school_code, name: ctx.tenant.name },
     branding: {
       short_name: ctx.branding.short_name,
       logo_url: ctx.branding.logo_url,

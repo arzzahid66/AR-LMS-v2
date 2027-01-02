@@ -6,12 +6,14 @@ import Link from "next/link";
 import { AuthInput, FormAlert, useAuthForm } from "@/components/auth/form-bits";
 import { ColorFields } from "@/components/branding/color-fields";
 import { CopyButton } from "@/components/platform/copy-button";
+import { SchoolCodeChip } from "@/components/platform/school-code-chip";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 import { FormField, fieldAria } from "@/components/ui/form-field";
 import { SecretValue } from "@/components/ui/password-input";
 import { createSchool } from "@/lib/platform/actions";
+import { parseCreatedWarnings } from "@/lib/platform/created-warnings";
 import { createSchoolSchema } from "@/lib/platform/schemas";
 
 /** Onboard a school. On success the first admin's temporary password is shown once (the API never returns it again). */
@@ -23,11 +25,33 @@ export function CreateSchoolForm({ plans }: { plans: { id: string; name: string 
 
   if (state.done && state.data) {
     const d = state.data;
+    const warnings = parseCreatedWarnings(d.warnings_json);
     return (
       <Card role="status">
         <CardTitle>{t("platform.created.title", { name: d.name })}</CardTitle>
         <CardDescription>{t("platform.created.once")}</CardDescription>
+        {warnings.length > 0 ? (
+          <div role="alert" className="mt-4 rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground">
+            <p className="font-semibold">{t("platform.created.warningsTitle")}</p>
+            <p className="mt-1">{t("platform.created.warningsNote")}</p>
+            <ul className="mt-1 list-disc ps-5">
+              {warnings.map((warning, i) => (
+                <li key={i} className="break-words [overflow-wrap:anywhere]">
+                  {warning}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <dl className="mt-4 flex flex-col gap-3 text-sm">
+          <div>
+            <dt className="text-muted-foreground">{t("schoolCode.label")}</dt>
+            <dd className="mt-1 flex flex-wrap items-center gap-2">
+              <SchoolCodeChip code={d.school_code} label="none" />
+              <CopyButton value={d.school_code} label={t("platform.copySchoolCode")} />
+            </dd>
+            <p className="mt-1 text-muted-foreground">{t("platform.created.schoolCodeHint")}</p>
+          </div>
           {d.host ? <Row label={t("platform.created.host")} value={d.host} /> : null}
           <Row label={t("platform.created.username")} value={d.admin_username} />
           <div>
