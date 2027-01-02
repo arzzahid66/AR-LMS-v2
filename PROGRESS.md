@@ -6,6 +6,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-02: Email/phone login merged + live (`develop`, Neon 0074)
+- `fix/email-phone-login` (b08c4a2) merged into `develop` (b863939); snapshot-pushed to GitHub AR-LMS-v2 `develop` only (cb2a416, 21 text files, PNG screenshots excluded as before); source repo and `main` untouched
+- Neon migration 0074 applied before the push/deploy (0073 → 0074; 7 generated key columns, 7 login indexes, `login_phone_key` verified); old API stayed healthy on the new schema
+- Live verified after Vercel deploy: Fatima School & College login (`test-school`) label "Username, email or phone" with hint/placeholder, desktop 1440 + mobile 360 screenshots; API `/health` + `/health/db` 200 ok; fake email and fake `+92` phone both generic 401 "incorrect username, email, phone or password, or too many tries"
+- Next: owner phone test with a real account (username, email, phone)
+
 ### 2027-01-02: Email/phone login security re-review PASS + QA READY FOR OWNER (`fix/email-phone-login`, local)
 - Security re-review of 90faf26: grant verified (fss_app+fss_platform EXECUTE, PUBLIC none, platform exec set pinned, onboarding E2E at head); own generic-plan EXPLAIN on seeded 20k users/2k staff/10k guardians — all 7 resolution branches index scans, no seq scan, 0.10–0.17 ms warm; generated keys not writable, not readable by fss_platform, not exposed by any API; audit redaction of `email_key`/`phone_key` proven on insert/update/delete with real-format values; downgrade/upgrade round-trip re-run
 - QA journeys all pass: username, staff email + `+92` phone, guardian `03…` phone, shared family contact generic-401 + username works, same contact in two schools, lockout via email/phone tries, platform school creation after 0074; 5 new QA tests (same-account-all-sources, cross-source sharing, other-school contact, placeholder/blank, audit keys)
