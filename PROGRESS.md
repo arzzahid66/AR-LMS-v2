@@ -6,10 +6,10 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
-### 2027-01-02: Teacher navigation easy grouping (`fix/teacher-more-easy`, local)
+### 2027-01-02: Teacher navigation easy grouping merged + live (`develop`)
 - No teacher More page exists; closest surface (sidebar + phone More drawer + bottom bar) now uses parent-More plain headings daily-first: Every day (home, my classes, diary, timetable, announcements, messages, lessons, live classes, gate scan) open by default, Study & results (exams, quizzes, syllabus, question bank, tutor), Other things (students, namaz, payslips, future sections kept). Presentation only: hrefs/flags/permissions/children/badges unchanged, office/parent grouping unchanged, bottom bar Home/My classes/Diary/Timetable; 3 i18n keys EN/Roman/Urdu
 - Verified: web unit 109 files/861, tsc/eslint/build clean; throwaway-stack teacher journey 16/16 (1440/768/360/Urdu RTL, overflow 0, screenshots `docs/handoffs/screenshots/teacher-more-easy/`); mock e2e shell/teacher/responsive pass except pre-existing platform sign-in mock fail
-- Next: QA/security/UI-UX review, coordinator merge to develop, snapshot-push, live verify; owner real-phone test. No push/merge/Neon. Handoff: `docs/handoffs/teacher-more-easy.md`
+- 5-agent: backend PASS, frontend done, QA READY FOR OWNER (110 files/871, exhaustive menu subsets), security PASS, UI/UX PASS; merged develop 3b3e28c, snapshot-pushed GitHub AR-LMS-v2 develop 9ec0dbc (11 text files, PNGs local), live Fatima FSS01 login 200 + API health ok. Fatima admin email set to owner-supplied arailearn66@gmail.com; forgot-password OTP minted 11:58 UTC (inbox check owner-side). Next: owner real-phone teacher/admin test. Handoff: `docs/handoffs/teacher-more-easy.md`
 
 ### 2027-01-02: FSS01 "can't reach the school's server" root-cause fix (`develop`)
 - Owner screenshot: valid FSS01 still showed unavailable after the single-retry fix. Root cause: hosted DB autosuspend wake can exceed the API's 5s DB connect timeout, so the cold tenant lookup 500s/times out; warm lookup succeeds (verified live Fatima login opens warm)
