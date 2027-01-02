@@ -6,6 +6,14 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-02: Fatima final-testing demo reset + PDF guide + teacher Attendance menu
+- Owner approved deleting old Fatima demo data so a non-technical tester can do final testing without confusion; one guarded Neon transaction preserved tenant/FSS01/branding/logo/background/modules/flags/system roles/Main Campus/admin and replaced operational data
+- New realistic data: Class 1/2/3-A, 10 students each, 3 class teachers + accountant, 6 subjects, Mon-Fri timetable with zero clashes, attendance/diary/announcement/published December test; fees Rs 1,000/1,500/2,000, January Rs 45,000 billed / Rs 31,500 collected; salaries Rs 18k/20k/22k/30k, December paid, January payroll left for accountant test
+- Role logins for admin/accountant/teacher1-3/parent1 (parent has Class 1 + Class 3 children); passwords only in owner PDF guide, hashes verified
+- Guide: `~/workspace/your_files/fatima-final-testing-guide/Fatima-School-Final-Testing-Guide.pdf` (15-page Roman Urdu step-by-step Admin/Accountant/Teacher/Parent checklist + bug form); handoff `docs/handoffs/fatima-final-testing-reset.md`
+- Easy-UX audit found teacher Attendance missing from menu/dock/search; fixed root cause: Attendance menu item + `/teacher/attendance` class-picker screen (not a Home redirect), phone dock Home/Attendance/Diary/Timetable; nav/i18n tests 74 passed + tsc clean
+- Verified DB read-back + API health/db + Fatima FSS01 login 200 + PDF visual check. Next: owner/brother final testing with guide; authenticated live browser journeys not done by this agent
+
 ### 2027-01-02: Staff photo on R2 merged + live (`develop`)
 - Re-check PASS (QA/security/UI-UX in one, independently re-run): 0077 redaction = 0074 list + `photo_storage_key`, downgrade restores 0074 (triggerdef proven both ways on fresh scratch PG16); `test_audit_pii_redaction` + `test_staff_photo` 3 passed scratch (incl. own-photo OR regression: view-only-in-another-branch reads own 200, colleague 404); screenshots recognisable face, header/list/card avatars `rounded-full`, initials fallback same shape
 - Mirrors student photo: migration 0077 `staff.photo_*` R2-only + audit key redaction + downgrade refusal; PUT/GET/DELETE `/students/staff/{id}/photo` — change is `staff.manage` in branch only (own profile is read-only, no self-service), read is `staff.view` in branch or the person themselves; WebP <=512px, authorised no-store proxy, plain 503 if R2 not set up; `has_photo` on list/profile/me, OpenAPI/TS regenerated; shared photo card (student refactored onto it), staff list + profile header avatar, photo card on office/view-only/my-profile, choose→preview+unsaved→save, remove two-step, 4 new i18n keys EN/Roman/Urdu

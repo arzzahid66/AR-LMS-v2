@@ -365,12 +365,12 @@ export const BOTTOM_NAV_PRIORITY = [
 
 export const TEACHER_BOTTOM_NAV_PRIORITY = [
   "attendance",
-  "my-classes",
   "diary",
   "my-diary",
   "timetable",
   "my-timetable",
   "chat",
+  "my-classes",
   "announcements",
   "lessons",
   "live-classes",
@@ -462,7 +462,7 @@ export function bottomNavItems(groups: readonly ShellMenuGroup[], homeLabel: str
   // even when the sidebar calls it Dashboard.
   const home = items.find((item) => item.href.split("?")[0].split("/").filter(Boolean).length === 1);
   if (home) picks.push({ ...home, shortLabel: homeLabel });
-  // A teacher's thumb jobs are their classes, diary and timetable — not the
+  // A teacher's thumb jobs are attendance, diary and timetable — not the
   // office's Students list, which stays in the drawer under Other things.
   const priority = home?.href.split("?")[0] === "/teacher" ? TEACHER_BOTTOM_NAV_PRIORITY : BOTTOM_NAV_PRIORITY;
   for (const seg of priority) {

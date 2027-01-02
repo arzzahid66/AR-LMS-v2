@@ -469,6 +469,7 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "teacher.notMarked": "Darj nahi hui",
   "teacher.noClassTitle": "Abhi koi class nahi di gayi",
   "teacher.noClassBody": "School office se kahen ke aap ki class muqarrar karen.",
+  "teacher.chooseClassAttendance": "Aaj ki hazri lagane ke liye apni class chunen.",
   "parent.chooseChild": "Bacha muntakhib karen",
   "parent.noChildTitle": "Abhi koi bacha munsalik nahi",
   "parent.noChildBody": "Baraye meharbani school office se kahen ke aap ke bache ko aap ke account se munsalik karen.",

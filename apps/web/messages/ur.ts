@@ -471,6 +471,7 @@ export const ur: Partial<Record<MessageKey, string>> = {
   "teacher.notMarked": "درج نہیں ہوئی",
   "teacher.noClassTitle": "ابھی کوئی کلاس نہیں دی گئی",
   "teacher.noClassBody": "اسکول دفتر سے کہیں کہ آپ کی کلاس مقرر کریں۔",
+  "teacher.chooseClassAttendance": "آج کی حاضری لگانے کے لیے اپنی کلاس چنیں۔",
   "parent.chooseChild": "بچہ منتخب کریں",
   "parent.noChildTitle": "ابھی کوئی بچہ منسلک نہیں",
   "parent.noChildBody": "براہ کرم اسکول دفتر سے کہیں کہ آپ کے بچے کو آپ کے اکاؤنٹ سے منسلک کریں۔",

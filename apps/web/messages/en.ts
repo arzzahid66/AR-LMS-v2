@@ -853,6 +853,7 @@ export const en = {
   "teacher.notMarked": "Not marked",
   "teacher.noClassTitle": "No class assigned yet",
   "teacher.noClassBody": "Ask the school office to assign your class.",
+  "teacher.chooseClassAttendance": "Choose your class to mark today's attendance.",
 
   "parent.chooseChild": "Choose child",
   "parent.noChildTitle": "No child linked yet",

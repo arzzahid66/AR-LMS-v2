@@ -623,6 +623,7 @@ describe("teacher navigation easy grouping (no teacher More page)", () => {
   // on; Students carries the layout's explicit "other" tag.
   const TEACHER_MENU: ShellMenuItem[] = [
     { href: "/teacher", label: "Home", children: [{ href: "/teacher/my-leave", label: "My leave" }] },
+    { href: "/teacher/attendance", label: "Attendance" },
     { href: "/teacher/my-classes", label: "My classes" },
     { href: "/teacher/announcements", label: "Announcements" },
     { href: "/teacher/diary", label: "Daily diary" },
@@ -645,7 +646,7 @@ describe("teacher navigation easy grouping (no teacher More page)", () => {
     const groups = groupMenuItems(TEACHER_MENU, label);
     expect(groups.map((g) => g.key)).toEqual(["daily", "study", "other"]);
     expect(groups[0].items.map((i) => i.href)).toEqual([
-      "/teacher", "/teacher/my-classes", "/teacher/diary", "/teacher/timetable",
+      "/teacher", "/teacher/attendance", "/teacher/my-classes", "/teacher/diary", "/teacher/timetable",
       "/teacher/announcements", "/teacher/chat", "/teacher/lessons",
       "/teacher/live-classes", "/teacher/idcards/scan",
     ]);
@@ -687,6 +688,9 @@ describe("teacher navigation easy grouping (no teacher More page)", () => {
     expect(searchMenuItems(groups, "payslips")).toEqual([
       { href: "/teacher/payslips", label: "My payslips", groupLabel: "other" },
     ]);
+    expect(searchMenuItems(groups, "attendance")).toEqual([
+      { href: "/teacher/attendance", label: "Attendance", groupLabel: "daily" },
+    ]);
     expect(breadcrumbsFor(groups, "/teacher/diary/42")).toEqual([
       { label: "daily" },
       { label: "Daily diary", href: "/teacher/diary" },
@@ -700,7 +704,7 @@ describe("teacher navigation easy grouping (no teacher More page)", () => {
   it("phone bottom bar: teacher daily jobs, Students stays in the drawer", () => {
     const groups = groupMenuItems(TEACHER_MENU, label);
     expect(bottomNavItems(groups, "Home").map((i) => i.href)).toEqual([
-      "/teacher", "/teacher/my-classes", "/teacher/diary", "/teacher/timetable",
+      "/teacher", "/teacher/attendance", "/teacher/diary", "/teacher/timetable",
     ]);
   });
 

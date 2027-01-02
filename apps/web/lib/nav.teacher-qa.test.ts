@@ -26,6 +26,7 @@ const label = (key: NavGroupKey) => key;
 // module/flag/permission on. Students carries the layout's "other" tag.
 const API_TEACHER_MENU: ShellMenuItem[] = [
   { href: "/teacher", label: "Home", children: [{ href: "/teacher/my-leave", label: "My leave" }] },
+  { href: "/teacher/attendance", label: "Attendance" },
   { href: "/teacher/my-classes", label: "My classes" },
   { href: "/teacher/announcements", label: "Announcements" },
   { href: "/teacher/diary", label: "Daily diary" },
@@ -209,7 +210,7 @@ describe("QA probe: office / parent / platform grouping unchanged (golden, all m
     ]);
   });
 
-  it("mock teacher (attendance row the API menu does not carry; tutor in both)", () => {
+  it("mock teacher (attendance row in both menus; tutor in both)", () => {
     expect(shape(grouped("teacher"))).toEqual([
       ["daily", [
         "/teacher", "/teacher/attendance", "/teacher/diary", "/teacher/timetable",
@@ -223,9 +224,9 @@ describe("QA probe: office / parent / platform grouping unchanged (golden, all m
 });
 
 describe("QA probe: phone bottom bar", () => {
-  it("teacher API menu: Home / My classes / Diary / Timetable; mock: Attendance instead of My classes", () => {
+  it("teacher API and mock menus: Home / Attendance / Diary / Timetable", () => {
     expect(bottomNavItems(groupMenuItems(API_TEACHER_MENU, label), "Home").map((i) => i.href)).toEqual([
-      "/teacher", "/teacher/my-classes", "/teacher/diary", "/teacher/timetable",
+      "/teacher", "/teacher/attendance", "/teacher/diary", "/teacher/timetable",
     ]);
     expect(bottomNavItems(grouped("teacher"), "Home").map((i) => i.href)).toEqual([
       "/teacher", "/teacher/attendance", "/teacher/diary", "/teacher/timetable",

@@ -76,6 +76,9 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
       label: t("nav.home"),
       ...(staffLeaveEnabled(school) ? { children: [{ href: "/teacher/my-leave", label: t("nav.myLeave") }] } : {}),
     },
+    // Attendance is the teacher's first daily job: name it in the menu/dock/search.
+    // The page itself is the class picker, then the chosen section's sheet.
+    { href: "/teacher/attendance", label: t("nav.attendance") },
     ...(teachingAssignmentsEnabled(school) ? [{ href: "/teacher/my-classes", label: t("nav.myClasses") }] : []),
     ...(announcementsEnabled(school) ? [{ href: "/teacher/announcements", label: t("nav.announcements") }] : []),
     ...(diaryEnabled(school) && (can(me.permissions, "diary.view") || canWriteDiary(me.permissions))

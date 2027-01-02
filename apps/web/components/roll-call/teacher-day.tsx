@@ -23,7 +23,7 @@ import { timetableEnabled } from "@/lib/timetable/flags";
 import { getCurrentTenant } from "@/lib/tenant";
 
 /** API mode: the signed-in teacher's sections today. The API decides which sections those are. */
-export async function ApiTeacherDay() {
+export async function ApiTeacherDay({ attendanceOnly = false }: { attendanceOnly?: boolean } = {}) {
   const t = await getServerT();
   const locale = await getServerLocale();
   const me = await requireUser("/teacher");
@@ -40,10 +40,16 @@ export async function ApiTeacherDay() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold">{t("teacher.hello", { name: me.username })}</h1>
-        <p className="text-sm text-muted-foreground">{t("teacher.today", { date: formatDate(day.data.today, locale) })}</p>
+        <h1 className="text-xl font-semibold">
+          {attendanceOnly ? t("nav.attendance") : t("teacher.hello", { name: me.username })}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {attendanceOnly
+            ? t("teacher.chooseClassAttendance")
+            : t("teacher.today", { date: formatDate(day.data.today, locale) })}
+        </p>
       </div>
-      <TaskTiles tasks={tasks} />
+      {attendanceOnly ? null : <TaskTiles tasks={tasks} />}
       {day.data.sections.length === 0 ? (
         <Card>
           <CardTitle>{t("teacher.noClassTitle")}</CardTitle>
@@ -65,17 +71,17 @@ export async function ApiTeacherDay() {
           <LeaveCount href="/teacher/attendance/leave" />
         </Suspense>
       ) : null}
-      {staffLeaveEnabled(school) ? (
+      {!attendanceOnly && staffLeaveEnabled(school) ? (
         <Suspense fallback={null}>
           <MyLeaveLink href="/teacher/my-leave" />
         </Suspense>
       ) : null}
-      {teachingAssignmentsEnabled(school) ? (
+      {!attendanceOnly && teachingAssignmentsEnabled(school) ? (
         <Suspense fallback={null}>
           <MyClassesLink href="/teacher/my-classes" />
         </Suspense>
       ) : null}
-      {staffProfileEnabled(school) ? (
+      {!attendanceOnly && staffProfileEnabled(school) ? (
         <Suspense fallback={null}>
           <MyProfileLink href="/teacher/my-profile" />
         </Suspense>
