@@ -10024,7 +10024,7 @@
             "title": "Push Endpoint"
           },
           "username": {
-            "maxLength": 64,
+            "maxLength": 254,
             "minLength": 1,
             "title": "Username",
             "type": "string"
@@ -27651,7 +27651,7 @@
                 }
               }
             },
-            "description": "incorrect username or password, or too many tries"
+            "description": "incorrect username, email, phone or password, or too many tries"
           },
           "403": {
             "content": {

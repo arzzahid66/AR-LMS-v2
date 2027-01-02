@@ -22,6 +22,7 @@ from app import auth as auth_api
 from app.auth import INVALID_LOGIN
 from app.core.config import get_settings
 from app.core.gate import FairQueue
+from app.core.identity import login_phone_key
 from app.core.mailer import OtpEmail, get_mailer
 from app.core.passwords import hash_password, verify_password_async
 from app.core.tenancy import Auth, TenantDB, tenant_transaction
@@ -153,6 +154,357 @@ async def test_login_is_per_school(
     assert (await _login(client, b, "ali", "password-of-ali-in-b")).status_code == 200
     assert (await _login(client, a, "ali", "password-of-ali-in-b")).status_code == 401
     assert (await _login(client, b, "ali", "password-of-ali-in-a")).status_code == 401
+
+
+# ---- login by email / phone ----
+
+
+async def test_login_phone_key_normalises_pk_formats() -> None:
+    for raw in (
+        "0300-1234567",
+        "+92 300 1234567",
+        "923001234567",
+        "0092 300 1234567",
+        "(0300) 123.4567",
+        " 0300 1234567 ",
+    ):
+        assert login_phone_key(raw) == "03001234567", raw
+    assert login_phone_key("042-35781234") == "04235781234"  # landline
+    for raw in (
+        "3001234567",  # no trunk/country prefix: not a named format
+        "030012345",  # too short
+        "03000000000",  # placeholder many records share
+        "03333333333",
+        "call 03001234567",  # free text, not a bare number
+        "+1 202 555 0123",  # not Pakistani
+        "",
+        None,
+    ):
+        assert login_phone_key(raw) == "", raw
+
+
+async def _add_staff_contact(
+    owner: AsyncEngine, school: School, user_id: UUID, email: str | None, phone: str | None
+) -> None:
+    async with owner.begin() as conn:
+        await set_context(conn, school.id, TEST_USER_ID)
+        await conn.execute(
+            text(
+                "INSERT INTO staff (user_id, branch_id, employee_no, name, email, phone)"
+                " VALUES (:uid, :branch, :no, 'Test Teacher', :email, :phone)"
+            ),
+            {
+                "uid": user_id,
+                "branch": school.branch_ids[0],
+                "no": f"E-{user_id.hex[:8]}",
+                "email": email,
+                "phone": phone,
+            },
+        )
+
+
+async def _add_guardian_contact(
+    owner: AsyncEngine, school: School, user_id: UUID, email: str | None, phone: str | None
+) -> None:
+    async with owner.begin() as conn:
+        await set_context(conn, school.id, TEST_USER_ID)
+        family_id = (
+            await conn.execute(
+                text("INSERT INTO families (family_no) VALUES (:no) RETURNING id"),
+                {"no": f"F-{user_id.hex[:8]}"},
+            )
+        ).scalar_one()
+        await conn.execute(
+            text(
+                "INSERT INTO guardians (family_id, user_id, first_name, relation, email, phone)"
+                " VALUES (:family, :uid, 'Test', 'father', :email, :phone)"
+            ),
+            {"family": family_id, "uid": user_id, "email": email, "phone": phone},
+        )
+
+
+async def test_login_by_email_and_phone_on_the_login_row(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    a, b = two_schools
+    long_email = f"{'a' * 60}@example.com"  # longer than a username may be
+    uid = await _add_user(
+        owner_engine,
+        a,
+        "principal",
+        hash_password(TEST_PASSWORD),
+        email=f"  {long_email.upper()} ",
+        phone="+92 300 1234567",
+    )
+    # Email: case-insensitive, trimmed, stored value trimmed too.
+    resp = await _login(client, a, f" {long_email} ")
+    assert resp.status_code == 200
+    me = await client.get("/api/v1/auth/me", headers=_bearer(a, resp.json()["access_token"]))
+    assert me.json()["id"] == str(uid)
+    # Phone: every Pakistani format names the same account.
+    for identifier in ("03001234567", "0300-1234567", "923001234567", "+92 (300) 1234567"):
+        assert (await _login(client, a, identifier)).status_code == 200, identifier
+    # Username still works; the identifiers mean nothing in the other school.
+    assert (await _login(client, a, "principal")).status_code == 200
+    for identifier in (long_email, "03001234567"):
+        resp = await _login(client, b, identifier)
+        assert resp.status_code == 401
+        assert resp.json() == {"detail": INVALID_LOGIN}
+    # A wrong password by email is the generic error and counts toward lockout.
+    resp = await _login(client, a, long_email, "wrong-password-123")
+    assert resp.status_code == 401
+    assert resp.json() == {"detail": INVALID_LOGIN}
+    assert (await _user_row(owner_engine, a, uid)).failed_login_count == 1
+
+
+async def test_login_by_staff_and_guardian_contact(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """Teacher/parent logins often carry no email/phone; the school holds the
+    contact on the staff/guardian record (the forgot-password sources)."""
+    a, _ = two_schools
+    hashed = hash_password(TEST_PASSWORD)
+    teacher = await _add_user(owner_engine, a, "teacher1", hashed)
+    await _add_staff_contact(owner_engine, a, teacher, "Teacher@Example.com", "0321-7654321")
+    parent = await _add_user(owner_engine, a, "parent1", hashed)
+    await _add_guardian_contact(owner_engine, a, parent, "parent@example.com", "+92 333 9876543")
+    for identifier, uid in (
+        ("teacher@example.com", teacher),
+        ("+92 321 7654321", teacher),
+        ("PARENT@example.com", parent),
+        ("03339876543", parent),
+    ):
+        resp = await _login(client, a, identifier)
+        assert resp.status_code == 200, identifier
+        me = await client.get("/api/v1/auth/me", headers=_bearer(a, resp.json()["access_token"]))
+        assert me.json()["id"] == str(uid), identifier
+
+
+async def test_shared_email_or_phone_never_logs_in(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """A shared family inbox/number names two accounts: neither password opens
+    either account by that identifier, no lockout tries are counted against
+    anyone, and both people still log in by username."""
+    a, _ = two_schools
+    father = await _add_user(
+        owner_engine,
+        a,
+        "father",
+        hash_password("father-password-1"),
+        email="family@example.com",
+        phone="0300-5551234",
+    )
+    mother = await _add_user(
+        owner_engine,
+        a,
+        "mother",
+        hash_password("mother-password-1"),
+        email="FAMILY@example.com",
+        phone="+92 300 5551234",
+    )
+    for identifier in ("family@example.com", "03005551234", "+923005551234"):
+        for password in ("father-password-1", "mother-password-1"):
+            resp = await _login(client, a, identifier, password)
+            assert resp.status_code == 401, identifier
+            assert resp.json() == {"detail": INVALID_LOGIN}
+    for uid in (father, mother):
+        row = await _user_row(owner_engine, a, uid)
+        assert (row.failed_login_count, row.locked_until, row.last_login_at) == (0, None, None)
+    assert (await _login(client, a, "father", "father-password-1")).status_code == 200
+    assert (await _login(client, a, "mother", "mother-password-1")).status_code == 200
+
+
+async def test_username_wins_over_another_accounts_email_or_phone(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    a, _ = two_schools
+    hashed = hash_password(TEST_PASSWORD)
+    by_name = await _add_user(owner_engine, a, "shared@example.com", hashed)
+    await _add_user(owner_engine, a, "other", hashed, email="shared@example.com")
+    resp = await _login(client, a, "shared@example.com")
+    assert resp.status_code == 200
+    me = await client.get("/api/v1/auth/me", headers=_bearer(a, resp.json()["access_token"]))
+    assert me.json()["id"] == str(by_name)
+
+    numeric_name = await _add_user(owner_engine, a, "03009998887", hashed)
+    await _add_user(owner_engine, a, "other2", hashed, phone="0300-9998887")
+    resp = await _login(client, a, "03009998887")
+    assert resp.status_code == 200
+    me = await client.get("/api/v1/auth/me", headers=_bearer(a, resp.json()["access_token"]))
+    assert me.json()["id"] == str(numeric_name)
+
+
+async def test_email_and_phone_login_are_per_school(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """The same email/phone in two schools is two different people."""
+    a, b = two_schools
+    contact = {"email": "ali@example.com", "phone": "0300-1112233"}
+    await _add_user(owner_engine, a, "ali-a", hash_password("password-of-ali-in-a"), **contact)
+    await _add_user(owner_engine, b, "ali-b", hash_password("password-of-ali-in-b"), **contact)
+    for identifier in ("ali@example.com", "03001112233"):
+        assert (await _login(client, a, identifier, "password-of-ali-in-a")).status_code == 200
+        assert (await _login(client, b, identifier, "password-of-ali-in-b")).status_code == 200
+        assert (await _login(client, a, identifier, "password-of-ali-in-b")).status_code == 401
+        assert (await _login(client, b, identifier, "password-of-ali-in-a")).status_code == 401
+
+
+async def test_placeholder_and_free_text_contacts_do_not_log_in(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    a, _ = two_schools
+    hashed = hash_password(TEST_PASSWORD)
+    await _add_user(owner_engine, a, "placeholder", hashed, phone="03000000000")
+    await _add_user(owner_engine, a, "freetext", hashed, phone="0300-1234567 (home)")
+    await _add_user(owner_engine, a, "gone2", hashed, email="gone@example.com", status="disabled")
+    for identifier in ("03000000000", "+92 300 0000000", "03001234567", "gone@example.com"):
+        resp = await _login(client, a, identifier)
+        assert resp.status_code == 401, identifier
+        assert resp.json() == {"detail": INVALID_LOGIN}
+    assert (await _login(client, a, "placeholder")).status_code == 200
+    assert (await _login(client, a, "freetext")).status_code == 200
+
+
+async def test_login_keys_follow_contact_updates(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """The generated *_key columns track contact edits: the new email/phone
+    logs in, the old one stops naming the account."""
+    a, _ = two_schools
+    uid = await _add_user(
+        owner_engine,
+        a,
+        "moved",
+        hash_password(TEST_PASSWORD),
+        email="old@example.com",
+        phone="0300-1111112",
+    )
+    async with owner_engine.begin() as conn:
+        await set_context(conn, a.id, TEST_USER_ID)
+        await conn.execute(
+            text(
+                "UPDATE users SET email = 'New@Example.com', phone = '+92 321 9998877'"
+                " WHERE id = :id"
+            ),
+            {"id": uid},
+        )
+    assert (await _login(client, a, "new@example.com")).status_code == 200
+    assert (await _login(client, a, "03219998877")).status_code == 200
+    assert (await _login(client, a, "old@example.com")).status_code == 401
+    assert (await _login(client, a, "03001111112")).status_code == 401
+
+
+async def test_lockout_counts_email_and_phone_failures(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    a, _ = two_schools
+    uid = await _add_user(
+        owner_engine,
+        a,
+        "lockme",
+        hash_password(TEST_PASSWORD),
+        email="lockme@example.com",
+        phone="0300-2223344",
+    )
+    attempts = get_settings().max_failed_logins
+    for i in range(attempts):
+        identifier = "lockme@example.com" if i % 2 == 0 else "+92 300 2223344"
+        resp = await _login(client, a, identifier, f"wrong-password-{i}")
+        assert resp.status_code == 401
+    assert (await _user_row(owner_engine, a, uid)).locked_until is not None
+    # Locked by email/phone tries: the right password is refused by username too.
+    resp = await _login(client, a, "lockme")
+    assert resp.status_code == 401
+    assert resp.json() == {"detail": INVALID_LOGIN}
+
+
+async def test_same_account_on_every_contact_source_is_not_ambiguous(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """QA: one account whose login row, staff record and guardian record all
+    carry the same email/phone is one match, not a shared-contact ambiguity."""
+    a, _ = two_schools
+    uid = await _add_user(
+        owner_engine,
+        a,
+        "teacher-parent",
+        hash_password(TEST_PASSWORD),
+        email="both@example.com",
+        phone="0300-7776655",
+    )
+    await _add_staff_contact(owner_engine, a, uid, "BOTH@example.com", "+92 300 7776655")
+    await _add_guardian_contact(owner_engine, a, uid, "both@example.com", "03007776655")
+    for identifier in ("both@example.com", "+92 300 7776655"):
+        resp = await _login(client, a, identifier)
+        assert resp.status_code == 200, identifier
+        me = await client.get("/api/v1/auth/me", headers=_bearer(a, resp.json()["access_token"]))
+        assert me.json()["id"] == str(uid), identifier
+
+
+async def test_contact_shared_across_sources_never_logs_in(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """QA: ambiguity is across sources too - one account's login-row email
+    naming another account's guardian record resolves to nobody, counts no
+    lockout tries, and both usernames still work."""
+    a, _ = two_schools
+    hashed = hash_password(TEST_PASSWORD)
+    by_row = await _add_user(owner_engine, a, "by-row", hashed, email="cross@example.com")
+    by_guardian = await _add_user(owner_engine, a, "by-guardian", hashed)
+    await _add_guardian_contact(owner_engine, a, by_guardian, "CROSS@example.com", None)
+    resp = await _login(client, a, "cross@example.com")
+    assert resp.status_code == 401
+    assert resp.json() == {"detail": INVALID_LOGIN}
+    for uid in (by_row, by_guardian):
+        row = await _user_row(owner_engine, a, uid)
+        assert (row.failed_login_count, row.locked_until, row.last_login_at) == (0, None, None)
+    assert (await _login(client, a, "by-row")).status_code == 200
+    assert (await _login(client, a, "by-guardian")).status_code == 200
+
+
+async def test_other_schools_contact_does_not_block_login(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """QA: a staff/guardian contact in another school neither matches here
+    nor makes this school's unique contact ambiguous."""
+    a, b = two_schools
+    hashed = hash_password(TEST_PASSWORD)
+    teacher_a = await _add_user(owner_engine, a, "teacher-a", hashed)
+    await _add_staff_contact(owner_engine, a, teacher_a, "same@example.com", "0321-4443322")
+    parent_b = await _add_user(owner_engine, b, "parent-b", hashed)
+    await _add_guardian_contact(owner_engine, b, parent_b, "same@example.com", "+92 321 4443322")
+    for identifier in ("same@example.com", "03214443322"):
+        resp = await _login(client, a, identifier)
+        assert resp.status_code == 200, identifier
+        me = await client.get("/api/v1/auth/me", headers=_bearer(a, resp.json()["access_token"]))
+        assert me.json()["id"] == str(teacher_a), identifier
+        resp = await _login(client, b, identifier)
+        assert resp.status_code == 200, identifier
+        me = await client.get("/api/v1/auth/me", headers=_bearer(b, resp.json()["access_token"]))
+        assert me.json()["id"] == str(parent_b), identifier
+
+
+async def test_shared_placeholder_and_blank_contacts_match_nobody(
+    client: httpx.AsyncClient, owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """QA: many records share placeholder phones and blank emails; those
+    values name nobody (no match, no lockout count), usernames still work."""
+    a, _ = two_schools
+    hashed = hash_password(TEST_PASSWORD)
+    first = await _add_user(owner_engine, a, "blank-one", hashed, email="", phone="03000000000")
+    second = await _add_user(
+        owner_engine, a, "blank-two", hashed, email="   ", phone="+92 300 0000000"
+    )
+    for identifier in ("03000000000", "+923000000000"):
+        resp = await _login(client, a, identifier)
+        assert resp.status_code == 401, identifier
+        assert resp.json() == {"detail": INVALID_LOGIN}
+    for uid in (first, second):
+        row = await _user_row(owner_engine, a, uid)
+        assert (row.failed_login_count, row.locked_until, row.last_login_at) == (0, None, None)
+    assert (await _login(client, a, "blank-one")).status_code == 200
+    assert (await _login(client, a, "blank-two")).status_code == 200
 
 
 async def test_lockout_after_failures_is_per_school(

@@ -22,9 +22,19 @@ export function LoginForm() {
     <form action={formAction} onSubmit={onSubmit} noValidate className="mt-4 flex flex-col gap-3">
       <FormAlert message={formError} />
       <input type="hidden" name="push_endpoint" value={endpoint} readOnly />
+      {/* One field for username, email or phone (the API decides which it is):
+          type="text", never "email"/"tel", so the browser cannot block a
+          username or phone number; inputMode="email" only picks the mobile
+          keyboard (it still offers digits). dir="ltr": all three are written
+          left-to-right, also on the Urdu screen. */}
       <AuthInput
         name="username"
-        label={t("auth.username")}
+        type="text"
+        label={t("auth.login.identifier")}
+        hint={t("auth.login.identifierHint")}
+        placeholder={t("auth.login.identifierPlaceholder")}
+        inputMode="email"
+        dir="ltr"
         autoComplete="username"
         autoCapitalize="none"
         autoCorrect="off"

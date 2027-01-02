@@ -35,18 +35,18 @@ _CASES: dict[str, tuple[tuple[str, ...], str, dict[str, object]]] = {
         {"first_name": "Ali", "status": "active", "admission_no": "ADM-DUMMY-1"},
     ),
     "guardians": (
-        ("cnic", "phone", "email"),
+        ("cnic", "phone", "email", "email_key", "phone_key"),
         "dummy-secret",
         {"first_name": "Aslam", "relation": "father"},
     ),
     "staff": (
-        ("cnic", "phone", "email", "address"),
+        ("cnic", "phone", "email", "address", "email_key", "phone_key"),
         "dummy-secret",
         {"name": "Nadia", "status": "active", "employee_no": "EMP-DUMMY-1"},
     ),
     "families": (("address", "primary_phone"), "dummy-secret", {"family_no": "FAM-DUMMY-1"}),
     "users": (
-        ("password_hash", "email", "phone"),
+        ("password_hash", "email", "phone", "email_key", "phone_key"),
         "dummy-secret",
         {"username": "dummy-user", "status": "active"},
     ),
@@ -194,3 +194,86 @@ async def test_pii_never_reaches_the_audit_log(
                 for key, value in kept.items():
                     assert side[key] == value, (table, key)
         assert secret not in json.dumps([r.before for r in rows] + [r.after for r in rows]), table
+
+
+async def test_login_keys_never_reach_audit_on_update_or_delete(
+    owner_engine: AsyncEngine, two_schools: tuple[School, School]
+) -> None:
+    """0074 QA: email_key/phone_key carry real-format contact values, so the
+    redaction must hold on UPDATE (before+after) and DELETE (before) too,
+    not only on INSERT with dummy values."""
+    a, _ = two_schools
+    user_id, staff_id, guardian_id, family_id = uuid4(), uuid4(), uuid4(), uuid4()
+    secrets = (
+        "qa-old@example.com",
+        "qa-new@example.com",
+        "03001234567",
+        "03217654321",
+        "email_key",
+        "phone_key",
+    )
+    async with owner_engine.begin() as conn:
+        await set_context(conn, a.id, TEST_USER_ID)
+        await conn.execute(
+            text(
+                "INSERT INTO users (id, username, email, phone, password_hash) VALUES"
+                " (:id, 'qa-keys', 'qa-old@example.com', '0300-1234567', '$argon2id$dummy')"
+            ),
+            {"id": user_id},
+        )
+        await conn.execute(
+            text("INSERT INTO families (id, family_no) VALUES (:id, 'FAM-QA-KEYS')"),
+            {"id": family_id},
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO guardians (id, family_id, first_name, relation, email, phone)"
+                " VALUES (:id, :fam, 'Qa', 'father', 'qa-old@example.com', '0300-1234567')"
+            ),
+            {"id": guardian_id, "fam": family_id},
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO staff (id, branch_id, employee_no, name, email, phone)"
+                " VALUES (:id, :br, 'EMP-QA-KEYS', 'Qa', 'qa-old@example.com', '0300-1234567')"
+            ),
+            {"id": staff_id, "br": a.branch_ids[0]},
+        )
+        for table in ("users", "guardians", "staff"):
+            await conn.execute(
+                text(
+                    f"UPDATE {table} SET email = 'qa-new@example.com',"  # noqa: S608 (test)
+                    " phone = '+92 321 7654321' WHERE id = :id"
+                ),
+                {"id": {"users": user_id, "guardians": guardian_id, "staff": staff_id}[table]},
+            )
+        # The generated keys really do hold the new contact values.
+        keys = (
+            await conn.execute(
+                text("SELECT email_key, phone_key FROM users WHERE id = :id"), {"id": user_id}
+            )
+        ).one()
+        assert (keys.email_key, keys.phone_key) == ("qa-new@example.com", "03217654321")
+        for table, row_id in (
+            ("guardians", guardian_id),
+            ("staff", staff_id),
+            ("users", user_id),
+            ("families", family_id),
+        ):
+            await conn.execute(text(f"DELETE FROM {table} WHERE id = :id"), {"id": row_id})  # noqa: S608
+        log = (
+            await conn.execute(
+                text(
+                    "SELECT table_name, action, before, after FROM audit_log"
+                    " WHERE row_id = ANY(:ids)"
+                ),
+                {"ids": [str(user_id), str(staff_id), str(guardian_id)]},
+            )
+        ).all()
+
+    for table in ("users", "staff", "guardians"):
+        rows = [r for r in log if r.table_name == table]
+        assert sorted(r.action for r in rows) == ["DELETE", "INSERT", "UPDATE"], table
+        dumped = json.dumps([r.before for r in rows] + [r.after for r in rows])
+        for secret in secrets:
+            assert secret not in dumped, (table, secret)

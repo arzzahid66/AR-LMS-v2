@@ -271,7 +271,7 @@ test("a slip's password signs in once it is current, and says when it has expire
   await signIn(page, username, issued.temporary_password);
   await expect(page.locator("main").getByRole("alert").filter({ hasText: /./ })).toHaveText("This temporary password has expired. Ask the school office for a new one.");
   await signIn(page, username, "not-the-password-1");
-  await expect(page.locator("main").getByRole("alert").filter({ hasText: /./ })).toContainText("Wrong username or password.");
+  await expect(page.locator("main").getByRole("alert").filter({ hasText: /./ })).toContainText("Wrong username, email, phone or password.");
 
   const again = await post(`/students/guardians/${guardian.urdu}/login/reset-password`);
   await signIn(page, username, again.temporary_password);

@@ -768,6 +768,41 @@ async def test_every_platform_route_requires_a_super_admin(platform: httpx.Async
     assert checked >= 20
 
 
+async def test_platform_role_can_insert_first_admin(
+    platform_engine: AsyncEngine,
+    owner_engine: AsyncEngine,
+    two_schools: tuple[School, School],
+) -> None:
+    """Onboarding inserts the first admin as fss_platform (phone NULL).
+    Computing the generated phone_key checks EXECUTE on login_phone_key for
+    the writing role, so 0074 grants it to fss_platform as well as fss_app;
+    without that grant this insert is permission-denied and no school can
+    be created."""
+    a, _ = two_schools
+    username = f"head-{uuid4().hex[:8]}"
+    async with platform_engine.begin() as conn:
+        await set_context(conn, a.id, TEST_USER_ID)
+        admin_id = (
+            await conn.execute(
+                text(
+                    "INSERT INTO users (tenant_id, username, email, password_hash,"
+                    " must_change_password) VALUES (:t, :u, NULL, :h, true) RETURNING id"
+                ),
+                {"t": a.id, "u": username, "h": _SUPER_HASH},
+            )
+        ).scalar_one()
+    async with owner_engine.begin() as conn:
+        await set_context(conn, a.id, TEST_USER_ID)
+        keys = (
+            await conn.execute(
+                text("SELECT username_key, email_key, phone_key FROM users WHERE id = :id"),
+                {"id": admin_id},
+            )
+        ).one()
+        assert (keys.username_key, keys.email_key, keys.phone_key) == (username, None, "")
+        await conn.execute(text("DELETE FROM users WHERE id = :id"), {"id": admin_id})
+
+
 async def test_platform_role_cannot_read_password_hashes(platform_engine: AsyncEngine) -> None:
     for sql in (
         "SELECT password_hash FROM users",

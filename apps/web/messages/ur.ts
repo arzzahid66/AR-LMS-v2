@@ -55,6 +55,9 @@ export const ur: Partial<Record<MessageKey, string>> = {
 
   // Sign in / account
   "auth.username": "یوزر نیم",
+  "auth.login.identifier": "یوزر نیم، ای میل یا فون",
+  "auth.login.identifierHint": "ان میں سے کوئی ایک لکھیں۔ فون کے لیے اپنا موبائل نمبر اس طرح لکھیں: 03001234567۔",
+  "auth.login.identifierPlaceholder": "ahmed.khan, email, 03001234567",
   "auth.password": "پاس ورڈ",
   "auth.signIn": "سائن ان کریں",
   "auth.signingIn": "سائن ان ہو رہا ہے…",
@@ -62,10 +65,10 @@ export const ur: Partial<Record<MessageKey, string>> = {
   "auth.saving": "محفوظ ہو رہا ہے…",
   "auth.sending": "بھیجا جا رہا ہے…",
   "auth.backToLogin": "واپس سائن ان پر",
-  "auth.err.usernameRequired": "اپنا یوزر نیم لکھیں",
+  "auth.err.usernameRequired": "اپنا یوزر نیم، ای میل یا فون لکھیں",
   "auth.err.passwordRequired": "اپنا پاس ورڈ لکھیں",
-  "auth.err.invalidLogin": "یوزر نیم یا پاس ورڈ غلط ہے۔",
-  "auth.err.schoolLogin": "یوزر نیم یا پاس ورڈ غلط ہے۔ کئی غلط کوششوں کے بعد سائن ان 15 منٹ کے لیے رک جاتا ہے۔ بھول گئے ہیں؟ اسکول دفتر سے پوچھیں۔",
+  "auth.err.invalidLogin": "لاگ ان یا پاس ورڈ غلط ہے۔",
+  "auth.err.schoolLogin": "یوزر نیم، ای میل، فون یا پاس ورڈ غلط ہے۔ کئی غلط کوششوں کے بعد سائن ان 15 منٹ کے لیے رک جاتا ہے۔ بھول گئے ہیں؟ اسکول دفتر سے پوچھیں۔",
   "auth.err.expired": "یہ عارضی پاس ورڈ ختم ہو چکا ہے۔ اسکول دفتر سے نیا پاس ورڈ لیں۔",
   "auth.err.busy": "سرور مصروف ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
   "auth.err.rateLimited": "ابھی بہت زیادہ کوششیں ہو گئی ہیں۔ براہ کرم {wait} انتظار کریں، پھر دوبارہ کوشش کریں۔",

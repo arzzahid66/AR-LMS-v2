@@ -7,8 +7,7 @@ import type { MessageKey } from "@/messages/en";
 
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 128;
-const USERNAME_MAX = 64;
-const IDENTIFIER_MAX = 254; // username OR email (forgot-password)
+const IDENTIFIER_MAX = 254; // username, email or phone (login + forgot-password); the API resolves which
 
 // The API counts characters (code points), not UTF-16 units.
 const chars = (v: string) => Array.from(v);
@@ -24,7 +23,9 @@ export function newPasswordRule(t: Translate, username?: string) {
 
 export function loginSchema(t: Translate) {
   return z.object({
-    username: z.string().trim().min(1, t("auth.err.usernameRequired")).max(USERNAME_MAX, t("auth.err.usernameRequired")),
+    // No format check here: a username, an email and a phone number must all
+    // pass; only empty / over-long input is stopped, the API does the rest.
+    username: z.string().trim().min(1, t("auth.err.usernameRequired")).max(IDENTIFIER_MAX, t("auth.err.usernameRequired")),
     password: z.string().min(1, t("auth.err.passwordRequired")).max(PASSWORD_MAX, t("auth.err.invalidLogin")),
   });
 }

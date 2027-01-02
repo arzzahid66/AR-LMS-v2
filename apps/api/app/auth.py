@@ -1,7 +1,9 @@
 """Per-school login, tokens, password change and reset (RULES R2.1, R2.4).
 
 Everything runs on the school resolved from the host; usernames, tokens and lockouts are
-per school. Error messages never tell whether a username exists, or is locked.
+per school. Login takes a username, or the account's email or phone when that value
+names exactly one account in the school. Error messages never tell whether an
+identifier exists, is shared, or is locked.
 
 Login, change-password and reset-password wait in PASSWORD_QUEUE with no database connection,
 and never hold one while argon2 runs: they read in one short transaction, hash, then write in a
@@ -24,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.gate import FairQueue
+from app.core.identity import login_phone_key
 from app.core.mailer import DEFAULT_PRIMARY_COLOR, Mailer, OtpEmail, get_mailer, is_single_email
 from app.core.passwords import (
     MAX_LENGTH,
@@ -57,8 +60,9 @@ from app.core.users import revoke_refresh_tokens
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"], responses=TENANT_ERRORS)
 
-# The same words for a wrong password, an unknown username and a locked account.
-INVALID_LOGIN = "incorrect username or password, or too many tries"
+# The same words for a wrong password, an unknown or shared identifier and a
+# locked account: nothing tells which of those it was.
+INVALID_LOGIN = "incorrect username, email, phone or password, or too many tries"
 # Only after the right password: a wrong one gets INVALID_LOGIN like everyone's.
 EXPIRED_PASSWORD = "this temporary password has expired: ask the school office for a new one"  # noqa: S105 (a message)
 PASSWORD_QUEUE = FairQueue()
@@ -87,9 +91,9 @@ FORGOT_PER_SCHOOL = FixedWindowLimiter(limit=200, window_seconds=3600)
 OTP_RESET_PER_IDENTIFIER_IP = FixedWindowLimiter(limit=10, window_seconds=900)
 
 Password = Annotated[str, Field(min_length=1, max_length=MAX_LENGTH)]
-Username = Annotated[str, Field(min_length=1, max_length=64)]
-# Forgot/reset accept a username OR an email in the same field; an email can be
-# longer than a username, so this endpoint pair caps at the email maximum.
+# Login/forgot/reset accept a username, email or (login only) phone in the
+# same field; an email can be longer than a username, so the field caps at
+# the email maximum.
 Identifier = Annotated[str, Field(min_length=1, max_length=254)]
 # [0-9], not \d: Python's \d also matches non-ASCII digits, which would burn
 # an attempt instead of answering 422 for a malformed code.
@@ -98,7 +102,9 @@ OpaqueToken = Annotated[str, Field(min_length=1, max_length=200)]
 
 
 class LoginRequest(BaseModel):
-    username: Username
+    # A username, or the account's email or phone (the field name stays for
+    # compatibility with existing clients).
+    username: Identifier
     password: Password
     # This phone's push endpoint, if the browser has one: alerts to another login stop.
     # No constraints: a validation error would echo the value.
@@ -242,20 +248,73 @@ async def login(body: LoginRequest, request: Request) -> TokenPair | JSONRespons
         return await _login(body, request)
 
 
+# Resolve a login identifier inside this school only (RLS): username first,
+# else email, else phone. Email/phone are read from the login row and, when
+# the school holds the contact on the person instead, the linked staff /
+# guardian record - the same sources forgot-password mails (students have no
+# contact columns, so a student logs in by username or the email/phone set on
+# their login). A username match wins over another account's email/phone
+# (usernames may contain @ or look like a number). An email/phone naming two
+# or more accounts - a shared family inbox/number, a teacher who is also a
+# parent, even if one of them is disabled - is ambiguous and resolves to
+# nobody: it can never open, or count lockout tries against, the wrong
+# account, and those users log in by username. The identifier itself is
+# never logged or stored; only the resolved user is audited, as before.
+# One UNION ALL branch per source on the generated *_key columns (0074), so
+# every branch is a (tenant_id, key) index lookup even on a generic plan;
+# nullif(..., '') turns a non-email/non-phone identifier into a NULL key
+# that matches nobody, instead of matching every blank contact.
+_RESOLVE_LOGIN = text(
+    "WITH matched AS ("
+    " SELECT tenant_id, id, bool_or(username_match) AS username_match FROM ("
+    "  SELECT tenant_id, id, true AS username_match FROM users"
+    "   WHERE username_key = lower(:ident)"
+    "  UNION ALL SELECT tenant_id, id, false FROM users"
+    "   WHERE email_key = nullif(:email, '')"
+    "  UNION ALL SELECT tenant_id, user_id, false FROM staff"
+    "   WHERE user_id IS NOT NULL AND email_key = nullif(:email, '')"
+    "  UNION ALL SELECT tenant_id, user_id, false FROM guardians"
+    "   WHERE user_id IS NOT NULL AND email_key = nullif(:email, '')"
+    "  UNION ALL SELECT tenant_id, id, false FROM users"
+    "   WHERE phone_key = nullif(:phone, '')"
+    "  UNION ALL SELECT tenant_id, user_id, false FROM staff"
+    "   WHERE user_id IS NOT NULL AND phone_key = nullif(:phone, '')"
+    "  UNION ALL SELECT tenant_id, user_id, false FROM guardians"
+    "   WHERE user_id IS NOT NULL AND phone_key = nullif(:phone, '')"
+    " ) hits GROUP BY tenant_id, id)"
+    " SELECT u.id, u.password_hash, u.status,"
+    " coalesce(u.locked_until > now(), false) AS locked, m.username_match"
+    " FROM matched m JOIN users u ON u.tenant_id = m.tenant_id AND u.id = m.id"
+    " ORDER BY m.username_match DESC, u.id"
+    " LIMIT 3"
+)
+
+
+async def _resolve_login(s: AsyncSession, identifier: str) -> Row[Any] | None:
+    rows = (
+        await s.execute(
+            _RESOLVE_LOGIN,
+            {
+                "ident": identifier,
+                # Only a bare address is an email identifier, and only a bare
+                # Pakistani number is a phone one; anything else can match a
+                # username alone, never a stored free-text contact value.
+                "email": identifier.lower() if is_single_email(identifier) else "",
+                "phone": login_phone_key(identifier),
+            },
+        )
+    ).all()
+    if rows and (rows[0].username_match or len(rows) == 1):
+        return rows[0]
+    return None  # unknown, or a shared email/phone: the same generic failure
+
+
 async def _login(body: LoginRequest, request: Request) -> TokenPair | JSONResponse:
     async with tenant_transaction(request, Auth.PUBLIC) as db:
-        user = (
-            await db.session.execute(
-                text(
-                    "SELECT id, password_hash, status,"
-                    " coalesce(locked_until > now(), false) AS locked"
-                    " FROM users WHERE lower(username) = lower(:username)"
-                ),
-                {"username": body.username},
-            )
-        ).first()
+        user = await _resolve_login(db.session, body.username.strip())
     # Every failure does the same work (one verify, a second transaction, the same statements),
-    # so timing doesn't tell whether the username exists. No connection while argon2 runs.
+    # so timing doesn't tell whether the identifier exists or is shared. No connection while
+    # argon2 runs.
     open_to_try = user is not None and user.status == "active" and not user.locked
     if user is None:
         await burn_verify_time(body.password)

@@ -176,7 +176,7 @@ test("a guardian who is also staff keeps the staff account apart", async () => {
 test("locked after wrong tries: one plain message, and a new password from the office clears it", async ({ page }) => {
   for (let i = 0; i < 8; i++) expect((await signInApi(B, fam[B]!.username, "wrong-password-1")).status()).toBe(401);
   await signIn(page, B, fam[B]!.username, fam[B]!.password);
-  await expect(page.locator("main, body").getByRole("alert").filter({ hasText: /./ }).first()).toContainText("Wrong username or password. After several wrong tries");
+  await expect(page.locator("main, body").getByRole("alert").filter({ hasText: /./ }).first()).toContainText("Wrong username, email, phone or password. After several wrong tries");
   await noSideScroll(page);
   const made = await ok("POST", B, `/students/guardians/${fam[B]!.guardian}/login/reset-password`);
   await settle(B, fam[B]!.username, made.temporary_password, `${OWN}c`);

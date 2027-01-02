@@ -6,7 +6,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 // The reset code is read from the dev mailer's log line in the API container (APP_ENV=local, no SMTP).
 
 const SEED_PASSWORD = "fss-dev-pass-2026";
-const WRONG = "Wrong username or password. After several wrong tries, sign-in pauses for 15 minutes. Forgot it? Ask the school office.";
+const WRONG = "Wrong username, email, phone or password. After several wrong tries, sign-in pauses for 15 minutes. Forgot it? Ask the school office.";
 const API_CONTAINER = process.env.API_CONTAINER ?? "fss-lms-api-1";
 
 const API = process.env.API_URL ?? "http://127.0.0.1:8000";
@@ -39,7 +39,7 @@ async function openLogin(page: Page, slug: string) {
 }
 
 async function submitLogin(page: Page, username: string, password: string) {
-  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Username, email or phone").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
   // Wait for the server action's answer, so the next check never reads the previous message.
   await Promise.all([
@@ -51,14 +51,24 @@ async function submitLogin(page: Page, username: string, password: string) {
 test("login form: browser checks, generic error, no tokens for browser JS", async ({ page, context }) => {
   await openLogin(page, "al-noor");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Enter your username")).toBeVisible();
+  await expect(page.getByText("Enter your username, email or phone")).toBeVisible();
+  // One text field for all three: no email/tel type to block a username or phone.
+  const identifier = page.getByLabel("Username, email or phone");
+  await expect(identifier).toHaveAttribute("type", "text");
+  await expect(identifier).toHaveAttribute("inputmode", "email");
+  await expect(identifier).toHaveAttribute("autocomplete", "username");
   await expect(page.getByText("Enter your password")).toBeVisible();
 
   await submitLogin(page, "admin", "wrong-password-1");
   await expect(formAlert(page)).toHaveText(WRONG);
-  await expect(page.getByLabel("Username")).toHaveValue("admin"); // kept after the error
+  await expect(page.getByLabel("Username, email or phone")).toHaveValue("admin"); // kept after the error
   await submitLogin(page, "nobody-here", "wrong-password-1");
   await expect(formAlert(page)).toHaveText(WRONG); // same message
+  // Email and phone identifiers reach the API too (same generic answer here).
+  await submitLogin(page, "nobody@example.com", "wrong-password-1");
+  await expect(formAlert(page)).toHaveText(WRONG);
+  await submitLogin(page, "03001234567", "wrong-password-1");
+  await expect(formAlert(page)).toHaveText(WRONG);
 
   await submitLogin(page, "ADMIN", SEED_PASSWORD); // usernames are case-insensitive
   await expect(page).toHaveURL(/\/admin\/attendance$/); // office landing, not /home

@@ -15,6 +15,20 @@ describe("auth schemas match the API password rules", () => {
     expect(ok.success && ok.data).toEqual({ username: "admin", password: " pass " });
   });
 
+  it("login identifier: username, email or phone all pass, nothing is format-blocked", () => {
+    // The API resolves which of the three it is; the form must not stop any.
+    for (const username of ["ahmed.khan", "ahmed@example.com", "03001234567", "+92 300 1234567", "00923001234567"]) {
+      const r = loginSchema(t).safeParse({ username: ` ${username} `, password: "x" });
+      expect(r.success && r.data.username, username).toBe(username);
+    }
+    // A long email (over the old 64-char username cap) passes up to 254.
+    const email = `${"a".repeat(242)}@example.com`; // 254 characters
+    expect(loginSchema(t).safeParse({ username: email, password: "x" }).success).toBe(true);
+    expect(errorsOf(loginSchema(t).safeParse({ username: `${email}x`, password: "x" })).username).toBe(
+      t("auth.err.usernameRequired"),
+    );
+  });
+
   const change = (new_password: string, extra: Partial<Record<string, string>> = {}) =>
     errorsOf(changePasswordSchema(t, "Teacher").safeParse({ current_password: "old-pass-123", new_password, confirm_password: new_password, ...extra }));
 

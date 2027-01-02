@@ -1064,6 +1064,8 @@ async def test_functions_not_executable_by_public(app_engine: AsyncEngine) -> No
                     "SELECT p.proname, p.prosecdef, p.proconfig,"
                     " pg_get_userbyid(p.proowner) AS owner,"
                     " has_function_privilege('fss_app', p.oid, 'EXECUTE') AS app_exec,"
+                    " has_function_privilege('fss_platform', p.oid, 'EXECUTE')"
+                    " AS platform_exec,"
                     " EXISTS (SELECT 1 FROM aclexplode(coalesce(p.proacl, acldefault('f',"
                     "   p.proowner))) x WHERE x.grantee = 0) AS public_exec"
                     " FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace"
@@ -1085,4 +1087,8 @@ async def test_functions_not_executable_by_public(app_engine: AsyncEngine) -> No
         "enabled_feature_flags",
         "fee_discount_within_limit",  # invoker rights: RLS keeps it in the school
         "fee_check_school_ids",  # school ids only, for the nightly check (migration 0015)
+        "login_phone_key",  # pure text normaliser, reads no table (migration 0074)
     }
+    # Onboarding inserts the first admin as fss_platform and computing the
+    # generated phone_key checks EXECUTE for the writing role (0074).
+    assert {n for n, r in by_name.items() if r.platform_exec} == {"uuidv7", "login_phone_key"}

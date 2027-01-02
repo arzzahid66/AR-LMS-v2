@@ -6,6 +6,30 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-02: Email/phone login security re-review PASS + QA READY FOR OWNER (`fix/email-phone-login`, local)
+- Security re-review of 90faf26: grant verified (fss_app+fss_platform EXECUTE, PUBLIC none, platform exec set pinned, onboarding E2E at head); own generic-plan EXPLAIN on seeded 20k users/2k staff/10k guardians — all 7 resolution branches index scans, no seq scan, 0.10–0.17 ms warm; generated keys not writable, not readable by fss_platform, not exposed by any API; audit redaction of `email_key`/`phone_key` proven on insert/update/delete with real-format values; downgrade/upgrade round-trip re-run
+- QA journeys all pass: username, staff email + `+92` phone, guardian `03…` phone, shared family contact generic-401 + username works, same contact in two schools, lockout via email/phone tries, platform school creation after 0074; 5 new QA tests (same-account-all-sources, cross-source sharing, other-school contact, placeholder/blank, audit keys)
+- Verified: API bundle 107/107 (auth 45, audit 2, platform 26, openapi 5, parent-logins 12, roles 16, isolation grant 1), web unit 106 files/844, ruff clean on touched tests; docs/tests only in this commit
+- Next: coordinator merge to develop; Neon 0074 before/with API deploy; owner phone test (username/email/phone); no push/deploy by security/QA
+
+### 2027-01-02: Email/phone login security SEND BACK fixed (`fix/email-phone-login`, local)
+- Finding 1: 0074 grants `login_phone_key` EXECUTE to `fss_platform` too (onboarding first-admin insert computes the generated `phone_key`); new platform-insert regression test + platform exec-set assertion, onboarding passes at head
+- Finding 2 root cause: `lower`/`btrim`/`login_phone_key` are not LEAKPROOF, so expression indexes can't be index quals under forced RLS — aligning expressions alone still scans. 0074 (undeployed, amended) now adds generated plain key columns (`username_key`/`email_key`/`phone_key`) + plain `(tenant_id, key)` indexes; resolution is UNION ALL per source, semantics unchanged; `email_key`/`phone_key` added to audit redaction
+- Verified: scratch PG16 20k users/2k staff/10k guardians, generic-plan EXPLAIN all index scans, 0.21–0.24 ms; auth 41/41, platform+isolation+openapi 50/50, downgrade/upgrade round-trip, ruff/mypy clean on touched backend files
+- Next: security re-review, then QA; Neon 0074 before/with deploy; no push/deploy by backend
+
+### 2027-01-02: Email/phone login frontend + PWA (`fix/email-phone-login`, local)
+- Done: login field relabelled "Username, email or phone" EN/Roman/Urdu with plain hint + placeholder; `type="text"` + `inputMode="email"` + `autocomplete="username"` + `dir="ltr"`, so no browser format blocking; `loginSchema` identifier max 64 → 254 (long emails were stopped client-side); empty/generic-401 texts name all three
+- Verified: web unit 106 files/844, tsc/eslint clean; stub-API Chromium desktop 1440 + mobile 360 (EN/Roman/Urdu), phone + email submits reached the API, generic error, overflow 0; screenshots `docs/handoffs/screenshots/email-phone-login/`
+- Next: security + QA, coordinator merge; Neon 0074 before/with deploy; no push/deploy by frontend
+
+### 2027-01-02: Email/phone login backend (`fix/email-phone-login`, local)
+- Done: `POST /auth/login` identifier (same `username` field, now max 254) accepts username (unchanged, wins ties), else email, else phone; sources users→staff→guardians contact (forgot-password sources; students via login-row email/phone), all school roles, per-school via host + RLS
+- Security: email case-insensitive/trimmed, phone PK-normalised (+92/0092/92/0, placeholders/free-text match nobody); a shared email/phone naming 2+ accounts resolves to nobody — generic 401, dummy verify, no lockout count, log in by username; lockout/FairQueue/audit unchanged, identifier never logged/stored; core auth, no flag (OTP precedent)
+- Migration 0074 additive: immutable `login_phone_key(text)` (REVOKE PUBLIC, fss_app only) + 6 non-unique lookup indexes (shared family contacts stay valid; uniqueness enforced at resolution); OpenAPI/TS client regen, generic error text now names email/phone
+- Verified: scratch PG16, `test_auth.py` 40/40 (8 new), openapi+tenant-isolation 24/24, ruff/mypy clean on touched files (6 pre-existing ruff errors in untouched files); handoff `docs/handoffs/email-phone-login.md`
+- Next: frontend login label/hint ("Username, email or phone"), security + QA, coordinator merge; Neon 0074 before/with deploy; no push/deploy by backend
+
 ### 2027-01-02: Forgot-password email OTP frontend (`fix/forgot-password-otp`, local)
 - Done: `/forgot-password` is a 2-step flow — username-or-email → neutral "code sent" message + big 6-digit code input (numeric keyboard, one-time-code autofill) + new password with eye and rules hint; resend with 30s countdown, change-identifier back option, success → sign in; old reset-link page kept
 - Actions/schemas: `forgotPassword` returns code step (15s timeout for the email send), new `resetPasswordOtp` maps wrong/expired code, weak password (code kept filled), 422/429/503 in the user's language; identifier max 254, code 6 digits; 15 new i18n keys EN/Roman/Urdu, parity green

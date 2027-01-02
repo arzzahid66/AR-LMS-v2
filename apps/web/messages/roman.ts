@@ -53,6 +53,9 @@ export const roman: Partial<Record<MessageKey, string>> = {
 
   // Sign in / account
   "auth.username": "Username",
+  "auth.login.identifier": "Username, email ya phone",
+  "auth.login.identifierHint": "In mein se koi ek likhen. Phone ke liye apna mobile number is tarah likhen: 03001234567.",
+  "auth.login.identifierPlaceholder": "ahmed.khan, email ya 03001234567",
   "auth.password": "Password",
   "auth.signIn": "Sign in karen",
   "auth.signingIn": "Sign in ho raha hai…",
@@ -60,10 +63,10 @@ export const roman: Partial<Record<MessageKey, string>> = {
   "auth.saving": "Mehfooz ho raha hai…",
   "auth.sending": "Bheja ja raha hai…",
   "auth.backToLogin": "Wapas sign in par",
-  "auth.err.usernameRequired": "Apna username likhen",
+  "auth.err.usernameRequired": "Apna username, email ya phone likhen",
   "auth.err.passwordRequired": "Apna password likhen",
-  "auth.err.invalidLogin": "Username ya password ghalat hai.",
-  "auth.err.schoolLogin": "Username ya password ghalat hai. Kai ghalat koshishon ke baad sign in 15 minute ke liye ruk jata hai. Bhool gaye hain? School office se poochen.",
+  "auth.err.invalidLogin": "Login ya password ghalat hai.",
+  "auth.err.schoolLogin": "Username, email, phone ya password ghalat hai. Kai ghalat koshishon ke baad sign in 15 minute ke liye ruk jata hai. Bhool gaye hain? School office se poochen.",
   "auth.err.expired": "Yeh arzi password khatam ho chuka hai. School office se naya password len.",
   "auth.err.busy": "Server masroof hai. Thori der baad dobara koshish karen.",
   "auth.err.rateLimited": "Abhi bohat zyada koshishen ho gayi hain. Baraye meharbani {wait} intezar karen, phir dobara koshish karen.",

@@ -17912,7 +17912,7 @@ export interface operations {
                     "application/json": components["schemas"]["TokenPair"];
                 };
             };
-            /** @description incorrect username or password, or too many tries */
+            /** @description incorrect username, email, phone or password, or too many tries */
             401: {
                 headers: {
                     [name: string]: unknown;
