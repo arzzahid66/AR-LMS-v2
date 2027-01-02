@@ -9,6 +9,11 @@ import { ROLE_HOME, type Role } from "@/lib/roles";
  * layouts' permission checks) — grouping only organises what already passed.
  */
 export type NavGroupKey =
+  // Teacher area only: plain daily-first headings, like the parent More page
+  // (there is no teacher More page; the sidebar / phone More drawer is it).
+  | "daily"
+  | "study"
+  | "other"
   | "overview"
   | "people"
   | "attendance"
@@ -24,6 +29,11 @@ export type NavGroupKey =
   | "audit";
 
 export const NAV_GROUP_ORDER: readonly NavGroupKey[] = [
+  // Teacher headings first (only /teacher items map here, plus the teacher
+  // menu's Students link tagged "other" in its layout).
+  "daily",
+  "study",
+  "other",
   "overview",
   "people",
   "attendance",
@@ -44,6 +54,9 @@ export const NAV_GROUP_ORDER: readonly NavGroupKey[] = [
 ];
 
 export const NAV_GROUP_LABEL: Record<NavGroupKey, MessageKey> = {
+  daily: "nav.group.daily",
+  study: "nav.group.study",
+  other: "nav.group.other",
   overview: "nav.group.overview",
   people: "nav.group.people",
   attendance: "nav.group.attendance",
@@ -116,6 +129,58 @@ const GROUP_BY_SEGMENT: Record<string, NavGroupKey> = {
 };
 
 /**
+ * Teacher area grouping (owner 2027-01-02, easy UX like parent More): plain
+ * headings, daily teaching first. Presentation only over the items the
+ * teacher layout / navFor already gated by module, flag and permission —
+ * hrefs and access are untouched, and a future /teacher section lands in
+ * "other" in menu order so no row is ever dropped. The office/admin and
+ * parent groupings above are unchanged (their daily work differs).
+ */
+const TEACHER_GROUP_BY_SEGMENT: Record<string, NavGroupKey> = {
+  attendance: "daily",
+  "my-classes": "daily",
+  diary: "daily",
+  timetable: "daily",
+  announcements: "daily",
+  chat: "daily",
+  lessons: "daily",
+  "live-classes": "daily",
+  idcards: "daily", // gate scan, the morning job
+  exams: "study",
+  quizzes: "study",
+  syllabus: "study",
+  questionbank: "study",
+  tutor: "study",
+  payslips: "other", // monthly, not daily
+  namaz: "other",
+  "my-leave": "other",
+  "my-profile": "other",
+};
+
+/** Daily-first reading order inside the teacher headings (menu order kept for unknown hrefs). */
+const TEACHER_HREF_ORDER: readonly string[] = [
+  "/teacher",
+  "/teacher/attendance",
+  "/teacher/my-classes",
+  "/teacher/diary",
+  "/teacher/timetable",
+  "/teacher/announcements",
+  "/teacher/chat",
+  "/teacher/lessons",
+  "/teacher/live-classes",
+  "/teacher/idcards/scan",
+  "/teacher/exams",
+  "/teacher/quizzes",
+  "/teacher/syllabus",
+  "/teacher/questionbank",
+  "/teacher/tutor",
+  "/admin/students",
+  "/teacher/namaz",
+  "/teacher/payslips",
+  "/teacher/my-leave",
+];
+
+/**
  * Admin-only rare modules: used now and then, not every day. They share one
  * plain "More tools" group after the daily groups (owner 2027-01-01: Fatima
  * admin found 22 items difficult). Teacher/parent menus keep their own
@@ -137,6 +202,11 @@ const ADMIN_RARE_SEGMENTS = new Set([
 /** Which sidebar group a route belongs to (API-mode menus carry no group metadata). */
 export function groupForHref(href: string): NavGroupKey {
   const parts = href.split("?")[0].split("/").filter(Boolean);
+  // Teacher area: plain daily-first headings (see TEACHER_GROUP_BY_SEGMENT).
+  // Home itself is the first daily row, so the daily heading opens first.
+  if (parts[0] === "teacher") {
+    return (parts[1] && TEACHER_GROUP_BY_SEGMENT[parts[1]]) || (parts[1] ? "other" : "daily");
+  }
   // Gate scan is a daily attendance job, not a people record.
   if (parts[1] === "idcards" && parts[2] === "scan") return "attendance";
   const segment = parts[1];
@@ -156,11 +226,19 @@ export function groupMenuItems(items: readonly ShellMenuItem[], labelFor: (key: 
     list.push(item);
     byKey.set(key, list);
   }
-  return NAV_GROUP_ORDER.filter((key) => byKey.has(key)).map((key) => ({
-    key,
-    label: labelFor(key),
-    items: byKey.get(key) as ShellMenuItem[],
-  }));
+  return NAV_GROUP_ORDER.filter((key) => byKey.has(key)).map((key) => {
+    const items = byKey.get(key) as ShellMenuItem[];
+    // Teacher headings read daily-first whatever order the layout built the
+    // menu in; unknown hrefs keep their menu order after the known ones.
+    if (key === "daily" || key === "study" || key === "other") {
+      const rank = (item: ShellMenuItem) => {
+        const index = TEACHER_HREF_ORDER.indexOf(item.href.split("?")[0]);
+        return index >= 0 ? index : TEACHER_HREF_ORDER.length;
+      };
+      items.sort((a, b) => rank(a) - rank(b));
+    }
+    return { key, label: labelFor(key), items };
+  });
 }
 
 /** Sub-pages keep their section active; area homes match exactly (same rule as the parent bar). */
@@ -302,7 +380,13 @@ export function bottomNavItems(groups: readonly ShellMenuGroup[], homeLabel: str
   // even when the sidebar calls it Dashboard.
   const home = items.find((item) => item.href.split("?")[0].split("/").filter(Boolean).length === 1);
   if (home) picks.push({ ...home, shortLabel: homeLabel });
-  for (const seg of BOTTOM_NAV_PRIORITY) {
+  // A teacher's thumb jobs are their classes, diary and timetable — not the
+  // office's Students list, which stays in the drawer under Other things.
+  const priority =
+    home?.href.split("?")[0] === "/teacher"
+      ? (["attendance", "my-classes", "diary", "my-diary", "timetable", "my-timetable", "chat", "announcements", "lessons", "live-classes"] as const)
+      : BOTTOM_NAV_PRIORITY;
+  for (const seg of priority) {
     // Shortest href in the section is the section home ("/admin/fees" over
     // "/admin/fees/online", "/admin/attendance" over its sub-pages).
     const candidates = items

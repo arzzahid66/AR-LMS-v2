@@ -164,6 +164,9 @@ export const en = {
   "nav.schools": "Schools",
   "nav.featureFlags": "Feature flags",
 
+  "nav.group.daily": "Every day",
+  "nav.group.study": "Study & results",
+  "nav.group.other": "Other things",
   "nav.group.overview": "Home",
   "nav.group.people": "Students & staff",
   "nav.group.attendance": "Attendance",

@@ -202,17 +202,17 @@ describe("sidebar grouping", () => {
     expect(groupForHref("/admin/students")).toBe("people");
     expect(groupForHref("/admin/idcards/scan")).toBe("attendance");
     expect(groupForHref("/admin/idcards")).toBe("people");
-    expect(groupForHref("/teacher/my-leave")).toBe("attendance");
+    expect(groupForHref("/teacher/my-leave")).toBe("other");
     expect(groupForHref("/admin/namaz")).toBe("more");
     expect(groupForHref("/admin/fees/online")).toBe("fees");
-    expect(groupForHref("/teacher/payslips")).toBe("fees");
+    expect(groupForHref("/teacher/payslips")).toBe("other");
     expect(groupForHref("/admin/syllabus")).toBe("more");
     expect(groupForHref("/admin/questionbank")).toBe("more");
-    expect(groupForHref("/teacher/questionbank/papers/x")).toBe("academics");
+    expect(groupForHref("/teacher/questionbank/papers/x")).toBe("study");
     expect(groupForHref("/admin/lessons")).toBe("more");
-    expect(groupForHref("/teacher/lessons")).toBe("academics");
+    expect(groupForHref("/teacher/lessons")).toBe("daily");
     expect(groupForHref("/admin/quizzes")).toBe("more");
-    expect(groupForHref("/teacher/quizzes/x")).toBe("exams");
+    expect(groupForHref("/teacher/quizzes/x")).toBe("study");
     expect(groupForHref("/admin/certificates")).toBe("more");
     expect(groupForHref("/admin/my-chat")).toBe("communication");
     expect(groupForHref("/admin/my-profile")).toBe("settings");
@@ -223,7 +223,7 @@ describe("sidebar grouping", () => {
     expect(groupForHref("/platform/audit")).toBe("audit");
   });
 
-  it("rare admin modules share More tools; teacher/parent grouping unchanged", () => {
+  it("rare admin modules share More tools; teacher daily-first, parent unchanged", () => {
     for (const seg of ["syllabus","certificates","questionbank","lessons","live-classes","quizzes","tutor","website","shop","namaz"]) {
       expect(groupForHref(`/admin/${seg}`)).toBe("more");
     }
@@ -233,10 +233,10 @@ describe("sidebar grouping", () => {
     expect(groupForHref("/admin/exams")).toBe("exams");
     expect(groupForHref("/admin/chat")).toBe("communication");
     expect(groupForHref("/admin/payroll")).toBe("fees");
-    // Teacher/parent: same segments are their daily work, never More tools.
-    expect(groupForHref("/teacher/lessons")).toBe("academics");
-    expect(groupForHref("/teacher/live-classes")).toBe("academics");
-    expect(groupForHref("/teacher/quizzes")).toBe("exams");
+    // Teacher: plain daily-first headings, never More tools. Parent unchanged.
+    expect(groupForHref("/teacher/lessons")).toBe("daily");
+    expect(groupForHref("/teacher/live-classes")).toBe("daily");
+    expect(groupForHref("/teacher/quizzes")).toBe("study");
     expect(groupForHref("/parent/lessons")).toBe("academics");
     expect(groupForHref("/parent/certificates")).toBe("exams");
     expect(groupForHref("/parent/namaz")).toBe("attendance");
@@ -290,7 +290,7 @@ describe("sidebar grouping", () => {
     expect(groupMenuItems(MENU, label).map((g) => g.key)).not.toContain("more");
   });
 
-  it("QA probe: mock navFor groups — admin rare in More, teacher/parent never", () => {
+  it("QA probe: mock navFor groups — admin rare in More, teacher daily/study/other, parent never", () => {
     const flags = [
       "student_certificates", "class_syllabus", "question_bank", "lms_basics", "lms_live_classes",
       "online_exams", "ai_tutor", "school_website", "school_shop", "namaz_tracker",
@@ -307,14 +307,14 @@ describe("sidebar grouping", () => {
     ]);
     const teacher = navFor("teacher", ["syllabus", "questionbank", "lms", "onlineexams", "aitutor", "namaz"], false, flags);
     expect(teacher.map((i) => [i.href, i.group])).toEqual([
-      ["/teacher", "overview"],
-      ["/teacher/syllabus", "academics"],
-      ["/teacher/questionbank", "academics"],
-      ["/teacher/lessons", "academics"],
-      ["/teacher/live-classes", "academics"],
-      ["/teacher/quizzes", "exams"],
-      ["/teacher/tutor", "academics"],
-      ["/teacher/namaz", "attendance"],
+      ["/teacher", "daily"],
+      ["/teacher/syllabus", "study"],
+      ["/teacher/questionbank", "study"],
+      ["/teacher/lessons", "daily"],
+      ["/teacher/live-classes", "daily"],
+      ["/teacher/quizzes", "study"],
+      ["/teacher/tutor", "study"],
+      ["/teacher/namaz", "other"],
     ]);
     const parent = navFor("parent", ["certificates", "syllabus", "lms", "onlineexams", "aitutor", "namaz"], false, flags);
     expect(parent.map((i) => [i.href, i.group])).toEqual([
@@ -493,5 +493,90 @@ describe("phone bottom bar picks", () => {
       (key) => key,
     );
     expect(bottomNavItems(groups, "Home").map((i) => i.href)).toEqual(["/admin", "/admin/attendance"]);
+  });
+});
+
+describe("teacher navigation easy grouping (no teacher More page)", () => {
+  // API-mode teacher menu in layout build order, every module/flag/permission
+  // on; Students carries the layout's explicit "other" tag.
+  const TEACHER_MENU: ShellMenuItem[] = [
+    { href: "/teacher", label: "Home", children: [{ href: "/teacher/my-leave", label: "My leave" }] },
+    { href: "/teacher/my-classes", label: "My classes" },
+    { href: "/teacher/announcements", label: "Announcements" },
+    { href: "/teacher/diary", label: "Daily diary" },
+    { href: "/teacher/timetable", label: "Timetable" },
+    { href: "/teacher/exams", label: "Exams & results" },
+    { href: "/teacher/payslips", label: "My payslips" },
+    { href: "/teacher/idcards/scan", label: "Gate scan" },
+    { href: "/teacher/syllabus", label: "Syllabus" },
+    { href: "/teacher/questionbank", label: "Question bank" },
+    { href: "/teacher/lessons", label: "Lessons" },
+    { href: "/teacher/live-classes", label: "Live classes" },
+    { href: "/teacher/quizzes", label: "Quizzes" },
+    { href: "/teacher/chat", label: "Messages", badge: 2 },
+    { href: "/teacher/namaz", label: "Namaz" },
+    { href: "/admin/students", label: "Students", group: "other" },
+  ];
+
+  it("plain headings, daily first, every allowed href exactly once", () => {
+    const groups = groupMenuItems(TEACHER_MENU, label);
+    expect(groups.map((g) => g.key)).toEqual(["daily", "study", "other"]);
+    expect(groups[0].items.map((i) => i.href)).toEqual([
+      "/teacher", "/teacher/my-classes", "/teacher/diary", "/teacher/timetable",
+      "/teacher/announcements", "/teacher/chat", "/teacher/lessons",
+      "/teacher/live-classes", "/teacher/idcards/scan",
+    ]);
+    expect(groups[1].items.map((i) => i.href)).toEqual([
+      "/teacher/exams", "/teacher/quizzes", "/teacher/syllabus", "/teacher/questionbank",
+    ]);
+    expect(groups[2].items.map((i) => i.href)).toEqual([
+      "/admin/students", "/teacher/namaz", "/teacher/payslips",
+    ]);
+    const all = groups.flatMap((g) => g.items.map((i) => i.href));
+    expect([...all].sort()).toEqual(TEACHER_MENU.map((i) => i.href).sort());
+    // Children and badges ride along untouched.
+    expect(groups[0].items[0].children).toEqual([{ href: "/teacher/my-leave", label: "My leave" }]);
+    expect(groups[0].items.find((i) => i.href === "/teacher/chat")?.badge).toBe(2);
+  });
+
+  it("few-flag school: empty headings omitted, unknown section kept in Other", () => {
+    const groups = groupMenuItems(
+      [
+        { href: "/teacher", label: "Home" },
+        { href: "/teacher/diary", label: "Daily diary" },
+        { href: "/teacher/future-thing", label: "Future" },
+      ],
+      label,
+    );
+    expect(groups.map((g) => g.key)).toEqual(["daily", "other"]);
+    expect(groups[1].items.map((i) => i.href)).toEqual(["/teacher/future-thing"]);
+    expect(groupForHref("/teacher")).toBe("daily");
+    expect(groupForHref("/teacher/future-thing/x")).toBe("other");
+    // Office/parent routes keep their own grouping.
+    expect(groupForHref("/admin/diary")).toBe("academics");
+    expect(groupForHref("/admin/students")).toBe("people");
+    expect(groupForHref("/parent/diary")).toBe("academics");
+  });
+
+  it("search, breadcrumb and active group follow the plain headings", () => {
+    const groups = groupMenuItems(TEACHER_MENU, label);
+    expect(searchMenuItems(groups, "payslips")).toEqual([
+      { href: "/teacher/payslips", label: "My payslips", groupLabel: "other" },
+    ]);
+    expect(breadcrumbsFor(groups, "/teacher/diary/42")).toEqual([
+      { label: "daily" },
+      { label: "Daily diary", href: "/teacher/diary" },
+    ]);
+    expect(breadcrumbsFor(groups, "/teacher/diary")).toEqual([]);
+    expect(activeGroupKey(groups, "/teacher/exams/9/marks")).toBe("study");
+    expect(activeGroupKey(groups, "/teacher/my-leave")).toBe("daily"); // child of Home
+    expect(activeGroupKey(groups, "/admin/students/7")).toBe("other");
+  });
+
+  it("phone bottom bar: teacher daily jobs, Students stays in the drawer", () => {
+    const groups = groupMenuItems(TEACHER_MENU, label);
+    expect(bottomNavItems(groups, "Home").map((i) => i.href)).toEqual([
+      "/teacher", "/teacher/my-classes", "/teacher/diary", "/teacher/timetable",
+    ]);
   });
 });

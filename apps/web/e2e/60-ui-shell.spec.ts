@@ -78,9 +78,33 @@ test("teacher desktop: grouped sidebar with own sections @desktop", async ({ pag
   test.skip((page.viewportSize()?.width ?? 0) < 768, "desktop sidebar");
   await signIn(page, "Teacher");
   await expect(page.getByTestId("shell-sidebar")).toBeVisible();
-  await nav(page).getByRole("button", { name: /Attendance/ }).click();
+  // Plain daily-first heading, open by default: no tap to reach Attendance.
+  await expect(nav(page).getByRole("button", { name: /Every day/ })).toHaveAttribute("aria-expanded", "true");
   await expect(nav(page).getByRole("link", { name: "Attendance", exact: true })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/05-teacher-desktop.png` });
+});
+
+// QA probe (teacher-more-easy): phone bottom bar + More drawer headings.
+// Mock al-noor teacher has only Home + Attendance allowed, so Study/Other
+// headings must not render empty.
+test("teacher phone: bottom bar daily picks, More drawer plain heading, no overflow", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, "phone bottom bar");
+  await signIn(page, "Teacher");
+  const bottom = page.getByTestId("shell-bottom-nav");
+  await expect(bottom).toBeVisible();
+  const hrefs = await bottom.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+  expect(hrefs).toEqual(["/teacher", "/teacher/attendance"]);
+  await bottom.getByRole("button", { name: "More" }).click();
+  const drawer = page.getByTestId("shell-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(nav(page).getByRole("button", { name: /Every day/ })).toHaveAttribute("aria-expanded", "true");
+  await expect(nav(page).getByRole("button", { name: /Study & results/ })).toHaveCount(0);
+  await expect(nav(page).getByRole("button", { name: /Other things/ })).toHaveCount(0);
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await nav(page).getByRole("link", { name: "Attendance", exact: true }).click();
+  await expect(page).toHaveURL(/\/teacher\/attendance$/);
+  await expect(drawer).toBeHidden();
+  expect(await noHorizontalScroll(page)).toBe(true);
 });
 
 test("platform desktop: grouped console with Settings → Domains @desktop", async ({ page }) => {

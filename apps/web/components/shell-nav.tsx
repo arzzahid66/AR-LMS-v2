@@ -38,6 +38,26 @@ export type ShellStrings = {
 
 // Inline stroke icons (no icon library in this app), keyed by group, then by route segment.
 const PATHS: Record<string, ReactNode> = {
+  // Teacher headings: sun for Every day, book for Study & results, dots for Other things.
+  daily: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7" />
+    </>
+  ),
+  study: (
+    <>
+      <path d="M12 6.5C10 4.8 7 4.3 4 4.8v13.7c3-.5 6 0 8 1.7 2-1.7 5-2.2 8-1.7V4.8c-3-.5-6 0-8 1.7z" />
+      <path d="M12 6.5v13.7" />
+    </>
+  ),
+  other: (
+    <>
+      <circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none" />
+    </>
+  ),
   overview: (
     <>
       <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
@@ -193,6 +213,30 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   payroll: (
+    <>
+      <rect x="2.5" y="6" width="19" height="13" rx="2" />
+      <path d="M16.5 12.5h.01M2.5 10h19" />
+    </>
+  ),
+  "my-classes": (
+    <>
+      <path d="m12 4 10 4.5L12 13 2 8.5z" />
+      <path d="M6 10.8V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.2M22 8.5V15" />
+    </>
+  ),
+  "live-classes": (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m10.5 9.5 5 2.5-5 2.5z" />
+    </>
+  ),
+  payslips: (
+    <>
+      <rect x="2.5" y="6" width="19" height="13" rx="2" />
+      <path d="M16.5 12.5h.01M2.5 10h19" />
+    </>
+  ),
+  "my-payslips": (
     <>
       <rect x="2.5" y="6" width="19" height="13" rx="2" />
       <path d="M16.5 12.5h.01M2.5 10h19" />
@@ -569,7 +613,10 @@ export function ShellChrome({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [openGroups, setOpenGroups] = useState<ReadonlySet<NavGroupKey>>(() => {
     const active = activeGroupKey(groups, pathname);
-    return new Set<NavGroupKey>(["overview", ...(active ? [active] : [])]);
+    // First heading open (office/platform: Home, as before; teacher: Every
+    // day, so daily work needs no extra tap), plus the current section's.
+    const first = groups[0]?.key;
+    return new Set<NavGroupKey>(["overview", ...(first ? [first] : []), ...(active ? [active] : [])]);
   });
   // Navigating into a section opens its group (the user can still close it
   // after) and closes the drawer. State adjusted during render, per React docs.

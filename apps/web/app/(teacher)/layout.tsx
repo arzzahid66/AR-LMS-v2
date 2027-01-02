@@ -118,7 +118,8 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
     ...(namazEnabled(school) && can(me.permissions, "namaz.view")
       ? [{ href: "/teacher/namaz", label: t("nav.namaz") }]
       : []),
-    ...(can(me.permissions, "students.view") ? [{ href: "/admin/students", label: t("nav.students") }] : []),
+    // Occasional lookup for a teacher, not daily teaching: Other things.
+    ...(can(me.permissions, "students.view") ? [{ href: "/admin/students", label: t("nav.students"), group: "other" as const }] : []),
   ];
   const owner = await sessionOwner(me.id);
   return (
