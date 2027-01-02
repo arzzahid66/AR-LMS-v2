@@ -48,6 +48,7 @@ from app.core.logo import (
 from app.core.logo import MAX_BYTES as LOGO_MAX_BYTES
 from app.core.rbac import Access, branch_in_scope, guard, not_found
 from app.core.schemas import TENANT_ERRORS, UNAUTHORIZED, ApiError
+from app.core.storage import StorageError, delete_object_best_effort, fetch_object
 from app.core.tenancy import CurrentTenantDB, PublicTenantDB
 from app.modules import REGISTRY
 
@@ -328,8 +329,13 @@ async def upload_tenant_background(
         processed = process_background(await _read_background_body(request))
     except BackgroundError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    await store_background(db.session, db.tenant_id, processed)
-    return await _branding_colors(db)
+    old_key = await store_background(db.session, db.tenant_id, processed)
+    colors = await _branding_colors(db)
+    # Commit before deleting the replaced object, so a rollback can never
+    # leave the row pointing at a deleted R2 object (pdf.py precedent).
+    await db.session.commit()
+    await delete_object_best_effort(old_key, db.tenant_id)
+    return colors
 
 
 @router.delete(
@@ -338,8 +344,11 @@ async def upload_tenant_background(
 async def remove_tenant_background(
     db: CurrentTenantDB, _: Annotated[Access, guard("settings.manage")]
 ) -> BrandingColors:
-    await delete_background(db.session)
-    return await _branding_colors(db)
+    old_key = await delete_background(db.session)
+    colors = await _branding_colors(db)
+    await db.session.commit()
+    await delete_object_best_effort(old_key, db.tenant_id)
+    return colors
 
 
 @router.get("/tenant/background", operation_id="getTenantBackground")
@@ -350,8 +359,29 @@ async def get_tenant_background(request: Request, db: PublicTenantDB) -> Respons
     row = await fetch_background(db.session)
     if row is None:
         raise HTTPException(status_code=404, detail="no background")
+    if_none_match = request.headers.get("if-none-match")
+    if if_none_match and if_none_match.strip().strip('"') == row.sha256:
+        return background_response(
+            b"",
+            row.content_type,
+            row.sha256,
+            versioned=is_versioned(request.query_params.get("v"), row.sha256),
+            if_none_match=if_none_match,
+        )
+    if row.data is not None:
+        data = bytes(row.data)
+    else:
+        try:
+            data = await fetch_object(
+                row.storage_key,
+                db.tenant_id,
+                max_bytes=row.byte_size,
+                expected_sha256=row.sha256,
+            )
+        except StorageError:
+            raise HTTPException(status_code=502, detail="background photo unavailable") from None
     return background_response(
-        bytes(row.data),
+        data,
         row.content_type,
         row.sha256,
         versioned=is_versioned(request.query_params.get("v"), row.sha256),

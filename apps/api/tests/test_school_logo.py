@@ -121,7 +121,8 @@ async def test_upload_serve_replace_remove_and_isolation(
     # Public shell + bytes: only this school's logo, cache + anti-sniff headers.
     shell = (await client.get("/api/v1/tenant", headers={"Host": a.host})).json()
     assert shell["logo_url"] == body["logo_url"] and shell["logo_content_type"] == "image/png"
-    got = await client.get("/api/v1/tenant/logo?v=x", headers={"Host": a.host})
+    version = shell["logo_url"].split("v=", 1)[1]
+    got = await client.get(f"/api/v1/tenant/logo?v={version}", headers={"Host": a.host})
     assert got.status_code == 200 and got.headers["content-type"] == "image/png"
     assert "immutable" in got.headers["cache-control"]
     assert got.headers["x-content-type-options"] == "nosniff"

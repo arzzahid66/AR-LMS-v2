@@ -6,7 +6,8 @@ import type { components } from "@fss/api-client";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
-import { UUID_RE, scall, type SResult } from "@/lib/school/api";
+import { UUID_RE, errorDetail, scall, type SResult } from "@/lib/school/api";
+import { photoFileError, studentPhotoErrorKey } from "@/lib/students/photo";
 import { schoolErrorKey } from "@/lib/school/errors";
 import { studentsErrorKey } from "@/lib/students/errors";
 import { classSchema, enrollSchema, sectionSchema, shiftSchema, staffEditSchema, staffSchema, studentEditSchema, studentSchema, subjectSchema } from "@/lib/students/schemas";
@@ -404,4 +405,55 @@ export async function updateStaffProfile(_prev: AuthFormState, fd: FormData): Pr
     }),
   );
   return r.kind === "ok" ? done() : await failure(r, raw);
+}
+
+// ---- student photo (R2; students.manage in branch, the API re-checks) -----------------------
+
+/** scall, keeping the status + detail so a 503 (photo storage not set up) stays plain. */
+async function photoWrite(run: Parameters<typeof scall<unknown>>[0]) {
+  let status = 0;
+  let detail = "";
+  const result = await scall(async (client) => {
+    const res = await run(client);
+    status = res.response.status;
+    detail = errorDetail(res.error);
+    return res;
+  });
+  return { ok: result.kind === "ok", status, detail };
+}
+
+/** Upload/replace a student's photo (raw JPG/PNG/WebP, 5 MB at most; API compresses to R2). */
+export async function uploadStudentPhoto(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const t = await getServerT();
+  const id = asId(field(fd, "student_id"));
+  if (!id) return await generic();
+  const file = fd.get("photo");
+  const picked = file instanceof File ? file : null;
+  const problem = photoFileError(picked);
+  if (problem || !picked) return { error: t(problem ?? "acd.photo.errPick") };
+  const bytes = new Uint8Array(await picked.arrayBuffer());
+  const r = await photoWrite((c) =>
+    c.PUT("/api/v1/students/{student_id}/photo", {
+      params: { path: { student_id: id } },
+      // Raw bytes, not JSON: the generated type has no request body for this route.
+      body: bytes as unknown as never,
+      bodySerializer: (b: unknown) => b as BodyInit,
+      headers: { "Content-Type": picked.type || "application/octet-stream" },
+      signal: writeSignal(),
+    }),
+  );
+  return r.ok ? done() : { error: t(studentPhotoErrorKey(r.status, r.detail)) };
+}
+
+/** Remove a student's photo; the initials show instead. */
+export async function removeStudentPhoto(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const t = await getServerT();
+  const id = asId(field(fd, "student_id"));
+  if (!id) return await generic();
+  const r = await photoWrite((c) =>
+    c.DELETE("/api/v1/students/{student_id}/photo", { params: { path: { student_id: id } }, signal: writeSignal() }),
+  );
+  return r.ok ? done() : { error: t(studentPhotoErrorKey(r.status, r.detail)) };
 }

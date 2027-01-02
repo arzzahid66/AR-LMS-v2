@@ -6,6 +6,23 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-02: R2 send-back fixes PASS (`feat/r2-image-storage`)
+- Security/QA/UI-UX send-backs fixed root-cause (owner `R2 fix repo YES`): endpoint host pinned to `{R2_ACCOUNT_ID}.r2.cloudflarestorage.com`, streamed fetch cap + required sha256 verify (background/proof/photo), dead presign deleted; migration 0076 background backfill NO FORCE + audit triggers off (proven with existing row on scratch, FORCE restored); unsaved-preview line + translated Choose-file button EN/Roman/Urdu
+- Verified: API test_r2_storage 9 + online_fees 7 (scratch PG16), web 111 files/897, tsc/eslint/ruff/build clean, screenshots 08-11 overflow 0
+- Next: merge develop, Neon 0076, snapshot-push/deploy, live upload check (storage_key set + data NULL). Handoff: `docs/handoffs/r2-image-storage.md`
+
+### 2027-01-02: R2 student photo UI (`feat/r2-image-storage`, local, not pushed)
+- Student profile: photo in header avatar + "Student photo" card (choose → preview → save, remove behind plain two-step ask; view-only sees photo, no controls); students list avatar (mobile + desktop) with initials fallback; bytes via same-origin no-store proxy route, never a public/signed URL; mock mode unchanged (initials, route 404)
+- 503 (R2 not set up) reads plain "Photo storage is not set up yet, so the photo was not saved…" in EN/Roman Urdu/Urdu (21 new keys), picked file kept for retry; small backend tweak `StudentRow.has_photo` for the list + client regenerated
+- Verified: web unit 111 files/897, tsc/eslint/build clean; stub-API screenshots desktop 1440 + 360 + Urdu/Roman + 503 in `docs/handoffs/screenshots/r2-student-photo/`, overflow 0
+- Next: pwa-mobile + security + QA, then merge/Neon 0076/deploy + live photo check. Handoff: `docs/handoffs/r2-image-storage.md`
+
+### 2027-01-02: R2 image storage backend (`feat/r2-image-storage`, local, not pushed)
+- Owner decision: logo stays in DB; student photos, payment proofs and school background go to private Cloudflare R2 bucket `ar-lms-images` (env R2_ACCOUNT_ID/R2_BUCKET_NAME/R2_ENDPOINT/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY already set in Vercel ar-lms-api + redeployed). New `app/core/storage/` package: stdlib SigV4 + httpx, no boto3; tenant-scoped keys; authorised endpoints proxy bytes (no public/signed URLs, proofs stay private); DB bytea fallback when R2 env absent or put fails (photo upload 503 until configured)
+- Migration 0076 additive: storage_key on online_payment_proofs + tenant_background (exactly one of data/storage_key, old rows untouched), students.photo_* R2-only + new PUT/GET/DELETE /students/{id}/photo (students.manage/view, branch-scoped, WebP <=512px), audit key redaction, downgrade refuses with R2 rows; OpenAPI/TS client regenerated
+- Verified scratch PG16: 0075->0076->0075->0076 round-trip; test_r2_storage 9 + online_fees 7 (mocked-R2 integration: key-only DB rows, serve, delete, cross-school 404) + background/students/branding/openapi/isolation green; ruff/format clean. No tracked junk found to clean
+- Next: security + QA review, merge develop, Neon 0076, snapshot-push/deploy, live upload check (storage_key set + data NULL); student photo UI still to build. Handoff: `docs/handoffs/r2-image-storage.md`
+
 ### 2027-01-02: Teacher menu AI tutor row merged + live (`develop`)
 - API-mode teacher menu now carries the AI tutor row the mock menu already had: built after Quizzes, gated exactly `aiTutorEnabled(school) && (canViewTutor || canManageTutor)` (admin-menu/page parity), label `nav.tutor`, lands last under Study & results; no API/auth/permission widening, no string changes
 - Verified: web unit 110 files/882 (+1 focused gate-parity source test; exhaustive QA menu subsets now 17 rows/131,072), tsc/eslint/build clean; throwaway-harness screenshots desktop 1440 + mobile 360 + Urdu RTL 360 showing Study & results AI tutor, overflow 0, in `docs/handoffs/screenshots/teacher-tutor-menu/`

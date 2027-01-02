@@ -6,6 +6,7 @@ import { getT } from "./i18n";
 import { onlineErrorKey } from "./online-fees/rules";
 import { schoolErrorKey } from "./school/errors";
 import { uploadError } from "./students/import";
+import { studentPhotoErrorKey } from "./students/photo";
 
 // Every school-facing upload refusal (logo, background photo, online-fees
 // proof, student CSV import) must reach Urdu/Roman users as specific,
@@ -48,6 +49,15 @@ const CASES: [string, string][] = [
   ["proof image unreadable", onlineErrorKey(422, "that image could not be read: try another file")],
   ["proof image size", onlineErrorKey(422, "that image is too small or too large to read")],
   ["proof undecodable", onlineErrorKey(422, "the proof file could not be read")],
+  // student photo (R2; 503 = storage not set up, nothing saved)
+  ["student photo not set up", studentPhotoErrorKey(503, "photo storage is not set up yet")],
+  ["student photo unavailable", studentPhotoErrorKey(502, "photo storage unavailable")],
+  ["student photo too large", studentPhotoErrorKey(413, "the photo is too large: 5 MB at most")],
+  ["student photo wrong type", studentPhotoErrorKey(422, "use a JPG, PNG or WebP photo")],
+  ["student photo unreadable", studentPhotoErrorKey(422, "that photo could not be read: try another file")],
+  ["student photo too small", studentPhotoErrorKey(422, "the photo is too small: at least 100x100 px")],
+  ["student photo too big", studentPhotoErrorKey(422, "the photo is too big: try a smaller photo")],
+  ["student photo complex", studentPhotoErrorKey(422, "the photo is too large after compression: use a simpler photo")],
 ];
 
 const GENERIC = new Set([

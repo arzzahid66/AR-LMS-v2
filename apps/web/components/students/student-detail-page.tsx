@@ -5,6 +5,7 @@ import { ActionButton } from "@/components/school/action-button";
 import { Avatar, EnrollmentLine, Fact, StatusPill, fullName } from "@/components/students/bits";
 import { EditStudentForm, EnrollForm } from "@/components/students/forms";
 import { ParentLogin } from "@/components/students/parent-login";
+import { StudentAvatar, StudentPhotoCard } from "@/components/students/student-photo";
 import { UnlinkGuardian } from "@/components/students/unlink-guardian";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -42,7 +43,7 @@ export async function ApiStudentDetailPage({ id }: { id: string }) {
       <PageHeader title={name} back={{ href: "/admin/students", label: t("acd.students.back") }} />
       <Card className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
-          <Avatar name={name} size="lg" />
+          <StudentAvatar studentId={s.id} name={name} hasPhoto={s.has_photo} size="lg" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-semibold">{name}</p>
             <p className="text-sm text-muted-foreground">{s.admission_no}</p>
@@ -62,6 +63,8 @@ export async function ApiStudentDetailPage({ id }: { id: string }) {
         </dl>
         {!manage ? <p className="text-sm text-muted-foreground">{t("acd.detail.maskedNote")}</p> : null}
       </Card>
+
+      <StudentPhotoCard studentId={s.id} name={name} hasPhoto={s.has_photo} canManage={manage} />
 
       <Card className="flex flex-col gap-3">
         <CardTitle>{t("acd.detail.enrollment")}</CardTitle>

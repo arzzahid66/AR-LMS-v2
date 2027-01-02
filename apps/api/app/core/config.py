@@ -68,6 +68,17 @@ class Settings(BaseSettings):
     password_otp_minutes: int = 10
     # Company name shown to the school admin (tenant users see their school's name).
     platform_name: str = "FSS LMS"
+    # Cloudflare R2 object storage for large user images (student photos,
+    # payment proofs, school background; the logo stays in the DB, owner
+    # decision 2027-01-02). Env names exactly as set in Vercel ar-lms-api:
+    # R2_ACCOUNT_ID, R2_BUCKET_NAME, R2_ENDPOINT, R2_ACCESS_KEY_ID,
+    # R2_SECRET_ACCESS_KEY. All five or none; unset = DB fallback for
+    # proofs/backgrounds (app/core/storage/service.py). Never logged.
+    r2_account_id: str | None = None
+    r2_bucket_name: str | None = None
+    r2_endpoint: str | None = None
+    r2_access_key_id: str | None = None
+    r2_secret_access_key: SecretStr | None = None
 
     @field_validator(
         "smtp_host",
@@ -75,6 +86,10 @@ class Settings(BaseSettings):
         "smtp_from_email",
         "smtp_from_name",
         "smtp_security",
+        "r2_account_id",
+        "r2_bucket_name",
+        "r2_endpoint",
+        "r2_access_key_id",
         mode="before",
     )
     @classmethod

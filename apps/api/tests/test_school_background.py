@@ -66,7 +66,8 @@ async def test_upload_toggles_serve_and_isolation(
     shell = (await client.get("/api/v1/tenant", headers={"Host": a.host})).json()
     assert shell["background_url"].startswith("/branding/background?v=")
     assert shell["background_on_app"] is False
-    got = await client.get("/api/v1/tenant/background?v=x", headers={"Host": a.host})
+    version = shell["background_url"].split("v=", 1)[1]
+    got = await client.get(f"/api/v1/tenant/background?v={version}", headers={"Host": a.host})
     assert got.status_code == 200 and got.headers["content-type"] == "image/webp"
     assert "immutable" in got.headers["cache-control"]
     # School B never sees A's photo.

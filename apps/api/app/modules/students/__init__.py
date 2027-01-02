@@ -3,7 +3,7 @@ guardians and families, enrollment, CSV import and basic staff. Gated by module 
 permission areas students.*, academics.*, staff.*."""
 
 from app.core.modules import Module
-from app.modules.students import academics, imports, parents, people, staff, teaching
+from app.modules.students import academics, imports, parents, people, photo, staff, teaching
 
 router = people.router  # owns the empty path (list/create) and the static /families, /guardians
 # Order matters: `/{student_id}` routes go last so they never shadow the static paths.
@@ -12,6 +12,7 @@ router.include_router(staff.router)
 router.include_router(teaching.router)
 router.include_router(imports.router)
 router.include_router(parents.router)
+router.include_router(photo.router)
 router.include_router(people.item_router)
 
 module = Module(key="students", router=router)

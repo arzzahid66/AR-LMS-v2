@@ -179,6 +179,7 @@ class StudentRow(BaseModel):
     section_id: UUID | None
     section_name: str | None
     roll_no: int | None
+    has_photo: bool = False  # list avatar; bytes via students/photo.py (R2)
 
 
 class StudentPage(BaseModel):
@@ -210,6 +211,7 @@ class StudentDetail(StudentFields):
     admission_no: str
     branch_id: UUID
     status: Status
+    has_photo: bool = False  # photo bytes live in R2 (students/photo.py)
     family: FamilyOut
     guardians: list[GuardianOut]
     enrollment: EnrollmentOut | None
@@ -228,7 +230,7 @@ _ROW_SQL = (
     " st.gender, st.status,"
     " g.name AS guardian_name, g.phone AS guardian_phone,"
     " c.id AS class_id, c.name AS class_name, sec.id AS section_id, sec.name AS section_name,"
-    " e.roll_no, count(*) OVER () AS total"
+    " e.roll_no, st.photo_storage_key IS NOT NULL AS has_photo, count(*) OVER () AS total"
     " FROM students st"
     " LEFT JOIN LATERAL (SELECT trim(g.first_name || ' ' || coalesce(g.last_name, '')) AS name,"
     "   g.phone FROM student_guardians sg JOIN guardians g ON g.id = sg.guardian_id"
@@ -379,7 +381,8 @@ async def _detail(db: CurrentTenantDB, access: Access, student_id: UUID, key: st
             text(
                 "SELECT id, admission_no, branch_id, family_id, first_name, last_name, dob,"
                 " gender, form_b_no, blood_group, religion, nationality, status, admitted_on,"
-                " medical_notes, emergency_name, emergency_phone FROM students WHERE id = :id"
+                " medical_notes, emergency_name, emergency_phone,"
+                " photo_storage_key IS NOT NULL AS has_photo FROM students WHERE id = :id"
             ),
             {"id": student_id},
         )

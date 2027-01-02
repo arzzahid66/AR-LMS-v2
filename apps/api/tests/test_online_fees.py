@@ -374,3 +374,39 @@ async def test_payer_phone_masked_for_fees_view_only(
         # The parent still sees their own number whole.
         mine = (await client.get(f"{P}/{w.child}/online-fees", headers=w.parent)).json()
         assert mine["submissions"][0]["payer_phone"] == "0300-1234567"
+
+
+async def test_proof_goes_to_r2_when_configured(
+    client: httpx.AsyncClient,
+    owner_engine: AsyncEngine,
+    schools: tuple[School, School],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """R2 configured (mocked bucket): proof bytes land in R2 under the
+    tenant prefix, the DB row holds only the key, and both authorised
+    proof endpoints still serve the bytes (never a public URL)."""
+    from app.core.storage import service
+    from tests.test_r2_storage import _mock_bucket
+
+    a, _b = schools
+    w = await _world(client, owner_engine, a)
+    storage, objects, _seen = _mock_bucket()
+    monkeypatch.setattr(service, "get_storage", lambda: storage)
+    async with _flags_on(owner_engine, a, "online_fees"):
+        await _enable_accounts(client, w)
+        r = await _submit(client, w)
+        assert r.status_code == 201, r.text
+        sub_id = r.json()["id"]
+        (proof_path,) = objects
+        assert f"/tenants/{a.id}/payment-proofs/{sub_id}/proof-" in proof_path
+        async with owner_engine.begin() as conn:
+            await set_context(conn, a.id)
+            row = (
+                await conn.execute(text("SELECT data, storage_key FROM online_payment_proofs"))
+            ).one()
+        assert row.data is None and row.storage_key in proof_path
+        office = await client.get(f"{ON}/submissions/{sub_id}/proof", headers=w.accountant)
+        assert office.status_code == 200
+        assert office.headers["cache-control"] == "no-store"
+        mine = await client.get(f"{P}/{w.child}/online-fees/{sub_id}/proof", headers=w.parent)
+        assert mine.status_code == 200 and mine.content == office.content

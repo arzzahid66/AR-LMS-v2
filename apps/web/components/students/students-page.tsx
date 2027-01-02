@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { PageHeader, RowLink } from "@/components/school/bits";
 import { LoadProblem, NoAccess } from "@/components/school/server-bits";
-import { Avatar, Joined, StatusPill, fullName } from "@/components/students/bits";
+import { Joined, StatusPill, fullName } from "@/components/students/bits";
+import { StudentAvatar } from "@/components/students/student-photo";
 import { PlanNotice } from "@/components/students/plan-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -140,7 +141,7 @@ export async function ApiStudentsPage({ params }: { params: Params }) {
               <li key={s.id}>
                 <RowLink href={`/admin/students/${s.id}`}>
                   <span className="flex items-center gap-3">
-                    <Avatar name={fullName(s)} />
+                    <StudentAvatar studentId={s.id} name={fullName(s)} hasPhoto={s.has_photo} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{fullName(s)}</span>
                       <span className="block truncate text-xs text-muted-foreground">
@@ -170,7 +171,7 @@ export async function ApiStudentsPage({ params }: { params: Params }) {
                   <tr key={s.id} className="border-t hover:bg-muted/60">
                     <td className="px-3 py-1">
                       <Link href={`/admin/students/${s.id}`} className="flex min-h-11 items-center gap-3 font-medium hover:underline">
-                        <Avatar name={fullName(s)} />
+                        <StudentAvatar studentId={s.id} name={fullName(s)} hasPhoto={s.has_photo} />
                         {fullName(s)}
                       </Link>
                     </td>

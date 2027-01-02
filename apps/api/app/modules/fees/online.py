@@ -14,9 +14,12 @@ Proof files: base64 in JSON (no multipart dependency; the body is read
 before the database transaction, app/core/body.py). Images are sniffed by
 magic bytes, decoded and re-encoded (metadata/polyglot payloads die there,
 logo precedent); PDFs must carry the header/EOF and no active content.
-Bytes live in `online_payment_proofs` until object storage exists and are
-served no-store with nosniff + CSP sandbox, only to the office in branch
-scope or the submitting parent.
+Bytes go to the private R2 bucket when configured (migration 0076;
+`online_payment_proofs.storage_key` set, `data` NULL), else the DB bytea
+fallback; old DB rows keep serving. Either way they are served no-store
+with nosniff + CSP sandbox through these authorised endpoints only —
+never a public or signed URL — to the office in branch scope or the
+submitting parent.
 """
 
 import base64
@@ -26,7 +29,7 @@ import io
 import re
 from datetime import date, datetime, timedelta
 from typing import Annotated, Any, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import anyio
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -44,6 +47,13 @@ from app.core.parents import MyChild, no_store
 from app.core.ratelimit import FixedWindowLimiter
 from app.core.rbac import Access, branch_in_scope, guard, not_found
 from app.core.schemas import ApiError
+from app.core.storage import (
+    StorageError,
+    delete_object_best_effort,
+    fetch_object,
+    payment_proof_key,
+    put_object_or_none,
+)
 from app.core.tenancy import CurrentTenantDB
 from app.modules.fees.common import (
     APPROVE,
@@ -290,6 +300,22 @@ def _proof_response(data: bytes, content_type: str) -> Response:
     )
 
 
+async def _serve_proof(row: Any, tenant_id: UUID) -> Response:
+    """Proof bytes from DB (old/fallback rows) or R2, same safe headers."""
+    if row.data is not None:
+        return _proof_response(bytes(row.data), row.content_type)
+    try:
+        data = await fetch_object(
+            row.storage_key,
+            tenant_id,
+            max_bytes=row.byte_size,
+            expected_sha256=row.sha256,
+        )
+    except StorageError:
+        raise HTTPException(status_code=502, detail="payment proof unavailable") from None
+    return _proof_response(data, row.content_type)
+
+
 # ---------------------------------------------------------------- reads
 
 _SELECT = (
@@ -480,11 +506,14 @@ async def get_proof(
     await _in_scope(db, access, VIEW, submission_id)
     row = (
         await db.session.execute(
-            text("SELECT data, content_type FROM online_payment_proofs WHERE submission_id = :id"),
+            text(
+                "SELECT data, storage_key, byte_size, content_type, sha256"
+                " FROM online_payment_proofs WHERE submission_id = :id"
+            ),
             {"id": submission_id},
         )
     ).one()
-    return _proof_response(bytes(row.data), row.content_type)
+    return await _serve_proof(row, db.tenant_id)
 
 
 async def _lock_submission(db: CurrentTenantDB, submission_id: UUID) -> Any:
@@ -744,48 +773,56 @@ async def submit_online_payment(
     if pending >= MAX_PENDING_PER_CHILD:
         raise conflict("the school is still checking earlier payments for this child")
 
+    # R2 first (key carries the submission id), DB row second; if the
+    # insert loses a race the object is deleted again below. No R2 env or
+    # an R2 failure falls back to DB bytes so the claim is never lost.
+    submission_id = uuid4()
+    storage_key = await put_object_or_none(
+        payment_proof_key(db.tenant_id, submission_id, content_type), stored, content_type
+    )
     try:
         async with db.session.begin_nested():
-            submission_id: UUID = (
-                await db.session.execute(
-                    text(
-                        "INSERT INTO online_payment_submissions"
-                        " (student_id, challan_id, branch_id, submitted_by, method,"
-                        "  amount_minor, reference, payer_name, payer_phone, paid_on,"
-                        "  idempotency_key)"
-                        " VALUES (:s, :c, :b, :by, :m, :a, :ref, :pn, :pp, :on, :k)"
-                        " RETURNING id"
-                    ),
-                    {
-                        "s": student_id,
-                        "c": body.challan_id,
-                        "b": student.branch_id,
-                        "by": db.user_id,
-                        "m": body.method,
-                        "a": body.amount_minor,
-                        "ref": body.reference,
-                        "pn": body.payer_name,
-                        "pp": body.payer_phone,
-                        "on": body.paid_on,
-                        "k": body.idempotency_key,
-                    },
-                )
-            ).scalar_one()
+            await db.session.execute(
+                text(
+                    "INSERT INTO online_payment_submissions"
+                    " (id, student_id, challan_id, branch_id, submitted_by, method,"
+                    "  amount_minor, reference, payer_name, payer_phone, paid_on,"
+                    "  idempotency_key)"
+                    " VALUES (:id, :s, :c, :b, :by, :m, :a, :ref, :pn, :pp, :on, :k)"
+                ),
+                {
+                    "id": submission_id,
+                    "s": student_id,
+                    "c": body.challan_id,
+                    "b": student.branch_id,
+                    "by": db.user_id,
+                    "m": body.method,
+                    "a": body.amount_minor,
+                    "ref": body.reference,
+                    "pn": body.payer_name,
+                    "pp": body.payer_phone,
+                    "on": body.paid_on,
+                    "k": body.idempotency_key,
+                },
+            )
             await db.session.execute(
                 text(
                     "INSERT INTO online_payment_proofs"
-                    " (submission_id, content_type, byte_size, sha256, data)"
-                    " VALUES (:s, :t, :n, :h, :d)"
+                    " (submission_id, content_type, byte_size, sha256, data, storage_key)"
+                    " VALUES (:s, :t, :n, :h, CAST(:d AS bytea), CAST(:key AS text))"
                 ),
                 {
                     "s": submission_id,
                     "t": content_type,
                     "n": len(stored),
                     "h": sha,
-                    "d": stored,
+                    "d": None if storage_key else stored,
+                    "key": storage_key,
                 },
             )
     except IntegrityError:
+        # The insert lost a race: our R2 object belongs to no row, remove it.
+        await delete_object_best_effort(storage_key, db.tenant_id)
         # A raced retry with the same idempotency key returns its claim;
         # anything else is the duplicate-reference guard.
         raced = (
@@ -818,7 +855,8 @@ async def get_my_child_proof(
     row = (
         await db.session.execute(
             text(
-                "SELECT pr.data, pr.content_type FROM online_payment_proofs pr"
+                "SELECT pr.data, pr.storage_key, pr.byte_size, pr.content_type, pr.sha256"
+                " FROM online_payment_proofs pr"
                 " JOIN online_payment_submissions s ON s.id = pr.submission_id"
                 " WHERE s.id = :id AND s.student_id = :s"
             ),
@@ -827,4 +865,4 @@ async def get_my_child_proof(
     ).first()
     if row is None:
         raise not_found("submission")
-    return _proof_response(bytes(row.data), row.content_type)
+    return await _serve_proof(row, db.tenant_id)

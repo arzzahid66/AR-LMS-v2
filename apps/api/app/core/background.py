@@ -2,9 +2,11 @@
 
 Owner decision 2026-12-29: school Settings (not Super Admin) uploads one HD
 photo; two toggles decide where it shows (login background, app background
-after login). Off / no photo = neutral page colour. Same storage pattern as
-the logo: optimised bytes in `tenant_background` (RLS, migration 0057) until
-object storage. Raster only (no SVG backdrop), type sniffed, decoded and
+after login). Off / no photo = neutral page colour. Optimised bytes go to
+the private R2 bucket when configured (migration 0076, storage_key set,
+data NULL); without R2 env they stay in `tenant_background` (RLS, 0057)
+as the fallback, and old DB rows keep serving. The logo stays in the DB
+by owner decision. Raster only (no SVG backdrop), type sniffed, decoded and
 re-encoded <=1920px wide so metadata/polyglots die and phones stay fast.
 """
 
@@ -18,6 +20,7 @@ from sqlalchemy import text
 from starlette.responses import Response
 
 from app.core.logo import sniff
+from app.core.storage import background_key, put_object_or_none
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -59,7 +62,12 @@ def process_background(data: bytes) -> ProcessedBackground:
     try:
         with Image.open(io.BytesIO(data)) as probe:
             width, height = probe.size
-            if probe.format not in ("PNG", "JPEG", "WEBP", "MPO"):  # MPO = multi-frame JPEG (Facebook/phone downloads)
+            if probe.format not in (
+                "PNG",
+                "JPEG",
+                "WEBP",
+                "MPO",
+            ):  # MPO = multi-frame JPEG (Facebook/phone downloads)
                 raise BackgroundError("use a JPG, PNG or WebP photo")
             if width < MIN_WIDTH or height < MIN_HEIGHT:
                 raise BackgroundError(
@@ -92,10 +100,11 @@ def background_url(sha256: str) -> str:
     return f"/branding/background?v={sha256[:16]}"
 
 
-_META_SQL = (
-    "SELECT content_type, sha256, width, height, octet_length(data) AS bytes FROM tenant_background"
+_META_SQL = "SELECT content_type, sha256, width, height, byte_size AS bytes FROM tenant_background"
+_FETCH_SQL = (
+    "SELECT content_type, data, storage_key, byte_size, sha256, width, height"
+    " FROM tenant_background"
 )
-_FETCH_SQL = "SELECT content_type, data, sha256, width, height FROM tenant_background"
 
 
 async def background_meta(session: "AsyncSession") -> Any:
@@ -108,29 +117,43 @@ async def fetch_background(session: "AsyncSession") -> Any:
 
 async def store_background(
     session: "AsyncSession", tenant_id: "UUID", photo: ProcessedBackground
-) -> None:
+) -> str | None:
+    """Store the photo (R2 when configured, else DB bytes). Returns the
+    previous row's storage_key so the caller can delete that object after
+    committing; None when there was no R2 object before."""
+    previous = await fetch_background(session)
+    key = await put_object_or_none(background_key(tenant_id), photo.data, photo.content_type)
     await session.execute(
         text(
-            "INSERT INTO tenant_background (tenant_id, content_type, data, width, height, sha256)"
-            " VALUES (:t, :ct, :data, :w, :h, :sha)"
+            "INSERT INTO tenant_background"
+            " (tenant_id, content_type, data, storage_key, byte_size, width, height, sha256)"
+            " VALUES (:t, :ct, CAST(:data AS bytea), CAST(:key AS text), :bytes, :w, :h, :sha)"
             " ON CONFLICT (tenant_id) DO UPDATE SET content_type = EXCLUDED.content_type,"
-            " data = EXCLUDED.data, width = EXCLUDED.width, height = EXCLUDED.height,"
-            " sha256 = EXCLUDED.sha256"
+            " data = EXCLUDED.data, storage_key = EXCLUDED.storage_key,"
+            " byte_size = EXCLUDED.byte_size, width = EXCLUDED.width,"
+            " height = EXCLUDED.height, sha256 = EXCLUDED.sha256"
         ),
         {
             "t": tenant_id,
             "ct": photo.content_type,
-            "data": photo.data,
+            "data": None if key else photo.data,
+            "key": key,
+            "bytes": len(photo.data),
             "w": photo.width,
             "h": photo.height,
             "sha": photo.sha256,
         },
     )
+    return previous.storage_key if previous is not None else None
 
 
-async def delete_background(session: "AsyncSession") -> bool:
-    row = (await session.execute(text("DELETE FROM tenant_background RETURNING tenant_id"))).first()
-    return row is not None
+async def delete_background(session: "AsyncSession") -> str | None:
+    """Delete the row; returns its storage_key (object cleanup is the
+    caller's job after commit), or None for a DB-stored/absent photo."""
+    row = (
+        await session.execute(text("DELETE FROM tenant_background RETURNING storage_key"))
+    ).first()
+    return row.storage_key if row is not None else None
 
 
 def background_response(
