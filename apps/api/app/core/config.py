@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     # partial = feature inert: forgot-password still answers 202 and the mailer logs
     # a warning. Required together: SMTP_HOST + SMTP_FROM_EMAIL, and SMTP_USERNAME /
     # SMTP_PASSWORD both or neither (neither = unauthenticated relay).
+    # Owner set these in Vercel (ar-lms-api) 2027-01-02; env applies on redeploy.
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_username: str | None = None
