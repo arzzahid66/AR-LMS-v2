@@ -26,7 +26,11 @@ def create_engine(database_url: str) -> AsyncEngine:
         poolclass=NullPool,
         hide_parameters=True,  # error logs never carry row values (personal data)
         connect_args={
-            "timeout": 5,  # connect timeout (seconds)
+            # Connect timeout (seconds). The hosted database autosuspends;
+            # waking it can take longer than 5s, which turned the first
+            # school-code lookup after idle into a 500 / "can't reach the
+            # school's server" for a valid code (FSS01, 2027-01-02).
+            "timeout": 15,
             "statement_cache_size": 0,
             "prepared_statement_cache_size": 0,
             "prepared_statement_name_func": lambda: f"__asyncpg_{uuid4()}__",

@@ -4,7 +4,8 @@ import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createApiClient } from "@fss/api-client";
 import { currentClientIp } from "@/lib/client-ip-server";
-import { schoolHeadersFor, schoolHeadersForSelection, tenantSelectionFor, type TenantSelection } from "@/lib/internal-tenant";
+import { normalizeRequestHost, schoolHeadersFor, schoolHeadersForSelection, tenantSelectionFor, type TenantSelection } from "@/lib/internal-tenant";
+import { shouldRetryTenantStatus, TenantShellCache, TENANT_LOOKUP_TIMEOUTS_MS } from "@/lib/tenant-lookup";
 import { fromMock, fromPublicTenant, type ShellTenant } from "@/lib/tenant-map";
 import { mockTenants, type ModuleKey, type TenantContext } from "@/mocks/tenants";
 
@@ -101,31 +102,58 @@ export async function resolveTenantForSelection(selection: TenantSelection): Pro
   if (!headers) return { kind: "not_found" };
   // Outside dev, schoolHeaders forwards the school host with the shared secret
   // (lib/internal-tenant.ts); without that secret the API uses the Host header.
-  // The API is serverless: a cold start can exceed one short timeout, and
-  // entering a school code is exactly the first (coldest) call a phone
-  // makes — it showed "We can't reach the school's server" for a valid
-  // code (FSS01, 2027-01-02) while the same lookup succeeded warm.
-  // Retry once on timeout/network/5xx (the first attempt warms the API);
-  // a real 404/403 answer is never retried.
-  for (let attempt = 0; attempt < 2; attempt++) {
+  // The API is serverless and the database autosuspends: entering a school
+  // code is exactly the first (coldest) call a phone makes, and a valid code
+  // (FSS01, 2027-01-02) still showed "We can't reach the school's server"
+  // after a single short retry while the same lookup succeeded warm.
+  // So: several attempts with growing timeouts on transient failures only
+  // (a real 404/403 is authoritative, never retried, and clears the cache),
+  // then the last-known-good shell for this selection if one is fresh
+  // enough (lib/tenant-lookup.ts). Failure logging carries only the attempt
+  // and status/error name — never headers, secrets or the school code.
+  const cacheKey = `${selection.kind}:${selection.kind === "host" ? normalizeRequestHost(slug) : slug.toLowerCase()}`;
+  for (let attempt = 0; attempt < TENANT_LOOKUP_TIMEOUTS_MS.length; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
     try {
       const client = createApiClient(apiUrl, headers);
       const { data, response } = await client.GET("/api/v1/tenant", {
         cache: "no-store",
-        signal: AbortSignal.timeout(attempt === 0 ? 5000 : 15000),
+        signal: AbortSignal.timeout(TENANT_LOOKUP_TIMEOUTS_MS[attempt]),
       });
       // On a school domain the shell identity key is the host (the API does
       // not disclose the slug pre-login); manifest/logo routes accept it back.
-      if (data) return { kind: "ok", school: fromPublicTenant(slug, data) };
-      if (response.status === 404) return { kind: "not_found" };
-      if (response.status === 403) return { kind: "suspended" };
-      if (response.status < 500) return { kind: "unavailable" };
-    } catch {
-      // timeout / network: fall through to the warm retry
+      if (data) {
+        const school = fromPublicTenant(slug, data);
+        shellCache.set(cacheKey, school);
+        return { kind: "ok", school };
+      }
+      if (response.status === 404) {
+        shellCache.clear(cacheKey);
+        return { kind: "not_found" };
+      }
+      if (response.status === 403) {
+        shellCache.clear(cacheKey);
+        return { kind: "suspended" };
+      }
+      console.error(`tenant lookup failed attempt=${attempt + 1} status=${response.status}`);
+      // A non-transient answer (bad config/secret, malformed request) must
+      // surface as unavailable, never be masked by a stale shell.
+      if (!shouldRetryTenantStatus(response.status)) return { kind: "unavailable" };
+    } catch (error) {
+      console.error(
+        `tenant lookup failed attempt=${attempt + 1} error=${error instanceof Error ? error.name : "unknown"}`,
+      );
+      // timeout / network: fall through to the next, longer attempt
     }
   }
-  return { kind: "unavailable" }; // API down after the retry too
+  const stale = shellCache.getStale(cacheKey);
+  if (stale) return { kind: "ok", school: stale };
+  return { kind: "unavailable" }; // API down after every attempt, nothing cached
 }
+
+// Per-instance last-known-good shells (see lib/tenant-lookup.ts). Module
+// scope survives across requests on a warm serverless instance.
+const shellCache = new TenantShellCache<ShellTenant>();
 
 /** The current request's school (deduplicated per request). */
 export const getTenantResult = cache(async (): Promise<TenantResult> => {

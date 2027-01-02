@@ -6,6 +6,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-02: FSS01 "can't reach the school's server" root-cause fix (`develop`)
+- Owner screenshot: valid FSS01 still showed unavailable after the single-retry fix. Root cause: hosted DB autosuspend wake can exceed the API's 5s DB connect timeout, so the cold tenant lookup 500s/times out; warm lookup succeeds (verified live Fatima login opens warm)
+- Fix: API DB connect timeout 5s -> 15s; web tenant lookup 2 attempts (15s/25s) on transient failures only (404/403 authoritative + clear cache, 429/non-transient never masked), last-known-good shell cache 15 min stale-if-error (presentation only, API still authorises), safe failure logging (attempt/status only)
+- QA + security review send-backs fixed (stale only after transient exhaustion, normalised cache key, no 429 retry); web unit 109 files/857, tsc/eslint/ruff clean
+- Next: snapshot-push develop, live verify Fatima FSS01 login; owner retest on his browser
+
 ### 2027-01-02: School code FSS01 merged + Neon 0075 (`develop`)
 - `fix/school-code-fss01` (79274dd) merged into `develop` (25fc8ee); snapshot-pushed to GitHub AR-LMS-v2 `develop` only (b6e1cd3, 40 text files, PNG screenshots excluded as before); source repo and `main` untouched
 - Neon migration 0075 applied before the push/deploy via SQL-over-HTTPS (one guarded batch transaction, 0074 -> 0075): Fatima School & College (`test-school`) = `FSS01`, Test API School = `FSS02`, codes unique/not-null/default + format/unique constraints, alias host `fss01.ar-lms-web.vercel.app` active non-primary, `resolve_tenant` resolves it active, sequence USAGE `fss_platform` only
