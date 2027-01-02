@@ -7,9 +7,11 @@ student (own record) asks about their current class only; the answer
 is extractive retrieval (retrieval.py, no external AI key) over that
 class's published lessons, active syllabus topics and approved
 question-bank topics — answer keys/model answers/options are never
-selected. Staff with aitutor.view see aggregate usage (never a
-child's question: text is not stored, hash only); aitutor.manage can
-switch the tutor off for the school. Daily limits (Asia/Karachi day,
+selected. Staff with aitutor.view or aitutor.manage see aggregate
+usage (never a child's question: text is not stored, hash only) and
+read the settings; aitutor.manage alone can switch the tutor off
+for the school, so a manage-only custom role still reads what it
+may change. Daily limits (Asia/Karachi day,
 insert-only usage ledger): 20 questions per student, 30 per asker
 login, 500 per school. Blocked/not-found asks count too, so probing
 cannot bypass the limit.
@@ -26,7 +28,7 @@ from sqlalchemy import text
 from app.core.flags import require_flag
 from app.core.parents import no_store
 from app.core.ratelimit import FixedWindowLimiter
-from app.core.rbac import DENIED, Access, guard
+from app.core.rbac import DENIED, Access, guard, load_access
 from app.core.schemas import ApiError
 from app.core.tenancy import CurrentTenantDB
 from app.modules.aitutor.retrieval import Answer, Doc, Lang, answer_question
@@ -60,6 +62,24 @@ def _check_ask_limit(db: CurrentTenantDB) -> None:
             detail="too many questions; please wait a minute",
             headers={"Retry-After": str(ASK_LIMITER.retry_after(key))},
         )
+
+
+def guard_any(*keys: str) -> Any:
+    """403 unless the caller holds any of `keys` (chat/namaz precedent:
+    a manage-only custom role reads the usage and the settings it may
+    change, without needing aitutor.view; the web menu/page gate is
+    the same view-or-manage check)."""
+
+    async def any_guard(db: CurrentTenantDB) -> Access:
+        if db.user_id is None:  # unreachable: CurrentTenantDB authenticates
+            raise HTTPException(status_code=401, detail="not authenticated")
+        access = await load_access(db.session, db.user_id)
+        if not any(access.has(key) for key in keys):
+            raise HTTPException(status_code=403, detail=DENIED)
+        return access
+
+    any_guard.permission = keys[0]  # type: ignore[attr-defined]  # route-coverage test
+    return Depends(any_guard)
 
 
 def _no_nul(value: str) -> str:
@@ -121,7 +141,7 @@ class SettingsIn(BaseModel):
 
 
 class SubjectUsageOut(BaseModel):
-    subject_name: str
+    subject_name: str | None  # None = no subject chosen; UI translates
     total: int
 
 
@@ -416,7 +436,7 @@ async def my_ask(
 async def usage(
     db: CurrentTenantDB,
     response: Response,
-    access: Annotated[Access, guard(VIEW)],
+    access: Annotated[Access, guard_any(VIEW, MANAGE)],
 ) -> UsageOut:
     """Aggregate usage for teachers/office. Never a child's question
     (text is not stored) and no student names: counts only."""
@@ -446,12 +466,12 @@ async def usage(
     by_subject = (
         await db.session.execute(
             text(
-                "SELECT coalesce(sub.name, 'No subject') AS subject_name,"
+                "SELECT sub.name AS subject_name,"
                 " count(*)::int AS total FROM ai_tutor_usage u"
                 " LEFT JOIN subjects sub ON sub.id = u.subject_id"
                 " WHERE (u.created_at AT TIME ZONE 'Asia/Karachi')::date"
                 "     = (now() AT TIME ZONE 'Asia/Karachi')::date"
-                " GROUP BY sub.name ORDER BY total DESC, subject_name LIMIT 20"
+                " GROUP BY sub.name ORDER BY total DESC, sub.name NULLS LAST LIMIT 20"
             )
         )
     ).all()
@@ -477,7 +497,7 @@ async def usage(
 async def get_settings(
     db: CurrentTenantDB,
     response: Response,
-    access: Annotated[Access, guard(VIEW)],
+    access: Annotated[Access, guard_any(VIEW, MANAGE)],
 ) -> SettingsOut:
     no_store(response)
     return SettingsOut(enabled=await tutor_enabled(db))

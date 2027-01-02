@@ -141,7 +141,7 @@ export function AskTutorForm({ studentId, status }: { studentId: string; status:
 export function TutorSwitch({ enabled }: { enabled: boolean }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(
-    keepOnFailure(t, saveTutorSettings, "tutor.err.lost"),
+    keepOnFailure(t, saveTutorSettings, "tutor.settings.errLost"),
     initialAuthState,
   );
   const [confirming, setConfirming] = useState(false);

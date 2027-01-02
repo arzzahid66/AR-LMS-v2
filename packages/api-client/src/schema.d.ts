@@ -14813,7 +14813,7 @@ export interface components {
         /** SubjectUsageOut */
         SubjectUsageOut: {
             /** Subject Name */
-            subject_name: string;
+            subject_name: string | null;
             /** Total */
             total: number;
         };

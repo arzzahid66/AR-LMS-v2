@@ -8,7 +8,7 @@ teacher aggregate usage + school off switch.
 """
 
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.modules.aitutor.retrieval import Doc, answer_question, blocked_category
 from tests.conftest import TEST_USER_ID, School, set_context
-from tests.test_attendance_api import _flags_on, _one
+from tests.test_attendance_api import _flags_on, _h, _one
 from tests.test_lms import World, _world
 
 pytestmark = pytest.mark.anyio
@@ -279,3 +279,82 @@ async def test_teacher_usage_disable_and_daily_limit(
                 )
         r = await client.post(parent_ask, headers=w.parent, json=_ask(w, "What is a fraction?"))
         assert r.status_code == 429, r.text
+
+
+async def _custom_user(
+    owner: AsyncEngine,
+    school: School,
+    key: str,
+    permissions: list[str],
+    branch: UUID | None = None,
+) -> dict[str, str]:
+    """A login with a custom role holding exactly `permissions` (chat precedent)."""
+    uid = uuid4()
+    async with owner.begin() as conn:
+        await set_context(conn, school.id, TEST_USER_ID)
+        await conn.execute(
+            text(
+                "INSERT INTO users (id, username, password_hash)"
+                " VALUES (:id, :u, '$argon2id$unused')"
+            ),
+            {"id": uid, "u": f"{key}-{uid.hex[:8]}"},
+        )
+        role = await _one(conn, "INSERT INTO roles (key, name) VALUES (:k, :k) RETURNING id", k=key)
+        for perm in permissions:
+            await conn.execute(
+                text("INSERT INTO role_permissions (role_id, permission_key) VALUES (:r, :p)"),
+                {"r": role, "p": perm},
+            )
+        await conn.execute(
+            text("INSERT INTO user_roles (user_id, role_id, branch_id) VALUES (:u, :r, :b)"),
+            {"u": uid, "r": role, "b": branch},
+        )
+    return _h(school, uid)
+
+
+async def test_manage_only_custom_role_reads_usage_and_settings(
+    client: httpx.AsyncClient,
+    owner_engine: AsyncEngine,
+    two_schools: tuple[School, School],
+) -> None:
+    """Regression: the web gate is aitutor.view OR aitutor.manage, so a
+    manage-only custom role must read usage/settings (it was 403: the
+    API guarded both GETs with aitutor.view alone). Neither permission
+    stays 403, and view-only still cannot change the switch."""
+    school, _ = two_schools
+    async with owner_engine.begin() as conn:
+        await set_context(conn, school.id, TEST_USER_ID)
+        await conn.execute(
+            text(
+                "INSERT INTO tenant_modules (tenant_id, module_key, enabled)"
+                " VALUES (:t, 'aitutor', true) ON CONFLICT DO NOTHING"
+            ),
+            {"t": school.id},
+        )
+    manage = await _custom_user(
+        owner_engine, school, "tutor_manage_only", ["aitutor.manage"], school.branch_ids[0]
+    )
+    view = await _custom_user(owner_engine, school, "tutor_view_only", ["aitutor.view"])
+    neither = await _custom_user(owner_engine, school, "tutor_neither", [])
+    async with _flags_on(owner_engine, school, "ai_tutor"):
+        # Manage-only (branch-scoped, like a teacher grant): reads both.
+        r = await client.get(f"{T}/usage", headers=manage)
+        assert r.status_code == 200, r.text
+        assert r.json()["enabled"] is True and r.json()["today_total"] == 0
+        r = await client.get(f"{T}/settings", headers=manage)
+        assert r.status_code == 200 and r.json() == {"enabled": True}
+        # View-only reads both but cannot flip the switch.
+        assert (await client.get(f"{T}/usage", headers=view)).status_code == 200
+        assert (await client.get(f"{T}/settings", headers=view)).status_code == 200
+        r = await client.patch(f"{T}/settings", headers=view, json={"enabled": False})
+        assert r.status_code == 403, r.text
+        # Neither permission: every staff route stays closed.
+        assert (await client.get(f"{T}/usage", headers=neither)).status_code == 403
+        assert (await client.get(f"{T}/settings", headers=neither)).status_code == 403
+        r = await client.patch(f"{T}/settings", headers=neither, json={"enabled": False})
+        assert r.status_code == 403, r.text
+        # Manage-only still owns the switch, and reads its own change back.
+        r = await client.patch(f"{T}/settings", headers=manage, json={"enabled": False})
+        assert r.status_code == 200 and r.json() == {"enabled": False}
+        r = await client.get(f"{T}/settings", headers=manage)
+        assert r.status_code == 200 and r.json() == {"enabled": False}

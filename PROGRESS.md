@@ -6,6 +6,12 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-02: AI tutor manage-only fix + 4-role live QA
+- GET usage/settings now view-or-manage (manage-only custom role was 403 despite menu/page admitting it); PATCH stays manage-only; regression matrix test
+- Switch errors plain staff wording EN/Roman/Urdu; subject-less usage row translated (API null)
+- QA live read-only PASS all 4 roles (admin/accountant/teacher1/parent1 login + key pages, cross-role blocked, no mutations); security/UIUX/PWA PASS
+- Handoff `docs/handoffs/aitutor-manage-only.md`. Next: owner/brother final testing; real-phone PWA/push
+
 ### 2027-01-02: Fatima final-testing demo reset + PDF guide + teacher Attendance menu
 - Owner approved deleting old Fatima demo data so a non-technical tester can do final testing without confusion; one guarded Neon transaction preserved tenant/FSS01/branding/logo/background/modules/flags/system roles/Main Campus/admin and replaced operational data
 - New realistic data: Class 1/2/3-A, 10 students each, 3 class teachers + accountant, 6 subjects, Mon-Fri timetable with zero clashes, attendance/diary/announcement/published December test; fees Rs 1,000/1,500/2,000, January Rs 45,000 billed / Rs 31,500 collected; salaries Rs 18k/20k/22k/30k, December paid, January payroll left for accountant test

@@ -57,8 +57,9 @@ describe("ai tutor offline plain fail", () => {
   it("every write form is wrapped, and nothing is stored on the phone", () => {
     const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
     const forms = read("../../components/aitutor/forms.tsx");
-    // Ask + settings switch.
-    expect(forms.match(/keepOnFailure\(t, \w+, "tutor\.err\.lost"\)/g)).toHaveLength(2);
+    // Ask keeps the question; the switch says it was not saved.
+    expect(forms.match(/keepOnFailure\(t, askTutor, "tutor\.err\.lost"\)/g)).toHaveLength(1);
+    expect(forms.match(/keepOnFailure\(t, saveTutorSettings, "tutor\.settings\.errLost"\)/g)).toHaveLength(1);
     for (const source of [forms, read("../../lib/aitutor/actions.ts"), read("./data.ts")]) {
       expect(source).not.toMatch(/localStorage|sessionStorage|indexedDB|caches\./);
     }

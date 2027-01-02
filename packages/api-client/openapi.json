@@ -22498,8 +22498,15 @@
       "SubjectUsageOut": {
         "properties": {
           "subject_name": {
-            "title": "Subject Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Name"
           },
           "total": {
             "title": "Total",

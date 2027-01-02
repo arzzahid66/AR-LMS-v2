@@ -23,10 +23,11 @@ async function guard(): Promise<void> {
   if (!isApiMode() || (await isPlatformRequest()) || (await isForwardedAction())) redirect("/login");
 }
 
-async function finish(kind: string, status: number, detail: string, values?: Record<string, string>): Promise<AuthFormState> {
+async function finish(kind: string, status: number, detail: string, values?: Record<string, string>, staff = false): Promise<AuthFormState> {
   const t = await getServerT();
   if (kind === "ok") return { done: true, values };
-  if (status === 0 || status >= 500) return { error: t("tutor.err.lost"), values };
+  if (status === 0 || status >= 500) return { error: t(staff ? "tutor.settings.errLost" : "tutor.err.lost"), values };
+  if (staff && status !== 403) return { error: t("tutor.settings.errGeneric"), values };
   return { error: t(tutorErrorKey(status, detail)), values };
 }
 
@@ -95,5 +96,5 @@ export async function saveTutorSettings(_prev: AuthFormState, form: FormData): P
   revalidatePath("/admin/tutor");
   revalidatePath("/teacher/tutor");
   revalidatePath("/parent/tutor");
-  return await finish(result.kind, status, detail);
+  return await finish(result.kind, status, detail, undefined, true);
 }

@@ -87,8 +87,8 @@ export async function StaffTutorPage({ base }: { base: "/admin/tutor" | "/teache
             </p>
             <ul className="mt-1 flex flex-col gap-1 text-sm" data-testid="tutor-by-subject">
             {usage.by_subject.map((row) => (
-              <li key={row.subject_name} className="flex items-center justify-between gap-2">
-                <span>{row.subject_name}</span>
+              <li key={row.subject_name ?? "none"} className="flex items-center justify-between gap-2">
+                <span>{row.subject_name ?? t("tutor.noSubject")}</span>
                 <span className="font-medium">{row.total}</span>
               </li>
             ))}
