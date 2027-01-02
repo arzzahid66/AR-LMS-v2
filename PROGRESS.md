@@ -6,10 +6,10 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
-### 2027-01-02: Teacher menu AI tutor row (`fix/teacher-tutor-menu`, local, not live)
+### 2027-01-02: Teacher menu AI tutor row merged + live (`develop`)
 - API-mode teacher menu now carries the AI tutor row the mock menu already had: built after Quizzes, gated exactly `aiTutorEnabled(school) && (canViewTutor || canManageTutor)` (admin-menu/page parity), label `nav.tutor`, lands last under Study & results; no API/auth/permission widening, no string changes
 - Verified: web unit 110 files/882 (+1 focused gate-parity source test; exhaustive QA menu subsets now 17 rows/131,072), tsc/eslint/build clean; throwaway-harness screenshots desktop 1440 + mobile 360 + Urdu RTL 360 showing Study & results AI tutor, overflow 0, in `docs/handoffs/screenshots/teacher-tutor-menu/`
-- Next: QA/security/UI-UX review, coordinator merge to develop + snapshot-push + live verify; owner teacher check after live. Handoff: `docs/handoffs/teacher-tutor-menu.md`
+- 5-agent: backend PASS, frontend done, QA READY FOR OWNER (110 files/882), security PASS, UI/UX PASS; merged develop cb45b8f, snapshot-pushed GitHub AR-LMS-v2 develop 044e786 (5 text files, PNGs local), live API health/db 200, Fatima FSS01 login 200, Super Admin 200. Source AR-LMS/main untouched. Next: owner Fatima teacher check. Handoff: `docs/handoffs/teacher-tutor-menu.md`
 
 ### 2027-01-02: Glass bevel + ambient merged + live (`develop`)
 - Owner-approved preview implemented whole-product via shared tokens: 1px top-rim bevel in every card/surface shadow token + base `bg-card` rule, frosted `glass-panel` login/auth/code-entry/platform-login, `glass-float` topbar/drawer/dropdowns/dock/composer, `glass-bar` sidebar/sticky save bars, ambient tenant glow 12%/8% on neutral page; lists/tables solid, reduced-transparency/forced-colors/print opaque

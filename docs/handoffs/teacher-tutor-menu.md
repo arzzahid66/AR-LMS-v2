@@ -41,8 +41,10 @@ drawer, 03 Urdu RTL 360 drawer — AI tutor / اے آئی ٹیوٹر visible und
 Study & results / پڑھائی اور نتیجہ, overflowX = 0, viewed native.
 
 ## Residuals / next
-- QA / security / UI-UX review, then coordinator merge to `develop`,
-  snapshot-push, live verify. **Not live yet** — no merge/push/Neon by
-  this slice; source AR-LMS/main untouched.
+- 5-agent complete: backend PASS, frontend done, QA READY FOR OWNER,
+  security PASS, UI/UX PASS. Merged develop cb45b8f; snapshot-pushed
+  GitHub AR-LMS-v2 develop 044e786 (5 text files, PNGs local); live API
+  health/db 200, Fatima FSS01 login 200, Super Admin 200. No Neon;
+  source AR-LMS/main untouched.
 - Owner check after live: a Fatima teacher with tutor permission sees
   AI tutor under Study & results; without the flag/permission, no row.
