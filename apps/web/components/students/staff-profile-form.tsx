@@ -133,7 +133,7 @@ export function StaffProfileEditor({
         </FormField>
       </Card>
 
-      <div className="sticky bottom-3 z-10 flex gap-2 rounded-2xl border bg-card/95 p-2 shadow-lg backdrop-blur">
+      <div className="glass-float sticky bottom-3 z-10 flex gap-2 rounded-2xl border p-2">
         <Button type="submit" disabled={pending} className="min-h-11 flex-1">
           {pending ? t("sch.saving") : t("acd.staff.saveBtn")}
         </Button>

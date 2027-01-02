@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 /**
  * "What do you want to do?" tiles for the teacher/parent homes — same tile
  * as the office dashboard (min 56px, plain verb, icon chip, neutral card on
- * the neutral background; glass stays on floating chrome only). Renders
+ * the neutral background with the site-wide bevel; tiles stay solid, glass
+ * is for chrome/secondary panels only). Renders
  * nothing when no door is open for this login.
  */
 export async function TaskTiles({ tasks, className }: { tasks: HomeTask[]; className?: string }) {

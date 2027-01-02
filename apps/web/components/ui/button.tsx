@@ -7,11 +7,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_6px_16px_-6px_var(--primary)] hover:opacity-95 hover:shadow-[0_10px_22px_-8px_var(--primary)]",
+        default: "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_6px_16px_-6px_var(--primary)] hover:opacity-95 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_10px_22px_-8px_var(--primary)]",
         outline: "border bg-card shadow-sm hover:border-primary/40 hover:bg-muted/60",
         // Destructive confirm (delete/reverse/revoke): solid danger, never the
         // brand gradient a Save button wears, so the eye cannot confuse them.
-        destructive: "bg-danger-foreground text-white shadow-[0_6px_16px_-6px_var(--danger-foreground)] hover:opacity-95",
+        destructive: "bg-danger-foreground text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_6px_16px_-6px_var(--danger-foreground)] hover:opacity-95",
         ghost: "hover:bg-muted",
       },
       size: {

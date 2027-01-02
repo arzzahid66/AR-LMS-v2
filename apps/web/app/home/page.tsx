@@ -57,7 +57,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-14 items-center gap-3 bg-primary bg-[image:var(--primary-gradient)] px-4 text-primary-foreground">
+      <header className="glass-bar flex min-h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-3 border-b px-4 pt-[env(safe-area-inset-top)]">
         <SchoolLogo name={branding.short_name} logoUrl={branding.logo_url} size={32} />
         <p className="min-w-0 flex-1 truncate text-base font-semibold">{tenant.name}</p>
         {/* Same top-right profile dropdown as every other screen: language
@@ -70,7 +70,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           languageLabel={t("locale.label")}
           locale={locale}
           accountLinks={[{ href: "/change-password", label: t("auth.home.changePassword") }]}
-          onGradient
           signOut={
             <SignOutForm action={logout} owner={await sessionOwner(me.id)}>
               <Button type="submit" variant="outline" className="px-3">

@@ -36,7 +36,6 @@ export async function NotFoundCard({ inShell = false }: { inShell?: boolean }) {
       )}
     >
       <Card className="relative w-full max-w-md overflow-hidden px-6 py-8 text-center shadow-[var(--shadow-pop)] sm:px-8 sm:py-10">
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
         <span
           aria-hidden="true"
           className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_14px_30px_-12px_var(--primary)] ring-1 ring-primary/25"

@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
   activeGroupKey,
+  BOTTOM_NAV_PRIORITY,
   bottomNavItems,
+  dockShortLabelKey,
   breadcrumbsFor,
   groupForHref,
   groupMenuItems,
   navFor,
   searchMenuItems,
+  TEACHER_BOTTOM_NAV_PRIORITY,
+  withDockShortLabels,
   type ShellMenuItem,
 } from "./nav";
+import { getT } from "./i18n";
+import type { MessageKey } from "@/messages/en";
 
 describe("navFor", () => {
   it("hides modules that are off for the school", () => {
@@ -493,6 +499,119 @@ describe("phone bottom bar picks", () => {
       (key) => key,
     );
     expect(bottomNavItems(groups, "Home").map((i) => i.href)).toEqual(["/admin", "/admin/attendance"]);
+  });
+});
+
+describe("dock labels fit a 360px five-tab cell (64.4px)", () => {
+  // Every section that can reach the staff/platform dock: the priority
+  // lists plus the fallback fill (bottomNavItems takes any allowed item
+  // when the menu is sparse), each with the full label its menu carries.
+  // Budget from measured text widths at the dock font tiers (11px under 10
+  // chars, 10px at 10-11, 9px at 12): Latin dock labels up to 12 chars and
+  // Urdu up to 13 measured whole with margin in the 64.4px cell; the
+  // longest, "Certificates" (12), is 48.8px at 9px. A section whose full
+  // label outgrows the budget in any locale must carry a short label.
+  const AUDIT: [href: string, labelKey: MessageKey][] = [
+    ["/admin/students", "nav.students"],
+    ["/admin/attendance", "nav.attendance"],
+    ["/admin/attendance/staff", "nav.staffAttendance"],
+    ["/admin/fees", "nav.fees"],
+    ["/teacher/my-classes", "nav.myClasses"],
+    ["/admin/diary", "nav.diary"],
+    ["/admin/my-diary", "nav.diary"],
+    ["/admin/timetable", "nav.timetable"],
+    ["/admin/my-timetable", "nav.timetable"],
+    ["/admin/exams", "nav.exams"],
+    ["/admin/my-exams", "nav.exams"],
+    ["/admin/chat", "nav.chat"],
+    ["/admin/my-chat", "nav.chat"],
+    ["/admin/announcements", "nav.announcements"],
+    ["/admin/my-announcements", "nav.announcements"],
+    ["/teacher/announcements", "nav.announcements"],
+    ["/admin/staff", "nav.staff"],
+    ["/admin/academics", "nav.academics"],
+    ["/platform/schools", "nav.schools"],
+    ["/platform/feature-flags", "nav.featureFlags"],
+    ["/platform/plans", "nav.plans"],
+    ["/teacher/lessons", "nav.lessons"],
+    ["/teacher/live-classes", "nav.liveClasses"],
+    // Fallback fill only (sparse menus): still dock-reachable.
+    ["/admin/payroll", "nav.payroll"],
+    ["/admin/idcards", "nav.idcards"],
+    ["/teacher/idcards/scan", "nav.gateScan"],
+    ["/admin/certificates", "nav.certificates"],
+    ["/admin/syllabus", "nav.syllabus"],
+    ["/admin/questionbank", "nav.questionBank"],
+    ["/admin/quizzes", "nav.quizzes"],
+    ["/admin/tutor", "nav.tutor"],
+    ["/admin/website", "nav.website"],
+    ["/admin/shop", "nav.shop"],
+    ["/admin/namaz", "nav.namaz"],
+    ["/admin/settings", "nav.settings"],
+    ["/platform/audit", "nav.audit"],
+    ["/teacher/payslips", "nav.myPayslips"],
+  ];
+  const BUDGET = { en: 12, roman: 12, ur: 13 } as const;
+  const LOCALES = ["en", "roman", "ur"] as const;
+
+  it("audit covers every bottom-nav priority segment", () => {
+    const segments = new Set(AUDIT.map(([href]) => href.split("/").filter(Boolean)[1]));
+    for (const seg of [...BOTTOM_NAV_PRIORITY, ...TEACHER_BOTTOM_NAV_PRIORITY]) {
+      expect(segments.has(seg), seg).toBe(true);
+    }
+  });
+
+  it("every dock label fits the budget in English, Roman and Urdu", () => {
+    for (const locale of LOCALES) {
+      const t = getT(locale);
+      // The two tabs the shell itself adds.
+      expect(t("nav.home").length, `${locale} home`).toBeLessThanOrEqual(BUDGET[locale]);
+      expect(t("nav.more").length, `${locale} more`).toBeLessThanOrEqual(BUDGET[locale]);
+      for (const [href, labelKey] of AUDIT) {
+        const shortKey = dockShortLabelKey(href);
+        const dock = shortKey ? t(shortKey) : t(labelKey);
+        expect(dock.length, `${locale} ${href} dock "${dock}"`).toBeLessThanOrEqual(BUDGET[locale]);
+        if (t(labelKey).length > BUDGET[locale]) {
+          expect(shortKey, `${locale} ${href} full "${t(labelKey)}" needs a short label`).toBeDefined();
+        }
+      }
+    }
+  });
+
+  it("Announcements docks as Notices and Classes and subjects as Classes", () => {
+    expect(getT("en")("nav.announcementsShort")).toBe("Notices");
+    expect(getT("roman")("nav.announcementsShort")).toBe("Notice");
+    expect(getT("ur")("nav.announcementsShort")).toBe("نوٹس");
+    expect(getT("en")("nav.academicsShort")).toBe("Classes");
+    expect(getT("roman")("nav.academicsShort")).toBe("Classen");
+    expect(getT("ur")("nav.academicsShort")).toBe("کلاسیں");
+  });
+
+  it("sparse office menu docks Notices + Classes, full labels kept for aria/sidebar", () => {
+    const t = getT("en");
+    const menu = withDockShortLabels(
+      [
+        { href: "/admin", label: t("nav.dashboard") },
+        { href: "/admin/fees", label: t("nav.fees") },
+        { href: "/admin/announcements", label: t("nav.announcements") },
+        { href: "/admin/academics", label: t("nav.academics") },
+        // No Staff entry: staff outranks academics in the priority list, so
+        // this sparse menu (no students/attendance/staff) is the one where
+        // Notices and Classes dock together.
+        { href: "/admin/settings", label: t("nav.settings") },
+      ],
+      t,
+    );
+    const picks = bottomNavItems(groupMenuItems(menu, (key) => key), t("nav.home"));
+    expect(picks.map((i) => i.shortLabel ?? i.label)).toEqual(["Home", "Fees", "Notices", "Classes"]);
+    expect(picks.map((i) => i.label)).toEqual(["Dashboard", "Fees", "Announcements", "Classes and subjects"]);
+  });
+
+  it("query shortcuts and gate scan keep their own label", () => {
+    expect(dockShortLabelKey("/admin/academics?tab=teaching")).toBeUndefined();
+    expect(dockShortLabelKey("/teacher/idcards/scan")).toBeUndefined();
+    expect(dockShortLabelKey("/admin/attendance/staff")).toBe("nav.staffAttendanceShort");
+    expect(dockShortLabelKey("/admin/attendance")).toBeUndefined();
   });
 });
 

@@ -42,7 +42,7 @@ export async function ChildSwitch({ items, current, path, className }: { items: 
           aria-current={c.id === current ? "true" : undefined}
           className={cn(
             "relative flex min-h-11 items-center rounded-xl border px-4 py-2 text-sm font-semibold",
-            c.id === current ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted",
+            c.id === current ? "border-primary bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_6px_14px_-6px_var(--primary)]" : "bg-background hover:bg-muted",
           )}
         >
           <bdi>{childName(c)}</bdi>

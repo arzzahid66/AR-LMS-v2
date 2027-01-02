@@ -19,7 +19,7 @@ export const DEFAULT_PRIMARY_FOREGROUND = "#ffffff";
 /** Page surfaces stay neutral for every school; tenant colours are accents only. */
 export const NEUTRAL_PAGE_BACKGROUND = "#f7f8fa";
 export const NEUTRAL_MUTED = "#eef1f5";
-export const NEUTRAL_BORDER = "#d9dee7";
+export const NEUTRAL_BORDER = "#c3ccd9";
 
 export const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 export const isHexColor = (value: unknown): value is string => typeof value === "string" && HEX_COLOR_RE.test(value);

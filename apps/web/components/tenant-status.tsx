@@ -39,8 +39,7 @@ export function TenantStatusPage({
           <h1 className="text-[22px] font-bold leading-tight tracking-tight">{t("schoolCode.title")}</h1>
           <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">{t("schoolCode.body")}</p>
         </div>
-        <Card className="relative overflow-hidden">
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
+        <Card className="glass-panel relative overflow-hidden">
           <SchoolCodeForm attempted={kind === "not_found" ? attemptedCode : undefined} />
         </Card>
         <div className="flex justify-center">

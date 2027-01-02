@@ -151,7 +151,7 @@ export function SendForm({ hidden, parent, group = false }: { hidden: Hidden; pa
       action={formAction}
       // Sticky composer: stays in thumb reach in a long thread, above the parent
       // bottom bar (--fss-bottom-nav, set by the shell) and the home indicator.
-      className="sticky bottom-[calc(var(--fss-bottom-nav,0px)+env(safe-area-inset-bottom))] z-30 flex flex-col gap-2 rounded-2xl border bg-background/95 p-3 shadow-[0_-4px_24px_rgba(0,0,0,0.08)] backdrop-blur md:bottom-4 print:static"
+      className="glass-float sticky bottom-[calc(var(--fss-bottom-nav,0px)+env(safe-area-inset-bottom))] z-30 flex flex-col gap-2 rounded-2xl border p-3 md:bottom-4 print:static"
       data-testid="chat-send-form"
     >
       {hiddenInputs(hidden)}

@@ -21,8 +21,6 @@ export function ProfileMenu({
   locale,
   accountLinks,
   signOut,
-  /** Parent header sits on the school gradient: lighter pill chrome. */
-  onGradient = false,
 }: {
   title: string;
   userLabel: string;
@@ -33,7 +31,6 @@ export function ProfileMenu({
       with the account, not in the school sidebar's Settings group. */
   accountLinks?: { href: string; label: string }[];
   signOut: ReactNode;
-  onGradient?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -45,10 +42,7 @@ export function ProfileMenu({
         aria-label={userLabel}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border py-1 pe-2 ps-1 shadow-sm transition",
-          onGradient
-            ? "border-white/30 bg-white/10 text-primary-foreground hover:bg-white/20"
-            : "bg-card hover:bg-muted",
+          "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border bg-card py-1 pe-2 ps-1 shadow-sm transition hover:bg-muted",
           focusRing,
         )}
       >
@@ -62,7 +56,7 @@ export function ProfileMenu({
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className={cn("size-4 transition", onGradient ? "text-primary-foreground/80" : "text-muted-foreground", open && "rotate-180")}
+          className={cn("size-4 text-muted-foreground transition", open && "rotate-180")}
           fill="none"
           stroke="currentColor"
           strokeWidth="2"

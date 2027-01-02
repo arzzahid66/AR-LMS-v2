@@ -51,7 +51,7 @@ export function ChildSwitcher() {
             onClick={() => ctx?.setChildId(s.id)}
             className={cn(
               "flex min-h-11 shrink-0 flex-col justify-center rounded-xl border px-3 py-1 text-start",
-              on ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted",
+              on ? "border-primary bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_6px_14px_-6px_var(--primary)]" : "bg-background hover:bg-muted",
             )}
           >
             <span className="text-sm font-semibold">{fullName(s)}</span>

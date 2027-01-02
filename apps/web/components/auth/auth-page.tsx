@@ -29,8 +29,7 @@ export function AuthPage({
         <h1 className={`text-heading font-bold tracking-tight ${branding.background_on_login && branding.background_url ? "text-[color-mix(in_srgb,var(--primary)_55%,#052e16)] [text-shadow:-1.5px_0_0_#fff,1.5px_0_0_#fff,0_-1.5px_0_#fff,0_1.5px_0_#fff,-1px_-1px_0_#fff,1px_-1px_0_#fff,-1px_1px_0_#fff,1px_1px_0_#fff,0_2px_10px_rgba(255,255,255,0.95)]" : ""}`}>{tenant.name}</h1>
         <p className="text-sm text-muted-foreground"><SchoolCodeChip code={tenant.school_code} label="code" /></p>
       </div>
-      <Card className="ambient-surface relative overflow-hidden">
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
+      <Card className="glass-panel relative overflow-hidden">
         <CardTitle>{title}</CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
         {children}

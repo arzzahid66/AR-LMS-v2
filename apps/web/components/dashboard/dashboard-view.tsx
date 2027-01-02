@@ -47,7 +47,6 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [], tas
   return (
     <div className="flex min-w-0 flex-col gap-4 md:gap-6" data-testid="admin-dashboard">
       <header className="relative overflow-hidden rounded-2xl border bg-[linear-gradient(135deg,color-mix(in_srgb,var(--gradient)_14%,var(--card)),color-mix(in_srgb,var(--primary)_6%,var(--card))_65%)] p-4 ambient-surface md:p-6">
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
         <h1 ref={heading} tabIndex={-1} className="break-words text-heading font-bold tracking-tight outline-none">
           {t("nav.dashboard")}
         </h1>
@@ -132,7 +131,6 @@ export function DashboardView({ summary, canCollect, setupSteps: steps = [], tas
                   data-testid={card.testId}
                   className="card-hover group relative flex min-h-11 cursor-pointer flex-col gap-1 overflow-hidden rounded-2xl border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] hover:bg-muted/40 md:p-6"
                 >
-                  <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
                   <span className="flex items-center justify-between gap-2">
                     <span className="min-w-0 flex-1 break-normal text-caption font-semibold uppercase text-muted-foreground [hyphens:none]">{card.label}</span>
                     <IconChip name={card.icon} />

@@ -136,24 +136,27 @@ export function NavLinks({
   const kept = useSearchParams().get(keepParam ?? "");
   const navRef = useRef<HTMLElement>(null);
   // Phone menu row scrolls sideways: keep the current page's pill in view (e.g. "Settings" at the end).
-  // Same for a crowded bottom bar (>8 tabs scrolls, below); ≤8 tabs fit whole, nothing to scroll.
+  // Same for a crowded bottom bar (8+ tabs scroll, below); ≤7 tabs fit whole, nothing to scroll.
   useEffect(() => {
-    if (vertical || (bottom && items.length <= 8)) return;
+    if (vertical || (bottom && items.length <= 7)) return;
     navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [pathname, vertical, bottom, items.length]);
 
   if (bottom) {
-    // Nine to twelve sections (certificates + syllabus + messages + namaz on top of exams) would get
-    // 40/36/33px each at 360px: under the 44px touch floor, labels clipped. The bar scrolls
-    // sideways instead, each tab ≥68px so "Certificates" stays whole; the active tab is
+    // The floating pill's inner width at 360px is 322px (336 pill - border - px-1.5):
+    // five tabs get 64.4px, six 53.7px, seven 46px — all over the 44px touch floor.
+    // Eight would get 40.3px, under the floor with labels clipped, so 8+ tabs scroll
+    // sideways instead, each ≥68px so "Certificates" stays whole; the active tab is
     // scrolled into view, and Messages is ordered early so its badge shows unscrolled.
-    const crowded = items.length > 8;
+    // (The real parent bar caps at five via parentBottomMenu; this keeps the
+    // component honest for any wider set it is handed.)
+    const crowded = items.length > 7;
     return (
       <nav
         ref={navRef}
         aria-label={label}
         data-testid="parent-bottom-nav"
-        className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgba(0,0,0,0.08)] backdrop-blur md:hidden print:hidden"
+        className="glass-float fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md overflow-hidden rounded-[1.75rem] border px-1.5 py-1 md:hidden print:hidden"
       >
         <ul
           className={cn("mx-auto max-w-md", crowded ? "flex overflow-x-auto" : "grid")}
@@ -169,21 +172,22 @@ export function NavLinks({
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 font-medium leading-tight outline-none transition-colors focus-visible:bg-muted",
-                    // Six sections (diary included) get 60px each at 360px: smaller labels, none clipped.
-                    // Seven (timetable too) get ~51px: no side padding, so "Timetable" fits whole.
-                    // Eight (exams too) get 45px: 9px labels keep "Timetable"/"Results" whole.
-                    // Crowded (9-12, scrolling, ≥68px each) goes back to 10px whole labels.
-                    crowded ? "text-[10px]" : items.length > 7 ? "text-[9px]" : items.length > 5 ? "text-[10px]" : "text-[11px]",
-                    !crowded && items.length > 6 ? "px-0" : "px-0.5",
+                    // Six sections get 53.7px each at 360px: 10px labels, no side
+                    // padding, so "Timetable" fits whole. Seven get 46px: 9px
+                    // labels keep "Timetable"/"Results" whole. Crowded (8+,
+                    // scrolling, ≥68px each) goes back to 10px whole labels.
+                    crowded ? "text-[10px]" : items.length > 6 ? "text-[9px]" : items.length > 5 ? "text-[10px]" : "text-[11px]",
+                    !crowded && items.length > 5 ? "px-0" : "px-0.5",
                     active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <span
                     className={cn(
                       "relative flex items-center justify-center rounded-full py-0.5 transition-colors",
-                      // The 52px active pill would overflow a ~51px seven-tab cell (45px at eight).
-                      crowded ? "px-3.5" : items.length > 7 ? "px-1.5" : items.length > 6 ? "px-2.5" : "px-3.5",
-                      active ? "bg-primary text-primary-foreground" : "bg-transparent",
+                      // The 52px active pill fits a 53.7px six-tab cell but would
+                      // overflow a 46px seven-tab cell, so seven steps down to 44px.
+                      crowded ? "px-3.5" : items.length > 6 ? "px-2.5" : "px-3.5",
+                      active ? "bg-primary bg-[image:var(--primary-gradient)] text-primary-foreground shadow-[0_6px_14px_-6px_var(--primary)]" : "bg-transparent",
                     )}
                   >
                     <BottomIcon href={item.href} />
@@ -196,7 +200,14 @@ export function NavLinks({
                       </span>
                     ) : null}
                   </span>
-                  <span className="max-w-full truncate">{item.shortLabel ?? item.label}</span>
+                  <span
+                    className={cn(
+                      "max-w-full truncate",
+                      !crowded && (item.shortLabel ?? item.label).length >= 12 && "text-[9px] tracking-[-0.01em]",
+                    )}
+                  >
+                    {item.shortLabel ?? item.label}
+                  </span>
                 </Link>
               </li>
             );

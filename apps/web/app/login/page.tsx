@@ -46,7 +46,7 @@ export default async function LoginPage({
         <LanguageSwitcher locale={locale} />
       </div>
 
-      <Card>
+      <Card className="glass-panel">
         <CardTitle>{t("login.title")}</CardTitle>
         <CardDescription>{t("login.prototypeNotice")}</CardDescription>
         <form action={signIn} className="mt-4 flex flex-col gap-2">
@@ -61,7 +61,7 @@ export default async function LoginPage({
 
       {/* Prototype-only helpers below: a real school portal never lists other schools or our console. */}
       {showDemoSchoolSwitcher() ? (
-      <Card className="border-dashed">
+      <Card className="glass-panel border-dashed">
         <p className="text-sm font-medium">{t("login.switchSchool")}</p>
         <ul className="mt-2 flex flex-col gap-1">
           {mockTenants.map((s) => (
@@ -129,7 +129,7 @@ async function ApiLogin({ school, locale }: { school: ShellTenant; locale: Local
 function SchoolSwitcher({ current, locale }: { current: string; locale: Locale }) {
   const t = getT(locale);
   return (
-    <Card className="border-dashed">
+    <Card className="glass-panel border-dashed">
       <p className="text-sm font-medium">{t("login.switchSchool")}</p>
       <ul className="mt-2 flex flex-col gap-1">
         {mockTenants.map((s) => (

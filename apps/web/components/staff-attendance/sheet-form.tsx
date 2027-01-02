@@ -330,7 +330,7 @@ export function StaffSheetForm({ sheet, canManage }: { sheet: Sheet; canManage: 
       </ul>
 
       {/* Sticky bottom bar: counts, state and Save stay on screen and in thumb reach on phones. */}
-      <div className="sticky bottom-0 -mx-4 flex flex-col gap-1.5 border-t bg-background px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6">
+      <div className="sticky bottom-0 -mx-4 flex flex-col gap-1.5 glass-bar border-t px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6">
         {error ? (
           <p role="alert" className="rounded-md bg-danger px-3 py-2 text-sm text-danger-foreground">
             {error}

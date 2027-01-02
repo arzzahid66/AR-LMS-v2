@@ -341,7 +341,7 @@ export function activeGroupKey(groups: readonly ShellMenuGroup[], pathname: stri
  * full drawer, so nothing allowed becomes unreachable. Picking only ever
  * chooses among items the permission/flag gating already passed.
  */
-const BOTTOM_NAV_PRIORITY = [
+export const BOTTOM_NAV_PRIORITY = [
   "students",
   "attendance",
   "fees",
@@ -363,6 +363,88 @@ const BOTTOM_NAV_PRIORITY = [
   "plans",
 ] as const;
 
+export const TEACHER_BOTTOM_NAV_PRIORITY = [
+  "attendance",
+  "my-classes",
+  "diary",
+  "my-diary",
+  "timetable",
+  "my-timetable",
+  "chat",
+  "announcements",
+  "lessons",
+  "live-classes",
+] as const;
+
+/**
+ * Dock wording per section. At 360px a five-tab dock cell is 64.4px, so a
+ * long sidebar label truncates there ("Announcements" 13 chars, "Classes
+ * and subjects" 20, "Exams & results" 15 — all measured wider than the cell
+ * even at the 9px step-down tier). The dock therefore reads a short label
+ * ("Notices", "Classes", "Results"); the sidebar, search, breadcrumbs and
+ * the tab's aria-label keep the full label. One map for every menu source
+ * (API layouts, mock navFor, platform) so a new layout cannot forget it;
+ * sections absent here already fit whole in every locale (audited in
+ * nav.test.ts, which also forces a short label for any future section whose
+ * full label outgrows the cell). The fallback fill in bottomNavItems can
+ * dock any allowed section, not just the priority ones, so rare sections
+ * (payroll, website, payslips…) are mapped too.
+ */
+export const DOCK_SHORT_LABEL_KEYS: Record<string, MessageKey> = {
+  announcements: "nav.announcementsShort",
+  "my-announcements": "nav.announcementsShort",
+  academics: "nav.academicsShort",
+  exams: "nav.examsShort",
+  "my-exams": "nav.examsShort",
+  diary: "nav.diaryShort",
+  "my-diary": "nav.diaryShort",
+  chat: "nav.chatShort",
+  "my-chat": "nav.chatShort",
+  timetable: "nav.timetableShort",
+  "my-timetable": "nav.timetableShort",
+  "feature-flags": "nav.featureFlagsShort",
+  "live-classes": "nav.liveClassesShort",
+  lessons: "nav.lessonsShort",
+  certificates: "nav.certificatesShort",
+  syllabus: "nav.syllabusShort",
+  questionbank: "nav.questionBankShort",
+  quizzes: "nav.quizzesShort",
+  tutor: "nav.tutorShort",
+  namaz: "nav.namazShort",
+  payroll: "nav.payrollShort",
+  payslips: "nav.payslipsShort",
+  "my-payslips": "nav.payslipsShort",
+  idcards: "nav.idcardsShort",
+  website: "nav.websiteShort",
+};
+
+/** Short dock label key for a menu href, if its section needs one. */
+export function dockShortLabelKey(href: string): MessageKey | undefined {
+  // A query shortcut keeps its own label: Teachers (/admin/academics?tab=
+  // teaching) must not dock as "Classes".
+  if (href.includes("?")) return undefined;
+  const parts = href.split("/").filter(Boolean);
+  // Staff attendance is its own dock candidate when it is the only
+  // attendance entry; "Staff attendance" truncates, the student day view
+  // ("Attendance") fits and keeps its full label.
+  if (parts[1] === "attendance" && parts[2] === "staff") return "nav.staffAttendanceShort";
+  // Gate scan fits whole; only the ID-card list needs the short form
+  // (Roman "Shanakhti card" leaves ~1px margin in the cell).
+  if (parts[1] === "idcards" && parts[2] === "scan") return undefined;
+  return parts[1] ? DOCK_SHORT_LABEL_KEYS[parts[1]] : undefined;
+}
+
+/** Attach dock short labels to a built menu (labels already translated). */
+export function withDockShortLabels(
+  items: readonly ShellMenuItem[],
+  labelFor: (key: MessageKey) => string,
+): ShellMenuItem[] {
+  return items.map((item) => {
+    const key = dockShortLabelKey(item.href);
+    return key ? { ...item, shortLabel: labelFor(key) } : item;
+  });
+}
+
 export function bottomNavItems(groups: readonly ShellMenuGroup[], homeLabel: string): ShellMenuItem[] {
   const items = groups.flatMap((group) => group.items).filter((item) => !item.disabled);
   const segment = (item: ShellMenuItem) => item.href.split("?")[0].split("/").filter(Boolean)[1];
@@ -382,10 +464,7 @@ export function bottomNavItems(groups: readonly ShellMenuGroup[], homeLabel: str
   if (home) picks.push({ ...home, shortLabel: homeLabel });
   // A teacher's thumb jobs are their classes, diary and timetable — not the
   // office's Students list, which stays in the drawer under Other things.
-  const priority =
-    home?.href.split("?")[0] === "/teacher"
-      ? (["attendance", "my-classes", "diary", "my-diary", "timetable", "my-timetable", "chat", "announcements", "lessons", "live-classes"] as const)
-      : BOTTOM_NAV_PRIORITY;
+  const priority = home?.href.split("?")[0] === "/teacher" ? TEACHER_BOTTOM_NAV_PRIORITY : BOTTOM_NAV_PRIORITY;
   for (const seg of priority) {
     // Shortest href in the section is the section home ("/admin/fees" over
     // "/admin/fees/online", "/admin/attendance" over its sub-pages).

@@ -711,12 +711,12 @@ export function ShellChrome({
   );
 
   return (
-    <div className="flex min-h-dvh [--fss-bottom-nav:4.5rem] md:[--fss-bottom-nav:0px] print:[--fss-bottom-nav:0px]">
+    <div className="flex min-h-dvh [--fss-bottom-nav:5.5rem] md:[--fss-bottom-nav:0px] print:[--fss-bottom-nav:0px]">
       {/* Tablet rail / desktop sidebar */}
       <aside
         data-testid="shell-sidebar"
         className={cn(
-          "sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col border-e bg-card shadow-[8px_0_28px_-18px_color-mix(in_srgb,var(--primary)_45%,transparent)] motion-safe:transition-[width] md:flex print:hidden",
+          "glass-bar sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col border-e motion-safe:transition-[width] md:flex print:hidden",
           !collapsed && "lg:w-[264px] xl:w-[280px]",
         )}
       >
@@ -855,24 +855,31 @@ export function ShellChrome({
           </nav>
         ) : null}
 
-        {/* Bottom padding clears the phone tab bar + home indicator. */}
+        {/* Bottom padding clears the floating phone dock (0.75rem offset + pill) + home indicator. */}
         <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-5 md:p-6 lg:px-8 lg:py-7 xl:px-10 2xl:max-w-[1680px] print:p-0">
           {children}
         </main>
       </div>
 
-      {/* Phone bottom tab bar: Home + daily jobs + More (the full drawer). */}
+      {/* Phone bottom tab bar: Home + daily jobs + More (the full drawer).
+          At 360px the floating pill's inner width is 322px (336 pill - border
+          - px-1.5), so five tabs get 64.4px each: no side padding on the tab,
+          long sections dock under a short label ("Notices", "Classes" —
+          DOCK_SHORT_LABEL_KEYS), and the longest remaining labels step down
+          ("Attendance", 10 chars, at 10px; 12 at 9px) so they stay whole
+          instead of truncating. */}
       {bottomItems.length > 0 ? (
         <nav
           aria-label={strings.quickMenu}
           data-testid="shell-bottom-nav"
-          className="glass-float fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
+          className="glass-float fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md overflow-hidden rounded-[1.75rem] border px-1.5 py-1 md:hidden print:hidden"
         >
           <ul
             className="mx-auto grid max-w-md"
             style={{ gridTemplateColumns: `repeat(${bottomItems.length + 1}, minmax(0, 1fr))` }}
           >
             {bottomItems.map((item) => {
+              const dockLabel = item.shortLabel ?? item.label;
               const active = navItemActive(item.href, pathname);
               const isHome = item.href.split("?")[0].split("/").filter(Boolean).length === 1;
               return (
@@ -882,7 +889,7 @@ export function ShellChrome({
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[11px] font-medium leading-tight outline-none transition-colors focus-visible:bg-muted",
+                      "flex min-h-14 flex-col items-center justify-center gap-0.5 px-0 py-1.5 text-[11px] font-medium leading-tight outline-none transition-colors focus-visible:bg-muted",
                       active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -899,8 +906,13 @@ export function ShellChrome({
                         </span>
                       ) : null}
                     </span>
-                    <span className={cn("max-w-full truncate", (item.shortLabel ?? item.label).length > 10 && "text-[10px]")}>
-                      {item.shortLabel ?? item.label}
+                    <span
+                      className={cn(
+                        "max-w-full truncate",
+                        dockLabel.length >= 12 ? "text-[9px] tracking-[-0.01em]" : dockLabel.length >= 10 && "text-[10px]",
+                      )}
+                    >
+                      {dockLabel}
                     </span>
                   </Link>
                 </li>
@@ -913,7 +925,7 @@ export function ShellChrome({
                 aria-expanded={drawer}
                 onClick={() => setDrawer(true)}
                 className={cn(
-                  "flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[11px] font-medium leading-tight outline-none transition-colors focus-visible:bg-muted",
+                  "flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 px-0 py-1.5 text-[11px] font-medium leading-tight outline-none transition-colors focus-visible:bg-muted",
                   !bottomActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >

@@ -176,7 +176,6 @@ export async function ApiAcademicsPage({ tab: tabParam, classId }: { tab?: strin
                       c.sections.length === 0 && students === 0 && "gap-1.5 p-4 md:p-4",
                     )}
                   >
-                    <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <CardTitle>{c.name}</CardTitle>
                       {branchName.size > 1 && branchName.get(c.branch_id) ? <Pill>{branchName.get(c.branch_id)}</Pill> : null}

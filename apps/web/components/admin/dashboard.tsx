@@ -235,7 +235,6 @@ function Kpi({
 }) {
   return (
     <Card className="relative overflow-hidden p-4 md:p-6">
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary bg-[image:var(--primary-gradient)]" />
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 flex-1 break-normal text-caption font-semibold uppercase text-muted-foreground [hyphens:none]">{label}</p>
         <IconChip name={icon} tone={tone} />

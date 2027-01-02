@@ -236,7 +236,7 @@ export function ParentLoginsBoard({ sectionId, initial, school }: { sectionId: s
 
       {list.rows.some(canTick) ? (
         // Stays in thumb reach: a full class is several screens long.
-        <div className="sticky bottom-0 -mx-4 flex flex-col border-t bg-background px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6">
+        <div className="sticky bottom-0 -mx-4 flex flex-col glass-bar border-t px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6">
           {ask === "make" ? (
             <Confirm text={t("plb.ask", { fresh: String(fresh), replaced: String(chosen.length - fresh) })} yes={t("plb.ask.yes")} onYes={() => void make()} onNo={() => setAsk(null)} />
           ) : (

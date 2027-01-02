@@ -43,7 +43,7 @@ describe("brand colours", () => {
     expect(vars["--page-background"]).toBe("#f7f8fa");
     expect(vars["--card"]).toBe("#ffffff");
     expect(vars["--muted"]).toBe("#eef1f5");
-    expect(vars["--border"]).toBe("#d9dee7");
+    expect(vars["--border"]).toBe("#c3ccd9");
     expect(vars["--success-color"]).toBe("#10B981");
     expect(vars["--success"]).toContain("#10B981");
     expect(vars["--warning-color"]).toBe("#F59E0B");

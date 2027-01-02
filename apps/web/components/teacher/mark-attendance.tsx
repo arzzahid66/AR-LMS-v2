@@ -169,7 +169,7 @@ function SectionSheet({ sectionId }: { sectionId: string }) {
 
       {/* Sticky bottom bar: thumb reach on phones. The saved/Undo panel lives here too, so it stays
           on screen after saving a long class (the teacher is scrolled to the bottom). */}
-      <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6">
+      <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 glass-bar border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6">
         {lastSave ? <SavedPanel saveId={lastSave.id} onUndo={undo} /> : null}
         {undone ? (
           <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">

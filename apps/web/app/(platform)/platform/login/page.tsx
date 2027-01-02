@@ -21,7 +21,7 @@ export default async function PlatformLoginPage({ searchParams }: { searchParams
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-4 p-4">
       <h1 className="text-center text-xl font-semibold">{t("shell.platformConsole")}</h1>
-      <Card>
+      <Card className="glass-panel">
         <CardTitle>{needCode ? t("platform.login.codeTitle") : t("platform.login.title")}</CardTitle>
         <CardDescription>{needCode ? t("platform.login.codeHint") : t("platform.login.hint")}</CardDescription>
         {notice ? (

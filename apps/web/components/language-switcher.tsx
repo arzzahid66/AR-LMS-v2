@@ -44,8 +44,8 @@ export function LanguageSwitcher({
       role="group"
       aria-label={t("locale.label")}
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full border border-border bg-card p-0.5 shadow-[var(--shadow-card)]",
-        menu && "flex w-full shadow-none",
+        "inline-flex shrink-0 items-center rounded-full border border-border p-0.5",
+        menu ? "flex w-full bg-card" : "glass-float",
         className,
       )}
     >
