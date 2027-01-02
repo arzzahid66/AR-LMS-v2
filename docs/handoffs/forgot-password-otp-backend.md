@@ -118,3 +118,9 @@ clean but NOT run: no Docker/API stack on this machine; run `make e2e`-api
 where the stack lives. Tests: backend OTP+QA+auth 65 passed, security/leak
 targeted 10 passed, web unit 106 files / 843 passed, tsc + eslint clean.
 Not verified: real SMTP delivery, Neon 0073, real-phone autofill (owner env).
+
+## Owner SMTP env (2027-01-02)
+
+Owner added the SMTP_* values in the Vercel `ar-lms-api` project. Env changes
+only apply to new deployments, so this note's push triggers the redeploy that
+activates them; a real forgot-password email test follows the deploy.
