@@ -434,7 +434,7 @@ def test_config_validation() -> None:
     for bad in (
         {"password_otp_minutes": 4},
         {"password_otp_minutes": 11},
-        {"smtp_security": "tls"},
+        {"smtp_security": "bogus"},
         {"smtp_port": 0},
         {"smtp_timeout_seconds": 0},
     ):
@@ -541,3 +541,19 @@ def test_smtp_transport_ssl_and_none(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _FakeSmtp.instances[-1].calls == ["ehlo", "send"]  # no login: no username
     SmtpTransport(_settings(**base, smtp_security="none", smtp_port=25)).send(message)
     assert _FakeSmtp.instances[-1].calls == ["ehlo", "send"]
+
+def test_smtp_aliases_and_formats(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SMTP_USER", '"user@example.com"')
+    monkeypatch.setenv("SMTP_FROM", '"FSS LMS <no-reply@example.com>"')
+    monkeypatch.setenv("SMTP_HOST", '"smtp.example.com"')
+    monkeypatch.setenv("SMTP_PORT", '"587"')
+    monkeypatch.setenv("SMTP_PASSWORD", '"abcd efgh ijkl mnop"')
+    monkeypatch.setenv("SMTP_SECURITY", '"tls"')
+    s = _settings()
+    assert s.smtp_username == "user@example.com"
+    assert s.smtp_from_email == "FSS LMS <no-reply@example.com>"
+    assert s.smtp_port == 587 and s.smtp_security == "starttls"
+    assert s.smtp_password is not None
+    assert s.smtp_password.get_secret_value() == "abcdefghijklmnop"
+    message = build_otp_message(_otp(), s.smtp_from_email or "", None)
+    assert "no-reply@example.com" in str(message["From"])

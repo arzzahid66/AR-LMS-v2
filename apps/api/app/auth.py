@@ -688,8 +688,9 @@ async def forgot_password(
         try:
             await asyncio.to_thread(mailer.send_password_otp, email)
         except Exception as exc:  # noqa: BLE001 - a mail failure must not leak or 500 the 202
-            # Type only: SMTP errors can carry the recipient address or server text.
-            logger.warning("password reset code email failed to send (%s)", type(exc).__name__)
+            # Safe category only: SMTP errors can carry addresses/server text/secrets.
+            reason = "invalid email format" if isinstance(exc, ValueError) else type(exc).__name__
+            logger.warning("password reset code email failed to send (%s)", reason)
     return Message(detail=FORGOT_ACCEPTED)
 
 

@@ -3,7 +3,7 @@
 import os
 from functools import lru_cache
 
-from pydantic import SecretStr
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MIN_JWT_SECRET_LENGTH = 32
@@ -48,9 +48,17 @@ class Settings(BaseSettings):
     # Owner set these in Vercel (ar-lms-api) 2027-01-02; env applies on redeploy.
     smtp_host: str | None = None
     smtp_port: int = 587
-    smtp_username: str | None = None
+    smtp_username: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("smtp_username", "SMTP_USERNAME", "smtp_user", "SMTP_USER"),
+    )
     smtp_password: SecretStr | None = None
-    smtp_from_email: str | None = None
+    smtp_from_email: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "smtp_from_email", "SMTP_FROM_EMAIL", "smtp_from", "SMTP_FROM"
+        ),
+    )
     # Optional fixed From display name. Unset (the norm) = the school's name for
     # tenant users, PLATFORM_NAME for the school admin.
     smtp_from_name: str | None = None
@@ -60,6 +68,50 @@ class Settings(BaseSettings):
     password_otp_minutes: int = 10
     # Company name shown to the school admin (tenant users see their school's name).
     platform_name: str = "FSS LMS"
+
+    @field_validator(
+        "smtp_host",
+        "smtp_username",
+        "smtp_from_email",
+        "smtp_from_name",
+        "smtp_security",
+        mode="before",
+    )
+    @classmethod
+    def _clean_smtp_text(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip().strip('"').strip("'").strip()
+        return value
+
+    @field_validator("smtp_port", mode="before")
+    @classmethod
+    def _clean_smtp_port(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip().strip('"').strip("'").strip()
+        return value
+
+    @field_validator("smtp_password", mode="before")
+    @classmethod
+    def _clean_smtp_password(cls, value: object) -> object:
+        # Gmail App Passwords are shown in spaced groups; spaces are not part of it.
+        if isinstance(value, str):
+            return value.strip().strip('"').strip("'").replace(" ", "")
+        return value
+
+    @field_validator("smtp_security", mode="after")
+    @classmethod
+    def _normalize_smtp_security(cls, value: str) -> str:
+        v = value.strip().lower().replace("-", "_")
+        return {
+            "tls": "starttls",
+            "start_tls": "starttls",
+            "true": "starttls",
+            "yes": "starttls",
+            "1": "starttls",
+            "false": "none",
+            "no": "none",
+            "0": "none",
+        }.get(v, v)
 
     def check_safe_to_start(self) -> None:
         """Refuse to boot with unsafe settings. (Not a pydantic validator: its error would

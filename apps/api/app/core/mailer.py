@@ -78,7 +78,9 @@ class SmtpTransport:
 
     def send(self, message: EmailMessage) -> None:
         s = self._settings
-        host = (s.smtp_host or "").strip()
+        host = re.sub(
+            r"^[a-z]+://", "", (s.smtp_host or "").strip().strip("'\"").split("/")[0], flags=re.I
+        )
         timeout = s.smtp_timeout_seconds
         if s.smtp_security == "ssl":
             server: smtplib.SMTP = smtplib.SMTP_SSL(
@@ -189,6 +191,10 @@ def build_otp_message(email: OtpEmail, from_email: str, from_name: str | None) -
     """Multipart text+HTML message. From display name: SMTP_FROM_NAME when the
     operator set one, else the brand (school / platform) name."""
     subject, _, _ = _copy(email)
+    from_match = re.search(r"<([^<>\s]+@[^<>\s]+)>", from_email)
+    if from_match:
+        from_email = from_match.group(1)
+    from_email = from_email.strip().strip('"').strip("'")
     if not is_single_email(email.to) or not is_single_email(from_email):
         # Never put the value in the error: it may be the injected payload.
         raise ValueError("recipient and sender must each be one bare email address")
