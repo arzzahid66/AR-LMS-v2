@@ -6,10 +6,10 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
-### 2027-01-02: R2 send-back fixes PASS (`feat/r2-image-storage`)
+### 2027-01-02: R2 image storage merged + live (`develop`)
 - Security/QA/UI-UX send-backs fixed root-cause (owner `R2 fix repo YES`): endpoint host pinned to `{R2_ACCOUNT_ID}.r2.cloudflarestorage.com`, streamed fetch cap + required sha256 verify (background/proof/photo), dead presign deleted; migration 0076 background backfill NO FORCE + audit triggers off (proven with existing row on scratch, FORCE restored); unsaved-preview line + translated Choose-file button EN/Roman/Urdu
 - Verified: API test_r2_storage 9 + online_fees 7 (scratch PG16), web 111 files/897, tsc/eslint/ruff/build clean, screenshots 08-11 overflow 0
-- Next: merge develop, Neon 0076, snapshot-push/deploy, live upload check (storage_key set + data NULL). Handoff: `docs/handoffs/r2-image-storage.md`
+- Live: merged develop 93b9c31, Neon 0076 applied, snapshot-pushed GitHub develop 3d3a5f8, deploy verified; Fatima background re-uploaded via Settings now storage_key set + data NULL and serves from R2 (exact byte_size). Next: owner student-photo save check on Fatima. Handoff: `docs/handoffs/r2-image-storage.md`
 
 ### 2027-01-02: R2 student photo UI (`feat/r2-image-storage`, local, not pushed)
 - Student profile: photo in header avatar + "Student photo" card (choose → preview → save, remove behind plain two-step ask; view-only sees photo, no controls); students list avatar (mobile + desktop) with initials fallback; bytes via same-origin no-store proxy route, never a public/signed URL; mock mode unchanged (initials, route 404)

@@ -49,3 +49,9 @@ Each agent appends its section below. Don't delete earlier sections. If you send
 
 - Verdict: PASS. Unsaved-preview line (role=status, clears on save) + translated custom Choose-file button (native input hidden, 44px, file name wraps), keys EN/Roman Urdu/Urdu.
 - Screenshots 08-11 in `screenshots/r2-student-photo/` (360/desktop/Urdu RTL, overflow 0); web unit 111 files/897, tsc/eslint/build clean.
+
+## Live (2027-01-02)
+
+- Merged develop 93b9c31, Neon 0076 applied (FORCE RLS + triggers verified), snapshot-pushed GitHub AR-LMS-v2 develop 3d3a5f8 (32 text files, PNGs local), Vercel deploy live (photo endpoint 401 unauthenticated, was 404).
+- Live upload test (Fatima FSS01): re-uploaded the existing school background through Settings; DB row now `storage_key` set + `data` NULL, versioned background URL serves 200 with exact byte_size from R2. Toggles preserved (login on, app off as found).
+- Student photo live upload not done (headless browser cannot reach live site from VM); endpoint live + mocked-R2 integration + UI screenshots cover it. Owner check: open a student, save a photo.
