@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   activeGroupKey,
@@ -544,6 +546,7 @@ describe("dock labels fit a 360px five-tab cell (64.4px)", () => {
     ["/admin/questionbank", "nav.questionBank"],
     ["/admin/quizzes", "nav.quizzes"],
     ["/admin/tutor", "nav.tutor"],
+    ["/teacher/tutor", "nav.tutor"],
     ["/admin/website", "nav.website"],
     ["/admin/shop", "nav.shop"],
     ["/admin/namaz", "nav.namaz"],
@@ -632,6 +635,7 @@ describe("teacher navigation easy grouping (no teacher More page)", () => {
     { href: "/teacher/lessons", label: "Lessons" },
     { href: "/teacher/live-classes", label: "Live classes" },
     { href: "/teacher/quizzes", label: "Quizzes" },
+    { href: "/teacher/tutor", label: "AI tutor" },
     { href: "/teacher/chat", label: "Messages", badge: 2 },
     { href: "/teacher/namaz", label: "Namaz" },
     { href: "/admin/students", label: "Students", group: "other" },
@@ -647,6 +651,7 @@ describe("teacher navigation easy grouping (no teacher More page)", () => {
     ]);
     expect(groups[1].items.map((i) => i.href)).toEqual([
       "/teacher/exams", "/teacher/quizzes", "/teacher/syllabus", "/teacher/questionbank",
+      "/teacher/tutor",
     ]);
     expect(groups[2].items.map((i) => i.href)).toEqual([
       "/admin/students", "/teacher/namaz", "/teacher/payslips",
@@ -697,5 +702,24 @@ describe("teacher navigation easy grouping (no teacher More page)", () => {
     expect(bottomNavItems(groups, "Home").map((i) => i.href)).toEqual([
       "/teacher", "/teacher/my-classes", "/teacher/diary", "/teacher/timetable",
     ]);
+  });
+
+  it("API teacher layout carries the AI tutor row behind the page's own gate", () => {
+    const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+    const layout = read("app/(teacher)/layout.tsx");
+    const gate = "aiTutorEnabled(school) && (canViewTutor(me.permissions) || canManageTutor(me.permissions))";
+    // Same gate as the admin menu row; the tutor page itself 404s without
+    // aiTutorEnabled and refuses without view/manage (staff.tsx).
+    expect(layout).toContain(gate);
+    expect(read("app/(admin)/layout.tsx")).toContain(gate);
+    expect(layout).toContain('{ href: "/teacher/tutor", label: t("nav.tutor") }');
+    // Built with the study items: after quizzes, before chat.
+    const quizzes = layout.indexOf('href: "/teacher/quizzes"');
+    const tutor = layout.indexOf('href: "/teacher/tutor"');
+    const chat = layout.indexOf('href: "/teacher/chat"');
+    expect(quizzes).toBeGreaterThan(-1);
+    expect(tutor).toBeGreaterThan(quizzes);
+    expect(chat).toBeGreaterThan(tutor);
+    expect(groupForHref("/teacher/tutor")).toBe("study");
   });
 });

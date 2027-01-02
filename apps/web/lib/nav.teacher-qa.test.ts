@@ -38,6 +38,7 @@ const API_TEACHER_MENU: ShellMenuItem[] = [
   { href: "/teacher/lessons", label: "Lessons" },
   { href: "/teacher/live-classes", label: "Live classes" },
   { href: "/teacher/quizzes", label: "Quizzes" },
+  { href: "/teacher/tutor", label: "AI tutor" },
   { href: "/teacher/chat", label: "Messages", badge: 3 },
   { href: "/teacher/namaz", label: "Namaz tracker" },
   { href: "/admin/students", label: "Students", group: "other" },
@@ -208,7 +209,7 @@ describe("QA probe: office / parent / platform grouping unchanged (golden, all m
     ]);
   });
 
-  it("mock teacher (attendance + tutor rows the API menu does not carry)", () => {
+  it("mock teacher (attendance row the API menu does not carry; tutor in both)", () => {
     expect(shape(grouped("teacher"))).toEqual([
       ["daily", [
         "/teacher", "/teacher/attendance", "/teacher/diary", "/teacher/timetable",

@@ -30,6 +30,8 @@ import { canOpenLessons } from "@/lib/lms/rules";
 import { onlineExamsEnabled } from "@/lib/onlineexams/flags";
 import { canOpenQuizzes } from "@/lib/onlineexams/rules";
 import { offlineEnabled } from "@/lib/roll-call/flags";
+import { aiTutorEnabled } from "@/lib/aitutor/flags";
+import { canManageTutor, canViewTutor } from "@/lib/aitutor/rules";
 import { staffLeaveEnabled } from "@/lib/staff-leave/flags";
 import { myProfileHref, teachingAssignmentsEnabled } from "@/lib/students/flags";
 import { can } from "@/lib/school/permissions";
@@ -110,6 +112,10 @@ async function ApiTeacherLayout({ children }: { children: ReactNode }) {
     // Online quizzes (flag + module): own taught classes, staff only.
     ...(onlineExamsEnabled(school) && canOpenQuizzes(me.permissions)
       ? [{ href: "/teacher/quizzes", label: t("nav.quizzes") }]
+      : []),
+    // AI tutor (flag + module): same gate as the /teacher/tutor page itself.
+    ...(aiTutorEnabled(school) && (canViewTutor(me.permissions) || canManageTutor(me.permissions))
+      ? [{ href: "/teacher/tutor", label: t("nav.tutor") }]
       : []),
     ...(chatEnabled(school) && can(me.permissions, "chat.view")
       ? [{ href: "/teacher/chat", label: t("nav.chat"), badge: chatBadge || undefined }]
