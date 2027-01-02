@@ -101,18 +101,30 @@ export async function resolveTenantForSelection(selection: TenantSelection): Pro
   if (!headers) return { kind: "not_found" };
   // Outside dev, schoolHeaders forwards the school host with the shared secret
   // (lib/internal-tenant.ts); without that secret the API uses the Host header.
-  try {
-    const client = createApiClient(apiUrl, headers);
-    const { data, response } = await client.GET("/api/v1/tenant", { cache: "no-store", signal: AbortSignal.timeout(5000) });
-    // On a school domain the shell identity key is the host (the API does
-    // not disclose the slug pre-login); manifest/logo routes accept it back.
-    if (data) return { kind: "ok", school: fromPublicTenant(slug, data) };
-    if (response.status === 404) return { kind: "not_found" };
-    if (response.status === 403) return { kind: "suspended" };
-    return { kind: "unavailable" };
-  } catch {
-    return { kind: "unavailable" }; // API down, timeout or bad response
+  // The API is serverless: a cold start can exceed one short timeout, and
+  // entering a school code is exactly the first (coldest) call a phone
+  // makes — it showed "We can't reach the school's server" for a valid
+  // code (FSS01, 2027-01-02) while the same lookup succeeded warm.
+  // Retry once on timeout/network/5xx (the first attempt warms the API);
+  // a real 404/403 answer is never retried.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const client = createApiClient(apiUrl, headers);
+      const { data, response } = await client.GET("/api/v1/tenant", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(attempt === 0 ? 5000 : 15000),
+      });
+      // On a school domain the shell identity key is the host (the API does
+      // not disclose the slug pre-login); manifest/logo routes accept it back.
+      if (data) return { kind: "ok", school: fromPublicTenant(slug, data) };
+      if (response.status === 404) return { kind: "not_found" };
+      if (response.status === 403) return { kind: "suspended" };
+      if (response.status < 500) return { kind: "unavailable" };
+    } catch {
+      // timeout / network: fall through to the warm retry
+    }
   }
+  return { kind: "unavailable" }; // API down after the retry too
 }
 
 /** The current request's school (deduplicated per request). */
