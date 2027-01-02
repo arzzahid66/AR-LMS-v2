@@ -58,7 +58,7 @@ class ProcessedPhoto:
         return hashlib.sha256(self.data).hexdigest()
 
 
-def process_student_photo(data: bytes) -> ProcessedPhoto:
+def process_photo(data: bytes) -> ProcessedPhoto:
     if not data:
         raise PhotoError("the file is empty")
     if len(data) > MAX_UPLOAD_BYTES:
@@ -94,6 +94,9 @@ def process_student_photo(data: bytes) -> ProcessedPhoto:
     raise PhotoError("the photo is too large after compression: use a simpler photo")
 
 
+process_student_photo = process_photo  # student-photo name kept for callers/tests
+
+
 class StudentPhotoOut(BaseModel):
     has_photo: bool
     photo_sha256: str | None = None
@@ -117,7 +120,7 @@ async def _student_photo_row(
     return row
 
 
-async def _read_body(request: Request) -> bytes:
+async def read_photo_body(request: Request) -> bytes:
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="the photo is too large: 5 MB at most")
@@ -143,7 +146,7 @@ async def upload_student_photo(
     if storage is None:
         raise HTTPException(status_code=503, detail="photo storage is not set up yet")
     try:
-        processed = await anyio.to_thread.run_sync(process_student_photo, await _read_body(request))
+        processed = await anyio.to_thread.run_sync(process_photo, await read_photo_body(request))
     except PhotoError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     key = student_photo_key(db.tenant_id, student_id)
@@ -222,3 +225,6 @@ async def remove_student_photo(
         await db.session.commit()
         await delete_object_best_effort(row.photo_storage_key, db.tenant_id)
     return StudentPhotoOut(has_photo=False)
+
+
+PhotoOut = StudentPhotoOut  # shared staff/student photo response shape

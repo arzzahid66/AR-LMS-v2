@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { en } from "@/messages/en";
 import { roman } from "@/messages/roman";
 import { ur } from "@/messages/ur";
-import { PHOTO_MAX_BYTES, photoFileError, studentPhotoErrorKey, studentPhotoUrl } from "./photo";
+import { PHOTO_MAX_BYTES, photoErrorKey, photoFileError, staffPhotoUrl, studentPhotoErrorKey, studentPhotoUrl } from "./photo";
 
 describe("student photo picker rules", () => {
   it("accepts a normal JPG/PNG/WebP under 5 MB", () => {
@@ -18,6 +18,7 @@ describe("student photo picker rules", () => {
   });
   it("photo bytes come from the same-origin proxy route", () => {
     expect(studentPhotoUrl("abc")).toBe("/admin/students/abc/photo");
+    expect(staffPhotoUrl("abc")).toBe("/staff-photo/abc");
   });
 });
 
@@ -41,13 +42,24 @@ describe("student photo API refusals", () => {
     expect(studentPhotoErrorKey(404, "")).toBe("sch.err.notFound");
   });
   it("every photo key has real English, Roman Urdu and Urdu wording", () => {
-    const keys = Object.keys(en).filter((k) => k.startsWith("acd.photo.")) as (keyof typeof en)[];
+    const keys = Object.keys(en).filter((k) => k.startsWith("acd.photo.") || k.startsWith("acd.staffPhoto.")) as (keyof typeof en)[];
     expect(keys.length).toBeGreaterThan(15);
     for (const key of keys) {
       expect(roman[key], `roman ${key}`).toBeTruthy();
       expect(ur[key], `ur ${key}`).toBeTruthy();
       expect(roman[key], `roman ${key}`).not.toBe(en[key]);
       expect(ur[key], `ur ${key}`).not.toBe(en[key]);
+    }
+  });
+});
+
+describe("staff photo API refusals", () => {
+  it("503 (R2 not set up) is plain, and staff keys exist in all locales", () => {
+    expect(photoErrorKey(503, "photo storage is not set up yet")).toBe("acd.photo.errNotSetUp");
+    for (const key of ["acd.staffPhoto.title", "acd.staffPhoto.hint", "acd.staffPhoto.none", "acd.staffPhoto.removeAsk"] as const) {
+      expect(en[key]).toBeTruthy();
+      expect(roman[key]).toBeTruthy();
+      expect(ur[key]).toBeTruthy();
     }
   });
 });

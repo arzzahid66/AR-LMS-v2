@@ -53,6 +53,7 @@ class StaffListOut(BaseModel):
     status: Literal["active", "inactive"]
     shift_start: time | None
     shift_end: time | None
+    has_photo: bool = False  # list/profile avatar; bytes via staff_photo.py (R2)
 
 
 class StaffOut(StaffListOut):
@@ -142,18 +143,21 @@ STAFF_CONFLICTS = {
 
 _ONE_SQL = (
     "SELECT id, user_id, branch_id, employee_no, name, designation, cnic, phone, email,"
-    " joined_on, status, shift_start, shift_end, address FROM staff WHERE id = :id"
+    " joined_on, status, shift_start, shift_end, address,"
+    " photo_storage_key IS NOT NULL AS has_photo FROM staff WHERE id = :id"
 )
 _PROFILE_SQL = (
     "SELECT s.id, s.user_id, s.branch_id, s.employee_no, s.name, s.designation, s.cnic,"
     " s.phone, s.email, s.joined_on, s.status, s.shift_start, s.shift_end, s.address,"
+    " s.photo_storage_key IS NOT NULL AS has_photo,"
     " b.name AS branch_name, u.username FROM staff s"
     " JOIN branches b ON b.id = s.branch_id"
     " LEFT JOIN users u ON u.id = s.user_id WHERE s.id = :id"
 )
 _LIST_SQL = (
     "SELECT id, user_id, branch_id, employee_no, name, designation, cnic, phone, email,"
-    " joined_on, status, shift_start, shift_end, count(*) OVER () AS total FROM staff"
+    " joined_on, status, shift_start, shift_end,"
+    " photo_storage_key IS NOT NULL AS has_photo, count(*) OVER () AS total FROM staff"
     " WHERE (CAST(:q AS text) IS NULL OR name ILIKE :q OR employee_no ILIKE :q"
     # phone matching only where the caller may see the full phone (no probing)
     " OR (phone ILIKE :q"

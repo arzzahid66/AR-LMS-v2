@@ -4,6 +4,7 @@ import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { ActionButton } from "@/components/school/action-button";
 import { AssignedClasses } from "@/components/students/assigned-classes";
 import { StaffProfileEditor } from "@/components/students/staff-profile-form";
+import { StaffPhotoCard } from "@/components/students/staff-photo";
 import { StaffProfileView } from "@/components/students/staff-profile-view";
 import { StaffAlerts } from "@/components/staff/api-alerts";
 import { Card, CardDescription } from "@/components/ui/card";
@@ -64,6 +65,7 @@ export async function StaffProfilePage({ staffId }: { staffId: string }) {
       <div className="flex w-full flex-col gap-4">
         <PageHeader title={t("acd.staff.profile")} back={back} />
         <StaffProfileView profile={profile} showShift={showShift} showTeaching={showTeaching} />
+        <StaffPhotoCard staffId={profile.id} name={profile.name} hasPhoto={profile.has_photo} canManage={false} />
         {assigned}
       </div>
     );
@@ -88,6 +90,7 @@ export async function StaffProfilePage({ staffId }: { staffId: string }) {
     <div className="flex w-full flex-col gap-4">
       <PageHeader title={t("acd.staff.profile")} back={back} />
       <StaffProfileEditor profile={profile} branches={branchOptions} users={userList} showShift={showShift} showTeaching={showTeaching} />
+      <StaffPhotoCard staffId={profile.id} name={profile.name} hasPhoto={profile.has_photo} canManage />
       {assigned}
       <Card className="flex flex-col gap-2">
         <p className="text-sm text-muted-foreground">{t("acd.staff.status")}: {t(`acd.status.${profile.status}`)}</p>
@@ -143,6 +146,7 @@ export async function MyStaffProfilePage({ base }: { base: "/admin/my-profile" |
     <div className="flex w-full flex-col gap-4">
       {header}
       <StaffProfileView profile={r.data} showShift={showShift} showTeaching={teachingAssignmentsEnabled(school)} self />
+      <StaffPhotoCard staffId={r.data.id} name={r.data.name} hasPhoto={r.data.has_photo} canManage={false} />
       <StaffAlerts from={base} />
     </div>
   );

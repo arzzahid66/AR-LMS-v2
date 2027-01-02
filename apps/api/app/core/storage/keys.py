@@ -29,6 +29,10 @@ def student_photo_key(tenant_id: UUID, student_id: UUID) -> str:
     return f"tenants/{tenant_id}/students/{student_id}/photo-{uuid4()}.webp"
 
 
+def staff_photo_key(tenant_id: UUID, staff_id: UUID) -> str:
+    return f"tenants/{tenant_id}/staff/{staff_id}/photo-{uuid4()}.webp"
+
+
 def payment_proof_key(tenant_id: UUID, submission_id: UUID, content_type: str) -> str:
     ext = extension_for(content_type)
     return f"tenants/{tenant_id}/payment-proofs/{submission_id}/proof-{uuid4()}.{ext}"

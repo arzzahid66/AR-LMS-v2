@@ -25,6 +25,7 @@ from app.core.storage.keys import (
     background_key,
     key_belongs_to_tenant,
     payment_proof_key,
+    staff_photo_key,
     student_photo_key,
 )
 from app.core.storage.service import (
@@ -45,6 +46,7 @@ __all__ = [
     "key_belongs_to_tenant",
     "payment_proof_key",
     "put_object_or_none",
+    "staff_photo_key",
     "storage_configured",
     "student_photo_key",
 ]

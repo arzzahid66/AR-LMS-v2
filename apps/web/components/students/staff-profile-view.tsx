@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { components } from "@fss/api-client";
 import { Pill } from "@/components/school/bits";
 import { Joined } from "@/components/students/bits";
+import { StaffAvatar } from "@/components/students/staff-photo";
 import { Card, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
 import { hhmm } from "@/lib/staff-attendance/sheet";
@@ -66,8 +67,18 @@ export function StaffProfileView({ profile, showShift, showTeaching = false, sel
       <Card className="overflow-hidden p-0 md:p-0">
         <div className="bg-gradient-to-br from-primary to-primary/75 px-4 py-5 text-primary-foreground md:px-6">
           <div className="flex min-w-0 items-center gap-4">
-            <span aria-hidden="true" className="inline-flex size-16 shrink-0 items-center justify-center rounded-2xl bg-primary-foreground/15 text-xl font-bold ring-1 ring-primary-foreground/25">
-              {initials(profile.name)}
+            <span className="[&>img]:size-16">
+              <StaffAvatar
+                staffId={profile.id}
+                name={profile.name}
+                hasPhoto={profile.has_photo}
+                size="lg"
+                fallback={
+                  <span aria-hidden="true" className="inline-flex size-16 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-xl font-bold ring-1 ring-primary-foreground/25">
+                    {initials(profile.name)}
+                  </span>
+                }
+              />
             </span>
             <div className="min-w-0 flex-1">
               <h1 ref={heading} tabIndex={-1} className="break-words text-xl font-bold leading-tight outline-none md:text-2xl">

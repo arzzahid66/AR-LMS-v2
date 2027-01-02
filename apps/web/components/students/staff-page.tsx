@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHeader, Pill } from "@/components/school/bits";
 import { LoadProblem, NoAccess } from "@/components/school/server-bits";
 import { ActionButton } from "@/components/school/action-button";
-import { Avatar } from "@/components/students/bits";
+import { StaffAvatar } from "@/components/students/staff-photo";
 import { ShiftForm } from "@/components/students/forms";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -66,7 +66,7 @@ export async function ApiStaffPage({ q: rawQ }: { q?: string }) {
                     aria-label={t("acd.staff.viewProfile", { name: s.name })}
                     className="-m-1 flex min-h-11 items-center gap-3 rounded-lg p-1 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <Avatar name={s.name} />
+                    <StaffAvatar staffId={s.id} name={s.name} hasPhoto={s.has_photo} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{s.name}</span>
                       <span className="block truncate text-xs text-muted-foreground">
@@ -84,7 +84,7 @@ export async function ApiStaffPage({ q: rawQ }: { q?: string }) {
                   </Link>
                 ) : (
                   <div className="flex items-center gap-3">
-                    <Avatar name={s.name} />
+                    <StaffAvatar staffId={s.id} name={s.name} hasPhoto={s.has_photo} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{s.name}</p>
                       <p className="truncate text-xs text-muted-foreground">

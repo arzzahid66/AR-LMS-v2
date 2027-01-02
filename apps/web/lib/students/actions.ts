@@ -7,7 +7,7 @@ import type { AuthFormState } from "@/lib/auth/form-state";
 import { fieldErrors } from "@/lib/auth/schemas";
 import { isForwardedAction, isPlatformRequest } from "@/lib/platform/request";
 import { UUID_RE, errorDetail, scall, type SResult } from "@/lib/school/api";
-import { photoFileError, studentPhotoErrorKey } from "@/lib/students/photo";
+import { photoErrorKey, photoFileError } from "@/lib/students/photo";
 import { schoolErrorKey } from "@/lib/school/errors";
 import { studentsErrorKey } from "@/lib/students/errors";
 import { classSchema, enrollSchema, sectionSchema, shiftSchema, staffEditSchema, staffSchema, studentEditSchema, studentSchema, subjectSchema } from "@/lib/students/schemas";
@@ -443,7 +443,7 @@ export async function uploadStudentPhoto(_prev: AuthFormState, fd: FormData): Pr
       signal: writeSignal(),
     }),
   );
-  return r.ok ? done() : { error: t(studentPhotoErrorKey(r.status, r.detail)) };
+  return r.ok ? done() : { error: t(photoErrorKey(r.status, r.detail)) };
 }
 
 /** Remove a student's photo; the initials show instead. */
@@ -455,5 +455,42 @@ export async function removeStudentPhoto(_prev: AuthFormState, fd: FormData): Pr
   const r = await photoWrite((c) =>
     c.DELETE("/api/v1/students/{student_id}/photo", { params: { path: { student_id: id } }, signal: writeSignal() }),
   );
-  return r.ok ? done() : { error: t(studentPhotoErrorKey(r.status, r.detail)) };
+  return r.ok ? done() : { error: t(photoErrorKey(r.status, r.detail)) };
+}
+
+// ---- staff photo (R2; staff.manage in branch only, the API re-checks) -----------------------
+
+/** Upload/replace a staff photo (raw JPG/PNG/WebP, 5 MB at most; API compresses to R2). */
+export async function uploadStaffPhoto(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const t = await getServerT();
+  const id = asId(field(fd, "staff_id"));
+  if (!id) return await generic();
+  const file = fd.get("photo");
+  const picked = file instanceof File ? file : null;
+  const problem = photoFileError(picked);
+  if (problem || !picked) return { error: t(problem ?? "acd.photo.errPick") };
+  const bytes = new Uint8Array(await picked.arrayBuffer());
+  const r = await photoWrite((c) =>
+    c.PUT("/api/v1/students/staff/{staff_id}/photo", {
+      params: { path: { staff_id: id } },
+      body: bytes as unknown as never,
+      bodySerializer: (b: unknown) => b as BodyInit,
+      headers: { "Content-Type": picked.type || "application/octet-stream" },
+      signal: writeSignal(),
+    }),
+  );
+  return r.ok ? done() : { error: t(photoErrorKey(r.status, r.detail)) };
+}
+
+/** Remove a staff photo; the initials show instead. */
+export async function removeStaffPhoto(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const t = await getServerT();
+  const id = asId(field(fd, "staff_id"));
+  if (!id) return await generic();
+  const r = await photoWrite((c) =>
+    c.DELETE("/api/v1/students/staff/{staff_id}/photo", { params: { path: { staff_id: id } }, signal: writeSignal() }),
+  );
+  return r.ok ? done() : { error: t(photoErrorKey(r.status, r.detail)) };
 }

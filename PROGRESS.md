@@ -6,6 +6,13 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-02: Staff photo on R2 (`feat/staff-photo-r2`, local, not pushed)
+- Send-backs fixed root-cause: 0077 audit redaction now builds on the 0074 list (`cnic,phone,email,address,email_key,phone_key` + `photo_storage_key`; downgrade restores 0074 — no other stale list in the slice, 0076 students/proofs unaffected by 0074); GET own-photo checked before `staff.view` so a view-only-in-another-branch person still reads their own photo (colleague still 404); profile header initials fallback `rounded-full` to match the photo. Verified scratch PG16 fresh DB: audit_pii + staff_photo + r2_storage 12 passed, 0077→0076→0077 trigger lists proven; screenshots 01/02/04/06/07 retaken with a recognisable face-like test image + new 08 remove-confirm / 09 saved, overflow 0, viewed
+- Mirrors student photo: migration 0077 `staff.photo_*` R2-only + audit key redaction + downgrade refusal; PUT/GET/DELETE `/students/staff/{id}/photo` — change is `staff.manage` in branch only (own profile is read-only, no self-service), read is `staff.view` in branch or the person themselves; WebP <=512px, authorised no-store proxy, plain 503 if R2 not set up; `has_photo` on list/profile/me, OpenAPI/TS regenerated
+- UI: shared photo card (student refactored onto it), staff list + profile header avatar (initials fallback), photo card on office/view-only/my-profile (controls manage-only), choose→preview+unsaved→save, remove two-step, 4 new i18n keys EN/Roman/Urdu
+- Verified: scratch PG16 staff_photo 1 + r2_storage 9 + staff_profile 7 + route-coverage/openapi, 0077 round-trip + refused downgrade proven; web 111 files/898, tsc/eslint/build/ruff clean; screenshots 1440+360+Urdu RTL+view-only overflow 0 in `docs/handoffs/screenshots/staff-photo-r2/`
+- Next: QA/security/UI-UX re-check, then merge, Neon 0077, deploy, live staff-photo save check. Handoff: `docs/handoffs/staff-photo-r2.md`
+
 ### 2027-01-02: R2 image storage merged + live (`develop`)
 - Security/QA/UI-UX send-backs fixed root-cause (owner `R2 fix repo YES`): endpoint host pinned to `{R2_ACCOUNT_ID}.r2.cloudflarestorage.com`, streamed fetch cap + required sha256 verify (background/proof/photo), dead presign deleted; migration 0076 background backfill NO FORCE + audit triggers off (proven with existing row on scratch, FORCE restored); unsaved-preview line + translated Choose-file button EN/Roman/Urdu
 - Verified: API test_r2_storage 9 + online_fees 7 (scratch PG16), web 111 files/897, tsc/eslint/ruff/build clean, screenshots 08-11 overflow 0

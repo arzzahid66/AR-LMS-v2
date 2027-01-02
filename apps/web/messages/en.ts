@@ -1270,6 +1270,10 @@ export const en = {
   "acd.photo.errComplex": "That photo is still too large after shrinking. Use a simpler photo.",
   "acd.photo.errNotSetUp": "Photo storage is not set up yet, so the photo was not saved. Please ask for help to set it up, then try again.",
   "acd.photo.errUnavailable": "The photo could not be saved just now. Please try again in a little while.",
+  "acd.staffPhoto.title": "Staff photo",
+  "acd.staffPhoto.hint": "JPG, PNG or WebP photo, 5 MB at most. It shows next to the staff member's name.",
+  "acd.staffPhoto.none": "No photo yet: the staff member's initials are showing.",
+  "acd.staffPhoto.removeAsk": "Remove this staff member's photo? The initials will show instead.",
 
   "acd.setup.title": "Classes and subjects",
   "acd.setup.desc": "Set up classes, their sections and the subjects your school teaches.",

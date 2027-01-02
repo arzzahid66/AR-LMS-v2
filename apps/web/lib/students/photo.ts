@@ -1,4 +1,4 @@
-// Student photo rules, shared by the picker (client), the server actions and
+// Photo rules (student + staff), shared by the picker (client), the server actions and
 // the tests. The API re-checks everything: raw JPG/PNG/WebP, 5 MB at most,
 // stored compressed in R2; without R2 set up it answers 503 (no DB fallback).
 import type { MessageKey } from "@/messages/en";
@@ -8,6 +8,8 @@ export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 /** Same-origin proxy route that streams the authorised photo bytes (no-store). */
 export const studentPhotoUrl = (studentId: string) => `/admin/students/${studentId}/photo`;
+/** Staff bytes proxy (top-level so teacher my-profile can load it too). */
+export const staffPhotoUrl = (staffId: string) => `/staff-photo/${staffId}`;
 
 /** Plain-words refusal for a picked file, or null when it looks fine. */
 export function photoFileError(file: { size: number; type: string } | null | undefined): MessageKey | null {
@@ -22,7 +24,7 @@ export function photoFileError(file: { size: number; type: string } | null | und
  * yet" (R2 env absent) — nothing was saved, so say so; it must never read
  * as the generic "may have saved" write problem. 502/other 5xx: try again.
  */
-export function studentPhotoErrorKey(status: number, detail: string): MessageKey {
+export function photoErrorKey(status: number, detail: string): MessageKey {
   const d = detail.trim().toLowerCase();
   if (status === 503 || d === "photo storage is not set up yet") return "acd.photo.errNotSetUp";
   if (status >= 500 || status === 0) return "acd.photo.errUnavailable";
@@ -38,3 +40,5 @@ export function studentPhotoErrorKey(status: number, detail: string): MessageKey
   if (d === "the upload was cut off" || d === "the upload took too long") return "acd.photo.errUnavailable";
   return "sch.err.rejectedPlain";
 }
+
+export const studentPhotoErrorKey = photoErrorKey;
