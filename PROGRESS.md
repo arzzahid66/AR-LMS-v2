@@ -7,9 +7,9 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 ---
 
 ### 2027-01-02: School code FSS01 merged + Neon 0075 (`develop`)
-- `fix/school-code-fss01` (79274dd) merged into `develop` (25fc8ee); snapshot-pushed to GitHub AR-LMS-v2 `develop` only (40 text files, PNG screenshots excluded as before); source repo and `main` untouched
+- `fix/school-code-fss01` (79274dd) merged into `develop` (25fc8ee); snapshot-pushed to GitHub AR-LMS-v2 `develop` only (b6e1cd3, 40 text files, PNG screenshots excluded as before); source repo and `main` untouched
 - Neon migration 0075 applied before the push/deploy via SQL-over-HTTPS (one guarded batch transaction, 0074 -> 0075): Fatima School & College (`test-school`) = `FSS01`, Test API School = `FSS02`, codes unique/not-null/default + format/unique constraints, alias host `fss01.ar-lms-web.vercel.app` active non-primary, `resolve_tenant` resolves it active, sequence USAGE `fss_platform` only
-- Live verify after Vercel deploy: `?school=FSS01` and old `?school=test-school` login, bare code entry, API health/db, Super Admin
+- Live verified after Vercel deploy: `ar-lms-web.vercel.app/login?school=FSS01` 307->200 showing "Fatima School & College · Code FSS01" sign-in, old `?school=test-school` same, bare `/login` 200 school-code entry ("for example FSS01"), API `/health` + `/health/db` 200 ok, Super Admin `ar-lms-admin.vercel.app/platform/login` 200
 - Next: owner phone test — type FSS01 on the bare link / open `?school=FSS01`
 
 ### 2027-01-02: School code FSS01 QA blocker fixed (`fix/school-code-fss01`, local, not pushed)
