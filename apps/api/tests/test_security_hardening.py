@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app import auth as school_auth
 from app.core import monitoring
-from app.core.mailer import get_mailer
+from app.core.mailer import OtpEmail, get_mailer
 from app.core.passwords import hash_password
 from app.core.ratelimit import FixedWindowLimiter
 from app.core.tenancy import client_ip
@@ -26,7 +26,7 @@ from app.platform import totp_crypto
 from app.platform.security import current_step, new_totp_secret, totp_code
 from app.platform_main import app as platform_app
 from scripts.platform_admin import upsert_super_admin
-from tests.conftest import TEST_USERNAME, School
+from tests.conftest import TEST_USER_ID, TEST_USERNAME, School, set_context
 
 pytestmark = pytest.mark.anyio
 
@@ -41,6 +41,7 @@ def _reset_limiters() -> Iterator[None]:
         school_auth.FORGOT_PER_IDENTIFIER,
         school_auth.FORGOT_PER_IP,
         school_auth.FORGOT_PER_SCHOOL,
+        school_auth.OTP_RESET_PER_IDENTIFIER_IP,
         platform_auth.EMAIL_FAILURES,
         platform_auth.TOTP_FAILURES,
     ):
@@ -339,10 +340,10 @@ def test_sentry_off_without_dsn(monkeypatch: pytest.MonkeyPatch) -> None:
 
 class _Mailer:
     def __init__(self) -> None:
-        self.sent: list[tuple[object, object, str]] = []
+        self.sent: list[OtpEmail] = []
 
-    def send_password_reset(self, tenant_id: object, user_id: object, token: str) -> None:
-        self.sent.append((tenant_id, user_id, token))
+    def send_password_otp(self, email: OtpEmail) -> None:
+        self.sent.append(email)
 
 
 @pytest.fixture
@@ -355,10 +356,17 @@ def mailer() -> Iterator[_Mailer]:
 
 async def test_forgot_password_rate_limited_but_generic(
     client: httpx.AsyncClient,
+    owner_engine: AsyncEngine,
     two_schools: tuple[School, School],
     mailer: _Mailer,
 ) -> None:
     a, _ = two_schools
+    async with owner_engine.begin() as conn:
+        await set_context(conn, a.id, TEST_USER_ID)
+        await conn.execute(
+            text("UPDATE users SET email = 'admin@example.com' WHERE id = :id"),
+            {"id": a.user_id},
+        )
     bodies = []
     for _ in range(8):  # identifier limit is 5/hour
         r = await client.post(
@@ -368,8 +376,9 @@ async def test_forgot_password_rate_limited_but_generic(
         )
         assert r.status_code == 202
         bodies.append(r.json())
-    assert bodies == [{"detail": "if the account exists, a reset link has been sent"}] * 8
-    assert len(mailer.sent) == 5  # only the first five produced a token + mail
+    expected = {"detail": "if the account exists, a reset code has been sent to its email"}
+    assert bodies == [expected] * 8
+    assert len(mailer.sent) == 5  # only the first five produced a code + mail
     # A different username at the same school is not identifier-limited.
     r = await client.post(
         "/api/v1/auth/forgot-password", headers={"Host": a.host}, json={"username": "nobody"}

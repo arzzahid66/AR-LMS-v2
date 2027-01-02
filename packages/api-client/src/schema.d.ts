@@ -582,8 +582,11 @@ export interface paths {
         put?: never;
         /**
          * Forgot Password
-         * @description Always 202 with the same message, whether or not the username exists -
-         *     and whether or not the request is rate limited.
+         * @description Email a one-time reset code. Always 202 with the same message, whether
+         *     or not the account exists, has an email, or the request is rate limited.
+         *     The mail is sent after the code commits, with no database connection held;
+         *     a send failure is logged and still answers 202 (the code stays valid, the
+         *     user can ask again).
          */
         post: operations["forgotPassword"];
         delete?: never;
@@ -659,7 +662,10 @@ export interface paths {
         /**
          * Refresh
          * @description Rotate: the presented refresh token is revoked and a new pair is issued. Presenting
-         *     an already-revoked token (theft or replay) revokes all of that user's sessions.
+         *     an already-revoked token (theft or replay) revokes all of that user's sessions — except
+         *     a token replaced by rotation moments ago: parallel browser requests (polling, prefetch,
+         *     a second tab, another web instance) race the rotation with the same old token, and that
+         *     must not sign the user out mid-use. Logout/reset/disable revocations get no grace.
          */
         post: operations["refreshTokens"];
         delete?: never;
@@ -682,6 +688,28 @@ export interface paths {
          * @description Single use; on success every reset link and session of the user is invalidated.
          */
         post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/reset-password-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password Otp
+         * @description Single use; on success every code, reset link and session of the user is
+         *     invalidated. Wrong, expired, used and unknown-account all answer the same
+         *     generic 400, so nothing here tells whether the account exists.
+         */
+        post: operations["resetPasswordOtp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12911,6 +12939,15 @@ export interface components {
             student_id: string;
             totals: components["schemas"]["Counts"];
         };
+        /** ResetPasswordOtpRequest */
+        ResetPasswordOtpRequest: {
+            /** Code */
+            code: string;
+            /** New Password */
+            new_password: string;
+            /** Username */
+            username: string;
+        };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
             /** New Password */
@@ -18110,6 +18147,75 @@ export interface operations {
                 };
             };
             /** @description Invalid/expired link or weak password */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description School suspended, password change required, or module/feature off */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unknown school (host not registered) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many sign-ins at once (see Retry-After) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    resetPasswordOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordOtpRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Invalid/expired code or weak password */
             400: {
                 headers: {
                     [name: string]: unknown;

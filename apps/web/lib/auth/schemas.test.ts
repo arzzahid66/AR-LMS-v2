@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getT } from "@/lib/i18n";
-import { apiErrorKey, changePasswordSchema, fieldErrors, loginSchema, resetPasswordSchema } from "./schemas";
+import { apiErrorKey, changePasswordSchema, fieldErrors, forgotSchema, loginSchema, resetPasswordOtpSchema, resetPasswordSchema } from "./schemas";
 
 const t = getT();
 const errorsOf = (r: { success: boolean; error?: Parameters<typeof fieldErrors>[0] }) => (r.success || !r.error ? {} : fieldErrors(r.error));
@@ -41,10 +41,32 @@ describe("auth schemas match the API password rules", () => {
     expect(errorsOf(r).token).toBe(t("auth.err.linkInvalid"));
   });
 
+  it("forgot accepts a username or an email (up to 254), nothing empty", () => {
+    expect(errorsOf(forgotSchema(t).safeParse({ username: " " })).username).toBe(t("auth.err.identifierRequired"));
+    const email = `${"a".repeat(242)}@example.com`; // 254 characters
+    const ok = forgotSchema(t).safeParse({ username: ` ${email} ` });
+    expect(ok.success && ok.data.username).toBe(email);
+    expect(errorsOf(forgotSchema(t).safeParse({ username: `${email}x` })).username).toBe(t("auth.err.identifierRequired"));
+  });
+
+  it("code step: 6 digits (spaces/hyphens pasted in are dropped), password rules and confirm", () => {
+    const base = { username: "teacher@example.com", new_password: "good-pass-2027", confirm_password: "good-pass-2027" };
+    const ok = resetPasswordOtpSchema(t).safeParse({ ...base, code: "123 456" });
+    expect(ok.success && ok.data.code).toBe("123456");
+    for (const code of ["", "12345", "1234567", "12345a"]) {
+      expect(errorsOf(resetPasswordOtpSchema(t).safeParse({ ...base, code })).code, code).toBe(t("auth.err.codeFormat"));
+    }
+    expect(errorsOf(resetPasswordOtpSchema(t).safeParse({ ...base, code: "123456", confirm_password: "good-pass-2028" })).confirm_password).toBe(t("auth.err.confirm"));
+    expect(errorsOf(resetPasswordOtpSchema(t).safeParse({ ...base, code: "123456", new_password: "short", confirm_password: "short" })).new_password).toBe(
+      t("auth.err.passwordMin", { min: "10" }),
+    );
+  });
+
   it("maps the API's 400 messages; unknown ones stay generic", () => {
     expect(apiErrorKey("password is too common")).toBe("auth.err.passwordCommon");
     expect(apiErrorKey("current password is incorrect")).toBe("auth.err.currentWrong");
     expect(apiErrorKey("invalid or expired reset link")).toBe("auth.err.linkInvalid");
+    expect(apiErrorKey("invalid or expired code")).toBe("auth.err.codeInvalid");
     expect(apiErrorKey("something else")).toBeNull();
     expect(apiErrorKey(undefined)).toBeNull();
   });

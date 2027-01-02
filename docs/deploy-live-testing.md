@@ -81,6 +81,14 @@ pooler is what keeps many instances from exhausting Neon connections.
 | `INTERNAL_TENANT_SECRET` | generated, different again (web sends it, see §3) |
 | `SCHOOL_BASE_DOMAIN` | e.g. `schools.ar-lms.example` (any domain-shaped string; schools get `<slug>.<this>` as their host — it does not need DNS for testing) |
 | `PLATFORM_HOST` | the Super Admin Vercel domain from §2, e.g. `ar-lms-admin.vercel.app` (refused as a school host) |
+| `SMTP_HOST` | mail server for password-reset codes, e.g. `smtp.gmail.com` (optional until set: forgot-password answers 202 but sends nothing, warning logged) |
+| `SMTP_PORT` | `587` (STARTTLS, default), `465` (SSL) or `25` |
+| `SMTP_USERNAME` + `SMTP_PASSWORD` | mailbox login / app password (both or neither) |
+| `SMTP_FROM_EMAIL` | sender address, e.g. `no-reply@<domain>` (required with `SMTP_HOST`) |
+| `SMTP_SECURITY` | `starttls` (default), `ssl` or `none` |
+| `SMTP_FROM_NAME` | optional fixed sender name; unset = school name (tenant users) / `PLATFORM_NAME` (school admin) |
+| `PASSWORD_OTP_MINUTES` | reset-code lifetime, 5–10 (default 10) |
+| `PLATFORM_NAME` | company name shown to the school admin (default `FSS LMS`) |
 
 Never set `MIGRATION_DATABASE_URL`, `FSS_SUPERADMIN_*` or `DEV_MODE` on this project — the
 running function must hold no owner or bootstrap credentials. After deploying, check

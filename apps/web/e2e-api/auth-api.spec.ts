@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-// M1 slice 1, API mode: real login, first-login password change, refresh, logout, forgot → reset.
+// M1 slice 1, API mode: real login, first-login password change, refresh, logout, forgot → OTP reset.
 // Password changes and lockouts use throwaway users made per run, so the seed logins stay usable.
-// The reset link is read from the dev mailer's log line in the API container.
+// The reset code is read from the dev mailer's log line in the API container (APP_ENV=local, no SMTP).
 
 const SEED_PASSWORD = "fss-dev-pass-2026";
 const WRONG = "Wrong username or password. After several wrong tries, sign-in pauses for 15 minutes. Forgot it? Ask the school office.";
@@ -16,12 +16,12 @@ const TEMP_PASSWORD = "Temp-QA-pass-12345";
 test.skip(!!process.env.API_DOWN, "API is stopped");
 
 /** A new login in `school`. With `password` it has already done its first-login change. */
-async function newUser(request: APIRequestContext, school: string, username: string, password?: string) {
+async function newUser(request: APIRequestContext, school: string, username: string, password?: string, email?: string) {
   const H = { "X-Tenant": school };
   const signIn = async (who: string, pw: string) =>
     (await (await request.post(`${API}/api/v1/auth/login`, { headers: H, data: { username: who, password: pw } })).json()).access_token;
   const admin = { ...H, Authorization: `Bearer ${await signIn("admin", SEED_PASSWORD)}` };
-  const made = await request.post(`${API}/api/v1/users`, { headers: admin, data: { username, temporary_password: TEMP_PASSWORD } });
+  const made = await request.post(`${API}/api/v1/users`, { headers: admin, data: { username, temporary_password: TEMP_PASSWORD, email } });
   expect(made.status()).toBe(201);
   if (password) {
     const own = { ...H, Authorization: `Bearer ${await signIn(username, TEMP_PASSWORD)}` };
@@ -148,48 +148,59 @@ test("first login: change password blocks the app, then logout and sign in again
   await expect(page).toHaveURL(/\/home$/); // no role/work area yet: /home is the fallback landing
 });
 
-function latestResetPath(since: string): string | null {
+function latestResetCode(since: string, username: string): string | null {
   const out = spawnSync("docker", ["logs", "--since", since, API_CONTAINER], { encoding: "utf8" });
-  const all = [...`${out.stdout}${out.stderr}`.matchAll(/\/reset-password\?token=([A-Za-z0-9_-]+)/g)];
-  return all.length ? `/reset-password?token=${all[all.length - 1][1]}` : null;
+  const pattern = new RegExp(`password reset code for ${username} \\(.*\\) is ([0-9]{6})`, "g");
+  const all = [...`${out.stdout}${out.stderr}`.matchAll(pattern)];
+  return all.length ? all[all.length - 1][1] : null;
 }
 
-test("forgot password: same message for any username; reset link sets a new password once", async ({ page, request }) => {
+test("forgot password: same message for any identifier; emailed code sets a new password once", async ({ page, request }) => {
   const user = `qa-forgot-${RUN}`;
-  await newUser(request, "city-grammar", user, SEED_PASSWORD);
+  const email = `${user}@example.com`;
+  await newUser(request, "city-grammar", user, SEED_PASSWORD, email);
   await page.goto("/forgot-password?school=city-grammar");
   await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
 
-  await page.getByLabel("Username").fill("no-such-user");
-  await page.getByRole("button", { name: "Send reset link" }).click();
-  const sent = "If the account exists, we've sent a reset link. The link works for 30 minutes.";
-  await expect(page.getByRole("status")).toHaveText(sent);
+  const sent = "If the account exists, a 6-digit code was sent to its email. It works for 10 minutes.";
+  await page.getByLabel("Username or email").fill("no-such-user");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await expect(page.getByRole("status")).toHaveText(sent); // same answer, account or not
 
+  // Back to step 1 and ask by email this time (username-or-email identifier).
+  await page.getByRole("button", { name: "Use a different username or email" }).click();
   const since = new Date(Date.now() - 2000).toISOString();
-  await page.goto("/forgot-password");
-  await page.getByLabel("Username").fill(user);
-  await page.getByRole("button", { name: "Send reset link" }).click();
+  await page.getByLabel("Username or email").fill(email);
+  await page.getByRole("button", { name: "Send code" }).click();
   await expect(page.getByRole("status")).toHaveText(sent);
+  await expect(page.getByRole("heading", { name: "Enter the code from your email" })).toBeVisible();
 
-  let link: string | null = null;
-  await expect.poll(() => (link = latestResetPath(since)), { timeout: 10_000 }).not.toBeNull();
+  let code: string | null = null;
+  await expect.poll(() => (code = latestResetCode(since, user)), { timeout: 10_000 }).not.toBeNull();
+  const wrong = (code![0] === "0" ? "1" : "0") + code!.slice(1);
 
-  await page.goto(link!);
-  await expect(page.getByRole("heading", { name: "Set a new password" })).toBeVisible();
-  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute("content", "no-referrer");
+  await page.getByLabel("6-digit code").fill(wrong);
+  await page.getByLabel("New password", { exact: true }).fill("River-stone-2027");
+  await page.getByLabel("Repeat new password").fill("River-stone-2027");
+  await page.getByRole("button", { name: "Set new password" }).click();
+  await expect(page.getByText("This code is wrong or has expired. Check it, or send a new code.")).toBeVisible();
+
+  await page.getByLabel("6-digit code").fill(code!);
   await page.getByLabel("New password", { exact: true }).fill("River-stone-2027");
   await page.getByLabel("Repeat new password").fill("River-stone-2028");
-  await page.getByRole("button", { name: "Save new password" }).click();
-  await expect(page.getByText("The two passwords do not match")).toBeVisible();
+  await page.getByRole("button", { name: "Set new password" }).click();
+  await expect(page.getByText("The two passwords do not match")).toBeVisible(); // code not consumed
   await page.getByLabel("Repeat new password").fill("River-stone-2027");
-  await page.getByRole("button", { name: "Save new password" }).click();
+  await page.getByRole("button", { name: "Set new password" }).click();
   await expect(page.getByRole("status")).toHaveText("Your password has been changed. You can sign in now.");
 
-  await page.goto(link!); // single use
-  await page.getByLabel("New password", { exact: true }).fill("Another-pass-2027");
-  await page.getByLabel("Repeat new password").fill("Another-pass-2027");
-  await page.getByRole("button", { name: "Save new password" }).click();
-  await expect(formAlert(page)).toHaveText("This link is invalid or has expired. Ask for a new one.");
+  // Single use: presenting the same code again is refused generically.
+  const reuse = await request.post(`${API}/api/v1/auth/reset-password-otp`, {
+    headers: { "X-Tenant": "city-grammar" },
+    data: { username: user, code: code!, new_password: "Another-pass-2027" },
+  });
+  expect(reuse.status()).toBe(400);
+  expect((await reuse.json()).detail).toBe("invalid or expired code");
 
   await page.goto("/login");
   await submitLogin(page, user, SEED_PASSWORD);

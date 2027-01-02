@@ -241,6 +241,7 @@ async def _drop_school(owner: AsyncEngine, school: School) -> None:
             "academic_sessions",
             "branches",
             "refresh_tokens",
+            "password_reset_otps",
             "password_reset_tokens",
             "users",
             "tenant_modules",

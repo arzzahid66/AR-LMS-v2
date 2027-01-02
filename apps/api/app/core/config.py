@@ -40,6 +40,25 @@ class Settings(BaseSettings):
     # Where school logos are served from for PDFs (the web app's origin, e.g. http://web:3000).
     # Unset = PDFs carry the school's name and colours without a logo.
     logo_base_url: str | None = None
+    # Email for password-reset OTPs (core/mailer.py). Env only, so swapping provider
+    # (Gmail, SES, Mailgun, own VPS) is an env change, never a code change. Unset or
+    # partial = feature inert: forgot-password still answers 202 and the mailer logs
+    # a warning. Required together: SMTP_HOST + SMTP_FROM_EMAIL, and SMTP_USERNAME /
+    # SMTP_PASSWORD both or neither (neither = unauthenticated relay).
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from_email: str | None = None
+    # Optional fixed From display name. Unset (the norm) = the school's name for
+    # tenant users, PLATFORM_NAME for the school admin.
+    smtp_from_name: str | None = None
+    smtp_security: str = "starttls"  # starttls | ssl | none (checked at boot)
+    smtp_timeout_seconds: float = 10
+    # One-time code lifetime for forgot-password (owner: 5-10 minutes).
+    password_otp_minutes: int = 10
+    # Company name shown to the school admin (tenant users see their school's name).
+    platform_name: str = "FSS LMS"
 
     def check_safe_to_start(self) -> None:
         """Refuse to boot with unsafe settings. (Not a pydantic validator: its error would
@@ -64,6 +83,17 @@ class Settings(BaseSettings):
             raise RuntimeError("RESET_TOKEN_MINUTES must be between 1 and 30")
         if not 0 <= self.refresh_reuse_grace_seconds <= 120:
             raise RuntimeError("REFRESH_REUSE_GRACE_SECONDS must be between 0 and 120")
+        if not 5 <= self.password_otp_minutes <= 10:
+            raise RuntimeError("PASSWORD_OTP_MINUTES must be between 5 and 10")
+        # Partial SMTP config must not crash boot (mailer treats it as not
+        # configured), but a present value that is nonsense is an operator typo:
+        # refuse rather than silently downgrade TLS or hang on a bad port.
+        if self.smtp_security not in ("starttls", "ssl", "none"):
+            raise RuntimeError("SMTP_SECURITY must be one of: starttls, ssl, none")
+        if not 1 <= self.smtp_port <= 65535:
+            raise RuntimeError("SMTP_PORT must be between 1 and 65535")
+        if not 0 < self.smtp_timeout_seconds <= 60:
+            raise RuntimeError("SMTP_TIMEOUT_SECONDS must be between 0 and 60")
 
 
 @lru_cache

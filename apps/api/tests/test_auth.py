@@ -22,10 +22,10 @@ from app import auth as auth_api
 from app.auth import INVALID_LOGIN
 from app.core.config import get_settings
 from app.core.gate import FairQueue
-from app.core.mailer import get_mailer
+from app.core.mailer import OtpEmail, get_mailer
 from app.core.passwords import hash_password, verify_password_async
 from app.core.tenancy import Auth, TenantDB, tenant_transaction
-from app.core.tokens import create_access_token, decode_access_token
+from app.core.tokens import create_access_token, decode_access_token, hash_opaque_token
 from app.main import app
 from tests.conftest import TEST_PASSWORD, TEST_USER_ID, TEST_USERNAME, School, set_context
 
@@ -85,10 +85,10 @@ async def _user_row(owner: AsyncEngine, school: School, user_id: UUID) -> Any:
 
 class CapturingMailer:
     def __init__(self) -> None:
-        self.sent: list[tuple[UUID, UUID, str]] = []
+        self.sent: list[OtpEmail] = []
 
-    def send_password_reset(self, tenant_id: UUID, user_id: UUID, token: str) -> None:
-        self.sent.append((tenant_id, user_id, token))
+    def send_password_otp(self, email: OtpEmail) -> None:
+        self.sent.append(email)
 
 
 @pytest.fixture
@@ -480,6 +480,41 @@ async def _reset(
     )
 
 
+async def _set_email(owner: AsyncEngine, school: School, user_id: UUID, email: str) -> None:
+    async with owner.begin() as conn:
+        await set_context(conn, school.id, TEST_USER_ID)
+        await conn.execute(
+            text("UPDATE users SET email = :e WHERE id = :id"), {"e": email, "id": user_id}
+        )
+
+
+async def _reset_otp(
+    client: httpx.AsyncClient,
+    school: School,
+    username: str,
+    code: str,
+    password: str = NEW_PASSWORD,
+) -> httpx.Response:
+    return await client.post(
+        "/api/v1/auth/reset-password-otp",
+        headers={"Host": school.host},
+        json={"username": username, "code": code, "new_password": password},
+    )
+
+
+async def _insert_link_token(owner: AsyncEngine, school: School, token: str) -> None:
+    """A reset link as minted before the OTP flow (the endpoint stays for compat)."""
+    async with owner.begin() as conn:
+        await set_context(conn, school.id, TEST_USER_ID)
+        await conn.execute(
+            text(
+                "INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)"
+                " VALUES (:u, :h, now() + interval '30 minutes')"
+            ),
+            {"u": school.user_id, "h": hash_opaque_token(token)},
+        )
+
+
 async def test_forgot_password_is_always_202(
     client: httpx.AsyncClient,
     owner_engine: AsyncEngine,
@@ -487,14 +522,31 @@ async def test_forgot_password_is_always_202(
     mailer: CapturingMailer,
 ) -> None:
     a, _ = two_schools
-    await _add_user(owner_engine, a, "gone", hash_password(TEST_PASSWORD), status="disabled")
+    await _set_email(owner_engine, a, a.user_id, "admin@example.com")
+    await _add_user(
+        owner_engine,
+        a,
+        "gone",
+        hash_password(TEST_PASSWORD),
+        status="disabled",
+        email="gone@example.com",
+    )
+    await _add_user(owner_engine, a, "noemail", hash_password(TEST_PASSWORD))
     bodies = []
-    for username in ("nobody", "gone", "STAFF"):
+    for username in ("nobody", "gone", "noemail", "STAFF"):
         resp = await _forgot(client, a, username)
         assert resp.status_code == 202
         bodies.append(resp.json())
-    assert bodies == [{"detail": "if the account exists, a reset link has been sent"}] * 3
-    assert [(t, u) for t, u, _ in mailer.sent] == [(a.id, a.user_id)]  # only the real one
+    expected = {"detail": "if the account exists, a reset code has been sent to its email"}
+    assert bodies == [expected] * 4
+    # Only the real, active account with an email got a code. The fixture user
+    # is the school admin, so the platform template/brand applies.
+    assert len(mailer.sent) == 1
+    sent = mailer.sent[0]
+    assert (sent.to, sent.username, sent.platform) == ("admin@example.com", "staff", True)
+    assert sent.brand_name == get_settings().platform_name
+    assert len(sent.code) == 6 and sent.code.isdigit()
+    assert sent.expires_minutes == get_settings().password_otp_minutes
 
 
 async def test_reset_password_flow(
@@ -503,11 +555,12 @@ async def test_reset_password_flow(
     two_schools: tuple[School, School],
     mailer: CapturingMailer,
 ) -> None:
+    """The legacy link endpoint still works for links minted before OTP."""
     a, b = two_schools
     session = (await _login(client, a)).json()
-    await _forgot(client, a, TEST_USERNAME)
-    await _forgot(client, a, TEST_USERNAME)  # two links outstanding
-    (_, _, token1), (_, _, token2) = mailer.sent
+    token1, token2 = "link-token-one", "link-token-two"
+    await _insert_link_token(owner_engine, a, token1)
+    await _insert_link_token(owner_engine, a, token2)
 
     assert (await _reset(client, b, token2)).status_code == 400  # A's link on B
     resp = await _reset(client, a, token2, "password123")
@@ -542,16 +595,19 @@ async def test_reset_clears_lockout_and_must_change(
     mailer: CapturingMailer,
 ) -> None:
     a, _ = two_schools
+    await _set_email(owner_engine, a, a.user_id, "admin@example.com")
     async with owner_engine.begin() as conn:
         await set_context(conn, a.id, TEST_USER_ID)
         await conn.execute(
             text(
                 "UPDATE users SET locked_until = now() + interval '10 minutes',"
-                " must_change_password = true"
-            )
+                " must_change_password = true WHERE id = :id"
+            ),
+            {"id": a.user_id},
         )
     await _forgot(client, a, TEST_USERNAME)
-    assert (await _reset(client, a, mailer.sent[0][2])).status_code == 200
+    resp = await _reset_otp(client, a, TEST_USERNAME, mailer.sent[0].code)
+    assert resp.status_code == 200
     resp = await _login(client, a, password=NEW_PASSWORD)
     assert resp.status_code == 200
     assert resp.json()["must_change_password"] is False
@@ -561,14 +617,13 @@ async def test_expired_reset_link_is_400(
     client: httpx.AsyncClient,
     owner_engine: AsyncEngine,
     two_schools: tuple[School, School],
-    mailer: CapturingMailer,
 ) -> None:
     a, _ = two_schools
-    await _forgot(client, a, TEST_USERNAME)
+    await _insert_link_token(owner_engine, a, "expired-link")
     async with owner_engine.begin() as conn:
         await set_context(conn, a.id, TEST_USER_ID)
         await conn.execute(text("UPDATE password_reset_tokens SET expires_at = now()"))
-    assert (await _reset(client, a, mailer.sent[0][2])).status_code == 400
+    assert (await _reset(client, a, "expired-link")).status_code == 400
 
 
 async def test_db_caps_reset_link_lifetime(
@@ -616,6 +671,7 @@ PUBLIC_ROUTES = {
     "/api/v1/auth/refresh",
     "/api/v1/auth/forgot-password",
     "/api/v1/auth/reset-password",
+    "/api/v1/auth/reset-password-otp",
     "/api/v1/certificates/verify",  # QR check on the school host, printed facts only
     "/api/v1/website/public",  # public school page, office-published text only
     "/api/v1/website/public/inquiries",  # no-account admission form, honeypot + rate limits
@@ -690,11 +746,13 @@ def test_access_token_clock_leeway(issued: int, expires: int, ok: bool) -> None:
 
 async def test_no_connection_is_held_while_passwords_are_hashed(
     client: httpx.AsyncClient,
+    owner_engine: AsyncEngine,
     two_schools: tuple[School, School],
     mailer: CapturingMailer,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     a, _ = two_schools
+    await _set_email(owner_engine, a, a.user_id, "admin@example.com")
     open_now = 0
     hashed: list[str] = []
     real = tenant_transaction
@@ -731,7 +789,8 @@ async def test_no_connection_is_held_while_passwords_are_hashed(
     )
     assert changed.status_code == 200
     await _forgot(client, a, TEST_USERNAME)
-    assert (await _reset(client, a, mailer.sent[0][2], NEW_PASSWORD + "x")).status_code == 200
+    resp = await _reset_otp(client, a, TEST_USERNAME, mailer.sent[0].code, NEW_PASSWORD + "x")
+    assert resp.status_code == 200
     assert set(hashed) == {"verify_password_async", "hash_password_async", "burn_verify_time"}
 
 

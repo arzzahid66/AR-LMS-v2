@@ -104,7 +104,7 @@ ACADEMICS_TABLES = (
     "online_quiz_answers",
 )
 # Auth token tables: empty after fixtures, filled per school by the token test below.
-TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens")
+TOKEN_TABLES = ("refresh_tokens", "password_reset_tokens", "password_reset_otps")
 TENANT_KEY = {"tenants": "id"}
 
 
@@ -165,9 +165,10 @@ async def test_auth_token_tables_are_isolated(
         async with owner_engine.begin() as conn:
             await set_context(conn, school.id, TEST_USER_ID)
             for table in TOKEN_TABLES:
+                hash_col = "code_hash" if table == "password_reset_otps" else "token_hash"
                 await conn.execute(
                     text(
-                        f"INSERT INTO {table} (user_id, token_hash, expires_at)"  # noqa: S608
+                        f"INSERT INTO {table} (user_id, {hash_col}, expires_at)"  # noqa: S608
                         " VALUES (:u, :h, now() + interval '10 minutes')"
                     ),
                     {"u": school.user_id, "h": uuid4().hex * 2},
@@ -758,6 +759,7 @@ async def test_app_cannot_delete_or_write_control_tables(
         "DELETE FROM users",
         "DELETE FROM refresh_tokens",
         "DELETE FROM password_reset_tokens",
+        "DELETE FROM password_reset_otps",
     ]
     for sql in statements:
         with pytest.raises(DBAPIError, match="permission denied"):

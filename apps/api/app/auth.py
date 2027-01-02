@@ -8,6 +8,11 @@ and never hold one while argon2 runs: they read in one short transaction, hash, 
 second one that locks the user and checks that nothing changed in between.
 """
 
+import asyncio
+import hashlib
+import hmac
+import logging
+import secrets
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -19,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.gate import FairQueue
-from app.core.mailer import Mailer, get_mailer
+from app.core.mailer import DEFAULT_PRIMARY_COLOR, Mailer, OtpEmail, get_mailer, is_single_email
 from app.core.passwords import (
     MAX_LENGTH,
     burn_verify_time,
@@ -28,7 +33,7 @@ from app.core.passwords import (
     password_problem,
     verify_password_async,
 )
-from app.core.permissions import permission_module
+from app.core.permissions import ADMIN_KEY, permission_module
 from app.core.push import drop_phone, drop_user_phones
 from app.core.ratelimit import FixedWindowLimiter
 from app.core.rbac import load_access
@@ -62,20 +67,33 @@ BUSY_RESPONSE: dict[int | str, dict[str, object]] = {
 }
 INVALID_REFRESH = "invalid or expired refresh token"
 INVALID_RESET = "invalid or expired reset link"
-FORGOT_ACCEPTED = "if the account exists, a reset link has been sent"
+INVALID_OTP = "invalid or expired code"
+FORGOT_ACCEPTED = "if the account exists, a reset code has been sent to its email"
+OTP_MAX_ATTEMPTS = 5  # wrong tries before the code is invalidated (DB check agrees)
+
+logger = logging.getLogger("app.auth")
 
 # Forgot-password brakes (per process; see core/ratelimit.py). The response is the
-# same generic 202 whether limited or not - limits only stop the token + mail, so
-# they leak nothing about whether the username exists. Per-identifier is the main
-# control (reset-link spam against one account); per-IP is sized for a shared
+# same generic 202 whether limited or not - limits only stop the code + mail, so
+# they leak nothing about whether the account exists. Per-identifier is the main
+# control (code spam against one account); per-IP is sized for a shared
 # address (school NAT, or the web server until it forwards x-internal-client-ip);
-# per-school bounds token-table growth from a distributed flood.
+# per-school bounds code-table growth and mail volume from a distributed flood.
 FORGOT_PER_IDENTIFIER = FixedWindowLimiter(limit=5, window_seconds=3600)
 FORGOT_PER_IP = FixedWindowLimiter(limit=30, window_seconds=3600)
 FORGOT_PER_SCHOOL = FixedWindowLimiter(limit=200, window_seconds=3600)
+# Code guessing: failures only, per identifier+IP. The per-code attempt cap is
+# the authoritative control; this bounds guessing across re-issued codes.
+OTP_RESET_PER_IDENTIFIER_IP = FixedWindowLimiter(limit=10, window_seconds=900)
 
 Password = Annotated[str, Field(min_length=1, max_length=MAX_LENGTH)]
 Username = Annotated[str, Field(min_length=1, max_length=64)]
+# Forgot/reset accept a username OR an email in the same field; an email can be
+# longer than a username, so this endpoint pair caps at the email maximum.
+Identifier = Annotated[str, Field(min_length=1, max_length=254)]
+# [0-9], not \d: Python's \d also matches non-ASCII digits, which would burn
+# an attempt instead of answering 422 for a malformed code.
+OtpCode = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
 OpaqueToken = Annotated[str, Field(min_length=1, max_length=200)]
 
 
@@ -127,7 +145,15 @@ class ChangePasswordRequest(BaseModel):
 
 
 class ForgotPasswordRequest(BaseModel):
-    username: Username
+    # A username or the account's email (the field name stays for compatibility).
+    username: Identifier
+
+
+class ResetPasswordOtpRequest(BaseModel):
+    # The same username or email given to forgot-password, plus the emailed code.
+    username: Identifier
+    code: OtpCode
+    new_password: Password
 
 
 class ResetPasswordRequest(BaseModel):
@@ -476,46 +502,135 @@ async def _change_password(
         return await _issue_tokens(db.session, db.tenant_id, uid, version, must_change=False)
 
 
-@router.post("/forgot-password", operation_id="forgotPassword", status_code=202)
+def _otp_hash(tenant_id: UUID, user_id: UUID, code: str) -> str:
+    """HMAC-SHA256 of the code, keyed with the JWT secret: a database leak alone
+    cannot brute-force the 1,000,000 codes offline, and a code minted for one
+    school/user never verifies for another."""
+    key = get_settings().jwt_secret.get_secret_value().encode()
+    return hmac.new(key, f"{tenant_id}:{user_id}:{code}".encode(), hashlib.sha256).hexdigest()
+
+
+# Resolve a username OR email to the active account, inside this school only
+# (RLS). The destination email coalesces users -> staff -> guardians, so a
+# teacher/parent whose login has no email still gets the code at the address
+# the school holds for them. A username match wins over an email match (one
+# person's username could be another's email). An email shared by two active
+# accounts (family inbox, teacher+parent) is ambiguous: it resolves to
+# nobody, so a code can never reset the wrong account - those users reset by
+# username, and the code still lands in the shared inbox. School name/colour
+# brand the tenant template; the system admin role gets the platform one.
+_RESOLVE_IDENTIFIER = text(
+    "SELECT u.id, u.username, lower(u.username) = lower(:ident) AS username_match,"
+    " coalesce(nullif(btrim(u.email), ''),"
+    "   (SELECT nullif(btrim(email), '') FROM staff"
+    "     WHERE user_id = u.id AND nullif(btrim(email), '') IS NOT NULL"
+    "     ORDER BY id LIMIT 1),"
+    "   (SELECT nullif(btrim(email), '') FROM guardians"
+    "     WHERE user_id = u.id AND nullif(btrim(email), '') IS NOT NULL"
+    "     ORDER BY id LIMIT 1)) AS email,"
+    " EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id"
+    "   WHERE ur.user_id = u.id AND r.is_system AND r.key = :admin) AS is_admin,"
+    " (SELECT name FROM tenants) AS school_name,"
+    " (SELECT primary_color FROM tenant_branding) AS primary_color"
+    " FROM users u"
+    " WHERE u.status = 'active'"
+    "   AND (lower(u.username) = lower(:ident)"
+    "     OR lower(coalesce(u.email, '')) = lower(:ident)"
+    "     OR EXISTS (SELECT 1 FROM staff WHERE user_id = u.id"
+    "                  AND lower(coalesce(email, '')) = lower(:ident))"
+    "     OR EXISTS (SELECT 1 FROM guardians WHERE user_id = u.id"
+    "                  AND lower(coalesce(email, '')) = lower(:ident)))"
+    " ORDER BY (lower(u.username) = lower(:ident)) DESC, u.id"
+    " LIMIT 2"
+)
+
+
+async def _resolve_identifier(s: AsyncSession, identifier: str) -> Row[Any] | None:
+    if not identifier:
+        return None
+    rows = (await s.execute(_RESOLVE_IDENTIFIER, {"ident": identifier, "admin": ADMIN_KEY})).all()
+    if not rows:
+        return None
+    if len(rows) > 1 and not rows[0].username_match:
+        return None  # shared email, no username match: ambiguous, reset by username
+    return rows[0]
+
+
+@router.post(
+    "/forgot-password",
+    operation_id="forgotPassword",
+    status_code=202,
+    dependencies=[Depends(public_without_db)],
+)
 async def forgot_password(
     body: ForgotPasswordRequest,
     request: Request,
-    db: PublicTenantDB,
     mailer: Annotated[Mailer, Depends(get_mailer)],
 ) -> Message:
-    """Always 202 with the same message, whether or not the username exists -
-    and whether or not the request is rate limited."""
+    """Email a one-time reset code. Always 202 with the same message, whether
+    or not the account exists, has an email, or the request is rate limited.
+    The mail is sent after the code commits, with no database connection held;
+    a send failure is logged and still answers 202 (the code stays valid, the
+    user can ask again)."""
     host = request_host(request)
+    identifier = body.username.strip()
     keys = (
-        (FORGOT_PER_IDENTIFIER, f"{host}|{body.username.strip().lower()}"),
+        (FORGOT_PER_IDENTIFIER, f"{host}|{identifier.lower()}"),
         (FORGOT_PER_IP, f"{host}|{client_ip(request)}"),
         (FORGOT_PER_SCHOOL, host),
     )
     if not all(limiter.check(key) for limiter, key in keys):
-        return Message(detail=FORGOT_ACCEPTED)  # limited: no token, no mail, same answer
+        return Message(detail=FORGOT_ACCEPTED)  # limited: no code, no mail, same answer
     for limiter, key in keys:
         limiter.record(key)
-    s = db.session
-    user_id = (
-        await s.execute(
-            text(
-                "SELECT id FROM users WHERE lower(username) = lower(:username)"
-                " AND status = 'active'"
-            ),
-            {"username": body.username},
-        )
-    ).scalar_one_or_none()
-    if user_id is not None:
-        token, token_hash = new_opaque_token()
-        await act_as(s, ANONYMOUS_ACTOR)
-        await s.execute(
-            text(
-                "INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)"
-                " VALUES (:uid, :hash, now() + make_interval(mins => :mins))"
-            ),
-            {"uid": user_id, "hash": token_hash, "mins": get_settings().reset_token_minutes},
-        )
-        mailer.send_password_reset(db.tenant_id, user_id, token)
+    settings = get_settings()
+    email: OtpEmail | None = None
+    async with tenant_transaction(request, Auth.PUBLIC) as db:
+        s = db.session
+        row = await _resolve_identifier(s, identifier)
+        # A stored "email" that is not one bare address (free-text forms) gets
+        # no code at all: a comma form would mail a second recipient.
+        if row is not None and row.email and is_single_email(row.email):
+            code = f"{secrets.randbelow(1_000_000):06d}"
+            await act_as(s, ANONYMOUS_ACTOR)
+            # Only the newest code works: earlier unused codes die now.
+            await s.execute(
+                text(
+                    "UPDATE password_reset_otps SET used_at = now()"
+                    " WHERE user_id = :uid AND used_at IS NULL"
+                ),
+                {"uid": row.id},
+            )
+            await s.execute(
+                text(
+                    "INSERT INTO password_reset_otps (user_id, code_hash, expires_at)"
+                    " VALUES (:uid, :hash, now() + make_interval(mins => :mins))"
+                ),
+                {
+                    "uid": row.id,
+                    "hash": _otp_hash(db.tenant_id, row.id, code),
+                    "mins": settings.password_otp_minutes,
+                },
+            )
+            email = OtpEmail(
+                to=row.email,
+                username=row.username,
+                code=code,
+                expires_minutes=settings.password_otp_minutes,
+                brand_name=(
+                    settings.platform_name
+                    if row.is_admin
+                    else (row.school_name or settings.platform_name)
+                ),
+                primary_color=row.primary_color or DEFAULT_PRIMARY_COLOR,
+                platform=bool(row.is_admin),
+            )
+    if email is not None:
+        try:
+            await asyncio.to_thread(mailer.send_password_otp, email)
+        except Exception as exc:  # noqa: BLE001 - a mail failure must not leak or 500 the 202
+            # Type only: SMTP errors can carry the recipient address or server text.
+            logger.warning("password reset code email failed to send (%s)", type(exc).__name__)
     return Message(detail=FORGOT_ACCEPTED)
 
 
@@ -565,5 +680,131 @@ async def _reset_password(body: ResetPasswordRequest, request: Request) -> Messa
             ),
             {"uid": row.user_id},
         )
+        await s.execute(
+            text(
+                "UPDATE password_reset_otps SET used_at = now()"
+                " WHERE user_id = :uid AND used_at IS NULL"
+            ),
+            {"uid": row.user_id},
+        )
         await _set_password(s, row.user_id, new_hash)
+    return Message(detail="password updated")
+
+
+@router.post(
+    "/reset-password-otp",
+    operation_id="resetPasswordOtp",
+    response_model=Message,
+    responses={
+        400: {"model": ApiError, "description": "Invalid/expired code or weak password"},
+        **BUSY_RESPONSE,
+    },
+    dependencies=[Depends(public_without_db)],
+)
+async def reset_password_otp(
+    body: ResetPasswordOtpRequest, request: Request
+) -> Message | JSONResponse:
+    """Single use; on success every code, reset link and session of the user is
+    invalidated. Wrong, expired, used and unknown-account all answer the same
+    generic 400, so nothing here tells whether the account exists."""
+    async with PASSWORD_QUEUE.turn(request_host(request), client_ip(request)):
+        return await _reset_password_otp(body, request)
+
+
+async def _reset_password_otp(
+    body: ResetPasswordOtpRequest, request: Request
+) -> Message | JSONResponse:
+    host = request_host(request)
+    identifier = body.username.strip()
+    limit_key = f"{host}|{identifier.lower()}|{client_ip(request)}"
+    if not OTP_RESET_PER_IDENTIFIER_IP.check(limit_key):
+        return _error(400, INVALID_OTP)  # limited: same answer as a wrong code
+
+    def fail() -> JSONResponse:
+        OTP_RESET_PER_IDENTIFIER_IP.record(limit_key)
+        return _error(400, INVALID_OTP)
+
+    async with tenant_transaction(request, Auth.PUBLIC) as db:
+        s = db.session
+        user = await _resolve_identifier(s, identifier)
+        if user is None:
+            return fail()
+        # The newest unused code, locked so parallel guesses count exactly.
+        otp = (
+            await s.execute(
+                text(
+                    "SELECT id, code_hash, attempts, expires_at <= now() AS expired"
+                    " FROM password_reset_otps"
+                    " WHERE user_id = :uid AND used_at IS NULL"
+                    " ORDER BY created_at DESC LIMIT 1 FOR UPDATE"
+                ),
+                {"uid": user.id},
+            )
+        ).first()
+        if otp is None:
+            return fail()
+        await act_as(s, ANONYMOUS_ACTOR)
+        if otp.expired or otp.attempts >= OTP_MAX_ATTEMPTS:
+            await s.execute(
+                text("UPDATE password_reset_otps SET used_at = now() WHERE id = :id"),
+                {"id": otp.id},
+            )
+            return fail()
+        expected = _otp_hash(db.tenant_id, user.id, body.code)
+        if not hmac.compare_digest(expected, otp.code_hash):
+            # Count the miss; the cap-th miss kills the code.
+            await s.execute(
+                text(
+                    "UPDATE password_reset_otps"
+                    " SET attempts = attempts + 1,"
+                    "     used_at = CASE WHEN attempts + 1 >= :cap THEN now() ELSE used_at END"
+                    " WHERE id = :id"
+                ),
+                {"id": otp.id, "cap": OTP_MAX_ATTEMPTS},
+            )
+            return fail()
+        otp_id, username, user_id = otp.id, user.username, user.id
+    # The code is right (the caller proved the mailbox). A weak password is
+    # refused WITHOUT consuming the code, like the link flow.
+    problem = password_problem(body.new_password, username)
+    if problem:
+        return _error(400, problem)
+    new_hash = await hash_password_async(body.new_password)  # no connection held
+    async with tenant_transaction(request, Auth.PUBLIC) as db:
+        s = db.session
+        now = await _locked_user(s, user_id)
+        otp = (
+            await s.execute(
+                text(
+                    "SELECT code_hash FROM password_reset_otps"
+                    " WHERE id = :id AND used_at IS NULL AND expires_at > now()"
+                    "   AND attempts < :cap FOR UPDATE"
+                ),
+                {"id": otp_id, "cap": OTP_MAX_ATTEMPTS},
+            )
+        ).first()
+        # Used, expired, capped or disabled while we were hashing: generic 400.
+        if (
+            now is None
+            or now.status != "active"
+            or otp is None
+            or not hmac.compare_digest(_otp_hash(db.tenant_id, user_id, body.code), otp.code_hash)
+        ):
+            return fail()
+        await act_as(s, user_id)  # audit actor = the user resetting their password
+        await s.execute(
+            text(
+                "UPDATE password_reset_otps SET used_at = now()"
+                " WHERE user_id = :uid AND used_at IS NULL"
+            ),
+            {"uid": user_id},
+        )
+        await s.execute(
+            text(
+                "UPDATE password_reset_tokens SET used_at = now()"
+                " WHERE user_id = :uid AND used_at IS NULL"
+            ),
+            {"uid": user_id},
+        )
+        await _set_password(s, user_id, new_hash)  # revokes every session
     return Message(detail="password updated")

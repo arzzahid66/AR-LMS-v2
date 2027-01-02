@@ -7030,7 +7030,7 @@
       "ForgotPasswordRequest": {
         "properties": {
           "username": {
-            "maxLength": 64,
+            "maxLength": 254,
             "minLength": 1,
             "title": "Username",
             "type": "string"
@@ -17275,6 +17275,34 @@
           "totals"
         ],
         "title": "ReportStudent",
+        "type": "object"
+      },
+      "ResetPasswordOtpRequest": {
+        "properties": {
+          "code": {
+            "pattern": "^[0-9]{6}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "new_password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "New Password",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 254,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "code",
+          "new_password"
+        ],
+        "title": "ResetPasswordOtpRequest",
         "type": "object"
       },
       "ResetPasswordRequest": {
@@ -27531,7 +27559,7 @@
     },
     "/api/v1/auth/forgot-password": {
       "post": {
-        "description": "Always 202 with the same message, whether or not the username exists -\nand whether or not the request is rate limited.",
+        "description": "Email a one-time reset code. Always 202 with the same message, whether\nor not the account exists, has an email, or the request is rate limited.\nThe mail is sent after the code commits, with no database connection held;\na send failure is logged and still answers 202 (the code stays valid, the\nuser can ask again).",
         "operationId": "forgotPassword",
         "requestBody": {
           "content": {
@@ -27797,7 +27825,7 @@
     },
     "/api/v1/auth/refresh": {
       "post": {
-        "description": "Rotate: the presented refresh token is revoked and a new pair is issued. Presenting\nan already-revoked token (theft or replay) revokes all of that user's sessions.",
+        "description": "Rotate: the presented refresh token is revoked and a new pair is issued. Presenting\nan already-revoked token (theft or replay) revokes all of that user's sessions — except\na token replaced by rotation moments ago: parallel browser requests (polling, prefetch,\na second tab, another web instance) race the rotation with the same old token, and that\nmust not sign the user out mid-use. Logout/reset/disable revocations get no grace.",
         "operationId": "refreshTokens",
         "requestBody": {
           "content": {
@@ -27944,6 +27972,88 @@
           }
         },
         "summary": "Reset Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/reset-password-otp": {
+      "post": {
+        "description": "Single use; on success every code, reset link and session of the user is\ninvalidated. Wrong, expired, used and unknown-account all answer the same\ngeneric 400, so nothing here tells whether the account exists.",
+        "operationId": "resetPasswordOtp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordOtpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Invalid/expired code or weak password"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "School suspended, password change required, or module/feature off"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unknown school (host not registered)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too many sign-ins at once (see Retry-After)"
+          }
+        },
+        "summary": "Reset Password Otp",
         "tags": [
           "auth"
         ]

@@ -8,6 +8,7 @@ import type { MessageKey } from "@/messages/en";
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 128;
 const USERNAME_MAX = 64;
+const IDENTIFIER_MAX = 254; // username OR email (forgot-password)
 
 // The API counts characters (code points), not UTF-16 units.
 const chars = (v: string) => Array.from(v);
@@ -30,8 +31,24 @@ export function loginSchema(t: Translate) {
 
 export function forgotSchema(t: Translate) {
   return z.object({
-    username: z.string().trim().min(1, t("auth.err.usernameRequired")).max(USERNAME_MAX, t("auth.err.usernameRequired")),
+    username: z.string().trim().min(1, t("auth.err.identifierRequired")).max(IDENTIFIER_MAX, t("auth.err.identifierRequired")),
   });
+}
+
+/** Step 2 of forgot-password: the emailed 6-digit code plus the new password. */
+export function resetPasswordOtpSchema(t: Translate) {
+  return z
+    .object({
+      username: z.string().trim().min(1, t("auth.err.identifierRequired")).max(IDENTIFIER_MAX, t("auth.err.identifierRequired")),
+      // People paste the code with a space or hyphen in the middle; drop those.
+      code: z
+        .string()
+        .transform((v) => v.replace(/[\s-]/g, ""))
+        .refine((v) => /^\d{6}$/.test(v), t("auth.err.codeFormat")),
+      new_password: newPasswordRule(t),
+      confirm_password: z.string(),
+    })
+    .refine((v) => v.confirm_password === v.new_password, { path: ["confirm_password"], message: t("auth.err.confirm") });
 }
 
 export function changePasswordSchema(t: Translate, username: string) {
@@ -73,6 +90,7 @@ const API_ERRORS: Record<string, MessageKey> = {
   "current password is incorrect": "auth.err.currentWrong",
   "new password must be different": "auth.err.samePassword",
   "invalid or expired reset link": "auth.err.linkInvalid",
+  "invalid or expired code": "auth.err.codeInvalid",
 };
 
 /** i18n key for a 400 message from the auth API, or null for anything unexpected. */

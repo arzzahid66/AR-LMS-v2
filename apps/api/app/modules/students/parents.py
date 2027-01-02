@@ -338,6 +338,12 @@ async def _set_temporary_password(s: AsyncSession, user_id: UUID, password_hash:
         ),
         {"id": user_id},
     )
+    await s.execute(
+        text(
+            "UPDATE password_reset_otps SET used_at = now() WHERE user_id = :id AND used_at IS NULL"
+        ),
+        {"id": user_id},
+    )
     return valid_until
 
 

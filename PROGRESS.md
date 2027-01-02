@@ -6,6 +6,19 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-02: Forgot-password email OTP frontend (`fix/forgot-password-otp`, local)
+- Done: `/forgot-password` is a 2-step flow — username-or-email → neutral "code sent" message + big 6-digit code input (numeric keyboard, one-time-code autofill) + new password with eye and rules hint; resend with 30s countdown, change-identifier back option, success → sign in; old reset-link page kept
+- Actions/schemas: `forgotPassword` returns code step (15s timeout for the email send), new `resetPasswordOtp` maps wrong/expired code, weak password (code kept filled), 422/429/503 in the user's language; identifier max 254, code 6 digits; 15 new i18n keys EN/Roman/Urdu, parity green
+- Verified: web unit 106 files/843, tsc/eslint clean; stub-API Chromium journey (wrong code, resend countdown, success) + screenshots desktop 1440 / mobile 360 both steps + Urdu mobile in `docs/handoffs/screenshots/forgot-password-otp/`
+- Next: security + QA, coordinator merge to develop; real SMTP/Neon 0073 + owner phone test still pending; no push/deploy by frontend
+
+### 2027-01-02: Forgot-password email OTP backend (`fix/forgot-password-otp`, local)
+- Owner: admin/teachers/parents forgot-password by emailed OTP, 5–10 min expiry, professional template, school name for tenant users / FSS LMS for school admin, SMTP env-only so provider swap needs no code
+- Done: migration 0073 `password_reset_otps` (HMAC-only, forced RLS, 5-try cap), forgot accepts username or email and coalesces users→staff→guardians email, new `POST /auth/reset-password-otp`, stdlib SMTP mailer (tenant + platform templates), OpenAPI/TS client regen; link endpoint kept for compat, no new links minted
+- Inert until Abdul fills `SMTP_HOST` + `SMTP_FROM_EMAIL` (+ `SMTP_USERNAME`/`SMTP_PASSWORD`) on the school API; partial config = 202 + warning, local dev logs the code
+- Verified: scratch PG16 migrated to 0073, new `test_password_otp.py` + updated auth/security/leak tests pass (targeted 35), ruff/mypy clean on touched files
+- Next: frontend code-entry screen (contract in `docs/handoffs/forgot-password-otp-backend.md`), security + QA, coordinator merge to develop, Neon migration + SMTP env by owner; no push/deploy by backend
+
 ### 2027-01-02: Parent More page easy grouping (`fix/parent-more-easy`, local)
 - More rows grouped under plain headings, daily first: Every day (attendance, announcements, timetable, lessons, live classes), Study & results (exams, syllabus, quizzes, AI tutor, certificates), Other things (namaz + any future section, never dropped). Presentation only — menu builder, flags, hrefs, child param unchanged; 3 new i18n keys EN/Roman/Urdu
 - Residuals closed: odd last row spans full width (no empty cell), tablet 768 rows pair with one-line labels, install/alerts no longer stretch, signed-in is a small muted line not a card, chevron flips in RTL

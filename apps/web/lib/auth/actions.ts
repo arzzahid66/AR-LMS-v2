@@ -13,7 +13,7 @@ import {
 } from "@/lib/auth/api";
 import { REFRESH_COOKIE } from "@/lib/auth/cookies";
 import type { AuthFormState } from "@/lib/auth/form-state";
-import { PASSWORD_MAX, PASSWORD_MIN, apiErrorKey, changePasswordSchema, fieldErrors, forgotSchema, loginSchema, resetPasswordSchema } from "@/lib/auth/schemas";
+import { PASSWORD_MAX, PASSWORD_MIN, apiErrorKey, changePasswordSchema, fieldErrors, forgotSchema, loginSchema, resetPasswordOtpSchema, resetPasswordSchema } from "@/lib/auth/schemas";
 import { currentClientIp } from "@/lib/client-ip-server";
 import { rateLimitMessage } from "@/lib/retry-after";
 import { LEAVING_COOKIE } from "@/lib/parent/push";
@@ -132,10 +132,48 @@ export async function forgotPassword(_prev: AuthFormState, formData: FormData): 
   const client = authClient(await currentSelection(), undefined, await currentClientIp());
   if (!client) return { error: t("auth.err.unavailable"), values };
   try {
-    const { response } = await client.POST("/api/v1/auth/forgot-password", { body: parsed.data, signal: signal() });
+    // Longer than signal(): a real account's 202 waits for the email send (up to ~10s).
+    const { response } = await client.POST("/api/v1/auth/forgot-password", { body: parsed.data, signal: AbortSignal.timeout(15_000) });
     if (response.status === 429) return { error: rateLimitMessage(response.headers, t), values };
+    if (response.status === 503) return { error: t("auth.err.busy"), values };
     // The API answers 202 whether or not the account exists; so does this screen.
-    return response.status === 202 ? { done: true } : { error: t("auth.err.unavailable"), values };
+    // Either way the user moves to the code step with what they typed.
+    return response.status === 202 ? { step: "code", values: { username: parsed.data.username } } : { error: t("auth.err.unavailable"), values };
+  } catch {
+    return { error: t("auth.err.unavailable"), values };
+  }
+}
+
+export async function resetPasswordOtp(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  await requireApiMode();
+  const t = await getServerT();
+  const parsed = resetPasswordOtpSchema(t).safeParse({
+    username: field(formData, "username"),
+    code: field(formData, "code"),
+    new_password: field(formData, "new_password"),
+    confirm_password: field(formData, "confirm_password"),
+  });
+  // Keep the identifier and code filled after an error (never the password): a weak
+  // password does not use up the code, so the user only fixes the password.
+  const values = { username: field(formData, "username"), code: field(formData, "code") };
+  if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
+  const client = authClient(await currentSelection(), undefined, await currentClientIp());
+  if (!client) return { error: t("auth.err.unavailable"), values };
+  try {
+    const { error, response } = await client.POST("/api/v1/auth/reset-password-otp", {
+      body: { username: parsed.data.username, code: parsed.data.code, new_password: parsed.data.new_password },
+      signal: signal(),
+    });
+    if (response.ok) return { done: true };
+    if (response.status === 429) return { error: rateLimitMessage(response.headers, t), values };
+    if (response.status === 503) return { error: t("auth.err.busy"), values };
+    if (response.status === 422) return { fields: { code: t("auth.err.codeFormat") }, values };
+    if (response.status === 400) {
+      const key = apiErrorKey((error as { detail?: unknown } | undefined)?.detail);
+      if (key === "auth.err.codeInvalid") return { fields: { code: t(key) }, values };
+      return key ? { fields: { new_password: t(key, LIMITS) }, values } : { error: t("auth.err.generic"), values };
+    }
+    return { error: t("auth.err.unavailable"), values };
   } catch {
     return { error: t("auth.err.unavailable"), values };
   }

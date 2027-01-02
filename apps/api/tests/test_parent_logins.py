@@ -410,7 +410,7 @@ async def test_parent_gets_nothing_from_any_other_route(
         f"{API}/parent/alerts/phone",
         f"{API}/parent/alerts/phone/off",
         *(f"{API}/auth/{p}" for p in ("login", "refresh", "logout", "me", "change-password")),
-        *(f"{API}/auth/{p}" for p in ("forgot-password", "reset-password")),
+        *(f"{API}/auth/{p}" for p in ("forgot-password", "reset-password", "reset-password-otp")),
     }
     tried, wrong = 0, []
     for ctx in iter_route_contexts(app.routes):
