@@ -44,9 +44,9 @@ export function Pill({
 }
 
 /** A list row that opens a detail page (whole row is the tap target, at least 44px tall). */
-export function RowLink({ href, children }: { href: string; children: ReactNode }) {
+export function RowLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
   return (
-    <Link href={href} className="card-hover flex min-h-11 cursor-pointer flex-col gap-1 rounded-2xl border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] hover:bg-muted/40">
+    <Link href={href} className={cn("card-hover flex min-h-11 cursor-pointer flex-col gap-1 rounded-2xl border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] hover:bg-muted/40", className)}>
       {children}
     </Link>
   );

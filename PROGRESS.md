@@ -6,6 +6,16 @@ Entry format: date · milestone · what changed · decisions · next step (5 bul
 
 ---
 
+### 2027-01-02: Parent More page easy grouping (`fix/parent-more-easy`, local)
+- More rows grouped under plain headings, daily first: Every day (attendance, announcements, timetable, lessons, live classes), Study & results (exams, syllabus, quizzes, AI tutor, certificates), Other things (namaz + any future section, never dropped). Presentation only — menu builder, flags, hrefs, child param unchanged; 3 new i18n keys EN/Roman/Urdu
+- Residuals closed: odd last row spans full width (no empty cell), tablet 768 rows pair with one-line labels, install/alerts no longer stretch, signed-in is a small muted line not a card, chevron flips in RTL
+- Verified: web unit 105 files/834, tsc/eslint/build clean; throwaway-stack journey 28/28 (1440/768/360/Urdu RTL 360+1440, overflow 0, second-child param kept through click); screenshots `docs/handoffs/screenshots/parent-more-easy/`
+- Next: QA/security/UI-UX, coordinator merge to develop + snapshot-push + live verify; owner phone/desktop test
+- QA 2027-01-02: **READY FOR OWNER** — diff web-only presentation (no API/auth/flag/menu/href change), slice 5/5, QA probe 7/7 (few-section, only-namaz, unknown order, empty groups, 2-child), full web unit 106/841, tsc/eslint/i18n parity clean, screenshots 01-05 native (paired rows, odd row full width, Urdu RTL chevron flipped); own journey not re-run (API-mode only, stack torn down). Next: security/UI-UX, coordinator merge/push; no merge/push by QA
+- Security 2027-01-02: **PASS** — web-only presentation, zero diff in API/menu/flag/alerts/install code; grouping only partitions already flag-gated `parentMoreMenu(parentMenu(...))` rows (unknown hrefs shown only if menu emitted them, each row exactly once), child param via same `navHref`, RowLink className literal-only, signed-in line same username to self, install still `parentPwaEnabled`-gated; slice+probe+i18n 31/31 re-run. Next: UI-UX, coordinator merge/push; no push/merge by security
+- UI/UX 2027-01-02: **PASS** — screenshots 01-05 native: plain daily-first headings (Every day / Study & results / Other things), odd row full width no empty cell, tablet 768 paired one-line labels, 360 single column, Urdu RTL mirrored with flipped chevron, signed-in quiet muted line, alerts natural height (half width desktop, install phone-only/unseen headless, non-blocking), profile top-right only, no help/title box. Next: coordinator merge/push + live verify; owner phone/desktop test
+- Backend 2027-01-02: **PASS, no backend work needed** — diff vs develop verified zero `apps/api`/`packages`/migration/endpoint/flag change (web/docs only, pure grouping of already flag-gated menu rows, no new fetch/param/flag); QA READY + security/UI-UX PASS stand. Next: coordinator merge/push + live verify; no push/merge/Neon by backend
+
 ### 2027-01-01: PWA icon 5-agent send-backs fixed
 - QA/security/UI-UX: iOS apple icon was transparent disc (black corners) -> full-bleed maskable; ?v=3 design version earned 1-year immutable icon cache -> is_versioned() only hash-prefix v; SW precache exact manifest icon URLs; e2e spec 48 cache v2
 - Verified: web unit 104/829, API logo circle+version tests pass, tsc/eslint/ruff clean
